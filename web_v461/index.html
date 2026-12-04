@@ -2765,7 +2765,11 @@ function starDotsBuild(){SDOT_BINS=new Map();SDOT_COUNT=0;const C=16;
   let c=Math.sin(x*3.17+y*7.71+2.2)*1371.7;c-=Math.floor(c);let d=Math.sin(x*11.3+y*5.9+9.9)*7331.1;d-=Math.floor(d);
   const kind=c<.02?3:c<.11?2:c<.31?1:c<.40?4:0,s={x,y,kind,base:kind===0?.75+d*.25:1,w:.6+((c*7.3)%1),ph:d*6.2832,birth:h/.75,rip:(c*17.3)%1};
   const key=Math.floor(x/SDOT_BIN)+','+Math.floor(y/SDOT_BIN);let l=SDOT_BINS.get(key);if(!l)SDOT_BINS.set(key,l=[]);l.push(s);SDOT_COUNT++}}
-function starHiddenAt(wx,wy){if(Math.abs(wx-player.x)<30&&wy>player.y-100&&wy<player.y+14)return true;if(typeof WATER_DUCKS!=='undefined')for(const d of WATER_DUCKS)if(Math.abs(d.x-wx)<28&&Math.abs(d.y-wy)<22)return true;return treeCanopyCoversPoint(wx,wy)}
+function solidAlphaAt(o,im,left,top,wx,wy){const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;if(!W||!H)return false;const px=Math.floor(wx-left),py=Math.floor(wy-top);if(px<0||py<0||px>=W||py>=H)return false;if(!o._a||o._aw!==W){const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0);const d=q.getImageData(0,0,W,H).data;o._a=new Uint8Array(W*H);o._aw=W;for(let i=0,j=3;i<o._a.length;i++,j+=4)o._a[i]=d[j]}return o._a[py*W+px]>20}
+// v461: estrelas e estrela cadente não aparecem sobre o tronco nem sobre a ponte (contorno real da arte, com folga de 3 px para o brilho)
+function overLogOrBridge(wx,wy){for(const g of LOGS){const im=LOG_IMG[g.img];if(!im||!im.complete||!im.naturalWidth)continue;const l=g.x-g.ox,t=g.y-g.oy;if(wx<l-4||wy<t-4||wx>l+im.naturalWidth+4||wy>t+im.naturalHeight+4)continue;for(const [ox,oy] of [[0,0],[3,0],[-3,0],[0,3],[0,-3]])if(solidAlphaAt(g,im,l,t,wx+ox,wy+oy))return true}
+ if(BRIDGES.length&&BRIDGE_PROC_CANVAS){const im=BRIDGE_PROC_CANVAS,W=im.width,H=im.height;for(const b of BRIDGES){const l=b.x-W/2,t=b.y-H/2;if(wx<l-4||wy<t-4||wx>l+W+4||wy>t+H+4)continue;for(const [ox,oy] of [[0,0],[3,0],[-3,0],[0,3],[0,-3]])if(solidAlphaAt(BRIDGE_PROC_CANVAS,im,l,t,wx+ox,wy+oy))return true}}return false}
+function starHiddenAt(wx,wy){if(Math.abs(wx-player.x)<30&&wy>player.y-100&&wy<player.y+14)return true;if(overLogOrBridge(wx,wy))return true;if(typeof WATER_DUCKS!=='undefined')for(const d of WATER_DUCKS)if(Math.abs(d.x-wx)<28&&Math.abs(d.y-wy)<22)return true;return treeCanopyCoversPoint(wx,wy)}
 function drawStarDots(camX,camY,clock,sky){const sh=img.starDotSheet;if(!sh||!sh.naturalWidth)return;if(!SDOT_BINS)starDotsBuild();const t=waterAnimationEnabled?clock:0,bx0=Math.floor(camX/SDOT_BIN),bx1=Math.floor((camX+vw)/SDOT_BIN),by0=Math.floor(camY/SDOT_BIN),by1=Math.floor((camY+vh)/SDOT_BIN);
  ctx.save();ctx.globalCompositeOperation='screen';ctx.imageSmoothingEnabled=false;
  for(let by=by0;by<=by1;by++)for(let bx=bx0;bx<=bx1;bx++){const l=SDOT_BINS.get(bx+','+by);if(!l)continue;for(const s of l){if(s.birth>=sky)continue;const x=s.x-camX,y=s.y-camY;if(x<-7||x>vw+7||y<-7||y>vh+7)continue;
@@ -5027,17 +5031,18 @@ function audioFrame(){
 function clr(bar){bar.style.removeProperty('right');bar.style.removeProperty('bottom');for(const id of IDS){const el=document.getElementById(id);if(el){el.style.removeProperty('left');el.style.removeProperty('top')}}}
 function ang(bar,def){const m=getComputedStyle(bar).transform,v=m&&m.match(/matrix\(([^)]+)\)/);if(!v)return def;const p=v[1].split(',').map(Number);return Math.atan2(p[1],p[0])}
 function place(cx,cy,c,s,D){for(const id of IDS){const el=document.getElementById(id);if(!el)continue;const lx=LX[id];el.style.setProperty('left',(cx+lx*c-D*s-33)+'px','important');el.style.setProperty('top',(cy+lx*s+D*c-33)+'px','important')}}
+/* v461: engrenagem com a borda esquerda da arte na mesma vertical da borda esquerda da arte do analógico (arte do analógico: 3/300 de margem transparente) */function gear(){const st=document.getElementById('stick'),m=document.getElementById('settingsMenu'),im=document.querySelector('#settingsButton img');if(!st||!m||!im||!st.offsetWidth||!im.offsetWidth)return;const sr=st.getBoundingClientRect(),target=sr.left+sr.width*3/300,cur=m.getBoundingClientRect().left,il=im.getBoundingClientRect().left;m.style.setProperty('left',(cur+target-il)+'px','important')}
 function lay(){const bar=document.getElementById('skillBar');if(!bar)return;const vis=!!bar.offsetWidth,land=matchMedia('(orientation:landscape)').matches;
-if(!land){bar.style.removeProperty('right');bar.style.removeProperty('bottom');if(!vis){clr(bar);return}const th=ang(bar,0),c=Math.cos(th),s=Math.sin(th),r=bar.getBoundingClientRect();place(r.left+r.width/2,r.top+r.height/2,c,s,bar.offsetHeight/2+8+33);return}
+if(!land){gear();bar.style.removeProperty('right');bar.style.removeProperty('bottom');if(!vis){clr(bar);return}const th=ang(bar,0),c=Math.cos(th),s=Math.sin(th),r=bar.getBoundingClientRect();place(r.left+r.width/2,r.top+r.height/2,c,s,bar.offsetHeight/2+8+33);return}
 const th=vis?ang(bar,TH):TH,c=Math.cos(th),s=Math.sin(th),bw=vis?bar.offsetWidth:Math.min(300,.74*innerHeight),bh=vis?bar.offsetHeight:bw*253/780,D=bh/2+8+33;
 let mR=-1e9,mB=-1e9;for(const id of IDS){const lx=LX[id];mR=Math.max(mR,lx*c-D*s+33);mB=Math.max(mB,lx*s+D*c+33)}
 if(vis){mR=Math.max(mR,Math.abs(bw/2*c)+Math.abs(bh/2*s));mB=Math.max(mB,Math.abs(bw/2*s)+Math.abs(bh/2*c))}
-let ml=18,mb=16;const st=document.getElementById('stick');if(st&&st.offsetWidth){const r=st.getBoundingClientRect();ml=r.left;mb=innerHeight-r.bottom}
+let ml=18,mb=16;const st=document.getElementById('stick');if(st&&st.offsetWidth){const r=st.getBoundingClientRect();ml=r.left;mb=innerHeight-r.bottom}gear();
 const cx=innerWidth-ml-mR,cy=innerHeight-mb-mB;
 if(vis){bar.style.setProperty('right',(innerWidth-cx-bw/2)+'px','important');bar.style.setProperty('bottom',(innerHeight-cy-bh/2)+'px','important')}
 place(cx,cy,c,s,D)}
 window.addEventListener('resize',lay);window.addEventListener('load',lay);setTimeout(lay,300);setTimeout(lay,1500);
-const bar=document.getElementById('skillBar'),st=document.getElementById('stick');if(window.ResizeObserver){const ro=new ResizeObserver(lay);if(bar)ro.observe(bar);if(st)ro.observe(st)}
+const bar=document.getElementById('skillBar'),st=document.getElementById('stick');if(window.ResizeObserver){const ro=new ResizeObserver(lay);if(bar)ro.observe(bar);if(st)ro.observe(st);const gb=document.getElementById('settingsButton');if(gb)ro.observe(gb)}
 window.__layActions=lay})();</script><script id="uiV439js">
 /* Pixel UI pack 3 (BDragon1727) + Pixel Floating Text & Damage Numbers (Riclmbr, CC0) */
 (function(){
