@@ -1,0 +1,11 @@
+v489 no APK (imagens fora do index.html)
+
+1. Na pasta assets do projeto do APK (onde ficava o index.html), apague o index.html antigo.
+2. Copie para lá o conteúdo de web_v489: o index.html e a pasta assets inteira
+   (assets/img com as imagens e os 10 arquivos .mp3).
+   Fica assim: assets/index.html, assets/assets/img/..., assets/assets/*.mp3
+3. Troque o MainActivity.java pelo desta pasta (duas linhas novas que deixam o jogo ler as imagens de dentro do APK).
+4. Monte o APK como antes.
+
+O index.html da v489 não abre sozinho pelo app Arquivos do celular, porque precisa da pasta assets ao lado.
+Para testar no Chrome sem o APK, use o index_arquivo_unico.html (mesma correção dos monstros, tudo dentro de um arquivo).
