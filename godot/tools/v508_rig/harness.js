@@ -33,7 +33,7 @@ function shot(name){const c=w.document.getElementById('game');if(!c)return conso
  fs.mkdirSync(outDir,{recursive:true});
  // espera o boot (o botão Começar habilitado)
  for(let i=0;i<600;i++){await sleep(500);fakeNow+=500;const b=w.document.getElementById('start');if(b&&!b.disabled&&w.__bootStarted){console.log('boot pronto',(Date.now()-t0)/1000+'s');break}const gl=w.document.getElementById('groundLoading')?.textContent||'';if(/Falha/.test(gl)){console.log('FALHA',gl);break}if(i%20==0)console.log('esperando boot',i,w.document.getElementById('groundLoading')?.textContent)}
- w.__save=(name,c)=>{fs.mkdirSync(path.dirname(path.join(outDir,name)),{recursive:true});fs.writeFileSync(path.join(outDir,name),c.toBuffer?c.toBuffer('image/png'):Buffer.from(c.toDataURL().split(',')[1],'base64'))};w.__writeText=(name,t)=>fs.writeFileSync(path.join(outDir,name),t);w.__log=(...a)=>console.log(...a);
+ w.__save=(name,c)=>{fs.mkdirSync(path.dirname(path.join(outDir,name)),{recursive:true});fs.writeFileSync(path.join(outDir,name),c.toBuffer?c.toBuffer('image/png'):Buffer.from(c.toDataURL().split(',')[1],'base64'))};w.__saveBin=(name,u8)=>{fs.mkdirSync(path.dirname(path.join(outDir,name)),{recursive:true});fs.writeFileSync(path.join(outDir,name),Buffer.from(u8.buffer,u8.byteOffset,u8.byteLength))};w.__writeText=(name,t)=>fs.writeFileSync(path.join(outDir,name),t);w.__log=(...a)=>console.log(...a);
  if(plan.pre){await w.eval(fs.readFileSync(plan.pre,'utf8'))}
  if(plan.eval){try{console.log('eval',w.eval(plan.eval))}catch(e){console.log('eval err',e.message)}}
  w.document.getElementById('start').click();

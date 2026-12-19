@@ -1,0 +1,1 @@
+(async()=>{for(const k in LOG_IMG){const im=LOG_IMG[k];const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);__save('log_'+k+'.png',c);__log('log',k,c.width,c.height)}})()
