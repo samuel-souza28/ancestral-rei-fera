@@ -148,6 +148,13 @@ func _ready() -> void:
 	gd.insects = insects
 	gl.add_child(gd)
 	insects.glow_layer = gd
+	small = SmallLife.new()
+	small.name = "SmallLife"
+	small.ysort = _ysort
+	small.player = player
+	small.critters = critters
+	small.visible_trees = visible_trees
+	add_child(small)
 	jupiter = Jupiter.new()
 	jupiter.name = "Jupiter"
 	jupiter.player = player
@@ -273,6 +280,8 @@ func _process(dt: float) -> void:
 		ducks.update(view)
 	if jupiter:
 		jupiter.update()
+	if small:
+		small.update(view)
 	if ripples:
 		ripples.update(view)
 	if night_lights:
@@ -468,6 +477,7 @@ var night_lights: NightLights
 var flyers: FlyingWildlife
 var ducks: Ducks
 var jupiter: Jupiter
+var small: SmallLife
 var ripples: WaterRipples
 
 
