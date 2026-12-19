@@ -134,6 +134,20 @@ func _ready() -> void:
 	critters.trees = world.trees
 	critters.fruit = fruit
 	add_child(critters)
+	insects = Insects.new()
+	insects.name = "Insects"
+	insects.ysort = _ysort
+	insects.player = player
+	insects.solar = solar
+	add_child(insects)
+	var gl := CanvasLayer.new()
+	gl.layer = 2
+	gl.follow_viewport_enabled = true
+	add_child(gl)
+	var gd: Node2D = load("res://scripts/glow_draw.gd").new()
+	gd.insects = insects
+	gl.add_child(gd)
+	insects.glow_layer = gd
 	dapples = Dapples.new()
 	dapples.name = "Dapples"
 	dapples.shadows = shadows
@@ -216,6 +230,9 @@ func _process(dt: float) -> void:
 		critters.update(view, dt)
 	if nests:
 		nests.update(view)
+	if insects:
+		insects.foliage_clock = foliage_clock
+		insects.update(view)
 	if solar:
 		river.night = solar.state.get("nightness", 0.0)
 
@@ -402,6 +419,7 @@ var foliage_clock := 0.0
 var dapples: Dapples
 var critters: BushesRabbits
 var nests: NestsHives
+var insects: Insects
 
 
 func _amber_info(v: int) -> Dictionary:
