@@ -45,3 +45,7 @@ jin_hole={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+foliage_clock={
+"type": "float",
+"value": 0.0
+}

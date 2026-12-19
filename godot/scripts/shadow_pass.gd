@@ -6,6 +6,7 @@ extends Node2D
 
 const Q := 0.5                  # GSH_Q
 const AMBER_V0 := 8
+const TMP := [1.75, 1.88, 1.25, 1.58, 1.92, 1.82, 1.66, 1.62, 1.6, 1.6, 1.6]   # TREE_MOTION_PIXELS
 
 var solar: Solar
 var player: Node2D
@@ -21,9 +22,12 @@ var _jin: Sprite2D
 var _contact: Sprite2D
 var view := Rect2()
 var river: River
+var clock := 0.0                # relógio das copas (o mesmo do tree_sway)
+var wind := 0.0                 # windSpeed / 30
 var shade := 0.0                # GSH.shade: o quanto o Jin está na sombra (já vezes a opacidade)
 var _mask := {}                 # v -> PackedByteArray (alfa da máscara arredondada)
-var _items: Array = []          # árvores desenhadas neste quadro: [v, left, top, s, sv, gy, rows]
+var _items: Array = []
+var by_tree := {}               # índice da árvore -> item desenhado neste quadro (t._gsh)          # árvores desenhadas neste quadro: [v, left, top, s, sv, gy, rows]
 var _alpha := 0.0
 var _dx := 0.0
 var _dy := 0.3
@@ -117,6 +121,7 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		_contact.modulate.a = 0.40
 	if not day:
 		_items.clear()
+		by_tree.clear()
 		shade += (0.0 - shade) * minf(1.0, dt * 6.0)
 		for sp in _pool:
 			sp.visible = false
@@ -136,6 +141,7 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 	# árvores perto da tela (gshTrees)
 	var used := 0
 	_items.clear()
+	by_tree.clear()
 	_alpha = minf(0.6, s.shadowOpacity * 0.72)
 	_dx = dx
 	_dy = dy
@@ -162,8 +168,11 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		sp.visible = true
 		sp.texture = _tex[int(t.v)]
 		sp.region_rect = Rect2(0, 0, inf.W, rows)
-		sp.transform = Transform2D(Vector2(sc, 0), Vector2(-dx * k * sv, -dy * k * sv), Vector2(left + dx * k * h0, gy + dy * k * h0))
+		# gshDraw (redonda): a sombra inteira anda junto com o balanço da copa a 35% da altura
+		var off := _sway_off(t, inf, rows * 0.35 * sv)
+		sp.transform = Transform2D(Vector2(sc, 0), Vector2(-dx * k * sv, -dy * k * sv), Vector2(left + dx * k * h0 + off, gy + dy * k * h0))
 		_items.append([int(t.v), left, top, sc, sv, gy, rows])
+		by_tree[int(t.get("i", -1))] = _items[-1]
 	for i in range(used, _pool.size()):
 		_pool[i].visible = false
 	# Jin: silhueta do quadro atual (máscara em meia resolução na v508 = metade da célula aqui)
@@ -202,20 +211,47 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 func cover_at(x: float, y: float) -> float:
 	var best := 0.0
 	for it in _items:
-		var a: PackedByteArray = _mask.get(it[0], PackedByteArray())
-		if a.is_empty():
-			continue
-		var inf: Dictionary = _info[it[0]]
-		var z: float = (y - it[5]) / (_dy * _k)
-		if z < 0.0:
-			continue
-		var my := int(floor((it[5] - it[2] - z) / it[4]))
-		var mx := int(floor((x - it[1] - _dx * _k * z) / it[3]))
-		if mx < 0 or mx >= int(inf.W) or my < 0 or my >= int(it[6]):
-			continue
-		var v := a[my * int(inf.W) + mx] / 255.0
+		var v := cover_one(it, x, y)
 		if v > best:
 			best = v
 			if best >= 1.0:
 				break
 	return best
+
+
+func cover_one(it: Array, x: float, y: float) -> float:
+	var a: PackedByteArray = _mask.get(it[0], PackedByteArray())
+	if a.is_empty():
+		return 0.0
+	var z: float = (y - it[5]) / (_dy * _k)
+	if z < 0.0:
+		return 0.0
+	var mw := int(_info[it[0]].W)
+	var my := int(floor((it[5] - it[2] - z) / it[4]))
+	var mx := int(floor((x - it[1] - _dx * _k * z) / it[3]))
+	if mx < 0 or mx >= mw or my < 0 or my >= int(it[6]):
+		return 0.0
+	return a[my * mw + mx] / 255.0
+
+
+func sun_dir() -> Vector3:
+	return Vector3(_dx, _dy, _k)
+
+
+# gshTreeSway: deslocamento da copa na altura sy (px da tela a partir do topo da arte)
+func _sway_off(t: Dictionary, inf: Dictionary, sy: float) -> float:
+	var sc: float = t.w / float(inf.artW)
+	var ph0: float = t.get("lwp", 0.0)
+	var tt := clock * (1.05 + 0.5 * wind) + ph0 * 6.283
+	var ph := ph0 * 9.0
+	var ay := sy / sc
+	var amp := 0.0
+	if int(t.v) >= AMBER_V0:
+		if inf.cut == null or ay >= float(inf.cut):
+			return 0.0
+		amp = (1.2 + 1.2 * wind) * sc
+	else:
+		if ay < float(inf.fy0) or ay > float(inf.fy1):
+			return 0.0
+		amp = (1.5 + 1.5 * wind) * sc * (float(TMP[int(t.v)]) / 1.7)
+	return amp * (sin(tt + ay * 0.034 + ph) * 0.68 + sin(tt * 1.83 + ay * 0.097 + ph * 2.1) * 0.32)

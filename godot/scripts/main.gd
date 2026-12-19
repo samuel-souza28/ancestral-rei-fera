@@ -110,6 +110,12 @@ func _ready() -> void:
 	shadows.player = player
 	shadows.trees = world.trees
 	add_child(shadows)
+	dapples = Dapples.new()
+	dapples.name = "Dapples"
+	dapples.shadows = shadows
+	dapples.solar = solar
+	dapples.trees = world.trees
+	add_child(dapples)
 	tall_grass = TallGrass.new()
 	tall_grass.name = "TallGrass"
 	tall_grass.ysort = _ysort
@@ -158,6 +164,8 @@ func _view_rect() -> Rect2:
 func _process(dt: float) -> void:
 	if baker == null:
 		return
+	foliage_clock += dt
+	RenderingServer.global_shader_parameter_set("foliage_clock", foliage_clock)
 	var view := _view_rect()
 	if tall_grass:
 		tall_grass.update(view, dt)
@@ -165,8 +173,11 @@ func _process(dt: float) -> void:
 	_stream_plants(view)
 	river.stream(view)
 	if shadows:
+		shadows.clock = foliage_clock
 		shadows.update(view, dt)
 		_jin_shade()
+		if dapples:
+			dapples.update(view)
 	if fruit:
 		fruit.update(view)
 	if canopy:
@@ -323,6 +334,8 @@ var _plain_mat: ShaderMaterial
 var _tree_nodes: Array = []
 var canopy: CanopyFade
 var _jin_mat: ShaderMaterial
+var foliage_clock := 0.0
+var dapples: Dapples
 
 
 func _amber_info(v: int) -> Dictionary:
