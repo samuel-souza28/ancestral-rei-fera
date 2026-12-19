@@ -93,8 +93,12 @@ func update(v: Rect2) -> void:
 	_used = 0
 	var s: Dictionary = solar.state if solar else {}
 	var night := clampf(float(s.get("nightness", 0.0)), 0.0, 1.0)
-	_sky = clampf(float(s.get("starVisibility", 0.0)), 0.0, 1.0)
+	# waterStarSky: até 25% de nuvens todas as estrelas; de 25% a 90% menos; 90% ou mais, ou chuva, nenhuma
+	var c := clampf(solar.cloud / 100.0, 0.0, 1.0) if solar else 0.0
+	var clear := 1.0 if c <= 0.25 else (0.0 if c >= 0.9 else 1.0 - (c - 0.25) / 0.65)
+	_sky = 0.0 if (solar and solar.precip > 0.05) else clampf(float(s.get("starVisibility", 0.0)), 0.0, 1.0) * clear
 	var clock := (Time.get_ticks_msec() - _t0) * 0.001
+	_meteor(clock)
 	if night >= 0.03:
 		_amber_night(night, clock)
 	for i in range(_used, _pool.size()):
@@ -183,8 +187,78 @@ func _set_jin_cut() -> void:
 	RenderingServer.global_shader_parameter_set("jin_cut_tex", tex)
 
 
+# drawMeteor: estrela cadente refletida na água (folha de 52 quadros de 45 x 40, 24 qps), a cada 12 a 40 s
+const MET_W := 45
+const MET_H := 40
+const MET_N := 52
+const MET_FPS := 24.0
+var _met = null
+var _met_next := 0.0
+var _met_spr: Sprite2D
+
+
+func _met_ok(wx: float, wy: float) -> bool:
+	return wx > view.position.x + 20 and wx < view.end.x - 20 and wy > view.position.y + 20 and wy < view.end.y - 20 \
+		and river.zone_at(roundf(wx), roundf(wy)) <= 2 and Vector2(wx, wy).distance_to(player.global_position) > 70.0 and not _star_hidden(wx, wy)
+
+
+func _meteor(clock: float) -> void:
+	if _met_spr == null:
+		_met_spr = Sprite2D.new()
+		_met_spr.texture = load("res://assets/night/meteor.png")
+		_met_spr.centered = false
+		_met_spr.region_enabled = true
+		_met_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_met_spr.material = m
+		add_child(_met_spr)
+	_met_spr.visible = false
+	if _sky <= 0.02 or river == null or player == null:
+		return
+	if _met == null:
+		if _sky < 0.55:
+			_met_next = maxf(_met_next, clock + 5.0)
+			return
+		if _met_next == 0.0:
+			_met_next = clock + 8.0 + randf() * 12.0
+		if clock < _met_next:
+			return
+		var dx := -0.717
+		var dy := 0.697
+		for k in 40:
+			var L := 150.0 + randf() * 100.0 if k < 30 else 100.0 + randf() * 50.0
+			var sx := view.position.x + 40.0 + randf() * (view.size.x - 80.0)
+			var sy := view.position.y + 20.0 + randf() * (view.size.y - 40.0)
+			var ex := sx + dx * L
+			var ey := sy + dy * L
+			if _met_ok(sx, sy) and _met_ok(ex, ey) and _met_ok((sx + ex) / 2, (sy + ey) / 2) and _met_ok(sx + dx * L * 0.25, sy + dy * L * 0.25) and _met_ok(sx + dx * L * 0.75, sy + dy * L * 0.75):
+				_met = [sx, sy, ex, ey, clock]
+				break
+		_met_next = clock + 12.0 + randf() * 28.0
+		if _met == null:
+			return
+	var f := int(floor((clock - float(_met[4])) * MET_FPS))
+	if f < 0 or f >= MET_N:
+		_met = null
+		return
+	var q := minf(1.0, f / 18.0)
+	var e := 1.0 - (1.0 - q) * (1.0 - q)
+	var tail := (f - 18.0) / (MET_N - 18.0) * 10.0 if f > 18 else 0.0
+	var px: float = _met[0] + (_met[2] - _met[0]) * e - 0.717 * tail
+	var py: float = _met[1] + (_met[3] - _met[1]) * e + 0.697 * tail
+	if _star_hidden(px, py):
+		return
+	_met_spr.visible = true
+	_met_spr.region_rect = Rect2(f * MET_W, 0, MET_W, MET_H)
+	_met_spr.position = Vector2(roundf(px - view.position.x - 14) + view.position.x, roundf(py - view.position.y - 30) + view.position.y)
+	_met_spr.modulate.a = minf(1.0, _sky * 1.2)
+
+
 func _star_hidden(x: float, y: float) -> bool:
 	if player and absf(x - player.global_position.x) < 30.0 and y > player.global_position.y - 100.0 and y < player.global_position.y + 14.0:
+		return true
+	if river and river.over_log(x, y):
 		return true
 	if canopy:
 		for t in visible_trees:

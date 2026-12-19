@@ -52,6 +52,7 @@ func _ready() -> void:
 		mm.set_shader_parameter("amount", 0.42)
 		shadow.material = mm
 		add_child(shadow)
+		_log_alpha.append({"l": float(g.x) - float(g.ox), "t": float(g.y) - float(g.oy), "img": tex.get_image()})
 		var log := Sprite2D.new()
 		log.texture = tex
 		log.centered = false
@@ -65,6 +66,25 @@ func zone_at(x: float, y: float) -> int:
 	if x < 0 or y < 0 or x >= RIVER_W or y >= RIVER_H:
 		return 7
 	return _zones[int(y) * RIVER_W + int(x)]
+
+
+# overLogOrBridge da v508: o ponto (ou um vizinho a 3 px) cai em cima do desenho de um tronco (alfa > 20)
+var _log_alpha: Array = []
+func over_log(x: float, y: float) -> bool:
+	for e in _log_alpha:
+		var img: Image = e.img
+		var l: float = e.l
+		var t: float = e.t
+		var W := img.get_width()
+		var H := img.get_height()
+		if x < l - 4 or y < t - 4 or x > l + W + 4 or y > t + H + 4:
+			continue
+		for o in [Vector2(0, 0), Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
+			var px := int(floor(x + o.x - l))
+			var py := int(floor(y + o.y - t))
+			if px >= 0 and py >= 0 and px < W and py < H and img.get_pixel(px, py).a8 > 20:
+				return true
+	return false
 
 
 func _bridge_at(x: float, y: float) -> bool:
