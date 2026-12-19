@@ -410,7 +410,7 @@ func _surface(d: Dictionary, p: Dictionary, clock: float, start: float, res: Dic
 		d.surf_prev = d.get("surf", -1)
 		d.surf = target
 		d.surf_since = clock
-	var dt: float = clock - d.surf_since
+	var dt: float = clock - float(d.get("surf_since", clock))
 	if target == 5 and d.get("surf_prev", -1) == 0 and dt < 0.5:
 		res.action = 6
 		res.frame = 0 if dt < 0.25 else 1

@@ -148,6 +148,12 @@ func _ready() -> void:
 	gd.insects = insects
 	gl.add_child(gd)
 	insects.glow_layer = gd
+	jupiter = Jupiter.new()
+	jupiter.name = "Jupiter"
+	jupiter.player = player
+	jupiter.solar = solar
+	_ysort.add_child(jupiter)
+	player.jupiter = jupiter
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
 	add_child(ripples)
@@ -265,6 +271,8 @@ func _process(dt: float) -> void:
 		flyers.update(view)
 	if ducks:
 		ducks.update(view)
+	if jupiter:
+		jupiter.update()
 	if ripples:
 		ripples.update(view)
 	if night_lights:
@@ -459,6 +467,7 @@ var insects: Insects
 var night_lights: NightLights
 var flyers: FlyingWildlife
 var ducks: Ducks
+var jupiter: Jupiter
 var ripples: WaterRipples
 
 
