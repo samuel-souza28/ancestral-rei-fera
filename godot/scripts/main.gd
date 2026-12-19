@@ -48,6 +48,10 @@ func _ready() -> void:
 			var at: Node = load("res://scripts/autotest.gd").new()
 			at.out_dir = a.substr(11)
 			add_child(at)
+		elif a.begins_with("--runtest="):
+			var rt: Node = load("res://scripts/runtest.gd").new()
+			rt.out_dir = a.substr(10)
+			add_child(rt)
 
 
 # ---------- chão: um retângulo só, com os 3 ladrilhos do jogo misturados por um shader ----------

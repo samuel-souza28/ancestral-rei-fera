@@ -62,7 +62,7 @@ func _ready() -> void:
 	_spr.centered = false
 	_spr.scale = Vector2(SCALE, SCALE)
 	_spr.offset = Vector2(-128, -ANCHOR)
-	_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_spr)
 	_cam = Camera2D.new()
 	_cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
@@ -139,11 +139,12 @@ func _update_sprite() -> void:
 	if moving and running:
 		var n: int = GameData.RUN_N[dir]
 		var f := int(floor(run_phase * n)) % n
-		_set_frame(_run[dir], 4, 6, f)
+		# v508: células de 256 em 4 colunas; as folhas de 20 quadros têm 5 linhas e as de 24 têm 6
+		_set_frame(_run[dir], 4, int(ceil(n / 4.0)), f)
 	elif moving:
 		var n: int = GameData.WALK_N[dir]
 		var f := int(floor(walk_phase * n)) % n
-		_set_frame(_walk[dir], 4, 4, f)
+		_set_frame(_walk[dir], 4, int(ceil(n / 4.0)), f)
 	else:
 		var tex: Texture2D = _idle_cache.get(dir)
 		if tex:
@@ -153,7 +154,7 @@ func _update_sprite() -> void:
 
 
 func _set_frame(tex: Texture2D, cols: int, rows: int, f: int) -> void:
-	if _spr.texture != tex:
+	if _spr.texture != tex or _spr.hframes != cols or _spr.vframes != rows:
 		_spr.frame = 0
 		_spr.texture = tex
 		_spr.hframes = cols

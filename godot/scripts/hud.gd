@@ -190,8 +190,8 @@ func _process(dt: float) -> void:
 			state = "correndo" if jin.running else "andando"
 		var win := DisplayServer.window_get_size()
 		var draw_size: Vector2i = win if _sharp else Vector2i(get_viewport().get_visible_rect().size)
-		_label.text = "FPS %d  ·  %.1f ms  ·  pior quadro %.0f ms (5 s)\nJin %s  ·  desenho %d×%d  ·  Godot %s" % [
+		_label.text = "FPS %d  ·  %.1f ms  ·  pior quadro %.0f ms (5 s)\nJin %s  ·  desenho %d×%d  ·  Rei Fera Godot %s" % [
 			Engine.get_frames_per_second(), avg_ms, worst * 1000.0, state,
-			draw_size.x, draw_size.y, Engine.get_version_info().string]
+			draw_size.x, draw_size.y, ProjectSettings.get_setting("application/config/version")]
 		_acc = 0.0
 		_frames = 0
