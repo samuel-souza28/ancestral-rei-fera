@@ -107,7 +107,7 @@ func _build(ft: Dictionary) -> void:
 		line.end_cap_mode = Line2D.LINE_CAP_ROUND
 		line.points = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
 		root.add_child(line)
-		fr.append({line = line, f = f})
+		fr.append({line = line, f = f, gone = false, eat_start = 0.0, ft = ft})
 	for e in fr:
 		var u := _rect("fruit", int(e.f[4]))
 		var spr := _region(u, 11.0)
@@ -129,7 +129,9 @@ func _build(ft: Dictionary) -> void:
 		var spr := _region(u, 9.0)
 		root.add_child(spr)
 		fl.append({spr = spr, f = f, fh = 9.0 * u.size.y / u.size.x})
-	_live.append({ft = ft, node = root, fruits = fr, flowers = fl, ph = ph, H = H})
+	var e := {ft = ft, node = root, fruits = fr, flowers = fl, ph = ph, H = H, far_since = 0.0}
+	ft["_e"] = e
+	_live.append(e)
 
 
 func _sway(ph: float, yrel: float, t: float) -> float:
@@ -137,7 +139,70 @@ func _sway(ph: float, yrel: float, t: float) -> float:
 	return W * 0.022 * k * (sin(t * 0.9 + ph) + 0.25 * sin(t * 1.6 + ph * 1.3))
 
 
+# frutos comidos (updateFruitTrees da v508): o fruto some FRUIT_EAT_MS depois de começarem a comê-lo
+# e volta quando o Jin fica mais de FRUIT_REGROW_MS longe (mais de 420 px) da árvore
+const FRUIT_EAT_MS := 2600.0
+const FRUIT_REGROW_MS := 4000.0
+const FRUIT_VIEW_R := 420.0
+const FRUIT_PECK_R := 46.0
+var player: Node2D
+
+
+static func now_ms() -> float:
+	return float(Time.get_ticks_msec())
+
+
+func fruits_of(ft: Dictionary) -> Array:
+	return ft["_e"].fruits if ft.has("_e") else []
+
+
+func _update_fruits() -> void:
+	if player == null:
+		return
+	var now := now_ms()
+	var p := player.global_position
+	for e in _live:
+		var ft: Dictionary = e.ft
+		var near := Vector2(ft.x - p.x, ft.y - p.y).length() < FRUIT_VIEW_R
+		if near:
+			e.far_since = 0.0
+		elif e.far_since == 0.0:
+			e.far_since = now
+		for q in e.fruits:
+			if not q.gone and q.eat_start > 0.0 and now - q.eat_start > FRUIT_EAT_MS:
+				q.gone = true
+				q.eat_start = 0.0
+			if q.gone and not near and e.far_since > 0.0 and now - e.far_since > FRUIT_REGROW_MS:
+				q.gone = false
+			q.spr.visible = not q.gone
+			q.line.visible = not q.gone
+
+
+# noteFlyerAtFruit: pássaro ou morcego passando pela copa de uma frutífera pode começar a comer um fruto
+func note_flyer(fx: float, fy: float) -> void:
+	for ft in trees:
+		if absf(ft.x - fx) > W * 0.6 or absf(ft.y - fy) > W:
+			continue
+		if randf() > 0.02:
+			return
+		var best = null
+		var bd := FRUIT_PECK_R * FRUIT_PECK_R
+		for q in fruits_of(ft):
+			if q.gone or q.eat_start > 0.0:
+				continue
+			var dx: float = ft.x + float(q.f[2]) - fx
+			var dy: float = ft.y + float(q.f[3]) - fy
+			var d := dx * dx + dy * dy
+			if d < bd:
+				bd = d
+				best = q
+		if best != null:
+			best.eat_start = now_ms()
+		return
+
+
 func update(view: Rect2) -> void:
+	_update_fruits()
 	var t := Time.get_ticks_msec() * 0.001
 	var big := view.grow(300)
 	for e in _live:

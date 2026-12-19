@@ -20,6 +20,7 @@ const SQ_BRANCH := [[0.47, 0.62], [0.52, 0.58], [0.6, 0.545], [0.7, 0.53], [0.76
 var ysort: Node2D
 var player: Node2D
 var critters: BushesRabbits
+var fruit: FruitTrees = null
 var trees: Array = []
 var view := Rect2()
 var list: Array = []
@@ -100,7 +101,43 @@ func _nearest_hole(x: float, y: float, max_d: float, jx: float, jy: float, clock
 	return best
 
 
+# sqPickFood: perto de uma frutífera (até 380 px) com fruto à vista, vai até a base para comer
+func _pick_food(r: Dictionary) -> bool:
+	if fruit == null:
+		return false
+	var tries := 0
+	for ft in fruit.trees:
+		tries += 1
+		if tries > 61:
+			break
+		if Vector2(ft.x - r.x, ft.y - r.y).length() > 380.0:
+			continue
+		var f = null
+		for q in fruit.fruits_of(ft):
+			if not q.gone and q.eat_start == 0.0:
+				f = q
+				break
+		if f == null or randf() < 0.5:
+			continue
+		var tx: float = ft.x + (randf() - 0.5) * 50.0
+		var ty: float = ft.y + 12.0
+		if not _spot_ok(tx, ty):
+			continue
+		r.state = 1
+		r.go_hole = false
+		r.go_branch = false
+		r.curious = false
+		r.tx = tx
+		r.ty = ty
+		r.fruit = f
+		return true
+	return false
+
+
 func _flee(r: Dictionary, clock: float) -> void:
+	if r.get("fruit") != null:
+		r.fruit.eat_start = 0.0
+		r.fruit = null
 	r.state = 4
 	r.curious = false
 	r.go_branch = false
@@ -158,7 +195,7 @@ func update(v: Rect2) -> void:
 		spr.visible = false
 		ysort.add_child(spr)
 		list.append({"x": 0.0, "y": 0.0, "state": -1, "tx": 0.0, "ty": 0.0, "vx": 1.0, "vy": 0.0, "lastT": clock, "next": 0.0,
-			"hide_until": 0.0, "go_hole": false, "go_branch": false, "hT": null, "watch_until": 0.0, "curious": false,
+			"hide_until": 0.0, "go_hole": false, "go_branch": false, "hT": null, "watch_until": 0.0, "curious": false, "fruit": null, "eat_until": 0.0,
 			"path": null, "pi": 0, "path_end": "", "spr": spr})
 	var far := (vr + 140.0) * (vr + 140.0)
 	var flee_r2 := 120.0 * 120.0
@@ -213,6 +250,10 @@ func update(v: Rect2) -> void:
 					r.state = 5
 					r.curious = false
 					r.watch_until = clock + 2.0 + randf() * 2.0
+				elif r.get("fruit") != null:
+					r.state = 2
+					r.eat_until = clock + FruitTrees.FRUIT_EAT_MS / 1000.0
+					r.fruit.eat_start = FruitTrees.now_ms()
 				else:
 					r.state = 0
 					r.next = clock + 1.0 + randf() * 2.0
@@ -256,6 +297,13 @@ func update(v: Rect2) -> void:
 					r.state = 0
 					r.next = clock + 1.2
 					r.path = null
+		elif r.state == 2:
+			if r.get("fruit") == null or r.fruit.gone or clock >= r.eat_until:
+				if r.get("fruit") != null:
+					r.fruit.eat_start = 0.0
+				r.fruit = null
+				r.state = 0
+				r.next = clock + 1.0 + randf() * 2.0
 		elif r.state == 5:
 			if dj2 < flee_r2:
 				r.state = 0
@@ -297,7 +345,7 @@ func update(v: Rect2) -> void:
 						r.tx = g.x
 						r.ty = g.y
 						r.curious = false
-					else:
+					elif not _pick_food(r):
 						var a := randf() * TAU
 						var dd := 40.0 + randf() * 50.0
 						var tx: float = r.x + cos(a) * dd
@@ -314,7 +362,7 @@ func update(v: Rect2) -> void:
 		if r.x + SQ_W < view.position.x or r.x - SQ_W > view.end.x or r.y < view.position.y - 20 or r.y - SQ_W > view.end.y:
 			continue
 		var moving: bool = r.state == 4 or r.state == 1 or r.state == 6
-		var frame := (1 + int(floor(clock * 11)) % 5) if moving else 0
+		var frame := (1 + int(floor(clock * 11)) % 5) if moving else (int(floor(clock * 2.5)) % 2 if r.state == 2 else 0)
 		var row := 1 if absf(r.vx) >= absf(r.vy) else (0 if r.vy > 0 else 2)
 		var mirror: bool = row == 1 and r.vx < 0
 		var sort_y: float = r.y

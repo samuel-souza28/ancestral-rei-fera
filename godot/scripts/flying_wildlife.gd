@@ -10,6 +10,7 @@ var player: Node2D
 var solar: Solar
 var river: River
 var visible_trees: Array = []
+var fruit: FruitTrees = null
 var view := Rect2()
 var list: Array = []
 var _defs := {}
@@ -219,6 +220,8 @@ func update(v: Rect2) -> void:
 			continue
 		var wading: bool = a.tree == null and pose.lift < 2 and river != null and river.zone_at(pose.x, pose.y) <= 3
 		var sort_y: float = (float(a.tree.y) + 0.5) if a.tree != null else pose.y + 1.0
+		if fruit and a.species != "heron":
+			fruit.note_flyer(pose.x, draw_y)
 		var e := _node(used)
 		used += 1
 		var node: Node2D = e.node

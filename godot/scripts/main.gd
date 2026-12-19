@@ -119,6 +119,7 @@ func _ready() -> void:
 	fruit.ysort = _ysort
 	add_child(fruit)
 	player.fruit = fruit
+	fruit.player = player
 	shadows = ShadowPass.new()
 	shadows.name = "Shadows"
 	shadows.solar = solar
@@ -160,6 +161,7 @@ func _ready() -> void:
 	squirrels.ysort = _ysort
 	squirrels.player = player
 	squirrels.critters = critters
+	squirrels.fruit = fruit
 	squirrels.trees = world.trees
 	add_child(squirrels)
 	jupiter = Jupiter.new()
@@ -200,6 +202,7 @@ func _ready() -> void:
 	flyers.solar = solar
 	flyers.river = river
 	flyers.visible_trees = visible_trees
+	flyers.fruit = fruit
 	add_child(flyers)
 	reflections = WaterReflections.new()
 	reflections.name = "WaterReflections"
