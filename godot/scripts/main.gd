@@ -79,6 +79,10 @@ func _ready() -> void:
 			var at: Node = load("res://scripts/autotest.gd").new()
 			at.out_dir = a.substr(11)
 			add_child(at)
+		elif a.begins_with("--shot="):
+			var ls: Node = load("res://scripts/logshot.gd").new()
+			ls.out = a.substr(7)
+			add_child(ls)
 		elif a.begins_with("--runtest="):
 			var rt: Node = load("res://scripts/runtest.gd").new()
 			rt.out_dir = a.substr(10)

@@ -38,6 +38,26 @@ func _ready() -> void:
 	_bridges = w.BRIDGES
 	_bridge_ax = w.BRIDGE_AX
 	_bridge_ay = w.BRIDGE_AY
+	# troncos caídos sobre a água (drawLogsFx): sombra escura deslocada (multiply 42%) e o tronco por cima
+	for g in _logs:
+		var tex: Texture2D = load("res://assets/river/log_%s.png" % g.img)
+		var pos := Vector2(roundf(g.x - g.ox), roundf(g.y - g.oy))
+		var shadow := Sprite2D.new()
+		shadow.texture = tex
+		shadow.centered = false
+		shadow.position = pos + Vector2(7, 10)
+		shadow.z_index = -16
+		var mm := ShaderMaterial.new()
+		mm.shader = load("res://scripts/multiply.gdshader")
+		mm.set_shader_parameter("amount", 0.42)
+		shadow.material = mm
+		add_child(shadow)
+		var log := Sprite2D.new()
+		log.texture = tex
+		log.centered = false
+		log.position = pos
+		log.z_index = -15
+		add_child(log)
 
 
 # ---------- zonas (riverZoneAt, bridgeAt, onLogWalk, riverFootPoints) ----------
