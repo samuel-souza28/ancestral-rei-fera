@@ -148,6 +148,14 @@ func _ready() -> void:
 	gd.insects = insects
 	gl.add_child(gd)
 	insects.glow_layer = gd
+	flyers = FlyingWildlife.new()
+	flyers.name = "FlyingWildlife"
+	flyers.ysort = _ysort
+	flyers.player = player
+	flyers.solar = solar
+	flyers.river = river
+	flyers.visible_trees = visible_trees
+	add_child(flyers)
 	night_lights = NightLights.new()
 	night_lights.name = "NightLights"
 	night_lights.solar = solar
@@ -241,6 +249,8 @@ func _process(dt: float) -> void:
 	if insects:
 		insects.foliage_clock = foliage_clock
 		insects.update(view)
+	if flyers:
+		flyers.update(view)
 	if night_lights:
 		night_lights.update(view)
 	if solar:
@@ -431,6 +441,7 @@ var critters: BushesRabbits
 var nests: NestsHives
 var insects: Insects
 var night_lights: NightLights
+var flyers: FlyingWildlife
 
 
 func _amber_info(v: int) -> Dictionary:
