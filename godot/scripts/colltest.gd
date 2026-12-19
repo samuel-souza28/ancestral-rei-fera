@@ -5,7 +5,7 @@ var stage := 0
 func _process(dt):
 	t += dt
 	var jin = get_parent().get_node("YSort/Jin")
-	var hud = get_parent().get_node("HUD")
+	var hud = get_parent().hud_node
 	if stage == 0:
 		jin.global_position = Vector2(2447, 1340)
 		hud.stick_vector = Vector2(0, -1)

@@ -20,6 +20,8 @@ var _quality: Button
 var _stick_id := -1
 var _run_id := -1
 var _sharp := true
+var jin: Node2D
+var game: Node
 
 var _acc := 0.0
 var _frames := 0
@@ -106,16 +108,22 @@ func _anchor(c: Control, a: Vector2, off: Vector2, sz: Vector2) -> void:
 
 
 func _toggle_quality() -> void:
-	_sharp = not _sharp
-	var w := get_tree().root
-	w.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if _sharp else Window.CONTENT_SCALE_MODE_VIEWPORT
+	if game:
+		game.set_quality((int(game.quality) + 1) % 3)
+	else:
+		_sharp = not _sharp
+		var w := get_tree().root
+		w.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if _sharp else Window.CONTENT_SCALE_MODE_VIEWPORT
 	_update_quality_text()
 	_deltas.clear()
 	_deltas_t = 0.0
 
 
 func _update_quality_text() -> void:
-	_quality.text = "Qualidade: Nítida" if _sharp else "Qualidade: Leve"
+	if game:
+		_quality.text = "Qualidade: " + game.quality_name()
+	else:
+		_quality.text = "Qualidade: Nítida" if _sharp else "Qualidade: Leve"
 
 
 func _place_nub() -> void:
@@ -184,12 +192,13 @@ func _process(dt: float) -> void:
 		var worst := 0.0
 		for x in _deltas:
 			worst = maxf(worst, x)
-		var jin = get_parent().get_node_or_null("YSort/Jin")
 		var state := "parado"
 		if jin and jin.moving:
 			state = "correndo" if jin.running else "andando"
 		var win := DisplayServer.window_get_size()
 		var draw_size: Vector2i = win if _sharp else Vector2i(get_viewport().get_visible_rect().size)
+		if game:
+			draw_size = game.world_vp.size
 		_label.text = "FPS %d  ·  %.1f ms  ·  pior quadro %.0f ms (5 s)\nJin %s  ·  desenho %d×%d  ·  Rei Fera Godot %s" % [
 			Engine.get_frames_per_second(), avg_ms, worst * 1000.0, state,
 			draw_size.x, draw_size.y, ProjectSettings.get_setting("application/config/version")]

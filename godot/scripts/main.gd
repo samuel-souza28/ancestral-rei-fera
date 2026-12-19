@@ -15,6 +15,8 @@ const TREE_FRAME_FPS := 2.6
 const PLANT_FPS := 5.0         # PLANT_MOTION_FPS
 
 var world: Dictionary
+var hud_node: CanvasLayer
+var game: Node = null          # game.gd (raiz), quando o mundo roda dentro da SubViewport
 var baker: GroundBaker
 var _trees: Array = []
 var _ground_spr := {}          # Vector2i -> Sprite2D
@@ -85,7 +87,13 @@ func _ready() -> void:
 	add_child(canopy)
 	var hud: CanvasLayer = preload("res://scripts/hud.gd").new()
 	hud.name = "HUD"
-	add_child(hud)
+	hud.jin = player
+	hud_node = hud
+	hud.game = game
+	if game:
+		game.add_child.call_deferred(hud)   # interface na resolução do aparelho, fora do mundo
+	else:
+		add_child(hud)
 	player.hud = hud
 	player.river = river
 	solar = Solar.new()
@@ -110,6 +118,15 @@ func _ready() -> void:
 	shadows.player = player
 	shadows.trees = world.trees
 	add_child(shadows)
+	critters = BushesRabbits.new()
+	critters.name = "BushesRabbits"
+	critters.ysort = _ysort
+	critters.player = player
+	critters.river = river
+	critters.solar = solar
+	critters.trees = world.trees
+	critters.fruit = fruit
+	add_child(critters)
 	dapples = Dapples.new()
 	dapples.name = "Dapples"
 	dapples.shadows = shadows
@@ -123,7 +140,11 @@ func _ready() -> void:
 	add_child(tall_grass)
 	_make_borders()
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--autotest="):
+		if a == "--noshadow":
+			shadows.visible = false
+		elif a == "--noatmo" and atmosphere:
+			atmosphere.visible = false
+		elif a.begins_with("--autotest="):
 			var at: Node = load("res://scripts/autotest.gd").new()
 			at.out_dir = a.substr(11)
 			add_child(at)
@@ -182,6 +203,8 @@ func _process(dt: float) -> void:
 		fruit.update(view)
 	if canopy:
 		canopy.update(view, dt)
+	if critters:
+		critters.update(view, dt)
 	if solar:
 		river.night = solar.state.get("nightness", 0.0)
 
@@ -336,6 +359,7 @@ var canopy: CanopyFade
 var _jin_mat: ShaderMaterial
 var foliage_clock := 0.0
 var dapples: Dapples
+var critters: BushesRabbits
 
 
 func _amber_info(v: int) -> Dictionary:

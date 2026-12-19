@@ -9,13 +9,13 @@ var idx := 0
 
 func _process(dt: float) -> void:
 	t += dt
-	var hud = get_parent().get_node("HUD")
+	var hud = get_parent().hud_node
 	if idx < shots.size():
 		var s = shots[idx]
 		hud.stick_vector = s[2]
 		hud.run_held = s[3]
-		if s[1] == "leve_parado" and hud._sharp:
-			hud._toggle_quality()
+		if s[1] == "leve_parado" and hud.game and hud.game.quality != 0:
+			hud.game.set_quality(0)
 		if t >= s[0]:
 			var img := get_viewport().get_texture().get_image()
 			img.save_png(out_dir.path_join("%d_%s.png" % [idx, s[1]]))

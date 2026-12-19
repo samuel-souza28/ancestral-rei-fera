@@ -58,7 +58,7 @@ func _ready() -> void:
 	_view_spr.centered = false
 	_view_spr.texture = _vp.get_texture()
 	_view_spr.material = _view_mat
-	_view_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_view_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_view_spr.z_index = -14
 	add_child(_view_spr)
 	_jin = Sprite2D.new()
@@ -105,7 +105,9 @@ func _sprite(i: int) -> Sprite2D:
 func update(v: Rect2, dt: float = 0.016) -> void:
 	view = v
 	dt = minf(0.1, dt)
-	var main_size := get_viewport().get_visible_rect().size
+	# GSH_Q = metade dos pixels de desenho de verdade (não das unidades lógicas da tela)
+	var mvp := get_viewport()
+	var main_size: Vector2 = Vector2(mvp.size) if mvp is SubViewport else Vector2(DisplayServer.window_get_size())
 	var size := Vector2i(maxi(1, int(ceil(main_size.x * Q))), maxi(1, int(ceil(main_size.y * Q))))
 	if _vp.size != size:
 		_vp.size = size
