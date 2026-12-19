@@ -28,6 +28,7 @@ var _flora_tex: Texture2D
 var _cover_tex: Texture2D
 var _ground_root: Node2D
 var _ysort: Node2D
+var river: River
 
 
 func _ready() -> void:
@@ -48,6 +49,9 @@ func _ready() -> void:
 	_ground_root.name = "Ground"
 	_ground_root.z_index = -20
 	add_child(_ground_root)
+	river = River.new()
+	river.name = "River"
+	add_child(river)
 	_setup_plants()
 	_ysort = Node2D.new()
 	_ysort.name = "YSort"
@@ -68,6 +72,7 @@ func _ready() -> void:
 	hud.name = "HUD"
 	add_child(hud)
 	player.hud = hud
+	player.river = river
 	_make_borders()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--autotest="):
@@ -92,6 +97,7 @@ func _process(_dt: float) -> void:
 	var view := _view_rect()
 	_stream_ground(view)
 	_stream_plants(view)
+	river.stream(view)
 
 
 # ---------- chão: blocos de 512 pintados pelo shader da v508, os mais perto primeiro ----------

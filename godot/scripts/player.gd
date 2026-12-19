@@ -12,6 +12,7 @@ const IDLE_FRAMES := 120
 const DEAD := 0.16
 
 var hud: Node = null
+var river: River = null
 var map_size := Vector2(3000, 2300)
 var dir := 4                # 0 norte, 1 nordeste, 2 leste, 3 sudeste, 4 sul, 5 sudoeste, 6 oeste, 7 noroeste
 var moving := false
@@ -109,8 +110,20 @@ func _physics_process(dt: float) -> void:
 		if nd != dir:
 			dir = nd
 			_request_idle(dir)  # já carrega o parado da direção em que anda
-		velocity = v * (RUN_SPEED if running else WALK_SPEED)
+		var spd := RUN_SPEED if running else WALK_SPEED
+		if river:
+			spd *= maxf(0.05, river.speed_factor(global_position.x, global_position.y))
+		velocity = v * spd
+		var before := global_position
 		move_and_slide()
+		# rio da v508: os pés não entram na água funda (zona <= 2); tenta deslizar num eixo só
+		if river and river.feet_blocked(global_position.x, global_position.y):
+			var d := global_position - before
+			global_position = before
+			for step in [Vector2(d.x, 0), Vector2(0, d.y)]:
+				if step.length() > 0.001 and not river.feet_blocked(before.x + step.x, before.y + step.y):
+					global_position = before + step
+					break
 	else:
 		velocity = Vector2.ZERO
 	var moved := global_position.distance_to(old)
