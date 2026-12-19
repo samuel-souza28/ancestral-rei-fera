@@ -148,6 +148,14 @@ func _ready() -> void:
 	gd.insects = insects
 	gl.add_child(gd)
 	insects.glow_layer = gd
+	night_lights = NightLights.new()
+	night_lights.name = "NightLights"
+	night_lights.solar = solar
+	night_lights.player = player
+	night_lights.canopy = canopy
+	night_lights.river = river
+	night_lights.visible_trees = visible_trees
+	gl.add_child(night_lights)
 	dapples = Dapples.new()
 	dapples.name = "Dapples"
 	dapples.shadows = shadows
@@ -233,6 +241,8 @@ func _process(dt: float) -> void:
 	if insects:
 		insects.foliage_clock = foliage_clock
 		insects.update(view)
+	if night_lights:
+		night_lights.update(view)
 	if solar:
 		river.night = solar.state.get("nightness", 0.0)
 
@@ -420,6 +430,7 @@ var dapples: Dapples
 var critters: BushesRabbits
 var nests: NestsHives
 var insects: Insects
+var night_lights: NightLights
 
 
 func _amber_info(v: int) -> Dictionary:

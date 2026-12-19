@@ -1,0 +1,229 @@
+class_name NightLights
+extends Node2D
+# Luzes da noite por cima da atmosfera, como na v508 (depois de drawSkyAtmosphere):
+#  - estrelas refletidas no rio (drawStarDots): pontinhos e brilhos que piscam devagar;
+#  - luz das árvores de âmbar (drawAmberNight): halos das gemas, luz espalhada e emissão da copa.
+const AMBER_PAD := 28.0
+const SDOT_BIN := 256.0
+
+var solar: Solar
+var player: Node2D
+var canopy: CanopyFade
+var river: River
+var visible_trees: Array = []
+var view := Rect2()
+var _dots := {}               # bin -> PackedFloat32Array (x, y, kind, base, w, ph, birth)
+var _star_tex: Texture2D
+var _amber := {}
+var _tex := {}
+var _light_tex: Texture2D
+var _mat_cut: ShaderMaterial
+var _mat_nocut: ShaderMaterial
+var _pool: Array[Sprite2D] = []
+var _used := 0
+var _stars: Node2D
+var _sky := 0.0
+var _t0 := Time.get_ticks_msec()
+
+
+func _ready() -> void:
+	var f := FileAccess.open("res://data/stardots.bin", FileAccess.READ)
+	var raw := f.get_buffer(f.get_length()).to_float32_array()
+	for i in range(0, raw.size(), 7):
+		var key := Vector2i(int(floor(raw[i] / SDOT_BIN)), int(floor(raw[i + 1] / SDOT_BIN)))
+		if not _dots.has(key):
+			_dots[key] = PackedFloat32Array()
+		_dots[key].append_array(raw.slice(i, i + 7))
+	_star_tex = load("res://assets/night/starDot.png")
+	var j: Dictionary = JSON.parse_string(FileAccess.open("res://data/night.json", FileAccess.READ).get_as_text())
+	_amber = j.amber
+	for v in ["8", "9", "10"]:
+		for k in ["rim", "g0", "g1", "spill"]:
+			_tex[k + v] = load("res://assets/night/amber_%s_%s.png" % [k, v])
+	_light_tex = _radial(128, [[0.0, Color(1, 184 / 255.0, 84 / 255.0, 1)], [0.4, Color(1, 150 / 255.0, 52 / 255.0, 0.45)], [1.0, Color(1, 130 / 255.0, 40 / 255.0, 0)]])
+	var sh: Shader = load("res://scripts/amber_night.gdshader")
+	_mat_cut = ShaderMaterial.new()
+	_mat_cut.shader = sh
+	_mat_cut.set_shader_parameter("cut", 1.0)
+	_mat_nocut = ShaderMaterial.new()
+	_mat_nocut.shader = sh
+	_stars = Node2D.new()
+	_stars.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var m := CanvasItemMaterial.new()
+	m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_stars.material = m
+	_stars.draw.connect(_draw_stars)
+	add_child(_stars)
+
+
+static func _radial(size: int, stops: Array) -> Texture2D:
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var r := size / 2.0
+	for y in size:
+		for x in size:
+			var d := clampf(Vector2(x + 0.5 - r, y + 0.5 - r).length() / r, 0.0, 1.0)
+			var c: Color = stops[-1][1]
+			for i in range(stops.size() - 1):
+				if d <= stops[i + 1][0]:
+					c = (stops[i][1] as Color).lerp(stops[i + 1][1], (d - stops[i][0]) / (stops[i + 1][0] - stops[i][0]))
+					break
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
+
+
+func _spr(tex: Texture2D, rect: Rect2, alpha: float, cut: bool) -> void:
+	while _pool.size() <= _used:
+		var s := Sprite2D.new()
+		s.centered = false
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		add_child(s)
+		_pool.append(s)
+	var s := _pool[_used]
+	_used += 1
+	s.visible = true
+	s.texture = tex
+	s.position = rect.position
+	s.scale = rect.size / Vector2(tex.get_size())
+	s.modulate = Color(1, 1, 1, clampf(alpha, 0.0, 1.0))
+	s.material = _mat_cut if cut else _mat_nocut
+
+
+func update(v: Rect2) -> void:
+	view = v
+	_used = 0
+	var s: Dictionary = solar.state if solar else {}
+	var night := clampf(float(s.get("nightness", 0.0)), 0.0, 1.0)
+	_sky = clampf(float(s.get("starVisibility", 0.0)), 0.0, 1.0)
+	var clock := (Time.get_ticks_msec() - _t0) * 0.001
+	if night >= 0.03:
+		_amber_night(night, clock)
+	for i in range(_used, _pool.size()):
+		_pool[i].visible = false
+	_stars.queue_redraw()
+
+
+func _amber_night(night: float, clock: float) -> void:
+	var py: float = player.global_position.y if player else 1e9
+	_set_jin_cut()
+	for t in visible_trees:
+		var v := int(t.v)
+		if v < 8:
+			continue
+		var A: Dictionary = _amber[str(v)]
+		var w: float = t.w
+		var h: float = t.h
+		var sc: float = w / (float(A.FW) - 2.0 * AMBER_PAD)
+		var L := roundf(float(t.x) - w / 2.0)
+		var T := roundf(float(t.y) - h)
+		var ox := L - AMBER_PAD * sc
+		var oy := T - AMBER_PAD * sc
+		var pw := ceilf(float(A.FW) * sc)
+		var ph := ceilf(float(A.FH) * sc)
+		var nb: Array = A.nb
+		var kx := maxf(sc, pw / float(A.FW))
+		var ky := maxf(sc, ph / float(A.FH))
+		var box := Rect2(ox + nb[0] * kx - 3, oy + nb[1] * ky - 3, (nb[2] - nb[0]) * kx + 6, (nb[3] - nb[1]) * ky + 6)
+		if not box.intersects(view):
+			continue
+		var lp: float = t.get("lp", 0.0)
+		var pulse := 0.5 + 0.5 * sin(clock * (1.25 + lp * 0.4) + lp * 6.283)
+		var slow := 0.5 + 0.5 * sin(clock * 0.6 + lp * 4.0)
+		var cut: bool = py > float(t.y)
+		# halos das gemas (amberPaintHalos)
+		var i := 0
+		for li in A.lights:
+			var pi := 0.5 + 0.5 * sin(clock * 1.9 + i * 2.3 + lp * 6.283)
+			var x := L + float(li[0]) * w
+			var y := T + float(li[1]) * h
+			var R := (64.0 + 64.0 * float(li[2])) * sc * (1.0 + 0.12 * pi)
+			_spr(_light_tex, Rect2(x - R, y - R, R * 2, R * 2), night * float(li[2]) * (0.12 + 0.12 * pi), cut)
+			i += 1
+		_crop("spill", v, A, ox, oy, ceilf(float(A.spillWH[0]) * sc), ceilf(float(A.spillWH[1]) * sc), night * (0.42 + 0.40 * pulse), cut)
+		# emissão (amberDrawEmission com night*1,3)
+		var n2 := night * 1.3
+		_crop("rim", v, A, ox, oy, pw, ph, n2 * (0.62 + 0.28 * pulse), cut)
+		if pulse < 0.999:
+			_crop("g0", v, A, ox, oy, pw, ph, night * (1.0 - pulse), cut)
+		if pulse > 0.001:
+			_crop("g1", v, A, ox, oy, pw, ph, night * pulse, cut)
+
+
+func _crop(k: String, v: int, A: Dictionary, ox: float, oy: float, pw: float, ph: float, alpha: float, cut: bool) -> void:
+	var e: Dictionary = A[k]
+	if float(e.w) <= 0.0:
+		return
+	var kx: float = pw / float(e.W)
+	var ky: float = ph / float(e.H)
+	_spr(_tex[k + str(v)], Rect2(ox + e.x * kx, oy + e.y * ky, e.w * kx, e.h * ky), alpha, cut)
+
+
+func _set_jin_cut() -> void:
+	var spr: Sprite2D = player.get("_spr") if player else null
+	if spr == null or spr.texture == null:
+		RenderingServer.global_shader_parameter_set("jin_cut", Vector4.ZERO)
+		return
+	var tex := spr.texture
+	var cols := spr.hframes
+	var rows := spr.vframes
+	var cw := float(tex.get_width()) / cols
+	var ch := float(tex.get_height()) / rows
+	var fx := spr.frame % cols
+	var fy := spr.frame / cols
+	var r := Rect2(spr.global_position + spr.offset * spr.scale, Vector2(cw, ch) * spr.scale)
+	var tw := float(tex.get_width())
+	var th := float(tex.get_height())
+	var u0 := fx * cw / tw
+	var u1 := (fx + 1) * cw / tw
+	if spr.flip_h:
+		var tmp := u0
+		u0 = u1
+		u1 = tmp
+	RenderingServer.global_shader_parameter_set("jin_cut", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+	RenderingServer.global_shader_parameter_set("jin_cut_uv", Vector4(u0, fy * ch / th, u1, (fy + 1) * ch / th))
+	RenderingServer.global_shader_parameter_set("jin_cut_tex", tex)
+
+
+func _star_hidden(x: float, y: float) -> bool:
+	if player and absf(x - player.global_position.x) < 30.0 and y > player.global_position.y - 100.0 and y < player.global_position.y + 14.0:
+		return true
+	if canopy:
+		for t in visible_trees:
+			var u: float = (x - (float(t.x) - float(t.w) / 2.0)) / float(t.w)
+			var vv: float = (y - (float(t.y) - float(t.h))) / float(t.h)
+			if u < 0.0 or u >= 1.0 or vv < 0.0 or vv >= 1.0:
+				continue
+			if canopy._alpha_on(int(t.v), u, vv):
+				return true
+	return false
+
+
+func _draw_stars() -> void:
+	if _sky <= 0.02:
+		return
+	var t := (Time.get_ticks_msec() - _t0) * 0.001
+	var bx0 := int(floor(view.position.x / SDOT_BIN))
+	var bx1 := int(floor(view.end.x / SDOT_BIN))
+	var by0 := int(floor(view.position.y / SDOT_BIN))
+	var by1 := int(floor(view.end.y / SDOT_BIN))
+	for by in range(by0, by1 + 1):
+		for bx in range(bx0, bx1 + 1):
+			var l: PackedFloat32Array = _dots.get(Vector2i(bx, by), PackedFloat32Array())
+			for i in range(0, l.size(), 7):
+				var birth := l[i + 6]
+				if birth >= _sky:
+					continue
+				var x := l[i]
+				var y := l[i + 1]
+				if x < view.position.x - 7 or x > view.end.x + 7 or y < view.position.y - 7 or y > view.end.y + 7:
+					continue
+				var a := l[i + 3] * (0.55 + 0.45 * sin(t * l[i + 4] + l[i + 5])) * minf(1.0, (_sky - birth) / 0.12)
+				if a < 0.05:
+					continue
+				if _star_hidden(x, y):
+					continue
+				var kind := int(l[i + 2])
+				var c := Color(1, 1, 1, minf(1.0, a))
+				if kind == 0:
+					_stars.draw_rect(Rect2(roundf(x), roundf(y), 1, 1), Color(92 / 255.0, 128 / 255.0, 142 / 255.0, minf(1.0, a)))
+				else:
+					_stars.draw_texture_rect_region(_star_tex, Rect2(roundf(x) - 6, roundf(y) - 6, 13, 13), Rect2(kind * 13, 0, 13, 13), c)

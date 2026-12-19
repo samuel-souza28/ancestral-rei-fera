@@ -50,3 +50,15 @@ foliage_clock={
 "type": "float",
 "value": 0.0
 }
+jin_cut={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+jin_cut_uv={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+jin_cut_tex={
+"type": "sampler2D",
+"value": ""
+}
