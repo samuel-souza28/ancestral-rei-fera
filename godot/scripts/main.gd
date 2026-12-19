@@ -133,7 +133,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and baker:
 		for k in baker.repaint_all():
 			if _ground_spr.has(k):
-				_ground_spr[k].queue_free()
+				if is_instance_valid(_ground_spr[k]):
+					_ground_spr[k].queue_free()
 				_ground_spr.erase(k)
 				_ground_used.erase(k)
 
@@ -191,7 +192,8 @@ func _stream_ground(view: Rect2) -> void:
 		var keys := _ground_spr.keys()
 		keys.sort_custom(func(a, b): return _ground_used.get(a, 0) < _ground_used.get(b, 0))
 		for k in keys.slice(0, _ground_spr.size() - cap):
-			_ground_spr[k].queue_free()
+			if is_instance_valid(_ground_spr[k]):
+				_ground_spr[k].queue_free()
 			_ground_spr.erase(k)
 			_ground_used.erase(k)
 			baker.release(k)
@@ -244,7 +246,8 @@ func _stream_plants(view: Rect2) -> void:
 	for key in _plant_nodes.keys():
 		if key.x < x0 - 1 or key.x > x1 + 1 or key.y < y0 - 1 or key.y > y1 + 1:
 			for n in _plant_nodes[key]:
-				n.queue_free()
+				if is_instance_valid(n):
+					n.queue_free()
 			_plant_nodes.erase(key)
 	for cy in range(y0, y1 + 1):
 		for cx in range(x0, x1 + 1):
@@ -286,6 +289,16 @@ func _make_plant(p: Array) -> Sprite2D:
 # ---------- árvores: posições, tamanhos e polígonos de colisão exportados da v508 ----------
 var _tree_meta := {}
 var _sway_mats := {}
+var _glow_mats := {}
+var _amber_meta := {}
+
+
+func _amber_info(v: int) -> Dictionary:
+	if _amber_meta.is_empty():
+		var f := FileAccess.open("res://data/amber_meta.json", FileAccess.READ)
+		for m in JSON.parse_string(f.get_as_text()):
+			_amber_meta[int(m.v)] = m
+	return _amber_meta[v]
 
 
 func _tree_info(v: int) -> Dictionary:
@@ -339,13 +352,51 @@ func _make_tree(t: Dictionary) -> Node2D:
 		node.add_child(_layer(load("res://assets/trees2/wood_%d.png" % v), tl.x, tl.y, k))
 		node.add_child(_layer(load("res://assets/trees2/rootdress_%d.png" % v), tl.x, tl.y, k))
 	else:
-		var scale_f: float = w / GameData.AMBER_SIZE[v - AMBER_V0].x
-		var spr := Sprite2D.new()
-		spr.texture = load("res://assets/trees/amber%d.png" % (v - AMBER_V0))
-		spr.centered = false
-		spr.scale = Vector2(scale_f, scale_f)
-		spr.position = top_left - origin
-		node.add_child(spr)
+		# drawTree (âmbar) da v508: copa parada + faixas de 7 linhas balançando até o corte, tronco e
+		# raízes abaixo do corte, terra da base e o brilho das gemas somado à cena
+		var am := _amber_info(v)
+		var aw: float = am.width
+		var ah: float = am.height
+		var cut: float = am.cut
+		var sc := w / aw
+		var cut_px := roundf(cut * sc)
+		var tl := top_left - origin
+		var k := Vector2(sc, sc)
+		var st := _layer(load("res://assets/amber/stat_%d.png" % v), tl.x, tl.y, Vector2(sc, cut_px / cut))
+		st.region_enabled = true
+		st.region_rect = Rect2(0, 0, aw, cut)
+		node.add_child(st)
+		var fo := _layer(load("res://assets/amber/fol_%d.png" % v), tl.x, tl.y, Vector2(sc, sc))
+		if not _sway_mats.has(v):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://scripts/tree_sway.gdshader")
+			m.set_shader_parameter("fy0", 0.0)
+			m.set_shader_parameter("fy1", cut - 1.0)
+			m.set_shader_parameter("art_h", ah)
+			m.set_shader_parameter("art_w", aw)
+			m.set_shader_parameter("band", 7.0)
+			_sway_mats[v] = m
+		fo.material = _sway_mats[v]
+		fo.self_modulate = Color(clampf(float(t.get("lwp", 0.0)), 0.0, 1.0), 1.2 / 4.0, 0, 1)
+		node.add_child(fo)
+		for nm in ["wood", "rootdress"]:
+			var lw := _layer(load("res://assets/trees2/%s_%d.png" % [nm, v]), tl.x, tl.y + cut_px, Vector2(sc, (h - cut_px) / (ah - cut)))
+			lw.region_enabled = true
+			lw.region_rect = Rect2(0, cut, aw, ah - cut)
+			node.add_child(lw)
+		var pad: float = am.pad
+		var gl := _layer(load("res://assets/amber/rim_%d.png" % v), tl.x - pad * sc, tl.y - pad * sc, k)
+		if not _glow_mats.has(v):
+			var gm := ShaderMaterial.new()
+			gm.shader = load("res://scripts/amber_glow.gdshader")
+			gm.set_shader_parameter("rim", load("res://assets/amber/rim_%d.png" % v))
+			gm.set_shader_parameter("gem_flat", load("res://assets/amber/gemFlat_%d.png" % v))
+			gm.set_shader_parameter("gem_ramp", load("res://assets/amber/gemRamp_%d.png" % v))
+			gm.set_shader_parameter("gem_hi", load("res://assets/amber/gemHi_%d.png" % v))
+			_glow_mats[v] = gm
+		gl.material = _glow_mats[v]
+		gl.self_modulate = Color(clampf(float(t.get("lp", 0.0)), 0.0, 1.0), 0, 0, 1)
+		node.add_child(gl)
 	return node
 
 

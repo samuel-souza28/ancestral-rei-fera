@@ -67,7 +67,8 @@ func update(view: Rect2, dt: float) -> void:
 				want[i] = true
 	for i in _live.keys():
 		if not want.has(i):
-			_live[i].queue_free()
+			if is_instance_valid(_live[i]):
+				_live[i].queue_free()
 			_live.erase(i)
 	var px: float = player.global_position.x if player else -1e9
 	var py: float = player.global_position.y if player else -1e9

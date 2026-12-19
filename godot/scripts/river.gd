@@ -143,7 +143,8 @@ func stream(view: Rect2) -> void:
 				_start_chunk(key)
 	for key in _nodes.keys():
 		if not keep.has(key):
-			_nodes[key].root.queue_free()
+			if is_instance_valid(_nodes[key].root):
+				_nodes[key].root.queue_free()
 			_nodes.erase(key)
 
 

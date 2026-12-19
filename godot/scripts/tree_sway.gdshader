@@ -7,6 +7,7 @@ uniform float fy1 = 403.0;
 uniform float art_h = 404.0;
 uniform float art_w = 303.0;
 uniform float wind = 0.0;      // 0..1 (vento / 30 km/h)
+uniform float band = 6.0;      // swayBand: 6 nas comuns, 7 nas de âmbar
 varying flat vec4 pc;
 void vertex() { pc = COLOR; }
 void fragment() {
@@ -16,7 +17,7 @@ void fragment() {
 	if (sy < fy0 || sy > fy1) {
 		COLOR = vec4(0.0);
 	} else {
-		float bs = fy0 + floor((sy - fy0) / 6.0) * 6.0;
+		float bs = fy0 + floor((sy - fy0) / band) * band;
 		float tt = TIME * (1.05 + 0.5 * wind) + wp * 6.283;
 		float ph = wp * 9.0;
 		float dx = amp * (sin(tt + bs * 0.034 + ph) * 0.68 + sin(tt * 1.83 + bs * 0.097 + ph * 2.1) * 0.32);
