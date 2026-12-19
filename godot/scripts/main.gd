@@ -30,6 +30,8 @@ var _ground_root: Node2D
 var _ysort: Node2D
 var river: River
 var tall_grass: TallGrass
+var solar: Solar
+var atmosphere: Atmosphere
 
 
 func _ready() -> void:
@@ -74,6 +76,17 @@ func _ready() -> void:
 	add_child(hud)
 	player.hud = hud
 	player.river = river
+	solar = Solar.new()
+	solar.name = "Solar"
+	add_child(solar)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--solar="):
+			solar.mode = a.substr(8)
+	atmosphere = Atmosphere.new()
+	atmosphere.name = "Atmosphere"
+	atmosphere.solar = solar
+	atmosphere.player = player
+	add_child(atmosphere)
 	tall_grass = TallGrass.new()
 	tall_grass.name = "TallGrass"
 	tall_grass.ysort = _ysort
@@ -113,6 +126,8 @@ func _process(dt: float) -> void:
 	_stream_ground(view)
 	_stream_plants(view)
 	river.stream(view)
+	if solar:
+		river.night = solar.state.get("nightness", 0.0)
 
 
 # ---------- chão: blocos de 512 pintados pelo shader da v508, os mais perto primeiro ----------

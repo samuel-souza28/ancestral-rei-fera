@@ -1,0 +1,87 @@
+// Camadas de luz da v508 por cima do mundo, na mesma ordem: raios de sol (drawSunbeams),
+// véu da noite, luz quente do amanhecer/pôr do sol, luar e o brilho do sol (drawAtmosphere).
+// Tudo em "pontos do mundo" (vw x vh = tela / zoom), composto como no Canvas (source-over).
+shader_type canvas_item;
+render_mode blend_premul_alpha, unshaded;
+
+uniform vec2 view_size = vec2(1124.0, 548.0);
+uniform vec2 player_pos = vec2(562.0, 318.0);
+uniform float nightness = 0.0;
+uniform float warm = 0.0;
+uniform float ambient = 0.0;
+uniform float progress = 0.5;
+uniform float elevation = 1.0;
+uniform float moon_vis = 0.0;
+uniform float night_progress = 0.0;
+uniform float cloud = 0.0;
+uniform float beam_op = 0.0;
+uniform float beam_phase = 0.0;
+uniform bool lighting = true;
+
+vec4 over(vec4 dst, vec3 c, float a) { return vec4(c * a + dst.rgb * (1.0 - a), a + dst.a * (1.0 - a)); }
+
+// gradiente linear do Canvas entre paradas (cores em 0..255)
+float lin(float t, float t0, float t1, float a0, float a1) { return a0 + (a1 - a0) * clamp((t - t0) / (t1 - t0), 0.0, 1.0); }
+
+vec4 beam_sprite(vec2 q) {  // sprite de 56 x 300 de prepareSunbeams
+	if (q.x < 0.0 || q.x > 56.0 || q.y < 0.0 || q.y > 300.0) return vec4(0.0);
+	float u = q.x / 56.0, v = q.y / 300.0;
+	vec3 c; float a;
+	if (u < 0.24) { c = mix(vec3(255, 229, 150), vec3(255, 231, 157), u / 0.24); a = lin(u, 0.0, 0.24, 0.0, 0.025); }
+	else if (u < 0.5) { c = mix(vec3(255, 231, 157), vec3(255, 237, 180), (u - 0.24) / 0.26); a = lin(u, 0.24, 0.5, 0.025, 0.30); }
+	else if (u < 0.76) { c = mix(vec3(255, 237, 180), vec3(255, 231, 157), (u - 0.5) / 0.26); a = lin(u, 0.5, 0.76, 0.30, 0.025); }
+	else { c = mix(vec3(255, 231, 157), vec3(255, 229, 150), (u - 0.76) / 0.24); a = lin(u, 0.76, 1.0, 0.025, 0.0); }
+	float fade = v < 0.22 ? lin(v, 0.0, 0.22, 0.05, 1.0) : (v < 0.78 ? lin(v, 0.22, 0.78, 1.0, 0.78) : lin(v, 0.78, 1.0, 0.78, 0.0));
+	return vec4(c / 255.0, a * fade);
+}
+
+void fragment() {
+	vec2 p = SCREEN_UV * view_size;
+	vec4 acc = vec4(0.0);
+	if (lighting) {
+		// raios de sol: max(6, round(vw / 64)) faixas, cada uma girada e esticada
+		if (beam_op > 0.008) {
+			int beams = max(6, int(floor(view_size.x / 64.0 + 0.5)));
+			for (int i = 0; i < 40; i++) {
+				if (i >= beams) break;
+				float fi = float(i);
+				float sx = view_size.x * fract(fi * 0.618034 + 0.07) + float((i % 3) - 1) * 10.0;
+				float sy = -40.0 + float((i * 37) % 70);
+				float ang = beam_phase + float((i % 5) - 2) * 0.035;
+				vec2 sc = vec2(1.0 + float(i % 3) * 0.22, 1.0 + float(i % 4) * 0.10);
+				vec2 d = p - vec2(floor(sx + 0.5), floor(sy + 0.5));
+				float cs = cos(ang), sn = sin(ang);
+				vec2 l = vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs) / sc;
+				vec4 s = beam_sprite(l + vec2(28.0, 0.0));
+				acc = over(acc, s.rgb, s.a * beam_op);
+			}
+		}
+		// véu da noite e luz quente
+		float night_a = 0.80 * nightness;
+		if (night_a > 0.004) acc = over(acc, vec3(5, 12, 29) / 255.0, night_a);
+		if (warm > 0.004) acc = over(acc, vec3(255, 145, 55) / 255.0, min(0.22, warm * 1.55));
+		// luar: halo da lua no alto e a poça de luz em volta do Jin
+		if (moon_vis > 0.02) {
+			float a = moon_vis * (1.0 - clamp(cloud, 0.0, 1.0) * 0.5);
+			float r = max(14.0, min(view_size.x, view_size.y) * 0.035);
+			vec2 mc = vec2(view_size.x / 2.0 + 52.0 * cos(PI * night_progress), 48.0 - 36.0 * sin(PI * night_progress));
+			float t = clamp((length(p - mc) - r * 0.5) / (r * 6.0 - r * 0.5), 0.0, 1.0);
+			acc = over(acc, vec3(190, 212, 255) / 255.0, 0.40 * a * (1.0 - t));
+			float pool = max(view_size.x, view_size.y) * 0.42;
+			float tp = clamp(length(p - player_pos) / pool, 0.0, 1.0);
+			acc = over(acc, mix(vec3(104, 136, 200), vec3(92, 122, 186), tp) / 255.0, 0.40 * a * (1.0 - tp));
+		}
+		// brilho do sol: gradiente radial a partir de onde o sol está no céu
+		if (ambient > 0.015) {
+			vec2 sc2 = vec2(view_size.x * (1.0 - progress), view_size.y * (0.10 + 0.18 * (1.0 - elevation)));
+			float radius = max(view_size.x, view_size.y) * 0.72;
+			float alpha = 0.19 * ambient;
+			float dawn = min(1.0, abs(progress - 0.5) * 2.0);
+			vec3 c = vec3(floor(226.0 + 25.0 * dawn + 0.5), floor(237.0 - 21.0 * dawn + 0.5), floor(239.0 - 63.0 * dawn + 0.5)) / 255.0;
+			float t = clamp(length(p - sc2) / radius, 0.0, 1.0);
+			float ga = t < 0.34 ? mix(alpha, alpha * 0.48, t / 0.34) : mix(alpha * 0.48, 0.0, (t - 0.34) / 0.66);
+			acc = over(acc, c, ga);
+		}
+	}
+	COLOR = acc;
+}
