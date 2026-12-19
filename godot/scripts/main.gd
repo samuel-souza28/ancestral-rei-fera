@@ -29,6 +29,7 @@ var _cover_tex: Texture2D
 var _ground_root: Node2D
 var _ysort: Node2D
 var river: River
+var tall_grass: TallGrass
 
 
 func _ready() -> void:
@@ -73,6 +74,11 @@ func _ready() -> void:
 	add_child(hud)
 	player.hud = hud
 	player.river = river
+	tall_grass = TallGrass.new()
+	tall_grass.name = "TallGrass"
+	tall_grass.ysort = _ysort
+	tall_grass.player = player
+	add_child(tall_grass)
 	_make_borders()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--autotest="):
@@ -81,7 +87,10 @@ func _ready() -> void:
 			add_child(at)
 		elif a.begins_with("--shot="):
 			var ls: Node = load("res://scripts/logshot.gd").new()
-			ls.out = a.substr(7)
+			var parts := a.substr(7).split(",")
+			ls.out = parts[0]
+			if parts.size() >= 3:
+				ls.pos = Vector2(float(parts[1]), float(parts[2]))
 			add_child(ls)
 		elif a.begins_with("--runtest="):
 			var rt: Node = load("res://scripts/runtest.gd").new()
@@ -97,8 +106,10 @@ func _view_rect() -> Rect2:
 	return Rect2(a, b - a)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	var view := _view_rect()
+	if tall_grass:
+		tall_grass.update(view, dt)
 	_stream_ground(view)
 	_stream_plants(view)
 	river.stream(view)
