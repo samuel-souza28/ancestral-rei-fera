@@ -64,6 +64,10 @@ func _ready() -> void:
 	_ysort.name = "YSort"
 	_ysort.y_sort_enabled = true
 	add_child(_ysort)
+	nests = NestsHives.new()
+	nests.name = "NestsHives"
+	nests.ysort = _ysort
+	add_child(nests)
 	var i := 0
 	for t in world.trees:
 		t["i"] = i
@@ -71,13 +75,16 @@ func _ready() -> void:
 		var tn := _make_tree(t)
 		_tree_nodes.append(tn)
 		_ysort.add_child(tn)
+		nests.add_tree_nests(t)
 		i += 1
+	nests.setup_hives()
 	var player: CharacterBody2D = preload("res://scripts/player.gd").new()
 	player.name = "Jin"
 	player.position = SPAWN
 	player.map_size = Vector2(WORLD_W, WORLD_H)
 	player.world_size = Vector2(WORLD_W, WORLD_H)
 	player.trees = world.trees
+	player.hives = nests
 	_ysort.add_child(player)
 	canopy = CanopyFade.new()
 	canopy.name = "CanopyFade"
@@ -131,7 +138,7 @@ func _ready() -> void:
 	dapples.name = "Dapples"
 	dapples.shadows = shadows
 	dapples.solar = solar
-	dapples.trees = world.trees
+	dapples.trees = visible_trees
 	add_child(dapples)
 	tall_grass = TallGrass.new()
 	tall_grass.name = "TallGrass"
@@ -185,7 +192,8 @@ func _view_rect() -> Rect2:
 func _process(dt: float) -> void:
 	if baker == null:
 		return
-	foliage_clock += dt
+	# foliageAnimationClock da v508: a copa balança mais devagar à noite
+	foliage_clock += dt * (1.0 - 0.45 * (float(solar.state.get("nightness", 0.0)) if solar else 0.0))
 	RenderingServer.global_shader_parameter_set("foliage_clock", foliage_clock)
 	var view := _view_rect()
 	if tall_grass:
@@ -201,12 +209,45 @@ func _process(dt: float) -> void:
 			dapples.update(view)
 	if fruit:
 		fruit.update(view)
+	_cull_trees(view)
 	if canopy:
 		canopy.update(view, dt)
 	if critters:
 		critters.update(view, dt)
+	if nests:
+		nests.update(view)
 	if solar:
 		river.night = solar.state.get("nightness", 0.0)
+
+
+# visibleTrees da v508: a árvore só é desenhada se a base estiver dentro do raio de visão do Jin
+# (viewDistanceRadius, 'sem-nevoa' = meia diagonal + 48) e perto da tela
+var visible_trees: Array = []
+func _cull_trees(view: Rect2) -> void:
+	var jin: Node2D = shadows.player if shadows else null
+	if jin == null:
+		return
+	var px := jin.global_position.x
+	var py := jin.global_position.y
+	var vr := Vector2(view.size.x * 0.5, view.size.y * 0.5).length() + 48.0
+	var vr2 := vr * vr
+	visible_trees.clear()
+	for i in range(_trees.size()):
+		var t: Dictionary = _trees[i]
+		var tx: float = t.x
+		var ty: float = t.y
+		var tw: float = t.w
+		var pad := maxf(tw / 2.0 + 16.0, 416.0 - tw / 2.0)
+		var top: float = ty - float(t.h)
+		var vis := tx + pad > view.position.x and tx - pad < view.end.x and ty + 8.0 > view.position.y \
+			and top < view.end.y and (tx - px) * (tx - px) + (ty - py) * (ty - py) <= vr2
+		var n: Node2D = _tree_nodes[i]
+		if n.visible != vis:
+			n.visible = vis
+			if nests:
+				nests.set_tree_visible(t, vis)
+		if vis:
+			visible_trees.append(t)
 
 
 func _jin_shade() -> void:
@@ -360,6 +401,7 @@ var _jin_mat: ShaderMaterial
 var foliage_clock := 0.0
 var dapples: Dapples
 var critters: BushesRabbits
+var nests: NestsHives
 
 
 func _amber_info(v: int) -> Dictionary:
