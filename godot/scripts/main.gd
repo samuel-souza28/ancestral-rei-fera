@@ -172,6 +172,12 @@ func _ready() -> void:
 	ripples.name = "WaterRipples"
 	add_child(ripples)
 	player.ripples = ripples
+	sky_fx = SkyFx.new()
+	sky_fx.name = "SkyFx"
+	sky_fx.solar = solar
+	add_child(sky_fx)
+	add_child(sky_fx.moon_layer)
+	move_child(sky_fx.moon_layer, atmosphere.get_index())
 	ducks = Ducks.new()
 	ducks.name = "Ducks"
 	ducks.ysort = _ysort
@@ -311,6 +317,8 @@ func _process(dt: float) -> void:
 		squirrels.update(view)
 	if ripples:
 		ripples.update(view)
+	if sky_fx:
+		sky_fx.update(view, dt)
 	if night_lights:
 		night_lights.update(view)
 	if solar:
@@ -510,6 +518,7 @@ var squirrels: Squirrels
 var ripples: WaterRipples
 var reflections: WaterReflections
 var river_life: RiverLife
+var sky_fx: SkyFx
 
 
 func _amber_info(v: int) -> Dictionary:
