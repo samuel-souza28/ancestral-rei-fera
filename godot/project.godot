@@ -38,3 +38,10 @@ textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.1, 0.18, 0.08, 1)
 2d/snap/snap_2d_transforms_to_pixel=false
+
+[shader_globals]
+
+jin_hole={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

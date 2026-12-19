@@ -66,7 +66,9 @@ func _ready() -> void:
 	for t in world.trees:
 		t["i"] = i
 		_trees.append(t)
-		_ysort.add_child(_make_tree(t))
+		var tn := _make_tree(t)
+		_tree_nodes.append(tn)
+		_ysort.add_child(tn)
 		i += 1
 	var player: CharacterBody2D = preload("res://scripts/player.gd").new()
 	player.name = "Jin"
@@ -75,6 +77,12 @@ func _ready() -> void:
 	player.world_size = Vector2(WORLD_W, WORLD_H)
 	player.trees = world.trees
 	_ysort.add_child(player)
+	canopy = CanopyFade.new()
+	canopy.name = "CanopyFade"
+	canopy.trees = _trees
+	canopy.nodes = _tree_nodes
+	canopy.player = player
+	add_child(canopy)
 	var hud: CanvasLayer = preload("res://scripts/hud.gd").new()
 	hud.name = "HUD"
 	add_child(hud)
@@ -157,11 +165,31 @@ func _process(dt: float) -> void:
 	_stream_plants(view)
 	river.stream(view)
 	if shadows:
-		shadows.update(view)
+		shadows.update(view, dt)
+		_jin_shade()
 	if fruit:
 		fruit.update(view)
+	if canopy:
+		canopy.update(view, dt)
 	if solar:
 		river.night = solar.state.get("nightness", 0.0)
+
+
+func _jin_shade() -> void:
+	var jin: Node2D = shadows.player
+	if jin == null:
+		return
+	var spr: Sprite2D = jin.get("_spr")
+	if spr == null:
+		return
+	if _jin_mat == null:
+		_jin_mat = ShaderMaterial.new()
+		_jin_mat.shader = load("res://scripts/jin_shade.gdshader")
+		spr.material = _jin_mat
+	var a: float = shadows.shade
+	if river and river.foot_zone(jin.global_position.x, jin.global_position.y) == 3:
+		a = 0.0
+	_jin_mat.set_shader_parameter("shade", minf(0.7, a) if a > 0.01 else 0.0)
 
 
 # ---------- chão: blocos de 512 pintados pelo shader da v508, os mais perto primeiro ----------
@@ -291,6 +319,10 @@ var _tree_meta := {}
 var _sway_mats := {}
 var _glow_mats := {}
 var _amber_meta := {}
+var _plain_mat: ShaderMaterial
+var _tree_nodes: Array = []
+var canopy: CanopyFade
+var _jin_mat: ShaderMaterial
 
 
 func _amber_info(v: int) -> Dictionary:
@@ -317,6 +349,10 @@ func _layer(tex: Texture2D, left: float, top: float, k: Vector2) -> Sprite2D:
 	s.centered = false
 	s.position = Vector2(left, top)
 	s.scale = k
+	if _plain_mat == null:
+		_plain_mat = ShaderMaterial.new()
+		_plain_mat.shader = load("res://scripts/tree_plain.gdshader")
+	s.material = _plain_mat
 	return s
 
 

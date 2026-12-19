@@ -20,6 +20,14 @@ var _pool: Array[Sprite2D] = []
 var _jin: Sprite2D
 var _contact: Sprite2D
 var view := Rect2()
+var river: River
+var shade := 0.0                # GSH.shade: o quanto o Jin está na sombra (já vezes a opacidade)
+var _mask := {}                 # v -> PackedByteArray (alfa da máscara arredondada)
+var _items: Array = []          # árvores desenhadas neste quadro: [v, left, top, s, sv, gy, rows]
+var _alpha := 0.0
+var _dx := 0.0
+var _dy := 0.3
+var _k := 0.55
 
 
 func _ready() -> void:
@@ -28,6 +36,9 @@ func _ready() -> void:
 	for t in j.trees:
 		_info[int(t.v)] = t
 		_tex[int(t.v)] = load("res://assets/shadow/tree_%d.png" % int(t.v))
+		var mf := FileAccess.open("res://data/shadow_masks/mask_%d.bin" % int(t.v), FileAccess.READ)
+		if mf:
+			_mask[int(t.v)] = mf.get_buffer(mf.get_length()).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).slice(4)
 	_vp = SubViewport.new()
 	_vp.transparent_bg = true
 	_vp.disable_3d = true
@@ -87,8 +98,9 @@ func _sprite(i: int) -> Sprite2D:
 	return _pool[i]
 
 
-func update(v: Rect2) -> void:
+func update(v: Rect2, dt: float = 0.016) -> void:
 	view = v
+	dt = minf(0.1, dt)
 	var main_size := get_viewport().get_visible_rect().size
 	var size := Vector2i(maxi(1, int(ceil(main_size.x * Q))), maxi(1, int(ceil(main_size.y * Q))))
 	if _vp.size != size:
@@ -104,6 +116,8 @@ func update(v: Rect2) -> void:
 		_contact.position = player.global_position + Vector2(0, 2)
 		_contact.modulate.a = 0.40
 	if not day:
+		_items.clear()
+		shade += (0.0 - shade) * minf(1.0, dt * 6.0)
 		for sp in _pool:
 			sp.visible = false
 		_jin.visible = false
@@ -121,6 +135,11 @@ func update(v: Rect2) -> void:
 	_view_mat.set_shader_parameter("amount", minf(0.6, s.shadowOpacity * 0.72))
 	# árvores perto da tela (gshTrees)
 	var used := 0
+	_items.clear()
+	_alpha = minf(0.6, s.shadowOpacity * 0.72)
+	_dx = dx
+	_dy = dy
+	_k = k
 	for t in trees:
 		if t.y < view.position.y - 60 or t.y - t.h > view.end.y + 40:
 			continue
@@ -144,6 +163,7 @@ func update(v: Rect2) -> void:
 		sp.texture = _tex[int(t.v)]
 		sp.region_rect = Rect2(0, 0, inf.W, rows)
 		sp.transform = Transform2D(Vector2(sc, 0), Vector2(-dx * k * sv, -dy * k * sv), Vector2(left + dx * k * h0, gy + dy * k * h0))
+		_items.append([int(t.v), left, top, sc, sv, gy, rows])
 	for i in range(used, _pool.size()):
 		_pool[i].visible = false
 	# Jin: silhueta do quadro atual (máscara em meia resolução na v508 = metade da célula aqui)
@@ -166,3 +186,36 @@ func update(v: Rect2) -> void:
 		_jin.transform = Transform2D(Vector2(sc2, 0), Vector2(-dx * k * sc2, -dy * k * sc2), Vector2(left2 + dx * k * h02, gy2 + dy * k * h02))
 	else:
 		_jin.visible = false
+	# Jin na sombra: média da cobertura em 3 pontos dos pés, vezes a opacidade, seguida a 7/s
+	var cov := 0.0
+	if player:
+		var fx: float = player.global_position.x
+		var fy: float = player.global_position.y
+		for pt in [Vector2(fx, fy - 2), Vector2(fx - 7, fy - 1), Vector2(fx + 7, fy - 1)]:
+			cov += cover_at(pt.x, pt.y)
+		cov /= 3.0
+	var target := cov * _alpha * 0.95
+	shade += (target - shade) * minf(1.0, dt * 7.0)
+
+
+# gshCoverOne / gshCoverAt: quanto da sombra das árvores (0..1) cobre um ponto do chão
+func cover_at(x: float, y: float) -> float:
+	var best := 0.0
+	for it in _items:
+		var a: PackedByteArray = _mask.get(it[0], PackedByteArray())
+		if a.is_empty():
+			continue
+		var inf: Dictionary = _info[it[0]]
+		var z: float = (y - it[5]) / (_dy * _k)
+		if z < 0.0:
+			continue
+		var my := int(floor((it[5] - it[2] - z) / it[4]))
+		var mx := int(floor((x - it[1] - _dx * _k * z) / it[3]))
+		if mx < 0 or mx >= int(inf.W) or my < 0 or my >= int(it[6]):
+			continue
+		var v := a[my * int(inf.W) + mx] / 255.0
+		if v > best:
+			best = v
+			if best >= 1.0:
+				break
+	return best
