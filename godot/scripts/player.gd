@@ -36,6 +36,11 @@ var _idle_cache := {}       # direção -> textura (no máximo 3 na memória)
 var _idle_order: Array[int] = []
 var _idle_loading := {}     # direção -> caminho em carregamento
 var _spr: Sprite2D
+var ripples: Node = null        # WaterRipples (ondinhas quando anda dentro d'água)
+var _wet_refl: Node2D
+var _wet := false
+var _wet_ripple := -9.0
+const WET_LINE_UP := 17.0
 var _cam: Camera2D
 
 
@@ -54,8 +59,17 @@ func _ready() -> void:
 	_spr.centered = false
 	_spr.scale = Vector2(SCALE, SCALE)
 	_spr.offset = Vector2(-128, -ANCHOR)
-	_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_spr)
+	_wet_refl = Node2D.new()
+	_wet_refl.name = "WetRefl"
+	var wm := ShaderMaterial.new()
+	wm.shader = load("res://scripts/wet_row.gdshader")
+	_wet_refl.material = wm
+	_wet_refl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_wet_refl.visible = false
+	_wet_refl.draw.connect(_draw_wet_refl)
+	add_child(_wet_refl)
 	_cam = Camera2D.new()
 	_cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
 	_cam.zoom = Vector2(0.7, 0.7)  # zoom 'Médio' da v508
@@ -215,6 +229,45 @@ func _process(_dt: float) -> void:
 	_cam.offset = Vector2(0, -0.08 * vh)
 	_poll_idle()
 	_update_sprite()
+	_update_wet()
+
+
+# drawPlayer da v508 com o pé na zona 3 (água rasa): parte de baixo tingida de azul, 8 linhas do pé
+# espelhadas logo abaixo (ondulando) e ondinhas enquanto anda
+func _update_wet() -> void:
+	var p := global_position
+	_wet = river != null and river.foot_zone(p.x, p.y) == 3
+	var m := _spr.material as ShaderMaterial
+	if m:
+		m.set_shader_parameter("wet_y", ((roundf(p.y) - WET_LINE_UP) - p.y) / SCALE if _wet else 1e9)
+	_wet_refl.visible = _wet
+	if _wet:
+		_wet_refl.queue_redraw()
+		var now := Time.get_ticks_msec() * 0.001
+		if moving and ripples and now - _wet_ripple > (0.30 if running else 0.46):
+			_wet_ripple = now
+			ripples.push(p.x, p.y + 1.0, 256.0 * SCALE * 0.22, 0.85, 1.5)
+
+
+func _draw_wet_refl() -> void:
+	var tex := _spr.texture
+	if tex == null:
+		return
+	var cw := float(tex.get_width()) / _spr.hframes
+	var ch := float(tex.get_height()) / _spr.vframes
+	var fx := (_spr.frame % _spr.hframes) * cw
+	var fyy := (_spr.frame / _spr.hframes) * ch
+	var y := global_position.y
+	var fy := roundf(y)
+	var now := Time.get_ticks_msec() * 0.001
+	for k in 8:
+		var row_y := fy - 1.0 - k
+		var ty := (row_y - y) / SCALE + ANCHOR
+		if ty < 0.0:
+			break
+		var wob := sin(now * 3.1 + k * 0.7) * (1.0 + k * 0.1)
+		var dst := Rect2(-128.0 * SCALE + roundf(wob), fy - y + k, cw * SCALE, 1.0)
+		_wet_refl.draw_texture_rect_region(tex, dst, Rect2(fx, fyy + ty, cw, 1.0 / SCALE), Color(1, 1, 1, 0.42 * (1.0 - k / 8.0)))
 
 
 func _update_sprite() -> void:

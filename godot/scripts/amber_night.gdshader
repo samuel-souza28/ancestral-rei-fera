@@ -9,7 +9,7 @@ global uniform sampler2D jin_cut_tex : filter_linear;
 varying vec2 wpos;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
+	vec4 c = COLOR;   // no fragment, COLOR já vem com a textura vezes a cor do nó
 	float k = 1.0;
 	if (cut > 0.5 && jin_cut.z > 0.0) {
 		vec2 q = (wpos - jin_cut.xy) / jin_cut.zw;

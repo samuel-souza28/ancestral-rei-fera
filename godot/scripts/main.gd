@@ -171,6 +171,7 @@ func _ready() -> void:
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
 	add_child(ripples)
+	player.ripples = ripples
 	ducks = Ducks.new()
 	ducks.name = "Ducks"
 	ducks.ysort = _ysort
@@ -180,6 +181,12 @@ func _ready() -> void:
 	ducks.trees = world.trees
 	ducks.ripples = ripples
 	add_child(ducks)
+	river_life = RiverLife.new()
+	river_life.name = "RiverLife"
+	river_life.player = player
+	river_life.solar = solar
+	river_life.ducks = ducks
+	add_child(river_life)
 	flyers = FlyingWildlife.new()
 	flyers.name = "FlyingWildlife"
 	flyers.ysort = _ysort
@@ -188,6 +195,15 @@ func _ready() -> void:
 	flyers.river = river
 	flyers.visible_trees = visible_trees
 	add_child(flyers)
+	reflections = WaterReflections.new()
+	reflections.name = "WaterReflections"
+	reflections.main = self
+	reflections.river = river
+	reflections.solar = solar
+	reflections.player = player
+	reflections.game = game
+	reflections.process_priority = 100
+	add_child(reflections)
 	night_lights = NightLights.new()
 	night_lights.name = "NightLights"
 	night_lights.solar = solar
@@ -285,6 +301,8 @@ func _process(dt: float) -> void:
 		flyers.update(view)
 	if ducks:
 		ducks.update(view)
+	if river_life:
+		river_life.update(view)
 	if jupiter:
 		jupiter.update()
 	if small:
@@ -463,6 +481,7 @@ func _make_plant(p: Array) -> Sprite2D:
 	s.position = Vector2(p[0], p[1])
 	s.offset = Vector2((sx - p[0]) / k.x, (sy - p[1]) / k.y)
 	s.flip_h = int(p[7]) == 1
+	s.set_meta("nw", river.zone_at(p[0], p[1] + 14) <= 3 or river.zone_at(p[0], p[1] + 34) <= 3 or river.zone_at(p[0], p[1] + 54) <= 3)
 	s.self_modulate = Color(clampf(p[5] / 16.0, 0.0, 1.0), clampf(p[6] / 2.0, 0.0, 1.0), int(p[2]) / 255.0, 1.0)
 	_ysort.add_child(s)
 	return s
@@ -489,6 +508,8 @@ var jupiter: Jupiter
 var small: SmallLife
 var squirrels: Squirrels
 var ripples: WaterRipples
+var reflections: WaterReflections
+var river_life: RiverLife
 
 
 func _amber_info(v: int) -> Dictionary:
