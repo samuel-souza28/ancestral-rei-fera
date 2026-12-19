@@ -32,6 +32,7 @@ var river: River
 var tall_grass: TallGrass
 var solar: Solar
 var atmosphere: Atmosphere
+var shadows: ShadowPass
 
 
 func _ready() -> void:
@@ -87,6 +88,12 @@ func _ready() -> void:
 	atmosphere.solar = solar
 	atmosphere.player = player
 	add_child(atmosphere)
+	shadows = ShadowPass.new()
+	shadows.name = "Shadows"
+	shadows.solar = solar
+	shadows.player = player
+	shadows.trees = world.trees
+	add_child(shadows)
 	tall_grass = TallGrass.new()
 	tall_grass.name = "TallGrass"
 	tall_grass.ysort = _ysort
@@ -126,6 +133,8 @@ func _process(dt: float) -> void:
 	_stream_ground(view)
 	_stream_plants(view)
 	river.stream(view)
+	if shadows:
+		shadows.update(view)
 	if solar:
 		river.night = solar.state.get("nightness", 0.0)
 

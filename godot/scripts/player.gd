@@ -42,23 +42,6 @@ func _ready() -> void:
 		_walk.append(load("res://assets/jin/walk_%d.webp" % r))
 		_run.append(load("res://assets/jin/run_%d.webp" % r))
 	_idle_first = load("res://assets/jin/idle_first.webp")
-	# sombra simples sob os pés
-	var sh_spr := Sprite2D.new()
-	var gt := GradientTexture2D.new()
-	gt.width = 64
-	gt.height = 64
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)
-	var gr := Gradient.new()
-	gr.set_color(0, Color(0, 0, 0, 0.42))
-	gr.set_color(1, Color(0, 0, 0, 0))
-	gt.gradient = gr
-	sh_spr.texture = gt
-	sh_spr.scale = Vector2(0.9, 0.32)
-	sh_spr.position = Vector2(0, 1)
-	sh_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	add_child(sh_spr)
 	_spr = Sprite2D.new()
 	_spr.centered = false
 	_spr.scale = Vector2(SCALE, SCALE)
