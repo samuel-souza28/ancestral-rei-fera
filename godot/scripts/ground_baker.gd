@@ -1,25 +1,28 @@
-# Pinta os blocos de chão (512 x 512) com o shader portado da v508 e guarda cada um como textura.
-# Um bloco por quadro, na ordem pedida (o mais perto da câmera primeiro).
+# Pinta os blocos de chão (512 x 512) com a receita da v508, sem travar o jogo:
+#  1) os campos da grade de 4 px (bioma, sombra das copas, ruídos, folha, rio) vão para 3 texturas 136 x 136;
+#  2) no quadro seguinte o bloco é pintado numa SubViewport própria, que fica como textura do bloco.
+# Nada volta da placa de vídeo para o processador (sem espera).
 class_name GroundBaker
 extends Node
 
 const SIZE := 512
 const CW := 136
 const MAXT := 24
-const BANDS := 4
-const BAND_H := SIZE / BANDS
 
 signal chunk_ready(key: Vector2i, tex: Texture2D)
 
 var trees: Array = []          # {cx, cy, rx, ry, seed, litter}
-var river_chunks := {}         # Vector2i(x0, y0) -> true
-var _vp: SubViewport
-var _rect: ColorRect
-var _mat: ShaderMaterial
-var _busy := false
+var river_chunks := {}
+var _field_vps: Array[SubViewport] = []
+var _field_mats: Array[ShaderMaterial] = []
+var _free_slots: Array = []    # {vp, mat}
+var _slots := {}               # Vector2i -> slot
 var _queue: Array[Vector2i] = []
 var _queued := {}
 var _river_cache := {}
+var _stage := 0                # 0 livre, 1 campos pedidos, 2 pintura pedida
+var _cur := Vector2i.ZERO
+var _paint_shader: Shader
 
 
 func setup(world: Dictionary) -> void:
@@ -30,19 +33,25 @@ func setup(world: Dictionary) -> void:
 		var j: Dictionary = JSON.parse_string(f.get_as_text())
 		for c in j.chunks:
 			river_chunks[Vector2i(int(c[0]), int(c[1]))] = true
-	_vp = SubViewport.new()
-	_vp.size = Vector2i(SIZE, BAND_H)
-	_vp.transparent_bg = false
-	_vp.disable_3d = true
-	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
-	add_child(_vp)
-	_rect = ColorRect.new()
-	_rect.size = Vector2(SIZE, BAND_H)
-	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://scripts/ground_paint.gdshader")
-	_rect.material = _mat
-	_vp.add_child(_rect)
+	var fs: Shader = load("res://scripts/ground_fields.gdshader")
+	for i in 3:
+		var vp := SubViewport.new()
+		vp.size = Vector2i(CW, CW)
+		vp.transparent_bg = false
+		vp.disable_3d = true
+		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		add_child(vp)
+		var r := ColorRect.new()
+		r.size = Vector2(CW, CW)
+		var m := ShaderMaterial.new()
+		m.shader = fs
+		m.set_shader_parameter("which", i)
+		r.material = m
+		vp.add_child(r)
+		_field_vps.append(vp)
+		_field_mats.append(m)
+	_paint_shader = load("res://scripts/ground_paint.gdshader")
 
 
 # groundTreeShadeParams() + groundChunkTrees() da v508
@@ -91,7 +100,7 @@ func _river_texture(key: Vector2i) -> Texture2D:
 
 
 func request(key: Vector2i) -> void:
-	if _queued.has(key):
+	if _queued.has(key) or _slots.has(key):
 		return
 	_queued[key] = true
 	_queue.append(key)
@@ -102,27 +111,22 @@ func cancel_all() -> void:
 	_queued.clear()
 
 
-# Pinta um bloco inteiro (as 4 faixas) e devolve a imagem.
-func bake_now(key: Vector2i) -> Image:
-	var out := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	_prepare(key)
-	for b in BANDS:
-		await _bake_band(b, out)
-	return out
+# o bloco saiu do cache: a SubViewport volta para a reserva
+func release(key: Vector2i) -> void:
+	if _slots.has(key) and not (_stage != 0 and _cur == key):
+		_free_slots.append(_slots[key])
+		_slots.erase(key)
 
 
-func _bake_band(b: int, out: Image) -> void:
-	_mat.set_shader_parameter("band_y", b * BAND_H)
-	_mat.set_shader_parameter("band_h", BAND_H)
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	await RenderingServer.frame_post_draw
-	var img := _vp.get_texture().get_image()
-	if img.get_format() != Image.FORMAT_RGBA8:
-		img.convert(Image.FORMAT_RGBA8)
-	out.blit_rect(img, Rect2i(0, 0, SIZE, BAND_H), Vector2i(0, b * BAND_H))
+# depois de o Android pausar o app, o conteúdo das texturas pode se perder: repinta tudo
+func repaint_all() -> Array:
+	var keys := _slots.keys()
+	for k in keys:
+		release(k)
+	return keys
 
 
-func _prepare(key: Vector2i) -> void:
+func _set_fields(key: Vector2i) -> bool:
 	var list := trees_for_chunk(key.x, key.y)
 	var tv := PackedVector4Array()
 	var ts := PackedInt32Array()
@@ -133,25 +137,75 @@ func _prepare(key: Vector2i) -> void:
 			tv.append(Vector4(p.cx, p.cy, p.rx, p.ry)); ts.append(p.seed); tl.append(p.litter)
 		else:
 			tv.append(Vector4(0, 0, 1, 1)); ts.append(0); tl.append(0)
-	if list.size() > MAXT:
-		push_warning("bloco %s tem %d árvores (máx %d)" % [key, list.size(), MAXT])
-	_mat.set_shader_parameter("chunk_origin", key)
-	_mat.set_shader_parameter("trees", tv)
-	_mat.set_shader_parameter("tree_seed", ts)
-	_mat.set_shader_parameter("tree_litter", tl)
-	_mat.set_shader_parameter("tree_count", mini(list.size(), MAXT))
 	var rt := _river_texture(key) if river_chunks.has(key) else null
-	_mat.set_shader_parameter("has_river", rt != null)
-	if rt:
-		_mat.set_shader_parameter("river_field", rt)
+	for m in _field_mats:
+		m.set_shader_parameter("chunk_origin", key)
+		m.set_shader_parameter("trees", tv)
+		m.set_shader_parameter("tree_seed", ts)
+		m.set_shader_parameter("tree_litter", tl)
+		m.set_shader_parameter("tree_count", mini(list.size(), MAXT))
+		m.set_shader_parameter("has_river", rt != null)
+		if rt:
+			m.set_shader_parameter("river_field", rt)
+	for vp in _field_vps:
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return list.size() > 0
+
+
+func _slot() -> Dictionary:
+	if not _free_slots.is_empty():
+		return _free_slots.pop_back()
+	var vp := SubViewport.new()
+	vp.size = Vector2i(SIZE, SIZE)
+	vp.transparent_bg = false
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(vp)
+	var r := ColorRect.new()
+	r.size = Vector2(SIZE, SIZE)
+	var m := ShaderMaterial.new()
+	m.shader = _paint_shader
+	r.material = m
+	vp.add_child(r)
+	return {vp = vp, mat = m}
+
+
+var _has_trees := false
 
 
 func _process(_dt: float) -> void:
-	if _busy or _queue.is_empty():
-		return
-	_busy = true
-	var key: Vector2i = _queue.pop_front()
-	var img: Image = await bake_now(key)
-	_queued.erase(key)
-	_busy = false
-	chunk_ready.emit(key, ImageTexture.create_from_image(img))
+	match _stage:
+		0:
+			if _queue.is_empty():
+				return
+			_cur = _queue.pop_front()
+			_queued.erase(_cur)
+			_has_trees = _set_fields(_cur)
+			_stage = 1
+		1:
+			var s := _slot()
+			var m: ShaderMaterial = s.mat
+			m.set_shader_parameter("chunk_origin", _cur)
+			m.set_shader_parameter("band_y", 0)
+			m.set_shader_parameter("band_h", SIZE)
+			m.set_shader_parameter("f_bs", _field_vps[0].get_texture())
+			m.set_shader_parameter("f_nc", _field_vps[1].get_texture())
+			m.set_shader_parameter("f_lr", _field_vps[2].get_texture())
+			m.set_shader_parameter("has_trees", _has_trees)
+			s.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			_slots[_cur] = s
+			_stage = 2
+		2:
+			_stage = 0
+			chunk_ready.emit(_cur, _slots[_cur].vp.get_texture())
+
+
+# Pinta um bloco e devolve a imagem (só para os testes no computador).
+func bake_now(key: Vector2i) -> Image:
+	request(key)
+	while _slots.get(key) == null or _stage != 0:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img: Image = _slots[key].vp.get_texture().get_image()
+	return img

@@ -33,6 +33,7 @@ var tall_grass: TallGrass
 var solar: Solar
 var atmosphere: Atmosphere
 var shadows: ShadowPass
+var fruit: FruitTrees
 
 
 func _ready() -> void:
@@ -90,6 +91,11 @@ func _ready() -> void:
 	atmosphere.solar = solar
 	atmosphere.player = player
 	add_child(atmosphere)
+	fruit = FruitTrees.new()
+	fruit.name = "FruitTrees"
+	fruit.ysort = _ysort
+	add_child(fruit)
+	player.fruit = fruit
 	shadows = ShadowPass.new()
 	shadows.name = "Shadows"
 	shadows.solar = solar
@@ -122,6 +128,16 @@ func _ready() -> void:
 			add_child(rt)
 
 
+func _notification(what: int) -> void:
+	# o Android pode apagar as texturas pintadas quando o app vai para o fundo
+	if what == NOTIFICATION_APPLICATION_RESUMED and baker:
+		for k in baker.repaint_all():
+			if _ground_spr.has(k):
+				_ground_spr[k].queue_free()
+				_ground_spr.erase(k)
+				_ground_used.erase(k)
+
+
 func _view_rect() -> Rect2:
 	var inv := get_viewport().get_canvas_transform().affine_inverse()
 	var vs := get_viewport().get_visible_rect().size
@@ -131,6 +147,8 @@ func _view_rect() -> Rect2:
 
 
 func _process(dt: float) -> void:
+	if baker == null:
+		return
 	var view := _view_rect()
 	if tall_grass:
 		tall_grass.update(view, dt)
@@ -139,6 +157,8 @@ func _process(dt: float) -> void:
 	river.stream(view)
 	if shadows:
 		shadows.update(view)
+	if fruit:
+		fruit.update(view)
 	if solar:
 		river.night = solar.state.get("nightness", 0.0)
 
@@ -174,6 +194,7 @@ func _stream_ground(view: Rect2) -> void:
 			_ground_spr[k].queue_free()
 			_ground_spr.erase(k)
 			_ground_used.erase(k)
+			baker.release(k)
 
 
 func _on_ground_chunk(key: Vector2i, tex: Texture2D) -> void:
@@ -263,49 +284,68 @@ func _make_plant(p: Array) -> Sprite2D:
 
 
 # ---------- árvores: posições, tamanhos e polígonos de colisão exportados da v508 ----------
+var _tree_meta := {}
+var _sway_mats := {}
+
+
+func _tree_info(v: int) -> Dictionary:
+	if _tree_meta.is_empty():
+		var f := FileAccess.open("res://data/trees_meta.json", FileAccess.READ)
+		var j: Dictionary = JSON.parse_string(f.get_as_text())
+		for m in j.meta:
+			_tree_meta[int(m.v)] = m
+		_tree_meta["tmp"] = j.TREE_MOTION_PIXELS
+	return _tree_meta[v]
+
+
+func _layer(tex: Texture2D, left: float, top: float, k: Vector2) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.centered = false
+	s.position = Vector2(left, top)
+	s.scale = k
+	return s
+
+
 func _make_tree(t: Dictionary) -> Node2D:
-	# O nó fica no ponto de ordenação (pé do tronco); o desenho e a colisão são deslocados a partir dele.
+	# O nó fica no ponto de ordenação (pé do tronco); o desenho é deslocado a partir dele.
 	var v: int = t.v
 	var w: float = t.w
 	var h: float = t.h
 	var sort_frac: float = 0.93 if v < AMBER_V0 else GameData.AMBER_CUT[v - AMBER_V0] + 0.02
-	var top_left := Vector2(t.x - w / 2.0, t.y - h)
+	var top_left := Vector2(roundf(t.x - w / 2.0), roundf(t.y - h))
 	var origin := Vector2(t.x, t.y - h * (1.0 - sort_frac))
-	var node := StaticBody2D.new()
+	var node := Node2D.new()
 	node.position = origin
-	var scale_f: float = w / (GameData.PINE_SIZE[v].x if v < AMBER_V0 else GameData.AMBER_SIZE[v - AMBER_V0].x)
 	if v < AMBER_V0:
-		var spr := AnimatedSprite2D.new()
-		var frames := SpriteFrames.new()
-		frames.set_animation_speed("default", TREE_FRAME_FPS * (0.96 + fmod(t.i * 0.61803398875, 1.0) * 0.08))
-		var strip: Texture2D = load("res://assets/trees/pine%d.png" % v)
-		var fw: float = GameData.PINE_SIZE[v].x
-		var fh: float = GameData.PINE_SIZE[v].y
-		for f in 8:
-			var at := AtlasTexture.new()
-			at.atlas = strip
-			at.region = Rect2(f * fw, 0, fw, fh)
-			frames.add_frame("default", at)
-		spr.sprite_frames = frames
-		spr.centered = false
-		spr.scale = Vector2(scale_f, scale_f)
-		spr.position = top_left - origin
-		spr.frame = int(t.i) % 8
-		spr.play("default")
-		node.add_child(spr)
+		# drawTreeBase da v508: folhagem inteira, folhagem de novo em faixas balançando, tronco e terra da base
+		var inf := _tree_info(v)
+		var k := Vector2(w / float(inf.width), h / float(inf.height))
+		var tl := top_left - origin
+		node.add_child(_layer(load("res://assets/trees2/foliage_%d.png" % v), tl.x, tl.y, k))
+		var sw := _layer(load("res://assets/trees2/foliage_%d.png" % v), tl.x, tl.y, k)
+		if not _sway_mats.has(v):
+			var m := ShaderMaterial.new()
+			m.shader = load("res://scripts/tree_sway.gdshader")
+			m.set_shader_parameter("fy0", float(inf.fy0))
+			m.set_shader_parameter("fy1", float(inf.fy1))
+			m.set_shader_parameter("art_h", float(inf.height))
+			m.set_shader_parameter("art_w", float(inf.width))
+			_sway_mats[v] = m
+		sw.material = _sway_mats[v]
+		var amp_tex: float = 1.5 * (float(_tree_meta["tmp"][v]) / 1.7)
+		sw.self_modulate = Color(clampf(float(t.get("lwp", 0.0)), 0.0, 1.0), amp_tex / 4.0, 0, 1)
+		node.add_child(sw)
+		node.add_child(_layer(load("res://assets/trees2/wood_%d.png" % v), tl.x, tl.y, k))
+		node.add_child(_layer(load("res://assets/trees2/rootdress_%d.png" % v), tl.x, tl.y, k))
 	else:
+		var scale_f: float = w / GameData.AMBER_SIZE[v - AMBER_V0].x
 		var spr := Sprite2D.new()
 		spr.texture = load("res://assets/trees/amber%d.png" % (v - AMBER_V0))
 		spr.centered = false
 		spr.scale = Vector2(scale_f, scale_f)
 		spr.position = top_left - origin
 		node.add_child(spr)
-	var pts := PackedVector2Array()
-	for p in t.poly:
-		pts.append(Vector2(p[0], p[1]) - origin)
-	var col := CollisionPolygon2D.new()
-	col.polygon = pts
-	node.add_child(col)
 	return node
 
 

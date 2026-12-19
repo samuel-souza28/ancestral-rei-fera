@@ -11,14 +11,12 @@ const int CW = 136;
 const int MAXT = 24;
 
 uniform ivec2 chunk_origin;
-uniform int band_y = 0;          // a pintura vai em faixas de BAND linhas, uma por quadro
+uniform int band_y = 0;
 uniform int band_h = 512;
-uniform vec4 trees[MAXT];      // cx, cy, rx, ry
-uniform int tree_seed[MAXT];
-uniform int tree_litter[MAXT];
-uniform int tree_count = 0;
-uniform sampler2D river_field : filter_nearest;  // R (136 x 136), só nos blocos do rio
-uniform bool has_river = false;
+uniform sampler2D f_bs : filter_nearest;    // bioma, sombra (16 bits cada)
+uniform sampler2D f_nc : filter_nearest;    // N2 / .54, CN
+uniform sampler2D f_lr : filter_nearest;    // folha / 2, rio
+uniform bool has_trees = true;
 
 const vec3 GSOIL[5] = vec3[](vec3(38,13,5), vec3(50,18,7), vec3(64,25,9), vec3(80,33,13), vec3(98,43,18));
 const vec3 GFOREST[5] = vec3[](vec3(30,14,7), vec3(40,19,9), vec3(52,25,12), vec3(64,32,16), vec3(78,40,20));
@@ -27,56 +25,17 @@ const vec3 GCARPETS[3] = vec3[](vec3(14,38,10), vec3(19,50,13), vec3(25,61,16));
 const vec3 GFLOWERS[4] = vec3[](vec3(244,226,120), vec3(236,236,220), vec3(200,170,226), vec3(246,180,90));
 const vec3 GLEAF[9] = vec3[](vec3(96,54,24), vec3(132,78,30), vec3(166,104,42), vec3(176,94,14), vec3(232,148,20), vec3(252,204,60), vec3(70,82,24), vec3(104,110,34), vec3(138,124,46));
 
-float ghash(int x, int y, int s) {
-	uint n = (uint(x + 1) * 374761393u) ^ (uint(y + 1) * 668265263u) ^ (uint(s) * 1442695041u);
-	n = (n ^ (n >> 13u)) * 1274126177u;
-	n = n ^ (n >> 16u);
-	return float(n) / 4294967295.0;
-}
-
-float gnoise(float x, float y, float cell, int seed) {
-	float fx = x / cell, fy = y / cell;
-	float ixf = floor(fx), iyf = floor(fy);
-	int ix = int(ixf), iy = int(iyf);
-	float tx = fx - ixf, ty = fy - iyf;
-	float sx = tx * tx * (3.0 - 2.0 * tx), sy = ty * ty * (3.0 - 2.0 * ty);
-	float a = ghash(ix, iy, seed), b = ghash(ix + 1, iy, seed), c = ghash(ix, iy + 1, seed), d = ghash(ix + 1, iy + 1, seed);
-	float top = a + (b - a) * sx;
-	return top + ((c + (d - c) * sx) - top) * sy;
-}
-
-float biome_at(float x, float y) {
-	float wx = x + (gnoise(x, y, 300.0, 881) - 0.5) * 130.0;
-	float wy = y + (gnoise(x, y, 300.0, 992) - 0.5) * 130.0;
-	float v = gnoise(wx, wy, 440.0, 71931) * 0.52 + gnoise(wx, wy, 200.0, 71932) * 0.30 + gnoise(wx, wy, 96.0, 71933) * 0.18;
-	v = (v - 0.5) * 1.75 + 0.5;
-	return clamp(v, 0.0, 1.0);
-}
+#include "res://scripts/ground_common.gdshaderinc"
 
 vec2 ox_oy() { return vec2(chunk_origin) - M; }
 vec2 cell_pos(ivec2 c) { vec2 o = ox_oy(); return vec2(o.x + (float(c.x) - 0.5) * G, o.y + (float(c.y) - 0.5) * G); }
 
-float cell_b(ivec2 c) { vec2 w = cell_pos(c); return biome_at(w.x, w.y); }
-float cell_r(ivec2 c) { return has_river ? texelFetch(river_field, c, 0).r : 0.0; }
-// sombra das copas no chão (S) e tipo de folha caída (L)
-vec2 cell_sl(ivec2 c) {
-	vec2 w = cell_pos(c);
-	float best = 0.0; float lit = 0.0;
-	for (int t = 0; t < MAXT; t++) {
-		if (t >= tree_count) break;
-		vec4 q = trees[t];
-		float dx = (w.x - q.x) / q.z, dy = (w.y - q.y) / q.w;
-		float d = sqrt(dx * dx + dy * dy);
-		if (d > 1.5) continue;
-		d += (gnoise(w.x, w.y, 9.0, tree_seed[t]) - 0.5) * 0.42;
-		float s = d >= 1.05 ? 0.0 : (d <= 0.55 ? 1.0 : 1.0 - (d - 0.55) / 0.5);
-		float e = s * s * (3.0 - 2.0 * s);
-		if (e > best) { best = e; lit = float(tree_litter[t]); }
-	}
-	return vec2(best, lit);
-}
-float cell_n2(ivec2 c) { vec2 w = cell_pos(c); return gnoise(w.x, w.y, 19.0, 3102) * 0.34 + gnoise(w.x, w.y, 57.0, 3103) * 0.20; }
-float cell_cn(ivec2 c) { vec2 w = cell_pos(c); return gnoise(w.x, w.y, 13.0, 3105); }
+float dec(vec2 hl) { return (floor(hl.x * 255.0 + 0.5) * 256.0 + floor(hl.y * 255.0 + 0.5)) / 65535.0; }
+float cell_b(ivec2 c) { return dec(texelFetch(f_bs, c, 0).rg); }
+float cell_r(ivec2 c) { return dec(texelFetch(f_lr, c, 0).ba); }
+vec2 cell_sl(ivec2 c) { return vec2(dec(texelFetch(f_bs, c, 0).ba), floor(dec(texelFetch(f_lr, c, 0).rg) * 2.0 + 0.5)); }
+float cell_n2(ivec2 c) { return dec(texelFetch(f_nc, c, 0).rg) * 0.54; }
+float cell_cn(ivec2 c) { return dec(texelFetch(f_nc, c, 0).ba); }
 
 // field(B/S/R, wx, wy): interpolação bilinear da grade de 4 px
 struct Fw { ivec2 k; float tx; float ty; };
@@ -89,7 +48,7 @@ Fw fw(float wx, float wy) {
 float bil(float a, float b, float c, float d, Fw f) { return (a * (1.0 - f.tx) + b * f.tx) * (1.0 - f.ty) + (c * (1.0 - f.tx) + d * f.tx) * f.ty; }
 float field_b(float wx, float wy) { Fw f = fw(wx, wy); return bil(cell_b(f.k), cell_b(f.k + ivec2(1, 0)), cell_b(f.k + ivec2(0, 1)), cell_b(f.k + ivec2(1, 1)), f); }
 float field_s(float wx, float wy) { Fw f = fw(wx, wy); return bil(cell_sl(f.k).x, cell_sl(f.k + ivec2(1, 0)).x, cell_sl(f.k + ivec2(0, 1)).x, cell_sl(f.k + ivec2(1, 1)).x, f); }
-float field_r(float wx, float wy) { if (!has_river) return 0.0; Fw f = fw(wx, wy); return bil(cell_r(f.k), cell_r(f.k + ivec2(1, 0)), cell_r(f.k + ivec2(0, 1)), cell_r(f.k + ivec2(1, 1)), f); }
+float field_r(float wx, float wy) { Fw f = fw(wx, wy); return bil(cell_r(f.k), cell_r(f.k + ivec2(1, 0)), cell_r(f.k + ivec2(0, 1)), cell_r(f.k + ivec2(1, 1)), f); }
 
 float grass_at(float v, float sh, float rr) { float t = clamp((v - 0.34) / 0.30, 0.0, 1.0); return t * t * (3.0 - 2.0 * t) * (1.0 - sh) * (1.0 - rr); }
 
@@ -150,7 +109,7 @@ void fragment() {
 	}
 
 	// 2b) solo de floresta junto às raízes: folhas caídas da espécie, musgo e gravetos (células de 4 px)
-	if (tree_count > 0) {
+	if (has_trees) {
 		int lo_y = int(floor(o.y / 4.0)), hi_y = int(floor((o.y + float(SIZE) + 2.0 * M) / 4.0));
 		int lo_x = int(floor(o.x / 4.0)), hi_x = int(floor((o.x + float(SIZE) + 2.0 * M) / 4.0));
 		int cy0 = max(lo_y, int(floor(float(Y - 4) / 4.0))), cy1 = min(hi_y, int(floor(float(Y + 2) / 4.0)));

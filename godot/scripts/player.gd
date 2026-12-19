@@ -13,6 +13,7 @@ const DEAD := 0.16
 
 var hud: Node = null
 var river: River = null
+var fruit: Node = null         # árvores frutíferas (colisão)
 var trees: Array = []          # world.trees (polígonos de colisão da v508)
 var world_size := Vector2(44835, 4600)
 const FOOT_W := 14.0           # PLAYER_FOOT_W
@@ -122,6 +123,8 @@ func _feet_within(px: float, py: float) -> bool:
 
 func _blocked(px: float, py: float) -> bool:
 	if river and river.feet_blocked(px, py):
+		return true
+	if fruit and fruit.blocked_at(px, py):
 		return true
 	for t in trees:
 		if absf(py - t.y) > 120.0 or absf(px - t.x) > t.w / 2.0 + 20.0:

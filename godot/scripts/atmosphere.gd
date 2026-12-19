@@ -9,15 +9,35 @@ var _rect: ColorRect
 var _mat: ShaderMaterial
 
 
+var _vp: SubViewport
+var _view: TextureRect
+const RES := 0.25            # a v508 desenha estas camadas em meia resolução; gradientes suaves aguentam 1/4
+
+
 func _ready() -> void:
 	layer = 1
+	_vp = SubViewport.new()
+	_vp.transparent_bg = true
+	_vp.disable_3d = true
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_vp)
 	_rect = ColorRect.new()
-	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://scripts/atmosphere.gdshader")
 	_rect.material = _mat
-	add_child(_rect)
+	_vp.add_child(_rect)
+	_view = TextureRect.new()
+	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.texture = _vp.get_texture()
+	_view.stretch_mode = TextureRect.STRETCH_SCALE
+	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var cm := CanvasItemMaterial.new()
+	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	_view.material = cm
+	add_child(_view)
 
 
 func _process(_dt: float) -> void:
@@ -25,7 +45,12 @@ func _process(_dt: float) -> void:
 		return
 	var s: Dictionary = solar.state
 	var vp := get_viewport()
-	var vs := vp.get_visible_rect().size / cam_zoom
+	var screen := vp.get_visible_rect().size
+	var small := Vector2i(maxi(8, int(screen.x * RES)), maxi(8, int(screen.y * RES)))
+	if _vp.size != small:
+		_vp.size = small
+		_rect.size = Vector2(small)
+	var vs := screen / cam_zoom
 	_mat.set_shader_parameter("view_size", vs)
 	if player:
 		var sp: Vector2 = vp.get_canvas_transform() * player.global_position
