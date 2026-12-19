@@ -71,6 +71,8 @@ func _ready() -> void:
 	player.name = "Jin"
 	player.position = SPAWN
 	player.map_size = Vector2(WORLD_W, WORLD_H)
+	player.world_size = Vector2(WORLD_W, WORLD_H)
+	player.trees = world.trees
 	_ysort.add_child(player)
 	var hud: CanvasLayer = preload("res://scripts/hud.gd").new()
 	hud.name = "HUD"
@@ -105,6 +107,8 @@ func _ready() -> void:
 			var at: Node = load("res://scripts/autotest.gd").new()
 			at.out_dir = a.substr(11)
 			add_child(at)
+		elif a == "--colltest":
+			add_child(load("res://scripts/colltest.gd").new())
 		elif a.begins_with("--shot="):
 			var ls: Node = load("res://scripts/logshot.gd").new()
 			var parts := a.substr(7).split(",")

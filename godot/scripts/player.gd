@@ -13,6 +13,11 @@ const DEAD := 0.16
 
 var hud: Node = null
 var river: River = null
+var trees: Array = []          # world.trees (polígonos de colisão da v508)
+var world_size := Vector2(44835, 4600)
+const FOOT_W := 14.0           # PLAYER_FOOT_W
+const FOOT_H := 6.0            # PLAYER_FOOT_H
+const DETOURS := [-20.0, 20.0, -40.0, 40.0, -60.0, 60.0]   # MOVE_DETOURS (graus)
 var map_size := Vector2(3000, 2300)
 var dir := 4                # 0 norte, 1 nordeste, 2 leste, 3 sudeste, 4 sul, 5 sudoeste, 6 oeste, 7 noroeste
 var moving := false
@@ -93,22 +98,9 @@ func _physics_process(dt: float) -> void:
 		if nd != dir:
 			dir = nd
 			_request_idle(dir)  # já carrega o parado da direção em que anda
-		var spd := RUN_SPEED if running else WALK_SPEED
-		if river:
-			spd *= maxf(0.05, river.speed_factor(global_position.x, global_position.y))
-		velocity = v * spd
-		var before := global_position
-		move_and_slide()
-		# rio da v508: os pés não entram na água funda (zona <= 2); tenta deslizar num eixo só
-		if river and river.feet_blocked(global_position.x, global_position.y):
-			var d := global_position - before
-			global_position = before
-			for step in [Vector2(d.x, 0), Vector2(0, d.y)]:
-				if step.length() > 0.001 and not river.feet_blocked(before.x + step.x, before.y + step.y):
-					global_position = before + step
-					break
-	else:
-		velocity = Vector2.ZERO
+		# update() da v508: 238 correndo, 148 andando, vezes o fator da margem do rio
+		var spd := (RUN_SPEED if running else WALK_SPEED) * (river.walk_factor(global_position.x, global_position.y) if river else 1.0)
+		_move(v.x * spd * dt, v.y * spd * dt)
 	var moved := global_position.distance_to(old)
 	moving = moved > 0.025
 	if moving:
@@ -121,6 +113,91 @@ func _physics_process(dt: float) -> void:
 		if v.length() <= 0.05:
 			walk_phase = 0.0
 			run_phase = 0.0
+
+
+# ---------- movePlayer__ da v508: passos de até 2 px, um eixo de cada vez, desvios de 20/40/60 graus ----------
+func _feet_within(px: float, py: float) -> bool:
+	return px - FOOT_W / 2.0 >= 0.0 and px + FOOT_W / 2.0 <= world_size.x and py - FOOT_H >= 0.0 and py <= world_size.y
+
+
+func _blocked(px: float, py: float) -> bool:
+	if river and river.feet_blocked(px, py):
+		return true
+	for t in trees:
+		if absf(py - t.y) > 120.0 or absf(px - t.x) > t.w / 2.0 + 20.0:
+			continue
+		var big: bool = int(t.v) == 5 or int(t.v) == 6
+		var fw := 24.0 if big else FOOT_W
+		var fh := 12.0 if big else FOOT_H
+		if _foot_hits_poly(t.get("_poly", null) if t.has("_poly") else _poly_of(t), px, py, fw, fh):
+			return true
+	return false
+
+
+static func _poly_of(t: Dictionary) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for p in t.poly:
+		pts.append(Vector2(p[0], p[1]))
+	t["_poly"] = pts
+	return pts
+
+
+static func _foot_hits_poly(poly: PackedVector2Array, px: float, py: float, fw: float, fh: float) -> bool:
+	var l := px - fw / 2.0
+	var r := px + fw / 2.0
+	var t := py - fh
+	var b := py
+	for q in [Vector2(l, t), Vector2(r, t), Vector2(l, b), Vector2(r, b), Vector2(px, (t + b) / 2.0)]:
+		if Geometry2D.is_point_in_polygon(q, poly):
+			return true
+	var rect := [Vector2(l, t), Vector2(r, t), Vector2(r, b), Vector2(l, b)]
+	var n := poly.size()
+	for i in n:
+		var a := poly[i]
+		var c := poly[(i + 1) % n]
+		if a.x >= l and a.x <= r and a.y >= t and a.y <= b:
+			return true
+		for j in 4:
+			if Geometry2D.segment_intersects_segment(a, c, rect[j], rect[(j + 1) % 4]) != null:
+				return true
+	return false
+
+
+func _move(dx: float, dy: float) -> bool:
+	var dist := sqrt(dx * dx + dy * dy)
+	if dist < 1e-8:
+		return false
+	var steps := maxi(1, int(ceil(dist / 2.0)))
+	var sx := dx / steps
+	var sy := dy / steps
+	var slen := sqrt(sx * sx + sy * sy)
+	var ang := atan2(dy, dx)
+	var moved_any := false
+	var p := global_position
+	for i in steps:
+		var moved_step := false
+		var f := river.speed_factor(p.x, p.y) if river else 1.0
+		var nx := p.x + sx * f
+		if _feet_within(nx, p.y) and not _blocked(nx, p.y):
+			p.x = nx
+			moved_step = true
+		var ny := p.y + sy * f
+		if _feet_within(p.x, ny) and not _blocked(p.x, ny):
+			p.y = ny
+			moved_step = true
+		if not moved_step:
+			for turn in DETOURS:
+				var a := ang + deg_to_rad(turn)
+				var tx := p.x + cos(a) * slen
+				var ty := p.y + sin(a) * slen
+				if _feet_within(tx, ty) and not _blocked(tx, ty):
+					p = Vector2(tx, ty)
+					moved_step = true
+					break
+		if moved_step:
+			moved_any = true
+	global_position = p
+	return not moved_any
 
 
 func _process(_dt: float) -> void:
