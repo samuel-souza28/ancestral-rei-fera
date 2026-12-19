@@ -155,6 +155,13 @@ func _ready() -> void:
 	small.critters = critters
 	small.visible_trees = visible_trees
 	add_child(small)
+	squirrels = Squirrels.new()
+	squirrels.name = "Squirrels"
+	squirrels.ysort = _ysort
+	squirrels.player = player
+	squirrels.critters = critters
+	squirrels.trees = world.trees
+	add_child(squirrels)
 	jupiter = Jupiter.new()
 	jupiter.name = "Jupiter"
 	jupiter.player = player
@@ -282,6 +289,8 @@ func _process(dt: float) -> void:
 		jupiter.update()
 	if small:
 		small.update(view)
+	if squirrels:
+		squirrels.update(view)
 	if ripples:
 		ripples.update(view)
 	if night_lights:
@@ -478,6 +487,7 @@ var flyers: FlyingWildlife
 var ducks: Ducks
 var jupiter: Jupiter
 var small: SmallLife
+var squirrels: Squirrels
 var ripples: WaterRipples
 
 
