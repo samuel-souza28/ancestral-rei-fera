@@ -206,6 +206,8 @@ func _ready() -> void:
 	player.jupiter = jupiter
 	vfx = Vfx.new()
 	vfx.name = "Vfx"
+	vfx.ysort = _ysort
+	vfx.player = player
 	add_child(vfx)
 	fire = FireMagic.new()
 	fire.name = "Fire"

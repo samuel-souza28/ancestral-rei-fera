@@ -823,6 +823,11 @@ func tick(dt: float) -> void:
 				hit_jin(170, 260, px, py, o)
 				fx("staticBurst", P.x, P.y, {"sc": 1.0, "add": true})
 				break
+	# estalos dos raios entre as pedras (sfxNoise .08 s, 2600 -> 900 Hz)
+	if fury() and randf() < dt * 2.0:
+		var sk: Dictionary = S[randi() % 4]
+		if alive(sk) and GameAudio.current and GameAudio.current.ingame:
+			GameAudio.current.hit(0.08, 0.05 * _vol(sk.x, sk.y), 2600.0, 900.0, 1.5, "bandpass")
 	var pm := power()
 	if not o.dead and o.st != "sleep":
 		var n := dt * (16.0 if pm >= 1.0 else (9.0 if o.armor else 3.5))

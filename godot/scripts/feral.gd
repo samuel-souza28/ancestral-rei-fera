@@ -406,17 +406,17 @@ func _mvfx_hit(k: String, i: int) -> void:
 	var P: Vector2 = player.global_position
 	_snd_skill(k)
 	if k == "garras":
-		_vfx("clawFire", P.x + d.x * 42, P.y + d.y * 24, z, {"sc": 2.2, "light": 60, "glow": true, "flip": (i % 2 == 1) != west})
+		_vfx("clawFire", P.x + d.x * 42, P.y + d.y * 24, z, {"sc": 2.2, "light": 60, "glow": true, "flip": (i % 2 == 1) != west, "layer": "sorted", "sdy": -1.0 if d.y < -0.1 else 1.0})
 		if monsters:
 			monsters.hit_arc(110, 1.0, 1, "garras", 120)
 	elif k == "rugido":
-		_vfx("fireNova", P.x, P.y, 0, {"sc": 2.4, "light": 150, "glow": true})
-		_vfx("shockEmber", P.x, P.y, 0, {"sc": 2.3, "glow": true, "delay": 0.12, "alpha": 0.9})
+		_vfx("fireNova", P.x, P.y, 0, {"sc": 2.4, "light": 150, "glow": true, "layer": "sorted", "split": "foot"})
+		_vfx("shockEmber", P.x, P.y, 0, {"sc": 2.3, "glow": true, "delay": 0.12, "alpha": 0.9, "layer": "sorted", "split": "foot"})
 		if monsters:
 			monsters.hit_arc(200, PI, 2, "rugido", 320)
 	elif k == "olhar":
 		var until := (Vfx.current.clock if Vfx.current else 0.0) + 8.0
-		_vfx("powerAura", P.x, P.y, 0, {"sc": 2.2, "glow": true, "until": until, "alpha": 0.85,
+		_vfx("powerAura", P.x, P.y, 0, {"sc": 2.2, "glow": true, "until": until, "alpha": 0.85, "layer": "sorted", "split": "aura",
 			"follow": func(): return {"x": player.global_position.x, "y": player.global_position.y, "z": 0.0} if player.focus_t > 0.0 else null})
 		var tg = _target(520.0)
 		if tg != null:
@@ -432,17 +432,17 @@ func _mvfx_hit(k: String, i: int) -> void:
 	elif k == "punhos":
 		var px := P.x + d.x * 44
 		var py := P.y + d.y * 24
-		_vfx("critHit", px, py, z, {"sc": 1.6, "light": 110, "glow": true, "rot": atan2(d.y, d.x), "add": true})
-		_vfx("punchHit", px, py, z, {"sc": 2.0, "light": 70, "glow": true, "flip": west})
+		_vfx("critHit", px, py, z, {"sc": 1.6, "light": 110, "glow": true, "rot": atan2(d.y, d.x), "add": true, "layer": "sorted", "sdy": -1.0 if d.y < -0.1 else 1.0})
+		_vfx("punchHit", px, py, z, {"sc": 2.0, "glow": true, "flip": west, "layer": "sorted", "sdy": -1.0 if d.y < -0.1 else 1.0})
 		if monsters:
 			monsters.hit_arc(130, 0.65, 3, "punhos", 260)
 	elif k == "pisadas":
-		_vfx("staticBurst", P.x, P.y, 4, {"sc": 1.6, "light": 70, "glow": true, "add": true})
-		_vfx("groundSlam", P.x, P.y, 0, {"sc": 1.5, "alpha": 0.85, "layer": "ground"})
+		_vfx("staticBurst", P.x, P.y, 4, {"sc": 1.6, "light": 70, "glow": true, "add": true, "moon": true, "layer": "sorted", "split": "foot"})
+		_vfx("groundSlam", P.x, P.y, 0, {"sc": 1.5, "layer": "sorted", "split": "foot", "alpha": 0.85})
 		var until := (Vfx.current.clock if Vfx.current else 0.0) + 6.0
 		var aura := func(): return {"x": player.global_position.x, "y": player.global_position.y, "z": 52.0 + player.jump_z} if player.quick_t > 0.0 else null
-		_vfx("lightRing", P.x, P.y, 52, {"sc": 1.15, "glow": true, "until": until, "add": true, "alpha": 0.95, "follow": aura})
-		_vfx("lightSparks", P.x, P.y, 52, {"sc": 1.1, "glow": true, "until": until, "add": true, "alpha": 0.9, "follow": aura})
+		_vfx("lightRing", P.x, P.y, 52, {"sc": 1.15, "glow": true, "until": until, "add": true, "alpha": 0.95, "follow": aura, "layer": "sorted", "split": "mid"})
+		_vfx("lightSparks", P.x, P.y, 52, {"sc": 1.1, "glow": true, "until": until, "add": true, "alpha": 0.9, "follow": aura, "layer": "sorted", "split": "mid"})
 		if monsters:
 			monsters.hit_arc(115, PI, 1, "pisadas", 200)
 
