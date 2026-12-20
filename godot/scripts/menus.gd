@@ -64,6 +64,7 @@ var _ld_pct := 0.0
 var _tip_i := 3
 var _tip_t := 0.0
 var _gear: TextureButton
+var gear_hidden: Callable        # janelas do jogo abertas (mochila, atributos, mapa): a engrenagem some
 var _ingame: Control
 var in_game := false
 var _flies: Array = []
@@ -691,8 +692,19 @@ func _toggle_panel() -> void:
 		return
 	var back := ColorRect.new()
 	back.name = "Back"
-	back.color = Color(5 / 255.0, 9 / 255.0, 13 / 255.0, 0.42)
+	back.color = Color(1, 1, 1, 1)
 	_full(back)
+	# cenário ofuscado atrás das configurações: desfocado e escurecido
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://scripts/backdrop_blur.gdshader")
+	bm.set_shader_parameter("radius", 3.0)
+	bm.set_shader_parameter("lod", 2.0)
+	back.material = bm
+	var dim := ColorRect.new()
+	dim.color = Color(5 / 255.0, 9 / 255.0, 13 / 255.0, 0.42)
+	_full(dim)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(dim)
 	back.mouse_filter = Control.MOUSE_FILTER_STOP
 	back.gui_input.connect(func(e):
 		if e is InputEventMouseButton and not e.pressed:
@@ -935,13 +947,17 @@ func _settings_rows(in_title: bool) -> VBoxContainer:
 	_row(v, "Animação das árvores", _toggle(s.tree_anim, func(x): _set_opt("tree_anim", x)))
 	_row(v, "Animação das plantas", _toggle(s.plant_anim, func(x): _set_opt("plant_anim", x)))
 	_row(v, "Conexão", _select_box([["online", "Online"], ["offline", "Offline"]], s.connection, func(x): _set_opt("connection", x)))
-	var wb: Button
-	wb = _pick(WEATHER_LABELS[s.weather], func():
+	# o lambda guarda a variável pelo valor de quando nasce: o botão vai num dicionário (referência)
+	var hold := {}
+	var wb := _pick(WEATHER_LABELS[s.weather], func():
 		var i := WEATHER_MODES.find(settings.weather)
 		var nx: String = WEATHER_MODES[(i + 1) % WEATHER_MODES.size()]
-		wb.text = WEATHER_LABELS[nx]
 		settings.weather = nx
+		if hold.has("b") and is_instance_valid(hold.b):
+			hold.b.text = WEATHER_LABELS[nx]
+		settings.save_file()
 		settings_changed.emit("weather"))
+	hold.b = wb
 	_row(v, "Clima", wb)
 	_row(v, "DBG", _toggle(s.debug, func(x): _set_opt("debug", x)))
 	_row(v, "Qualidade árvores", _select_box(QUALITY, s.q_trees, func(x): _set_opt("q_trees", x)))
@@ -1051,6 +1067,8 @@ func _layout() -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	if _gear:
+		_gear.visible = not (gear_hidden.is_valid() and bool(gear_hidden.call()))
 	# respiração do logo (logoBreath: 4,6 s, sobe 5 px, gira ±0,7°, escala 1,022) e a folha girando
 	var b := 0.5 - 0.5 * cos(_t * TAU / 4.6)
 	for l in [_logo, _sp_logo, _ld_logo]:

@@ -340,6 +340,7 @@ func _ready() -> void:
 	night_lights.visible_trees = visible_trees
 	gl.add_child(night_lights)
 	vfx.attach_glow(gl)
+	night_lights.providers.append(fire)
 	vfx.night_fn = func(): return clampf(float(solar.state.get("nightness", 0.0)), 0.0, 1.0) if (light and solar) else 0.0
 	feral.attach_glow(gl, vfx.night_fn)
 	lobo = Lobo.new()

@@ -22,6 +22,7 @@ var hud: Node
 var vitals: Vitals
 var ysort: Node2D
 var clock := 0.0
+const BALL_SORT := 44.0
 var balls: Array = []
 var parts: Array = []
 var booms: Array = []
@@ -217,7 +218,7 @@ func _ball_blocked(b: Dictionary) -> bool:
 	if hill:
 		save = hill.collide_level
 		hill.collide_level = b.level
-	var r: bool = player._blocked(b.x, b.y)
+	var r: bool = player._blocked(b.x, b.y, true)
 	if hill:
 		hill.collide_level = save
 	return r
@@ -409,7 +410,10 @@ func _sync_nodes() -> void:
 		var n: Node2D = _ball_nodes[k]
 		n.visible = k < balls.size()
 		if n.visible:
-			n.position = Vector2(balls[k].x, balls[k].y)
+			# a bola voa a z=30: ordena um pouco mais à frente para passar por cima de arbustos e do capim
+			n.position = Vector2(balls[k].x, balls[k].y + BALL_SORT)
+			n.get_child(0).position = Vector2(0, -BALL_SORT)
+			n.get_child(1).position = Vector2(0, -BALL_SORT)
 			n.queue_redraw()
 			n.get_child(0).queue_redraw()
 			n.get_child(1).queue_redraw()
@@ -420,7 +424,7 @@ func _draw_ball_shadow(n: Node2D, k: int) -> void:
 		return
 	var b: Dictionary = balls[k]
 	var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0)
-	n.draw_texture_rect(spr("scorch"), Rect2(-10 * sc, -4 * sc, 20 * sc, 8 * sc), false, Color(1, 1, 1, 0.22))
+	n.draw_texture_rect(spr("scorch"), Rect2(-10 * sc, -4 * sc - BALL_SORT, 20 * sc, 8 * sc), false, Color(1, 1, 1, 0.22))
 
 
 func _draw_ball(a: Node2D, k: int) -> void:
@@ -543,3 +547,40 @@ func _draw_scorch() -> void:
 	for s in scorch:
 		var a := minf(1.0, s.age / 0.2) * (1.0 - maxf(0.0, (s.age - 4.0) / 3.0))
 		_ground.draw_texture_rect(spr("scorch"), Rect2(s.x - 18, s.y - 8, 36, 16), false, Color(1, 1, 1, a * 0.85))
+
+
+# ---------- luz do fogo (drawFireLights) e o Ignis depois da escuridão (drawIgnisGlow) ----------
+func night_lights_draw(nl: NightLights, night: float, _clk: float) -> void:
+	if balls.is_empty() and booms.is_empty() and float(torch.k) <= 0.01:
+		return
+	var g := spr("glow")
+	var mo := spr("moon")
+	var co := spr("core")
+	var L := func(im: Texture2D, x: float, y: float, r: float, a: float, ig: bool, ground: bool):
+		var aa := minf(1.0, a * ((0.45 + 0.55 * night) if ig else (0.25 + 0.75 * night)))
+		var lh := 0.45 if ground else 0.8
+		nl.add_light(im, Rect2(x - r, y - r * lh, r * 2, r * 2 * lh), aa)
+	for b in balls:
+		var fl := 0.85 + 0.15 * sin(b.age * 38.0 + b.seed)
+		var sy: float = b.y - b.z
+		L.call(g, b.x, sy, (120.0 if b.wild else 85.0) * fl, 0.9, true, false)
+		L.call(g, b.x, b.y, (96.0 if b.wild else 74.0) * fl, 0.8, true, true)
+		if night > 0.02:
+			var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0)
+			var c := 6.5 * sc * fl
+			nl.add_light(co, Rect2(b.x - c, sy - c, c * 2, c * 2), night)
+			var R := 16.0 * sc * fl
+			nl.add_light(g, Rect2(b.x - R, sy - R, R * 2, R * 2), 0.85 * night)
+	for b in booms:
+		var t: float = b.age / 0.6
+		L.call(mo if b.soft else g, b.x, b.y - b.z, (90.0 if b.soft else 150.0) * (1.0 - t * 0.6) * b.big, (1.0 - t) * (0.6 if b.soft else 1.0), false, false)
+	var k: float = torch.k
+	if k > 0.01:
+		var fl := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.001 * 38.0)
+		var sy: float = torch.y - torch.z
+		L.call(g, torch.x, sy, 90.0 * k * fl, 0.75, true, false)
+		L.call(g, torch.x, torch.y, 70.0 * k * fl, 0.55, true, true)
+		if night > 0.02:
+			var c := 6.0 * k * (1.2 if feral else 1.0)
+			nl.add_light(co, Rect2(torch.x - c, sy - c, c * 2, c * 2), night)
+			nl.add_light(g, Rect2(torch.x - c * 2.6, sy - c * 2.6, c * 5.2, c * 5.2), 0.6 * night)

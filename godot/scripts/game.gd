@@ -75,6 +75,13 @@ func _ready() -> void:
 	menus.start_requested.connect(_on_start)
 	menus.back_to_menu_requested.connect(_on_back_to_menu)
 	menus.settings_changed.connect(_apply)
+	menus.gear_hidden = func():
+		var h := _hud()
+		if h == null:
+			return false
+		var top = h.get("top")
+		var inv = h.get("inv")
+		return (top != null and top.map_open()) or (inv != null and inv.is_open())
 	_boot()
 
 

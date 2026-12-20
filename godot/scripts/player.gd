@@ -296,14 +296,15 @@ func _feet_within(px: float, py: float) -> bool:
 	return px - FOOT_W / 2.0 >= 0.0 and px + FOOT_W / 2.0 <= world_size.x and py - FOOT_H >= 0.0 and py <= world_size.y
 
 
-func _blocked(px: float, py: float) -> bool:
+# ball: a bola de fogo voa por cima do rio e das montanhas (fireBlocked: mtnSkip e sem RIVER_COLLIDER)
+func _blocked(px: float, py: float, ball := false) -> bool:
 	if runes and runes.blocked_at(px, py):
 		return true
 	if hill and hill.blocked_at(px, py):
 		return true
-	if mountains and mountains.blocked_at(px, py):
+	if not ball and mountains and mountains.blocked_at(px, py):
 		return true
-	if river and river.feet_blocked(px, py):
+	if not ball and river and river.feet_blocked(px, py):
 		return true
 	if jupiter and jupiter.blocked_at(px, py):
 		return true
