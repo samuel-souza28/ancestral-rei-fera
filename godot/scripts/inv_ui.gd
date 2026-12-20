@@ -632,14 +632,23 @@ func _start_drag(i: int, pos: Vector2) -> void:
 func _drag_move(pos: Vector2) -> void:
 	_drag.pos = pos
 	var g: Vector2 = pos + Vector2(0, -30)
-	_drag.tgt = _slot_at(g)
-	var h := _hit_at(g)
-	if h == "":
-		h = _hit_at(pos)
-	_drag.hot = h if h in ["use", "fav", "trash"] and not (h == "use" and marking) else ""
+	var ok := func(h: String) -> bool: return h in ["use", "fav", "trash"] and not (h == "use" and marking)
+	# o dedo (ou o item) em cima de Usar, M ou lixeira vale mais que o espaço da grade logo acima:
+	# assim soltar na lixeira não move o item para um espaço
+	var hf := _hit_at(pos)
+	var hg := _hit_at(g)
+	if ok.call(hg):
+		_drag.hot = hg
+	elif ok.call(hf):
+		_drag.hot = hf
+	else:
+		_drag.hot = ""
+	_drag.tgt = -1 if _drag.hot != "" else _slot_at(g)
 
 
 func _drag_scroll(dt: float) -> void:
+	if _drag.hot != "" or _drag.pos.y > _grid.end.y:
+		return   # em cima dos botões a grade não rola
 	var g: Vector2 = _drag.pos + Vector2(0, -30)
 	var r := _grid
 	var E := 26.0

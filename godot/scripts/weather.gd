@@ -17,6 +17,7 @@ const PRESETS := {
 }
 const POS_FILE := "user://ultima_posicao.json"
 const PERM := "android.permission.ACCESS_COARSE_LOCATION"
+const PERM_FINE := "android.permission.ACCESS_FINE_LOCATION"
 
 var solar: Solar
 var override := "auto"
@@ -27,6 +28,9 @@ var has_pos := false
 var _http: HTTPRequest
 var _timer: Timer
 var _asked_perm := false
+var _fix_cb = null                # callback Java guardado enquanto o Android procura a posição
+var _fix_timer: Timer
+var accuracy := -1.0              # precisão da última posição, em metros
 var connection := "online"
 var extra = null                  # window.weatherExtra: {elev, temp, code, wind, hum, outlook[], tz, off}
 const WMO := {0: "Céu limpo", 1: "Quase limpo", 2: "Parcialmente nublado", 3: "Nublado", 45: "Neblina", 48: "Neblina", 51: "Garoa fraca", 53: "Garoa", 55: "Garoa forte", 56: "Garoa congelante", 57: "Garoa congelante", 61: "Chuva fraca", 63: "Chuva", 65: "Chuva forte", 66: "Chuva congelante", 67: "Chuva congelante forte", 71: "Neve fraca", 73: "Neve", 75: "Neve forte", 77: "Grãos de neve", 80: "Pancadas fracas", 81: "Pancadas de chuva", 82: "Pancadas fortes", 85: "Pancadas de neve", 86: "Pancadas de neve fortes", 95: "Trovoada", 96: "Trovoada com granizo", 99: "Trovoada forte"}
@@ -60,6 +64,12 @@ func _ready() -> void:
 		if a.begins_with("--weather="):
 			override = a.substr(10)
 	get_tree().on_request_permissions_result.connect(_on_perm)
+	# posição atual de verdade (GPS/rede), não só a última que o Android guardou: a cada 2 minutos
+	_fix_timer = Timer.new()
+	_fix_timer.wait_time = 120.0
+	add_child(_fix_timer)
+	_fix_timer.timeout.connect(_fresh_fix)
+	_fix_timer.start()
 	if override != "auto":
 		apply_preset(override)
 		return
@@ -123,26 +133,101 @@ func request_weather() -> void:
 		return
 	state_text = "Open-Meteo · localizando…"
 	if OS.get_name() == "Android":
-		var granted := PERM in OS.get_granted_permissions()
-		if not granted and not _asked_perm:
+		var gp := OS.get_granted_permissions()
+		var granted := PERM in gp or PERM_FINE in gp
+		# localização precisa: pede a fina (o Android oferece "precisa" ou "aproximada")
+		if not (PERM_FINE in gp) and not _asked_perm:
 			_asked_perm = true
-			OS.request_permission(PERM)   # a resposta chega em _on_perm
-			_fallback()
-			return
+			OS.request_permission(PERM_FINE)   # a resposta chega em _on_perm
 		if granted:
 			var p := _android_location()
 			if p != Vector2.INF:
 				use_pos(p.x, p.y)
-				return
+			else:
+				_fallback()
+			_fresh_fix()
+			return
 	_fallback()
 
 
+func _granted() -> bool:
+	var gp := OS.get_granted_permissions()
+	return PERM in gp or PERM_FINE in gp
+
+
 func _on_perm(permission: String, granted: bool) -> void:
-	if permission != PERM or not granted or connection == "offline":
+	if (permission != PERM and permission != PERM_FINE) or not granted or connection == "offline":
 		return
 	var p := _android_location()
 	if p != Vector2.INF and (not has_pos or state_text.find("offline") >= 0):
 		use_pos(p.x, p.y)
+	_fresh_fix()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and connection != "offline":
+		_fresh_fix()
+
+
+# pede ao Android uma posição nova (getCurrentLocation: GPS/fused, com o aparelho em uso), sem esperar
+func _fresh_fix() -> void:
+	if OS.get_name() != "Android" or connection == "offline" or not _granted():
+		return
+	if not Engine.has_singleton("AndroidRuntime"):
+		return
+	var rt = Engine.get_singleton("AndroidRuntime")
+	var ctx = rt.getApplicationContext() if rt.has_method("getApplicationContext") else rt.getActivity()
+	if ctx == null:
+		return
+	var lm = ctx.getSystemService("location")
+	if lm == null:
+		return
+	var fine := PERM_FINE in OS.get_granted_permissions()
+	var prov := ""
+	for pv in (["fused", "gps", "network"] if fine else ["network", "fused"]):
+		if lm.isProviderEnabled(pv):
+			prov = pv
+			break
+	if prov == "":
+		return
+	var exe = ctx.getMainExecutor()
+	if exe == null:
+		return
+	_fix_cb = JavaClassWrapper.create_sam_callback("java.util.function.Consumer", _on_fix_java)
+	if _fix_cb == null:
+		return
+	lm.getCurrentLocation(prov, null, exe, _fix_cb)
+
+
+# chega pela linha do Android: só lê os números e passa para o jogo no próximo quadro
+func _on_fix_java(loc) -> void:
+	if loc == null:
+		return
+	var la := float(loc.getLatitude())
+	var lo := float(loc.getLongitude())
+	var acc := float(loc.getAccuracy()) if loc.hasAccuracy() else -1.0
+	_apply_fix.call_deferred(la, lo, acc)
+
+
+func _apply_fix(la: float, lo: float, acc: float) -> void:
+	if not is_finite(la) or not is_finite(lo) or (la == 0.0 and lo == 0.0) or connection == "offline":
+		return
+	accuracy = acc
+	# andou pouco: só corrige a posição mostrada; andou mais de 2 km: busca o clima de novo
+	var moved := _dist_m(lat, lon, la, lo)
+	if has_pos and moved < 2000.0:
+		lat = la
+		lon = lo
+		_save_pos()
+		return
+	use_pos(la, lo)
+
+
+static func _dist_m(a1: float, o1: float, a2: float, o2: float) -> float:
+	var k := PI / 180.0
+	var x := (o2 - o1) * k * cos((a1 + a2) * 0.5 * k)
+	var y := (a2 - a1) * k
+	return sqrt(x * x + y * y) * 6371000.0
 
 
 func _fallback() -> void:
@@ -164,12 +249,19 @@ func _android_location() -> Vector2:
 	var lm = ctx.getSystemService("location")
 	if lm == null:
 		return Vector2.INF
+	# a mais nova; se duas forem de menos de 2 minutos de diferença, a mais precisa
 	var best = null
-	for prov in ["network", "passive", "gps", "fused"]:
+	for prov in ["gps", "fused", "network", "passive"]:
+		if not lm.isProviderEnabled(prov) and prov != "passive":
+			continue
 		var loc = lm.getLastKnownLocation(prov)
 		if loc == null:
 			continue
-		if best == null or int(loc.getTime()) > int(best.getTime()):
+		if best == null:
+			best = loc
+			continue
+		var dt := (int(loc.getTime()) - int(best.getTime())) / 1000.0
+		if dt > 120.0 or (absf(dt) <= 120.0 and float(loc.getAccuracy()) < float(best.getAccuracy())):
 			best = loc
 	if best == null:
 		return Vector2.INF
@@ -193,10 +285,14 @@ func use_pos(la: float, lo: float) -> void:
 	has_pos = true
 	lat = la
 	lon = lo
+	_save_pos()
+	fetch()
+
+
+func _save_pos() -> void:
 	var f := FileAccess.open(POS_FILE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"lat": snappedf(la, 0.001), "lon": snappedf(lo, 0.001), "t": Time.get_unix_time_from_system()}))
-	fetch()
+		f.store_string(JSON.stringify({"lat": snappedf(lat, 0.000001), "lon": snappedf(lon, 0.000001), "t": Time.get_unix_time_from_system()}))
 
 
 # ---------- Open-Meteo ----------
