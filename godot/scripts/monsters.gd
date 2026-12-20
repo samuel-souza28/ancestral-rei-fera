@@ -35,6 +35,7 @@ var list: Array = []            # MON
 var portals: Array = []         # PORTALS
 var spawn_t := 2.0              # MON_SPAWN_T
 var inv := 0.0                  # MON_INV
+var onca: Node = null           # onças de Âmbar (rivais dos monstros)
 var night := 0.0                # MON_NIGHT (nightness)
 var clk := 0.0                  # MON_CLK (minuto do relógio dos monstros)
 var clock_override = null       # MON_CLOCK_OVERRIDE (testes)
@@ -436,11 +437,15 @@ func hit_arc(rng: float, half_arc: float, dmg: float, kind: String, kb: float) -
 		var dd := maxf(dist, 0.0001)
 		if damage(m, dmg, dx / dd, dy / 1.4 / dd, kb, kind):
 			n += 1
+	if onca:
+		n += onca.jin_arc(rng, half_arc, dmg, kind)
 	return n
 
 
 # monFireHit(b): a bola de fogo acerta o primeiro monstro no caminho
 func fire_hit(b: Dictionary) -> bool:
+	if onca and onca.fire_hit(b):
+		return true
 	for m in list:
 		if m.dead:
 			continue
@@ -605,6 +610,8 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 					m.rv = o
 	if m.prov > 0.0:
 		m.prov -= dt
+	if onca:
+		onca.mon_rival(m)
 	var day_off: bool = (not clk_night(clk)) if (T.get("revive", false) or T.get("fungo", false)) else (T.get("night", false) and night < 0.35)
 	if day_off and T.get("revive", false):
 		m.dead = true
@@ -627,7 +634,10 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 		if not m.hit and m.at >= al * float(T.hitAt):
 			m.hit = true
 			var r = m.rv
-			if r != null and not r.dead:
+			if r != null and r.get("onca", false):
+				if Vector2(r.x - m.x, (r.y - m.y) * 1.4).length() < float(T.atkR) + 44.0:
+					onca.hurt(r, float(T.get("dmg", 1)), m.x, m.y, "mon")
+			elif r != null and not r.dead:
 				var rdx: float = r.x - m.x
 				var rdy: float = r.y - m.y
 				var l := maxf(0.0001, Vector2(rdx, rdy).length())

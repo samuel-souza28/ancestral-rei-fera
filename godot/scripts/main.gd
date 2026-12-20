@@ -243,6 +243,22 @@ func _ready() -> void:
 	monsters.main = self
 	add_child(monsters)
 	levels.monsters = monsters
+	# onças de Âmbar em volta do angelim (noite e céu fechado)
+	onca = Onca.new()
+	onca.name = "Onca"
+	onca.player = player
+	onca.monsters = monsters
+	onca.levels = levels
+	onca.floats = floats
+	onca.solar = solar
+	onca.giant = giant
+	onca.critters = critters
+	onca.ysort = _ysort
+	add_child(onca)
+	monsters.onca = onca
+	if critters:
+		critters.onca = onca
+	shadows.providers.append(onca)
 	# itens que caem dos monstros, mochila e equipamento (__loot)
 	loot = Loot.new()
 	loot.name = "Loot"
@@ -419,6 +435,10 @@ func _ready() -> void:
 			var tt: Node = load("res://scripts/traintest.gd").new()
 			tt.out = a.substr(12)
 			add_child(tt)
+		elif a.begins_with("--oncatest="):
+			var ot: Node = load("res://scripts/oncatest.gd").new()
+			ot.out = a.substr(11)
+			add_child(ot)
 		elif a.begins_with("--runtest="):
 			var rt: Node = load("res://scripts/runtest.gd").new()
 			rt.out_dir = a.substr(10)
@@ -522,6 +542,8 @@ func _process(dt: float) -> void:
 		monsters.update(dt)
 	if loot:
 		loot.update(dt)
+	if onca:
+		onca.update(dt)
 	if feral:
 		feral.update(dt)
 		fire.feral = feral.feral
@@ -845,6 +867,7 @@ var feral: Feral
 var lobo: Lobo
 var loot: Loot
 var train: LoboTrain
+var onca: Onca
 var weather: Weather
 var weather_fx: WeatherFx
 var giant: GiantTree

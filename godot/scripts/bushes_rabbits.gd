@@ -28,6 +28,7 @@ var fruit: FruitTrees
 var view := Rect2()
 var bushes: Array = []
 var rabbits: Array = []
+var onca: Node = null           # onças (o coelho foge delas)
 var _hives: Array = []          # colmeias no chão (bloqueiam)
 var _roots: Array = []          # rootExtents por variante
 var _giant := {}
@@ -265,8 +266,11 @@ func _rab_jump(r: Dictionary, ex: float, ey: float, dur: float, h: float, flee: 
 
 
 func _rab_flee(r: Dictionary) -> bool:
-	var jx: float = r.x - player.global_position.x
-	var jy: float = r.y - player.global_position.y
+	# foge do Jin ou da onça que ameaça (r.thx/thy, oncaRabThreat)
+	var fx: float = r.thx if r.get("thx") != null else player.global_position.x
+	var fy: float = r.thy if r.get("thy") != null else player.global_position.y
+	var jx: float = r.x - fx
+	var jy: float = r.y - fy
 	var best = null
 	var bd := 280.0 * 280.0
 	for b in bushes:
@@ -351,6 +355,14 @@ func _update_rabbits(vr: float) -> void:
 			r.next = _clock + 2.0 + randf() * 4.0
 			r.bush = null
 		var jd2: float = (r.x - px) * (r.x - px) + (r.y - py) * (r.y - py)
+		r.thx = null
+		r.thy = null
+		if onca and not onca.list.is_empty():
+			var th = onca.rab_threat(r)
+			if th != null and th.d2 < jd2:
+				jd2 = th.d2
+				r.thx = th.x
+				r.thy = th.y
 		if r.state == 3:
 			if _clock < r.hide_until:
 				continue
