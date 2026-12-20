@@ -27,6 +27,9 @@ var wind := 0.0                 # windSpeed / 30
 var shade := 0.0                # GSH.shade: o quanto o Jin está na sombra (já vezes a opacidade)
 var _mask := {}                 # v -> PackedByteArray (alfa da máscara arredondada)
 var _items: Array = []
+# outras sombras além das árvores comuns (angelim gigante e a placa): cada uma
+# {key, tex, W, H, left, top, s, sv, gy, F (fatores de varredura) e sway (Callable ou null)}
+var extras: Array = []
 var by_tree := {}               # índice da árvore -> item desenhado neste quadro (t._gsh)          # árvores desenhadas neste quadro: [v, left, top, s, sv, gy, rows]
 var _alpha := 0.0
 var _dx := 0.0
@@ -175,6 +178,23 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		sp.transform = Transform2D(Vector2(sc, 0), Vector2(-dx * k * sv, -dy * k * sv), Vector2(left + dx * k * h0 + off, gy + dy * k * h0))
 		_items.append([int(t.v), left, top, sc, sv, gy, rows])
 		by_tree[int(t.get("i", -1))] = _items[-1]
+	for c in extras:
+		if c.gy < view.position.y - 1600 or c.top > view.end.y + 1500 or c.left > view.end.x + 1600 or c.left + c.W * c.s < view.position.x - 1600:
+			continue
+		var rows_c := clampi(int(ceil((c.gy - c.top) / c.sv)), 0, int(c.H))
+		if rows_c <= 0:
+			continue
+		var h0c: float = c.gy - c.top
+		var off_c: float = c.sway.call(rows_c * 0.35 * c.sv) if c.sway != null else 0.0
+		for f in c.F:
+			var kf: float = k * f
+			var spc := _sprite(used)
+			used += 1
+			spc.visible = true
+			spc.texture = c.tex
+			spc.region_rect = Rect2(0, 0, c.W, rows_c)
+			spc.transform = Transform2D(Vector2(c.s, 0), Vector2(-dx * kf * c.sv, -dy * kf * c.sv), Vector2(c.left + dx * kf * h0c + off_c, c.gy + dy * kf * h0c))
+		_items.append([c.key, c.left, c.top, c.s, c.sv, c.gy, rows_c, c.F])
 	for i in range(used, _pool.size()):
 		_pool[i].visible = false
 	# Jin: silhueta do quadro atual (máscara em meia resolução na v508 = metade da célula aqui)
@@ -225,15 +245,35 @@ func cover_one(it: Array, x: float, y: float) -> float:
 	var a: PackedByteArray = _mask.get(it[0], PackedByteArray())
 	if a.is_empty():
 		return 0.0
-	var z: float = (y - it[5]) / (_dy * _k)
-	if z < 0.0:
-		return 0.0
 	var mw := int(_info[it[0]].W)
-	var my := int(floor((it[5] - it[2] - z) / it[4]))
-	var mx := int(floor((x - it[1] - _dx * _k * z) / it[3]))
-	if mx < 0 or mx >= mw or my < 0 or my >= int(it[6]):
-		return 0.0
-	return a[my * mw + mx] / 255.0
+	var F: Array = it[7] if it.size() > 7 else [1.0]
+	var best := 0.0
+	for f in F:
+		var kk: float = _k * f
+		var z: float = (y - it[5]) / (_dy * kk)
+		if z < 0.0:
+			continue
+		var my := int(floor((it[5] - it[2] - z) / it[4]))
+		var mx := int(floor((x - it[1] - _dx * kk * z) / it[3]))
+		if mx < 0 or mx >= mw or my < 0 or my >= int(it[6]):
+			continue
+		best = maxf(best, a[my * mw + mx] / 255.0)
+		if best >= 1.0:
+			break
+	return best
+
+
+# registra uma sombra extra (a máscara vem do alfa da própria textura)
+func add_extra(c: Dictionary) -> void:
+	var img: Image = c.tex.get_image()
+	var m := PackedByteArray()
+	m.resize(img.get_width() * img.get_height())
+	for yy in img.get_height():
+		for xx in img.get_width():
+			m[yy * img.get_width() + xx] = img.get_pixel(xx, yy).a8
+	_mask[c.key] = m
+	_info[c.key] = {"W": img.get_width()}
+	extras.append(c)
 
 
 func sun_dir() -> Vector3:

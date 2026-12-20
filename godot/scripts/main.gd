@@ -124,12 +124,20 @@ func _ready() -> void:
 	add_child(fruit)
 	player.fruit = fruit
 	fruit.player = player
+	giant = GiantTree.new()
+	giant.name = "GiantTree"
+	giant.ysort = _ysort
+	giant.player = player
+	giant.solar = solar
+	add_child(giant)
+	player.giant = giant
 	shadows = ShadowPass.new()
 	shadows.name = "Shadows"
 	shadows.solar = solar
 	shadows.player = player
 	shadows.trees = world.trees
 	add_child(shadows)
+	giant.register_shadows(shadows)
 	critters = BushesRabbits.new()
 	critters.name = "BushesRabbits"
 	critters.ysort = _ysort
@@ -311,6 +319,8 @@ func _process(dt: float) -> void:
 			dapples.update(view)
 	if fruit:
 		fruit.update(view)
+	if giant:
+		giant.update(view)
 	_cull_trees(view)
 	if canopy:
 		canopy.update(view, dt)
@@ -555,6 +565,7 @@ var river_life: RiverLife
 var sky_fx: SkyFx
 var weather: Weather
 var weather_fx: WeatherFx
+var giant: GiantTree
 
 
 func _amber_info(v: int) -> Dictionary:

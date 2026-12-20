@@ -32,7 +32,10 @@ func _ready() -> void:
 	_leaf_mat.set_shader_parameter("strips", float(data.STRIPS))
 	_leaf_mat.set_shader_parameter("amp", W * 0.022)
 	_leaf_mat.set_shader_parameter("width", W)
-	trees = data.trees
+	trees = []
+	for ft in data.trees:   # placeFruitTrees: nenhuma frutífera na clareira do angelim
+		if not GiantTree.clear_at(float(ft.x), float(ft.y)):
+			trees.append(ft)
 	for ft in trees:
 		_build(ft)
 
