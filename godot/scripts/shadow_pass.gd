@@ -320,6 +320,10 @@ func add_extra(c: Dictionary) -> void:
 	extras.append(c)
 
 
+func add_vp_node(n: Node) -> void:
+	_vp.add_child(n)
+
+
 func sun_dir() -> Vector3:
 	return Vector3(_dx, _dy, _k)
 

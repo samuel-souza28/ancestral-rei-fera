@@ -143,6 +143,13 @@ func _ready() -> void:
 	shadows.trees = world.trees
 	add_child(shadows)
 	giant.register_shadows(shadows)
+	hill = Hill.new()
+	hill.name = "Colina"
+	hill.ysort = _ysort
+	hill.player = player
+	hill.shadows = shadows
+	add_child(hill)
+	player.hill = hill
 	critters = BushesRabbits.new()
 	critters.name = "BushesRabbits"
 	critters.ysort = _ysort
@@ -151,6 +158,7 @@ func _ready() -> void:
 	critters.solar = solar
 	critters.trees = world.trees
 	critters.fruit = fruit
+	critters.hill = hill
 	add_child(critters)
 	insects = Insects.new()
 	insects.name = "Insects"
@@ -274,6 +282,10 @@ func _ready() -> void:
 			add_child(at)
 		elif a == "--colltest":
 			add_child(load("res://scripts/colltest.gd").new())
+		elif a.begins_with("--hilltest="):
+			var ht: Node = load("res://scripts/hilltest.gd").new()
+			ht.out = a.substr(11)
+			add_child(ht)
 		elif a.begins_with("--shot="):
 			var ls: Node = load("res://scripts/logshot.gd").new()
 			var parts := a.substr(7).split(",")
@@ -330,6 +342,8 @@ func _process(dt: float) -> void:
 		giant.update(view)
 	if runes:
 		runes.update(view)
+	if hill:
+		hill.update(view)
 	_cull_trees(view)
 	if canopy:
 		canopy.update(view, dt)
@@ -422,6 +436,8 @@ func _jin_shade() -> void:
 	var a: float = shadows.shade
 	if river and river.foot_zone(jin.global_position.x, jin.global_position.y) == 3:
 		a = 0.0
+	if hill and hill.footprint_hit(jin.global_position.x, jin.global_position.y, 160.0):
+		a = 0.0   # drawJinShade: perto da colina o Jin não escurece pela sombra
 	_jin_mat.set_shader_parameter("shade", minf(0.7, a) if a > 0.01 else 0.0)
 
 
@@ -576,6 +592,7 @@ var weather: Weather
 var weather_fx: WeatherFx
 var giant: GiantTree
 var runes: RuneStones
+var hill: Hill
 
 
 func _amber_info(v: int) -> Dictionary:

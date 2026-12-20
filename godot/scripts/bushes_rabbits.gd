@@ -23,6 +23,7 @@ var player: Node2D
 var river: River
 var solar: Solar
 var trees: Array = []           # world.trees
+var hill: Node = null           # colina (griloSpotOk recusa perto dela)
 var fruit: FruitTrees
 var view := Rect2()
 var bushes: Array = []
@@ -77,6 +78,8 @@ func _grilo_spot_ok(x: float, y: float) -> bool:
 	if x < 24 or y < 24 or x > MAP_W - 24 or y > MAP_H - 24:
 		return false
 	if river and river.zone_at(x, y) < 7:
+		return false
+	if hill and hill.near(x, y):
 		return false
 	if _hive_blocked(x, y):
 		return false

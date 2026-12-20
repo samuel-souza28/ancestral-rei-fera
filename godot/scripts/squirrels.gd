@@ -262,7 +262,7 @@ func update(v: Rect2) -> void:
 				var ny: float = r.y + dy / d * sp * dt
 				r.vx = dx / d
 				r.vy = dy / d
-				if r.go_hole or r.go_branch or not player._blocked(nx, ny):
+				if r.go_hole or r.go_branch or (player.creature_free(nx, ny) and player._feet_within(nx, ny)):
 					r.x = nx
 					r.y = ny
 				else:

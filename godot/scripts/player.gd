@@ -17,6 +17,7 @@ var fruit: Node = null         # árvores frutíferas (colisão)
 var hives: Node = null        # colmeias no chão (NestsHives)
 var giant: Node = null       # angelim gigante e a placa
 var runes: Node = null       # pedras rúnicas da clareira
+var hill: Node = null        # colina da saída leste (níveis, colisão, escadas)
 var jupiter: Node = null      # mago Júpiter (raio 14)
 var trees: Array = []          # world.trees (polígonos de colisão da v508)
 var world_size := Vector2(44835, 4600)
@@ -112,6 +113,10 @@ func _physics_process(dt: float) -> void:
 	var v := _input_vector()
 	running = (hud != null and hud.run_held) or Input.is_key_pressed(KEY_SHIFT)
 	var old := global_position
+	if hill:   # update(): nível da colina antes e depois do passo; colisão do chão só no nível 0
+		hill.level_update()
+		hill.collide_level = 0 if hill.level == 0 else 1
+	_depenetrate()
 	if v.length() > 0.05:
 		var nd := _direction_index(v)
 		if nd != dir:
@@ -119,7 +124,11 @@ func _physics_process(dt: float) -> void:
 			_request_idle(dir)  # já carrega o parado da direção em que anda
 		# update() da v508: 238 correndo, 148 andando, vezes o fator da margem do rio
 		var spd := (RUN_SPEED if running else WALK_SPEED) * (river.walk_factor(global_position.x, global_position.y) if river else 1.0)
-		_move(v.x * spd * dt, v.y * spd * dt)
+		var sv: Vector2 = hill.stair_steer(v) if hill else v
+		_move(sv.x * spd * dt, sv.y * spd * dt)
+	if hill:
+		hill.level_update()
+		hill.collide_level = 1
 	var moved := global_position.distance_to(old)
 	moving = moved > 0.025
 	if moving:
@@ -134,6 +143,70 @@ func _physics_process(dt: float) -> void:
 			run_phase = 0.0
 
 
+# groundCreatureFree da v508: bicho de chão fora da colina e com a colisão do nível do chão
+func creature_free(px: float, py: float) -> bool:
+	if hill and hill.mask_at(px, py) != 0:
+		return false
+	var sv := 1
+	if hill:
+		sv = hill.collide_level
+		hill.collide_level = 0
+	var b := _blocked(px, py)
+	if hill:
+		hill.collide_level = sv
+	return not b
+
+
+# ---------- depenetratePlayer da v508: com os pés presos em algo, vai para o lugar livre mais perto ----------
+var _depen_fail = null
+
+func _can_place(px: float, py: float) -> bool:
+	return _feet_within(px, py) and not _blocked(px, py)
+
+
+func _depenetrate() -> bool:
+	var o := global_position
+	if not _blocked(o.x, o.y):
+		_depen_fail = null
+		return false
+	var now := float(Time.get_ticks_msec())
+	if _depen_fail != null and absf(_depen_fail.x - o.x) < 0.5 and absf(_depen_fail.y - o.y) < 0.5 and now - _depen_fail.z < 500.0:
+		return false
+	var radius := 0.5
+	while radius <= 12.0:
+		var best = null
+		var bd := INF
+		for i in 48:
+			var a := i * TAU / 48.0
+			var n := o + Vector2(cos(a), sin(a)) * radius
+			if _can_place(n.x, n.y):
+				var d := n.distance_squared_to(o)
+				if d < bd:
+					bd = d
+					best = n
+		if best != null:
+			global_position = best
+			_depen_fail = null
+			return true
+		radius += 0.5
+	# busca larga (v492)
+	var r := 13
+	while r <= 240:
+		var cnt := 64 if r < 48 else 96
+		for i in cnt:
+			var a := i * TAU / cnt
+			var c := Vector2(cos(a), sin(a))
+			var n := o + c * r
+			if _can_place(n.x, n.y) and _can_place(n.x + c.x * 6.0, n.y + c.y * 6.0):
+				var q := n + c * 2.0
+				global_position = q if _can_place(q.x, q.y) else n
+				_depen_fail = null
+				return true
+		r += 1 if r < 48 else 2
+	_depen_fail = Vector3(o.x, o.y, now)
+	return false
+
+
 # ---------- movePlayer__ da v508: passos de até 2 px, um eixo de cada vez, desvios de 20/40/60 graus ----------
 func _feet_within(px: float, py: float) -> bool:
 	return px - FOOT_W / 2.0 >= 0.0 and px + FOOT_W / 2.0 <= world_size.x and py - FOOT_H >= 0.0 and py <= world_size.y
@@ -141,6 +214,8 @@ func _feet_within(px: float, py: float) -> bool:
 
 func _blocked(px: float, py: float) -> bool:
 	if runes and runes.blocked_at(px, py):
+		return true
+	if hill and hill.blocked_at(px, py):
 		return true
 	if river and river.feet_blocked(px, py):
 		return true
