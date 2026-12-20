@@ -272,9 +272,20 @@ func _process(dt: float) -> void:
 func _medal_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 		accept_event()
-		_map.visible = not _map.visible
 		if _map.visible:
-			_place_map()
+			_map.visible = false
+		else:
+			open_map()
+
+
+# a foto desfocada do fundo é tirada antes de a janela aparecer (o quadro atual ainda não tem o mapa)
+func open_map() -> void:
+	_map_blur.material = BackdropSnap.material(get_viewport(), 0.25, 1.0, 2.0, 1.0)
+	_map.visible = true
+	_place_map()
+
+
+var _map_blur: ColorRect
 
 
 func _build_map() -> void:
@@ -298,9 +309,7 @@ func _build_map() -> void:
 	var blur := ColorRect.new()
 	blur.set_anchors_preset(Control.PRESET_FULL_RECT)
 	blur.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bm := ShaderMaterial.new()
-	bm.shader = load("res://scripts/backdrop_blur.gdshader")
-	blur.material = bm
+	_map_blur = blur
 	_map.add_child(blur)
 	var bg := ColorRect.new()
 	bg.color = Color(5 / 255.0, 8 / 255.0, 6 / 255.0, 0.42)
@@ -443,7 +452,9 @@ func _update_info() -> void:
 				ls.append("%s · %s · %d°" % [o.t, Weather.wmo_label(int(o.code)), roundi(float(o.temp))])
 			wide.append(["Próximas horas", "\n".join(ls)])
 	else:
-		parts.append(["Clima", wx.state_text if wx else "carregando…"])
+		# o motivo de estar offline (sem permissão, sem GPS, sem internet…) ajuda a achar o problema no aparelho
+		var st: String = (wx.state_text + ("\n" + wx.reason if wx.reason != "" else "")) if wx else "carregando…"
+		parts.append(["Clima", st])
 	_fill(_info_grid, _info_items, parts)
 	_fill(_info_wide, _info_wide_items, wide)
 

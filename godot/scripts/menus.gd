@@ -695,11 +695,7 @@ func _toggle_panel() -> void:
 	back.color = Color(1, 1, 1, 1)
 	_full(back)
 	# cenário ofuscado atrás das configurações: desfocado e escurecido
-	var bm := ShaderMaterial.new()
-	bm.shader = load("res://scripts/backdrop_blur.gdshader")
-	bm.set_shader_parameter("radius", 3.0)
-	bm.set_shader_parameter("lod", 2.0)
-	back.material = bm
+	back.material = BackdropSnap.material(get_viewport(), 1.0 / 8.0, 1.0, 3.0, 2.0)
 	var dim := ColorRect.new()
 	dim.color = Color(5 / 255.0, 9 / 255.0, 13 / 255.0, 0.42)
 	_full(dim)

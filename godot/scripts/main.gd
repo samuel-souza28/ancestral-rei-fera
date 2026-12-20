@@ -464,6 +464,10 @@ func _ready() -> void:
 			var tt: Node = load("res://scripts/traintest.gd").new()
 			tt.out = a.substr(12)
 			add_child(tt)
+		elif a.begins_with("--maptest="):
+			var mt: Node = load("res://scripts/maptest.gd").new()
+			mt.out = a.substr(10)
+			add_child(mt)
 		elif a.begins_with("--talktest="):
 			var tk: Node = load("res://scripts/talktest.gd").new()
 			tk.out = a.substr(11)

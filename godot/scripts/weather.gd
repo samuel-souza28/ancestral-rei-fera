@@ -31,6 +31,8 @@ var _asked_perm := false
 var _fix_cb = null                # callback Java guardado enquanto o Android procura a posição
 var _fix_timer: Timer
 var accuracy := -1.0              # precisão da última posição, em metros
+var reason := ""                  # por que está offline (aparece no mapa)
+var _fails := 0                   # falhas seguidas do Open-Meteo: tenta de novo em 30 s, 3 vezes
 var connection := "online"
 var extra = null                  # window.weatherExtra: {elev, temp, code, wind, hum, outlook[], tz, off}
 const WMO := {0: "Céu limpo", 1: "Quase limpo", 2: "Parcialmente nublado", 3: "Nublado", 45: "Neblina", 48: "Neblina", 51: "Garoa fraca", 53: "Garoa", 55: "Garoa forte", 56: "Garoa congelante", 57: "Garoa congelante", 61: "Chuva fraca", 63: "Chuva", 65: "Chuva forte", 66: "Chuva congelante", 67: "Chuva congelante forte", 71: "Neve fraca", 73: "Neve", 75: "Neve forte", 77: "Grãos de neve", 80: "Pancadas fracas", 81: "Pancadas de chuva", 82: "Pancadas fortes", 85: "Pancadas de neve", 86: "Pancadas de neve fortes", 95: "Trovoada", 96: "Trovoada com granizo", 99: "Trovoada forte"}
@@ -52,6 +54,9 @@ func hour_text() -> String:
 
 
 func _ready() -> void:
+	# continua buscando posição e clima com o mundo parado (tela inicial, configurações): antes a busca
+	# começava ao abrir o jogo e ficava congelada atrás do menu até perder a conexão
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_http = HTTPRequest.new()
 	_http.timeout = 20.0
 	add_child(_http)
@@ -66,7 +71,7 @@ func _ready() -> void:
 	get_tree().on_request_permissions_result.connect(_on_perm)
 	# posição atual de verdade (GPS/rede), não só a última que o Android guardou: a cada 2 minutos
 	_fix_timer = Timer.new()
-	_fix_timer.wait_time = 120.0
+	_fix_timer.wait_time = 10.0       # até a 1ª posição; depois a cada 2 minutos
 	add_child(_fix_timer)
 	_fix_timer.timeout.connect(_fresh_fix)
 	_fix_timer.start()
@@ -123,6 +128,8 @@ func _set_wx(code: int, cloud: float, wind: float, wdir: float, precip: float, h
 func offline() -> void:
 	extra = null
 	state_text = "Clima local · modo offline"
+	if connection == "offline":
+		reason = ""
 	_set_wx(0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
 
@@ -135,10 +142,13 @@ func request_weather() -> void:
 	if OS.get_name() == "Android":
 		var gp := OS.get_granted_permissions()
 		var granted := PERM in gp or PERM_FINE in gp
-		# localização precisa: pede a fina (o Android oferece "precisa" ou "aproximada")
+		# localização precisa: o Android 12+ só mostra a escolha "precisa/aproximada" se as duas permissões
+		# forem pedidas juntas; pedir só a fina é ignorado. request_permissions pede todas do APK de uma vez.
 		if not (PERM_FINE in gp) and not _asked_perm:
 			_asked_perm = true
-			OS.request_permission(PERM_FINE)   # a resposta chega em _on_perm
+			OS.request_permissions()   # as respostas chegam em _on_perm
+		if not granted:
+			reason = "sem permissão de localização"
 		if granted:
 			var p := _android_location()
 			if p != Vector2.INF:
@@ -156,8 +166,13 @@ func _granted() -> bool:
 
 
 func _on_perm(permission: String, granted: bool) -> void:
-	if (permission != PERM and permission != PERM_FINE) or not granted or connection == "offline":
+	if (permission != PERM and permission != PERM_FINE) or connection == "offline":
 		return
+	if not granted:
+		if not _granted():
+			reason = "sem permissão de localização"
+		return
+	reason = ""
 	var p := _android_location()
 	if p != Vector2.INF and (not has_pos or state_text.find("offline") >= 0):
 		use_pos(p.x, p.y)
@@ -173,6 +188,13 @@ func _notification(what: int) -> void:
 func _fresh_fix() -> void:
 	if OS.get_name() != "Android" or connection == "offline" or not _granted():
 		return
+	# a última posição guardada pelo Android também conta (outro app pode ter ligado o GPS)
+	var last := _android_location()
+	if last != Vector2.INF:
+		_apply_fix(last.x, last.y, -1.0)
+	elif not has_pos:
+		reason = "o Android ainda não entregou a posição (GPS ligado?)"
+		state_text = "Clima local · procurando sua localização"
 	if not Engine.has_singleton("AndroidRuntime"):
 		return
 	var rt = Engine.get_singleton("AndroidRuntime")
@@ -212,7 +234,10 @@ func _on_fix_java(loc) -> void:
 func _apply_fix(la: float, lo: float, acc: float) -> void:
 	if not is_finite(la) or not is_finite(lo) or (la == 0.0 and lo == 0.0) or connection == "offline":
 		return
-	accuracy = acc
+	if acc >= 0.0:
+		accuracy = acc
+	if _fix_timer.wait_time < 120.0:
+		_fix_timer.wait_time = 120.0
 	# andou pouco: só corrige a posição mostrada; andou mais de 2 km: busca o clima de novo
 	var moved := _dist_m(lat, lon, la, lo)
 	if has_pos and moved < 2000.0:
@@ -235,6 +260,8 @@ func _fallback() -> void:
 	if p != Vector2.INF:
 		use_pos(p.x, p.y)
 	else:
+		if reason == "":
+			reason = "sem localização"
 		offline()
 
 
@@ -306,25 +333,40 @@ func fetch() -> void:
 	if not has_pos:
 		offline()
 		return
+	state_text = "Open-Meteo · sincronizando"
 	var url := "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,precipitation,relative_humidity_2m,temperature_2m&hourly=weather_code,temperature_2m&timezone=auto" % [lat, lon]
 	_http.cancel_request()
-	if _http.request(url) != OK:
-		if override == "auto":
-			offline()
-		_timer.start(600.0)
+	var err := _http.request(url)
+	if err != OK:
+		_failed("não deu para abrir a conexão (erro %d)" % err)
+
+
+const RESULT_TXT := {1: "resposta incompleta", 2: "sem conexão", 3: "sem internet (endereço não encontrado)",
+	4: "sem conexão com o servidor", 5: "erro de segurança (TLS)", 8: "resposta grande demais", 13: "o servidor demorou demais"}
+
+
+func _failed(why: String) -> void:
+	reason = why
+	_fails += 1
+	if override == "auto":
+		offline()
+	_timer.start(30.0 if _fails <= 3 else 600.0)
 
 
 func _on_weather(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-	_timer.start(600.0)
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-		if override == "auto":
-			offline()
+	if result != HTTPRequest.RESULT_SUCCESS:
+		_failed(RESULT_TXT.get(result, "falha na conexão (%d)" % result))
+		return
+	if code != 200:
+		_failed("o Open-Meteo respondeu %d" % code)
 		return
 	var d = JSON.parse_string(body.get_string_from_utf8())
 	if not (d is Dictionary) or not d.has("current"):
-		if override == "auto":
-			offline()
+		_failed("resposta do Open-Meteo sem dados")
 		return
+	_fails = 0
+	reason = ""
+	_timer.start(600.0)
 	var c: Dictionary = d.current
 	_set_wx(int(c.get("weather_code", 0)), float(c.get("cloud_cover", 0)), float(c.get("wind_speed_10m", 0.0)),
 		float(c.get("wind_direction_10m", 0.0)), float(c.get("precipitation", 0.0)), float(c.get("relative_humidity_2m", 0.0)))
