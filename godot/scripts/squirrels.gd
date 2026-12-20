@@ -19,6 +19,7 @@ const SQ_BRANCH := [[0.47, 0.62], [0.52, 0.58], [0.6, 0.545], [0.7, 0.53], [0.76
 
 var ysort: Node2D
 var player: Node2D
+var solar: Solar
 var critters: BushesRabbits
 var fruit: FruitTrees = null
 var trees: Array = []
@@ -373,6 +374,8 @@ func update(v: Rect2) -> void:
 				if Vector2(h.x - r.x, h.y - r.y).length() < 60.0:
 					sort_y = maxf(r.y, float(h.base) + 1.0)
 					break
+		if NightThin.on(solar) and not NightThin.keep(r):
+			continue
 		spr.visible = true
 		spr.region_rect = Rect2(frame * SQ_CELL, row * SQ_CELL, SQ_CELL, SQ_CELL)
 		spr.flip_h = mirror

@@ -81,7 +81,8 @@ func _ready() -> void:
 			return false
 		var top = h.get("top")
 		var inv = h.get("inv")
-		return (top != null and top.map_open()) or (inv != null and inv.is_open())
+		var talk = h.get("talk")
+		return (top != null and top.map_open()) or (inv != null and inv.is_open()) or (talk != null and talk.news_open())
 	_boot()
 
 

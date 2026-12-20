@@ -35,6 +35,7 @@ var _pool: Array = []          # {node, spr, blob}
 var _blob_tex: Texture2D
 var _glow_tex: Texture2D
 var _glows: Array = []
+var shown := 0                 # insetos desenhados na tela (sceneQueue kind 5 da v508)
 var _t0 := Time.get_ticks_msec()
 
 
@@ -290,6 +291,7 @@ func update(v: Rect2) -> void:
 	var vr := Vector2(view.size.x * 0.5, view.size.y * 0.5).length() + 48.0
 	var vr2 := vr * vr
 	var used := 0
+	var thin := NightThin.on(solar)
 	_glows.clear()
 	for ins in list:
 		var sp: String = ins.species
@@ -427,6 +429,8 @@ func update(v: Rect2) -> void:
 		var flip_y := sp == "firefly" and direction == 4
 		if flip_y:
 			row = 0
+		if thin and not NightThin.keep(ins):
+			continue
 		var e := _node(used)
 		used += 1
 		var node: Node2D = e.node
@@ -471,11 +475,16 @@ func update(v: Rect2) -> void:
 			var ayy: float = ch - ay0 if flip_y else ay0
 			var pulse := 0.5 + 0.5 * (0.5 + 0.5 * sin(clock * 2.1 + ins.phase))
 			_glows.append([left + (float(an[0]) / cw) * dw, top + (ayy / ch) * dh, pulse, nightness])
+	shown = used
 	for i in range(used, _pool.size()):
 		_pool[i].node.visible = false
 	if glow_layer:
 		glow_layer.set_meta("glows", _glows)
 		glow_layer.queue_redraw()
+
+
+func firefly_lights() -> int:
+	return _glows.size()
 
 
 func draw_glows(c: CanvasItem) -> void:

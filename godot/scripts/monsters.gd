@@ -222,7 +222,7 @@ func active_zone() -> bool:
 		return false
 	if hill and int(hill.level) > 0:
 		return false
-	if jupiter and jupiter.get("speaking"):
+	if main and main.get("hud_node") and main.hud_node.get("talk") and main.hud_node.talk.open:   # JUP.open
 		return false
 	if main and main.game and not main.game.get("_playing"):
 		return false

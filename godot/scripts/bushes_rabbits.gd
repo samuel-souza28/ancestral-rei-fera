@@ -413,6 +413,8 @@ func _update_rabbits(vr: float) -> void:
 			row = 0
 		if r.x + RAB_W < view.position.x or r.x - RAB_W > view.end.x or r.y < view.position.y - 10 or r.y - RAB_H - z > view.end.y:
 			continue
+		if NightThin.on(solar) and not NightThin.keep(r):
+			continue
 		spr.visible = true
 		spr.texture = _rab_tex["white" if night else r.color]
 		spr.region_rect = Rect2(frame * RAB_CW, row * RAB_CW, RAB_CW, RAB_CW)

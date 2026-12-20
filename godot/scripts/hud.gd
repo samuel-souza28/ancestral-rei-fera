@@ -44,6 +44,7 @@ var train: LoboTrain
 var _train_btn: Button
 var _train_bar: Control
 var _bag_btn: TextureButton
+var talk: TalkUi
 
 var _acc := 0.0
 var _frames := 0
@@ -159,6 +160,11 @@ func _ready() -> void:
 	_quality.visible = false       # a qualidade agora fica na engrenagem (Qualidade pixels)
 	_root.add_child(_quality)
 	_update_quality_text()
+	talk = TalkUi.new()
+	talk.name = "TalkUi"
+	talk.main = main
+	talk.hud = self
+	_root.add_child(talk)
 
 
 # trainUI da v508: botão TREINAR com o Lobo (direita, 34% da altura) e a barra de fôlego (topo, 92 px)
@@ -225,7 +231,7 @@ func _update_train() -> void:
 	if train == null or _train_btn == null:
 		return
 	var vs := get_viewport().get_visible_rect().size
-	var can := train.can_start() and not (inv and inv.is_open())
+	var can: bool = train.can_start() and not (inv and inv.is_open()) and not (talk and (talk.open or talk.news_open()))
 	if _train_btn.visible != can:
 		_train_btn.visible = can
 	if can:
@@ -360,6 +366,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		var e := event as InputEventScreenTouch
+		if e.pressed and talk and talk.takes(e.position):
+			return
 		if e.pressed:
 			if _stick_id < 0 and _stick_hit(e.position):
 				_stick_id = e.index
@@ -483,6 +491,8 @@ var _toast_wh := Vector2.ZERO
 var _sk_shown := false
 func _process(dt: float) -> void:
 	_update_train()
+	if talk:
+		talk.update()
 	if _toast_t > 0.0 or (_toast and _toast.visible):
 		_toast_t -= dt
 		# entra e sai em 0,8 s (opacidade e 8 px para cima)

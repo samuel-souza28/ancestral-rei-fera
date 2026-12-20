@@ -181,6 +181,7 @@ func update(v: Rect2) -> void:
 	for t in visible_trees:
 		vis_keys["%d,%d" % [int(t.x), int(t.y)]] = true
 	var used := 0
+	var thin := NightThin.on(solar)
 	for a in list:
 		if not a.has("rdir"):
 			a.rdir = int(a.perchDir)
@@ -222,6 +223,8 @@ func update(v: Rect2) -> void:
 		var sort_y: float = (float(a.tree.y) + 0.5) if a.tree != null else pose.y + 1.0
 		if fruit and a.species != "heron":
 			fruit.note_flyer(pose.x, draw_y)
+		if thin and not NightThin.keep(a):
+			continue
 		var e := _node(used)
 		used += 1
 		var node: Node2D = e.node

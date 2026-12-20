@@ -40,6 +40,7 @@ var _idle_cache := {}       # direção -> textura (no máximo 3 na memória)
 var _idle_order: Array[int] = []
 var _idle_loading := {}     # direção -> caminho em carregamento
 var _spr: Sprite2D
+var _halo: Sprite2D               # silHalo: contorno brilhante do Jin durante poder ou magia
 var ripples: Node = null        # WaterRipples (ondinhas quando anda dentro d'água)
 var _wet_refl: Node2D
 var _wet := false
@@ -95,6 +96,15 @@ func _ready() -> void:
 	_spr.scale = Vector2(SCALE, SCALE)
 	_spr.offset = Vector2(-128, -ANCHOR)
 	_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_halo = Sprite2D.new()
+	_halo.name = "Halo"
+	_halo.centered = false
+	_halo.visible = false
+	_halo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var hm := ShaderMaterial.new()
+	hm.shader = load("res://scripts/mon_halo.gdshader")
+	_halo.material = hm
+	add_child(_halo)   # atrás do Jin, como na v508 (silHalo antes do drawImage)
 	add_child(_spr)
 	_wet_refl = Node2D.new()
 	_wet_refl.name = "WetRefl"
@@ -116,6 +126,7 @@ func _ready() -> void:
 	_cam.make_current()
 	_request_idle(dir)
 	_update_sprite()
+	_update_halo()
 
 
 func _input_vector() -> Vector2:
@@ -400,6 +411,7 @@ func _process(_dt: float) -> void:
 		_cam.offset += Vector2((randf() - 0.5) * a, (randf() - 0.5) * a)
 	_poll_idle()
 	_update_sprite()
+	_update_halo()
 	_update_wet()
 
 
@@ -457,6 +469,36 @@ func _jump_frame() -> int:
 
 static func _cast_frame(t: float) -> int:
 	return 0 if t < 0.10 else (1 if t < 0.28 else (2 if t < 0.46 else 3))
+
+
+# JIN_HALO da v508: cor do contorno por poder ('magia' para a chama); alfa .9, raio 3 px na tela
+const JIN_HALO := {"garras": Color("#ffb14a"), "rugido": Color("#ff7a2a"), "olhar": Color("#ffd36a"), "punhos": Color("#ffa95c"), "pisadas": Color("#9fd8ff"), "magia": Color("#ffa040")}
+
+
+func _update_halo() -> void:
+	var on := (skill != null or cast != null) and _spr.texture != null
+	if _halo.visible != on:
+		_halo.visible = on
+	if not on:
+		return
+	var tex := _spr.texture
+	if _halo.texture != tex or _halo.hframes != _spr.hframes or _halo.vframes != _spr.vframes:
+		_halo.frame = 0
+		_halo.texture = tex
+		_halo.hframes = _spr.hframes
+		_halo.vframes = _spr.vframes
+	_halo.frame = _spr.frame
+	_halo.scale = _spr.scale
+	_halo.offset = _spr.offset
+	_halo.position = _spr.position
+	var mat: ShaderMaterial = _halo.material
+	var k: String = str(skill.k) if skill != null else "magia"
+	mat.set_shader_parameter("col", JIN_HALO.get(k, Color("#ffa040")))
+	mat.set_shader_parameter("amp", 0.9)
+	mat.set_shader_parameter("rad", 3.0 / maxf(0.01, _spr.scale.x))
+	var cw := 1.0 / _spr.hframes
+	var ch := 1.0 / _spr.vframes
+	mat.set_shader_parameter("region", Vector4((_spr.frame % _spr.hframes) * cw, (_spr.frame / _spr.hframes) * ch, cw, ch))
 
 
 func _update_sprite() -> void:

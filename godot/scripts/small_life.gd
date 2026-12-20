@@ -10,6 +10,7 @@ const GRILO_COUNT := 8
 
 var ysort: Node2D
 var player: Node2D
+var solar: Solar
 var critters: BushesRabbits     # griloSpotOk = o mesmo teste de lugar dos coelhos
 var visible_trees: Array = []
 var wind_speed := 0.0
@@ -110,6 +111,7 @@ func update(v: Rect2) -> void:
 	while grilos.size() < GRILO_COUNT:
 		grilos.append({"x": 0.0, "y": 0.0, "state": -1, "dir": 4, "t0": 0.0, "dur": 0.5, "h": 0.0, "sx": 0.0, "sy": 0.0, "ex": 0.0, "ey": 0.0, "next": 0.0, "phase": randf() * 9.0})
 	var far := (vr + 140.0) * (vr + 140.0)
+	var thin := NightThin.on(solar)
 	for g in grilos:
 		var node := _grilo_node(g)
 		node.visible = false
@@ -152,6 +154,8 @@ func update(v: Rect2) -> void:
 		if (g.x - px) * (g.x - px) + (g.y - py) * (g.y - py) > vr * vr:
 			continue
 		if g.x + GRILO_W < view.position.x or g.x - GRILO_W > view.end.x or g.y < view.position.y - 10 or g.y - GRILO_H - z > view.end.y:
+			continue
+		if thin and not NightThin.keep(g):
 			continue
 		node.visible = true
 		var x := roundf(g.x)

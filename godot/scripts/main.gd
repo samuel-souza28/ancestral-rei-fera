@@ -185,6 +185,7 @@ func _ready() -> void:
 	small.name = "SmallLife"
 	small.ysort = _ysort
 	small.player = player
+	small.solar = solar
 	small.critters = critters
 	small.visible_trees = visible_trees
 	add_child(small)
@@ -192,6 +193,7 @@ func _ready() -> void:
 	squirrels.name = "Squirrels"
 	squirrels.ysort = _ysort
 	squirrels.player = player
+	squirrels.solar = solar
 	squirrels.critters = critters
 	squirrels.fruit = fruit
 	squirrels.trees = world.trees
@@ -462,6 +464,10 @@ func _ready() -> void:
 			var tt: Node = load("res://scripts/traintest.gd").new()
 			tt.out = a.substr(12)
 			add_child(tt)
+		elif a.begins_with("--talktest="):
+			var tk: Node = load("res://scripts/talktest.gd").new()
+			tk.out = a.substr(11)
+			add_child(tk)
 		elif a.begins_with("--trashtest="):
 			var tt2: Node = load("res://scripts/trashtest.gd").new()
 			tt2.out = a.substr(12)
