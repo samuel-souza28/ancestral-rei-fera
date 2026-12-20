@@ -7,14 +7,15 @@ uniform float fy0 = 0.0;
 uniform float fy1 = 403.0;
 uniform float art_h = 404.0;
 uniform float art_w = 303.0;
-uniform float wind = 0.0;      // 0..1 (vento / 30 km/h)
+global uniform float foliage_wind;   // 0..1 (windSpeed / 30 km/h)
 uniform float band = 6.0;
 global uniform float foliage_clock;   // foliageAnimationClock (o mesmo relógio usado nas sombras)      // swayBand: 6 nas comuns, 7 nas de âmbar
 varying flat vec4 pc;
 void vertex() { pc = COLOR; TH_VERTEX }
 void fragment() {
 	float wp = pc.r;
-	float amp = pc.g * 4.0;
+	float wind = foliage_wind;
+	float amp = pc.g * 4.0 * (1.0 + wind);
 	float sy = floor(UV.y * art_h);
 	if (sy < fy0 || sy > fy1) {
 		COLOR = vec4(0.0);

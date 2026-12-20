@@ -12,6 +12,8 @@ var ysort: Node2D
 var player: Node2D
 var critters: BushesRabbits     # griloSpotOk = o mesmo teste de lugar dos coelhos
 var visible_trees: Array = []
+var wind_speed := 0.0
+var wind_direction := 0.0
 var view := Rect2()
 var grilos: Array = []
 var _grilo_tex: Texture2D
@@ -180,8 +182,8 @@ func _update_leaves(clock: float) -> void:
 		var cycle: float = cycles[v]
 		var duration: float = durs[v]
 		var phase: float = t.get("lp", 0.0)
-		var angle := 0.20 + sin(clock * 0.065) * 0.24
-		var base_speed := 12.0 + 2.0 * sin(clock * 0.19 + phase * 6.0)
+		var angle := deg_to_rad(wind_direction + 180.0) if wind_speed > 0.0 else 0.20 + sin(clock * 0.065) * 0.24
+		var base_speed := clampf(wind_speed * 1.7, 10.0, 27.0) if wind_speed > 0.0 else 12.0 + 2.0 * sin(clock * 0.19 + phase * 6.0)
 		var wind_x := cos(angle) * base_speed
 		var wind_y := sin(angle) * base_speed
 		var tx: float = t.x

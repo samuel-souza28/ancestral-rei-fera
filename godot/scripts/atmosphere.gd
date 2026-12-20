@@ -3,6 +3,10 @@ class_name Atmosphere
 extends CanvasLayer
 
 var solar: Solar
+var sky_fx: Node = null     # deriva das nuvens e cobertura suavizada (SkyFx)
+var view := Rect2()
+const SKY_STOPS := [0.0, 0.15, 0.25, 0.3, 0.7, 1.0]
+var _sky_tex: Array[Texture2D] = []
 var player: Node2D
 var cam_zoom := 0.7
 var _rect: ColorRect
@@ -63,6 +67,41 @@ func _process(_dt: float) -> void:
 	_mat.set_shader_parameter("moon_vis", s.moonVisibility)
 	_mat.set_shader_parameter("night_progress", s.nightProgress)
 	_mat.set_shader_parameter("cloud", s.cloud)
+	_sky_cover(screen)
 	# drawSunbeams: opacidade min(1, raios * (.42 + .58 * ambiente)); inclinação acompanha o sol
 	_mat.set_shader_parameter("beam_op", minf(1.0, s.sunbeamOpacity * (0.42 + 0.58 * s.ambient)))
 	_mat.set_shader_parameter("beam_phase", -0.30 + s.progress * 0.60)
+
+
+# drawSkyCover (celular): cobertura suavizada escolhe o par de texturas e o peso (em 24 passos)
+func _sky_cover(screen: Vector2) -> void:
+	var c: float = sky_fx.cover_shown if sky_fx and sky_fx.cover_shown >= 0.0 else clampf(float(solar.state.get("cloud", 0.0)), 0.0, 1.0)
+	var A := 0.32 * pow(c, 0.8)
+	_mat.set_shader_parameter("sky_alpha", A if A > 0.01 else 0.0)
+	if A <= 0.01:
+		return
+	if _sky_tex.is_empty():
+		for i in 6:
+			_sky_tex.append(load("res://assets/clouds/sky_%d.png" % i))
+	var i := 0
+	while i < SKY_STOPS.size() - 2 and c > SKY_STOPS[i + 1]:
+		i += 1
+	var f := clampf((c - SKY_STOPS[i]) / (SKY_STOPS[i + 1] - SKY_STOPS[i]), 0.0, 1.0)
+	var q := roundf(f * 24.0) / 24.0
+	var ta := _sky_tex[i]
+	var tb := _sky_tex[i + 1]
+	if q >= 1.0:
+		ta = tb
+		q = 0.0
+	var tile := float(ta.get_width()) * 1.3
+	var drift: Vector2 = sky_fx.drift if sky_fx else Vector2.ZERO
+	var cx := roundf(view.position.x)
+	var cy := roundf(view.position.y)
+	var ox := fposmod((drift.x - cx * 1.1) * cam_zoom, tile)
+	var oy := fposmod((drift.y - cy * 1.1) * cam_zoom, tile)
+	_mat.set_shader_parameter("sky_a", ta)
+	_mat.set_shader_parameter("sky_b", tb)
+	_mat.set_shader_parameter("sky_q", q)
+	_mat.set_shader_parameter("sky_off", Vector2(ox, oy))
+	_mat.set_shader_parameter("sky_tile", tile)
+	_mat.set_shader_parameter("screen_pts", screen)

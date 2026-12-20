@@ -17,6 +17,14 @@ uniform float cloud = 0.0;
 uniform float beam_op = 0.0;
 uniform float beam_phase = 0.0;
 uniform bool lighting = true;
+// céu coberto (drawSkyCover, caminho do celular): duas texturas vizinhas somadas ('lighter')
+uniform sampler2D sky_a : filter_linear, repeat_enable;
+uniform sampler2D sky_b : filter_linear, repeat_enable;
+uniform float sky_alpha = 0.0;     // A
+uniform float sky_q = 0.0;         // peso da segunda textura
+uniform vec2 sky_off = vec2(0.0);  // deslocamento do padrão, em pontos da tela
+uniform float sky_tile = 700.7;    // 539 * 1,3
+uniform vec2 screen_pts = vec2(787.0, 384.0);
 
 vec4 over(vec4 dst, vec3 c, float a) { return vec4(c * a + dst.rgb * (1.0 - a), a + dst.a * (1.0 - a)); }
 
@@ -55,6 +63,15 @@ void fragment() {
 				vec4 s = beam_sprite(l + vec2(28.0, 0.0));
 				acc = over(acc, s.rgb, s.a * beam_op);
 			}
+		}
+		if (sky_alpha > 0.01) {
+			vec2 uv = (SCREEN_UV * screen_pts - sky_off) / sky_tile;
+			vec4 ta = texture(sky_a, uv);
+			vec4 tb = texture(sky_b, uv);
+			// 'lighter' numa camada vazia (o overlay da v508), depois colada com source-over: soma em
+			// pré-multiplicado, com o alfa também somado
+			acc.rgb += sky_alpha * (1.0 - sky_q) * ta.rgb * ta.a + sky_alpha * sky_q * tb.rgb * tb.a;
+			acc.a = min(1.0, acc.a + sky_alpha * (1.0 - sky_q) * ta.a + sky_alpha * sky_q * tb.a);
 		}
 		// véu da noite e luz quente
 		float night_a = 0.80 * nightness;

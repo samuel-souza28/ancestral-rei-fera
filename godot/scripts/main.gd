@@ -109,6 +109,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--solar="):
 			solar.mode = a.substr(8)
+	weather = Weather.new()
+	weather.name = "Weather"
+	weather.solar = solar
+	add_child(weather)
 	atmosphere = Atmosphere.new()
 	atmosphere.name = "Atmosphere"
 	atmosphere.solar = solar
@@ -180,6 +184,13 @@ func _ready() -> void:
 	add_child(sky_fx)
 	add_child(sky_fx.moon_layer)
 	move_child(sky_fx.moon_layer, atmosphere.get_index())
+	atmosphere.sky_fx = sky_fx
+	weather_fx = WeatherFx.new()
+	weather_fx.name = "WeatherFx"
+	weather_fx.solar = solar
+	weather_fx.player = player
+	weather_fx.game = game
+	add_child(weather_fx)
 	ducks = Ducks.new()
 	ducks.name = "Ducks"
 	ducks.ysort = _ysort
@@ -324,8 +335,24 @@ func _process(dt: float) -> void:
 		squirrels.update(view)
 	if ripples:
 		ripples.update(view)
+	if atmosphere:
+		atmosphere.view = view
+	if weather_fx:
+		weather_fx.update(view)
 	if sky_fx:
+		sky_fx.wind_speed = solar.wind_speed
+		sky_fx.wind_direction = solar.wind_direction
 		sky_fx.update(view, dt)
+	# vento (windSpeed / 30): copas, sombras e luzes entre as folhas
+	var ws := clampf(solar.wind_speed / 30.0, 0.0, 1.0)
+	RenderingServer.global_shader_parameter_set("foliage_wind", ws)
+	if shadows:
+		shadows.wind = ws
+	if dapples:
+		dapples.wind = ws
+	if small:
+		small.wind_speed = solar.wind_speed
+		small.wind_direction = solar.wind_direction
 	if night_lights:
 		night_lights.update(view)
 	if solar:
@@ -526,6 +553,8 @@ var ripples: WaterRipples
 var reflections: WaterReflections
 var river_life: RiverLife
 var sky_fx: SkyFx
+var weather: Weather
+var weather_fx: WeatherFx
 
 
 func _amber_info(v: int) -> Dictionary:
