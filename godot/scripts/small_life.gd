@@ -223,3 +223,12 @@ func _update_leaves(clock: float) -> void:
 			s.modulate.a = alpha
 	for i in range(used, _leaf_pool.size()):
 		_leaf_pool[i].visible = false
+
+
+# sombra dos grilos no chão (GSH) e escurecer na sombra das árvores
+func gsh_cast(sp: ShadowPass) -> void:
+	for g in grilos:
+		if not g.has("node") or not g.node.visible:
+			continue
+		sp.add_sprite(g.spr, g.spr, g.y)
+		sp.add_owner(g.spr, g.x, g.y, [g.spr])

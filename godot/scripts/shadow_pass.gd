@@ -32,6 +32,21 @@ var _items: Array = []
 var extras: Array = []
 var by_tree := {}               # índice da árvore -> item desenhado neste quadro (t._gsh)          # árvores desenhadas neste quadro: [v, left, top, s, sv, gy, rows]
 var _alpha := 0.0
+# bichos, Júpiter, colmeias, frutíferas (GSH.recLast da v508): quem projeta sombra se registra em providers
+# e, a cada quadro, chama add_sprite / add_round / add_owner em gsh_cast(self)
+var providers: Array = []
+var _casts: Array = []          # [{tex, reg, flip, L, T, w, h, gy, a, F, owner, round}]
+var _owners := {}               # id do dono -> {sx, n, gy, nodes, owner}
+var _tinted := {}               # nós escurecidos no quadro anterior
+var _imgs := {}                 # rid da textura -> Image (para medir a cobertura)
+var _rounds := {}               # máscaras arredondadas prontas
+var _rounds_made := 0           # GSH_ROUND_MADE: no máximo 2 novas por quadro (como na v508)
+var _occ: Node2D                # gshOccAt / gshOcclusion (multiply no chão)
+var _occ_list: Array = []       # [x, y, rx, alpha]
+var _occ_tex := {}
+var jin_lift := 1.0             # lift01 do Jin (pulo ainda não existe)
+const GSH_COL := Color(8 / 255.0, 14 / 255.0, 13 / 255.0)
+const SWEEP := [1.0, 0.62, 0.38, 0.24, 0.15, 0.09]
 var _dx := 0.0
 var _dy := 0.3
 var _k := 0.55
@@ -64,6 +79,14 @@ func _ready() -> void:
 	_view_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_view_spr.z_index = -14
 	add_child(_view_spr)
+	_occ = Node2D.new()
+	_occ.name = "Oclusao"
+	_occ.z_index = -14
+	var om := ShaderMaterial.new()
+	om.shader = load("res://scripts/occ_mul.gdshader")
+	_occ.material = om
+	_occ.draw.connect(_draw_occ)
+	add_child(_occ)
 	_jin = Sprite2D.new()
 	_jin.centered = false
 	_jin.region_enabled = true
@@ -127,6 +150,12 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 	if not day:
 		_items.clear()
 		by_tree.clear()
+		_casts.clear()
+		_owners.clear()
+		_untint_all()
+		if not _occ_list.is_empty():
+			_occ_list.clear()
+			_occ.queue_redraw()
 		shade += (0.0 - shade) * minf(1.0, dt * 6.0)
 		for sp in _pool:
 			sp.visible = false
@@ -171,6 +200,8 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		var sp := _sprite(used)
 		used += 1
 		sp.visible = true
+		sp.flip_h = false
+		sp.modulate.a = 1.0
 		sp.texture = _tex[int(t.v)]
 		sp.region_rect = Rect2(0, 0, inf.W, rows)
 		# gshDraw (redonda): a sombra inteira anda junto com o balanço da copa a 35% da altura
@@ -191,10 +222,13 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 			var spc := _sprite(used)
 			used += 1
 			spc.visible = true
+			spc.flip_h = false
+			spc.modulate.a = 1.0
 			spc.texture = c.tex
 			spc.region_rect = Rect2(0, 0, c.W, rows_c)
 			spc.transform = Transform2D(Vector2(c.s, 0), Vector2(-dx * kf * c.sv, -dy * kf * c.sv), Vector2(c.left + dx * kf * h0c + off_c, c.gy + dy * kf * h0c))
 		_items.append([c.key, c.left, c.top, c.s, c.sv, c.gy, rows_c, c.F])
+	used = _draw_casters(used, dx, dy, k)
 	for i in range(used, _pool.size()):
 		_pool[i].visible = false
 	# Jin: silhueta do quadro atual (máscara em meia resolução na v508 = metade da célula aqui)
@@ -227,17 +261,27 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		cov /= 3.0
 	var target := cov * _alpha * 0.95
 	shade += (target - shade) * minf(1.0, dt * 7.0)
+	_apply_tints()
+	_build_occ()
 
 
 # gshCoverOne / gshCoverAt: quanto da sombra das árvores (0..1) cobre um ponto do chão
-func cover_at(x: float, y: float) -> float:
+func cover_at(x: float, y: float, skip = null) -> float:
 	var best := 0.0
 	for it in _items:
 		var v := cover_one(it, x, y)
 		if v > best:
 			best = v
 			if best >= 1.0:
-				break
+				return best
+	for c in _casts:
+		if skip != null and c.owner == skip:
+			continue
+		var v := _cover_cast(c, x, y)
+		if v > best:
+			best = v
+			if best >= 1.0:
+				return best
 	return best
 
 
@@ -297,3 +341,341 @@ func _sway_off(t: Dictionary, inf: Dictionary, sy: float) -> float:
 			return 0.0
 		amp = (1.5 + 1.5 * wind) * sc * (float(TMP[int(t.v)]) / 1.7)
 	return amp * (sin(tt + ay * 0.034 + ph) * 0.68 + sin(tt * 1.83 + ay * 0.097 + ph * 2.1) * 0.32)
+
+
+# ================= bichos, Júpiter, colmeias e frutíferas =================
+
+# o que o Sprite2D desenha: textura, recorte, espelhado e o retângulo no mundo
+static func sprite_draw(spr: Sprite2D) -> Dictionary:
+	var tex := spr.texture
+	if tex == null:
+		return {}
+	var reg: Rect2
+	if spr.region_enabled:
+		reg = spr.region_rect
+	else:
+		var cw := tex.get_width() / float(spr.hframes)
+		var ch := tex.get_height() / float(spr.vframes)
+		reg = Rect2((spr.frame % spr.hframes) * cw, (spr.frame / spr.hframes) * ch, cw, ch)
+	var r := Rect2(spr.offset - (reg.size / 2.0 if spr.centered else Vector2.ZERO), reg.size)
+	var xf := spr.global_transform
+	var p0 := xf * r.position
+	var p1 := xf * r.end
+	return {"tex": tex, "reg": reg, "flip": spr.flip_h != (xf.x.x < 0.0),
+		"L": minf(p0.x, p1.x), "T": minf(p0.y, p1.y), "w": absf(p1.x - p0.x), "h": absf(p1.y - p0.y)}
+
+
+# gshRecord + gshMerge: um desenho com alfa acima de .35 e área de 300 px ou mais vira sombra inclinada
+func add_sprite(owner: Object, spr: Sprite2D, gy: float, a: float = 1.0, sweep := false) -> void:
+	if not spr.is_visible_in_tree() or a <= 0.35:
+		return
+	var d := sprite_draw(spr)
+	if d.is_empty() or d.w < 3.0 or d.h < 3.0 or d.w * d.h < 300.0:
+		return
+	d.gy = gy
+	d.a = a
+	d.F = SWEEP if sweep else [1.0]
+	d.owner = owner
+	d.round = null
+	_casts.append(d)
+
+
+# gshRoundMask + gshPushRound: sombra arredondada (arbustos e colmeias com até 2 desenhos, frutíferas com até 4)
+func add_round(owner: Object, tex: Texture2D, reg: Rect2, flip: bool, L: float, T: float, w: float, h: float, gy: float, a: float = 1.0) -> void:
+	if a <= 0.35 or w < 3.0 or h < 3.0 or w * h < 300.0:
+		return
+	var e := round_mask(tex, reg, flip)
+	if e.is_empty():
+		return
+	var s: float = w / float(e.W0)
+	var sv: float = h / float(e.H0)
+	_casts.append({"tex": e.tex, "reg": Rect2(0, 0, e.W, e.H), "flip": false, "L": L - e.P * s, "T": T - e.P * sv,
+		"w": e.W * s, "h": e.H * sv, "gy": gy, "a": a, "F": [1.0], "owner": owner, "round": e})
+
+
+func add_round_sprite(owner: Object, spr: Sprite2D, gy: float, a: float = 1.0) -> void:
+	if not spr.is_visible_in_tree():
+		return
+	var d := sprite_draw(spr)
+	if d.is_empty():
+		return
+	add_round(owner, d.tex, d.reg, d.flip, d.L, d.T, d.w, d.h, gy, a)
+
+
+# gshRecEnd: o bicho dentro da sombra de uma árvore escurece como o chão (centro = média dos desenhos)
+func add_owner(owner: Object, cx: float, gy: float, nodes: Array) -> void:
+	_owners[owner.get_instance_id()] = {"owner": owner, "cx": cx, "gy": gy, "nodes": nodes}
+
+
+func _image_of(tex: Texture2D) -> Image:
+	var id := tex.get_rid().get_id()
+	if _imgs.has(id):
+		return _imgs[id]
+	var img := tex.get_image()
+	if img and img.is_compressed():
+		img.decompress()
+	if img and img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
+	_imgs[id] = img
+	return img
+
+
+func round_mask(tex: Texture2D, reg: Rect2, flip: bool) -> Dictionary:
+	var key := "%d:%d:%d:%d:%d:%d" % [tex.get_rid().get_id(), int(reg.position.x), int(reg.position.y), int(reg.size.x), int(reg.size.y), int(flip)]
+	if _rounds.has(key):
+		return _rounds[key]
+	if _rounds_made >= 2:
+		return {}
+	_rounds_made += 1
+	var src := _image_of(tex)
+	if src == null:
+		_rounds[key] = {}
+		return {}
+	var sub := src.get_region(Rect2i(reg))
+	if flip:
+		sub.flip_x()
+	var W0 := maxi(1, int(ceil(reg.size.x * 0.25)))
+	var H0 := maxi(1, int(ceil(reg.size.y * 0.25)))
+	sub.resize(W0, H0, Image.INTERPOLATE_BILINEAR)
+	var R := maxi(2, int(round(W0 * 0.075)))
+	var P := R * 2
+	var W := W0 + 2 * P
+	var H := H0 + 2 * P
+	var m := PackedFloat32Array()
+	m.resize(W * H)
+	for y in H0:
+		for x in W0:
+			if sub.get_pixel(x, y).a8 > 40:
+				m[(y + P) * W + x + P] = 1.0
+	var t := PackedFloat32Array()
+	t.resize(W * H)
+	var inv := 1.0 / (2 * R + 1)
+	for _p in 3:
+		for y in H:
+			var o := y * W
+			var acc := 0.0
+			for x in range(0, R + 1):
+				if x < W:
+					acc += m[o + x]
+			for x in W:
+				t[o + x] = acc * inv
+				var xo := x - R
+				var xi := x + R + 1
+				if xo >= 0:
+					acc -= m[o + xo]
+				if xi < W:
+					acc += m[o + xi]
+		for x in W:
+			var acc := 0.0
+			for y in range(0, R + 1):
+				if y < H:
+					acc += t[y * W + x]
+			for y in H:
+				m[y * W + x] = acc * inv
+				var yo := y - R
+				var yi := y + R + 1
+				if yo >= 0:
+					acc -= t[yo * W + x]
+				if yi < H:
+					acc += t[yi * W + x]
+	var a := PackedByteArray()
+	a.resize(W * H)
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	for i in W * H:
+		if m[i] >= 0.46:
+			a[i] = 255
+			img.set_pixel(i % W, i / W, Color8(24, 38, 40, 255))
+	var e := {"tex": ImageTexture.create_from_image(img), "a": a, "W": W, "H": H, "P": P, "W0": W0, "H0": H0}
+	_rounds[key] = e
+	return e
+
+
+func _draw_casters(used: int, dx: float, dy: float, k: float) -> int:
+	_casts.clear()
+	_owners.clear()
+	_rounds_made = 0
+	for p in providers:
+		if is_instance_valid(p):
+			p.gsh_cast(self)
+	for c in _casts:
+		if c.T > view.end.y + 300 or c.gy < view.position.y - 300 or c.L > view.end.x + 400 or c.L + c.w < view.position.x - 400:
+			c.rows = 0
+			continue
+		var reg: Rect2 = c.reg
+		var s: float = c.w / reg.size.x
+		var sv: float = c.h / reg.size.y
+		var rows := clampi(int(ceil((c.gy - c.T) / sv)), 0, int(reg.size.y))
+		c.rows = rows
+		c.s = s
+		c.sv = sv
+		if rows <= 0:
+			continue
+		var h0: float = c.gy - c.T
+		for f in c.F:
+			var kf: float = k * f
+			var sp := _sprite(used)
+			used += 1
+			sp.visible = true
+			sp.texture = c.tex
+			sp.flip_h = c.flip
+			sp.modulate.a = c.a
+			# espelhado: o Sprite2D vira a região inteira; corta-se pelas linhas de cima do mesmo jeito
+			sp.region_rect = Rect2(reg.position.x, reg.position.y, reg.size.x, rows)
+			sp.transform = Transform2D(Vector2(s, 0), Vector2(-dx * kf * sv, -dy * kf * sv), Vector2(c.L + dx * kf * h0, c.gy + dy * kf * h0))
+	return used
+
+
+# gshCoverOne para os bichos: alfa da máscara no ponto (alfa > 40 cheio, abaixo vezes 4)
+func _cover_cast(c: Dictionary, x: float, y: float) -> float:
+	if int(c.get("rows", 0)) <= 0:
+		return 0.0
+	var best := 0.0
+	var reg: Rect2 = c.reg
+	var img: Image = null
+	if c.round == null:
+		img = _image_of(c.tex)
+		if img == null:
+			return 0.0
+	for f in c.F:
+		var kf: float = _k * f
+		var z: float = (y - c.gy) / (_dy * kf)
+		if z < 0.0:
+			continue
+		var my := int(floor((c.gy - c.T - z) / c.sv))
+		var mx := int(floor((x - c.L - _dx * kf * z) / c.s))
+		if mx < 0 or mx >= int(reg.size.x) or my < 0 or my >= int(c.rows):
+			continue
+		var v := 0.0
+		if c.round != null:
+			v = c.round.a[my * int(c.round.W) + mx] / 255.0
+		else:
+			var sx := int(reg.size.x) - 1 - mx if c.flip else mx
+			var al := img.get_pixel(int(reg.position.x) + sx, int(reg.position.y) + my).a8
+			v = 1.0 if al > 40 else al * 4.0 / 255.0
+		if v > best:
+			best = v
+			if best >= 1.0:
+				break
+	return best * c.a
+
+
+func _apply_tints() -> void:
+	var now := {}
+	for id in _owners:
+		var o: Dictionary = _owners[id]
+		var a := cover_at(o.cx, o.gy - 2.0, o.owner) * _alpha * 0.95
+		if a < 0.02:
+			a = 0.0
+		for n in o.nodes:
+			if not is_instance_valid(n):
+				continue
+			set_tint(n, a)
+			if a > 0.0:
+				now[n.get_instance_id()] = n
+	for id in _tinted:
+		if not now.has(id) and is_instance_valid(_tinted[id]):
+			set_tint(_tinted[id], 0.0)
+	_tinted = now
+
+
+func _untint_all() -> void:
+	for id in _tinted:
+		if is_instance_valid(_tinted[id]):
+			set_tint(_tinted[id], 0.0)
+	_tinted.clear()
+
+
+static var _shade_shader: Shader
+
+
+# escurecimento pela cor GSH_COL: nos sprites comuns vai em 1 - self_modulate.b (creature_shade.gdshader);
+# nos que já têm shader próprio (arbusto, folhagem da frutífera) vai em self_modulate.b
+static func set_tint(n: CanvasItem, a: float) -> void:
+	if n.material == null:
+		if a <= 0.0:
+			return
+		if _shade_shader == null:
+			_shade_shader = load("res://scripts/creature_shade.gdshader")
+		var m := ShaderMaterial.new()
+		m.shader = _shade_shader
+		n.material = m
+		n.set_meta("gsh_plain", true)
+	var c := n.self_modulate
+	if n.has_meta("gsh_plain"):
+		c.b = 1.0 - a
+	else:
+		c.b = a
+	n.self_modulate = c
+
+
+# gshOccAt nas bases das árvores e gshOcclusion em tudo o que projeta sombra (menos árvores e a placa)
+func _build_occ() -> void:
+	_occ_list.clear()
+	for t in trees:
+		if t.y < view.position.y - 60 or t.y - t.h > view.end.y + 40:
+			continue
+		if t.x + t.w * 1.4 < view.position.x or t.x - t.w * 1.4 > view.end.x:
+			continue
+		if t.x < view.position.x - t.w or t.x > view.end.x + t.w or t.y < view.position.y - 20 or t.y > view.end.y + t.h:
+			continue
+		_occ_list.append([t.x, t.y, minf(40.0, t.w * 0.24), 0.9])
+	for c in extras:
+		if c.key == "sign" or not _items_has(c.key):
+			continue
+		var W: float = c.W * c.s
+		_occ_list.append([c.left + W / 2.0, c.gy, minf(W * 0.3, 26.0), 0.9])
+	for c in _casts:
+		if int(c.get("rows", 0)) <= 0:
+			continue
+		_occ_list.append([c.L + c.w / 2.0, c.gy, minf(c.w * 0.3, 26.0), 0.9 * c.a])
+	if player and _jin.visible:
+		var W2: float = _jin.region_rect.size.x * _jin.transform.x.x
+		_occ_list.append([player.global_position.x, player.global_position.y + 2.0, minf(W2 * 0.3, 26.0), 0.9 * jin_lift])
+	_occ.queue_redraw()
+
+
+func _items_has(key) -> bool:
+	for it in _items:
+		if it[0] is String and it[0] == key:
+			return true
+	return false
+
+
+func _occ_texture(key: int) -> Texture2D:
+	if _occ_tex.has(key):
+		return _occ_tex[key]
+	var W := key * 2 + 2
+	var H := int(ceil(W * 0.22)) + 2
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var c0 := Color8(12, 22, 24)
+	var c1 := Color8(70, 96, 98)
+	var c2 := Color8(255, 255, 255)
+	for y in H:
+		for x in W:
+			# 4 x 4 amostras por pixel para a borda suave do arco
+			var cov := 0
+			var col := Color(0, 0, 0)
+			for sy in 4:
+				for sx in 4:
+					var px := x + (sx + 0.5) / 4.0 - W / 2.0
+					var py := (y + (sy + 0.5) / 4.0 - H / 2.0) * float(W) / float(H)
+					var d := sqrt(px * px + py * py) / key
+					if d <= 1.0:
+						cov += 1
+						col += c0.lerp(c1, d / 0.5) if d < 0.5 else c1.lerp(c2, (d - 0.5) / 0.5)
+			if cov > 0:
+				col /= cov
+				col.a = cov / 16.0
+				img.set_pixel(x, y, col)
+	var t := ImageTexture.create_from_image(img)
+	_occ_tex[key] = t
+	return t
+
+
+func _draw_occ() -> void:
+	for o in _occ_list:
+		if not (o[3] > 0.0) or not (o[2] > 0.0):
+			continue
+		var key := maxi(3, int(round(o[2])))
+		var t := _occ_texture(key)
+		_occ.draw_texture(t, Vector2(roundf(o[0] - t.get_width() / 2.0), roundf(o[1] - t.get_height() / 2.0)), Color(1, 1, 1, o[3]))

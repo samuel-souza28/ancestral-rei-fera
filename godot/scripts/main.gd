@@ -186,6 +186,8 @@ func _ready() -> void:
 	jupiter.player = player
 	jupiter.solar = solar
 	_ysort.add_child(jupiter)
+	# quem projeta sombra no chão além das árvores (GSH.recLast da v508)
+	shadows.providers = [jupiter, small, squirrels, critters, nests, fruit]
 	player.jupiter = jupiter
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"

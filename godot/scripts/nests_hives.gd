@@ -175,3 +175,16 @@ func update(v: Rect2) -> void:
 			var hv: Dictionary = e.hv
 			var ph: float = hv.phase
 			e.pivot.rotation = 0.07 * sin(clock * 1.15 + ph) + 0.025 * sin(clock * 0.47 + ph * 2.0)
+
+
+# GSH: colmeia no chão = sombra arredondada; a pendurada gira (a v508 não grava desenho girado)
+func gsh_cast(sp: ShadowPass) -> void:
+	for e in _hive_nodes:
+		if e.pivot != null:
+			continue
+		var node: Node2D = e.node
+		if not node.is_visible_in_tree():
+			continue
+		var spr: Sprite2D = node.get_child(0)
+		sp.add_round_sprite(node, spr, float(e.hv.y))
+		sp.add_owner(node, float(e.hv.x), float(e.hv.y), [spr])

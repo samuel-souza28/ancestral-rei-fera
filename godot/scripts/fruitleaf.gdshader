@@ -14,4 +14,5 @@ void fragment() {
 	float ox = amp * k * (sin(TIME * 0.9 + ph) + 0.25 * sin(TIME * 1.6 + ph * 1.3));
 	vec2 uv = vec2(UV.x - ox / width, UV.y);
 	COLOR = (uv.x < 0.0 || uv.x > 1.0) ? vec4(0.0) : texture(TEXTURE, uv);
+	COLOR.rgb = mix(COLOR.rgb, vec3(8.0, 14.0, 13.0) / 255.0, pc.b);   // gshRecEnd: escurece na sombra das árvores
 }

@@ -87,6 +87,9 @@ func _build(ft: Dictionary) -> void:
 	blob.modulate.a = 0.32
 	blob.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	root.add_child(blob)
+	var sap_src := Rect2()
+	var sap_dst := Rect2()
+	var sap_nodes := []
 	for s in ft.saplings:
 		var sr := _rect("sapling", int(s[0]))
 		var sw := 22.0
@@ -94,6 +97,10 @@ func _build(ft: Dictionary) -> void:
 		var sp := _region(sr, sw)
 		sp.position = Vector2(s[1] - sw / 2.0, -shh + s[2])
 		root.add_child(sp)
+		var dr := Rect2(sp.position, Vector2(sw, shh))
+		sap_src = sr if sap_nodes.is_empty() else sap_src.merge(sr)
+		sap_dst = dr if sap_nodes.is_empty() else sap_dst.merge(dr)
+		sap_nodes.append(sp)
 	var wood := Sprite2D.new()
 	wood.texture = _wood[kind]
 	wood.centered = false
@@ -132,7 +139,9 @@ func _build(ft: Dictionary) -> void:
 		var spr := _region(u, 9.0)
 		root.add_child(spr)
 		fl.append({spr = spr, f = f, fh = 9.0 * u.size.y / u.size.x})
-	var e := {ft = ft, node = root, fruits = fr, flowers = fl, ph = ph, H = H, far_since = 0.0}
+	var e := {ft = ft, node = root, fruits = fr, flowers = fl, ph = ph, H = H, far_since = 0.0, gsh = [soil, wood, leaf]}
+	if not sap_nodes.is_empty():
+		e.sap = {src = sap_src, dst = sap_dst, nodes = sap_nodes}
 	ft["_e"] = e
 	_live.append(e)
 
@@ -235,3 +244,31 @@ func blocked_at(x: float, y: float) -> bool:
 		if dx * dx + dy * dy < 1.0:
 			return true
 	return false
+
+
+# GSH (até 4 desenhos = sombras arredondadas): a terra, as mudas (juntas num retângulo só, como o
+# gshMerge faz com desenhos da mesma imagem), a madeira e a folhagem. Frutos e flores são pequenos
+# demais para virar sombra, mas escurecem junto na sombra das árvores.
+func gsh_cast(sp: ShadowPass) -> void:
+	for e in _live:
+		var root: Node2D = e.node
+		if not root.visible:
+			continue
+		var ft: Dictionary = e.ft
+		var gy := float(ft.y)
+		var tint: Array = []
+		for n in e.gsh:
+			sp.add_round_sprite(root, n, gy)
+			tint.append(n)
+		if e.has("sap"):
+			var s: Dictionary = e.sap
+			var L: float = root.position.x + s.dst.position.x
+			var T: float = root.position.y + s.dst.position.y
+			sp.add_round(root, _flora, s.src, false, L, T, s.dst.size.x, s.dst.size.y, gy)
+			tint.append_array(s.nodes)
+		for q in e.fruits:
+			if not q.gone:
+				tint.append(q.spr)
+		for q in e.flowers:
+			tint.append(q.spr)
+		sp.add_owner(root, float(ft.x), gy, tint)

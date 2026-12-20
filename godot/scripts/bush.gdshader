@@ -21,4 +21,5 @@ void fragment() {
 	} else {
 		COLOR = texture(TEXTURE, vec2(sx, px.y) / sheet);
 	}
+	COLOR.rgb = mix(COLOR.rgb, vec3(8.0, 14.0, 13.0) / 255.0, pc.b);   // gshRecEnd: escurece na sombra das árvores
 }

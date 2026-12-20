@@ -237,10 +237,10 @@ func _draw_bushes(vr: float) -> void:
 			var fade := minf(1.0, shake_left)
 			var ox := roundf(1.5 * fade * sin(_clock * 9.0 + b.x * 0.1))
 			spr.offset.x += ox / spr.scale.x
-			spr.self_modulate = Color(0, 0, 0, 1)
+			spr.self_modulate = Color(0, 0, spr.self_modulate.b, 1)
 		else:
 			var ph: float = (b.x * 0.37 + b.y * 0.21) * 0.2 - (b.x + b.y) * 0.012
-			spr.self_modulate = Color(fposmod(ph, TAU) / TAU, 1, 0, 1)
+			spr.self_modulate = Color(fposmod(ph, TAU) / TAU, 1, spr.self_modulate.b, 1)
 
 
 # ---------- coelhos ----------
@@ -416,3 +416,21 @@ func update(v: Rect2, dt: float) -> void:
 	_update_bushes(vr)
 	_update_rabbits(vr)
 	_draw_bushes(vr)
+
+
+# GSH: coelhos projetam sombra; o arbusto balançando é desenhado em faixas pequenas demais para virar
+# sombra na v508 (só escurece), mas tremendo com o coelho escondido é um desenho só (sombra arredondada)
+func gsh_cast(sp: ShadowPass) -> void:
+	for r in rabbits:
+		var spr: Sprite2D = r.spr
+		if not spr.visible:
+			continue
+		sp.add_sprite(spr, spr, r.y)
+		sp.add_owner(spr, r.x, r.y, [spr])
+	for b in bushes:
+		var spr: Sprite2D = b.spr
+		if not spr.visible:
+			continue
+		if b.shake - _clock > 0.0:
+			sp.add_round_sprite(spr, spr, b.y - 24.0)
+		sp.add_owner(spr, b.x, b.y - 24.0, [spr])

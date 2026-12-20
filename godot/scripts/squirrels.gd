@@ -381,3 +381,13 @@ func update(v: Rect2) -> void:
 		var y := roundf(r.y)
 		var k2 := SQ_W / SQ_CELL
 		spr.offset = Vector2((x - roundf(SQ_W / 2.0) - r.x) / k2, (roundf(y - SQ_W * 0.92) - sort_y) / k2)
+
+
+# sombra dos esquilos no chão (GSH) e escurecer na sombra das árvores
+func gsh_cast(sp: ShadowPass) -> void:
+	for r in list:
+		var spr: Sprite2D = r.spr
+		if not spr.visible:
+			continue
+		sp.add_sprite(spr, spr, spr.position.y)
+		sp.add_owner(spr, r.x, spr.position.y, [spr])

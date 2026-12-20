@@ -55,3 +55,12 @@ func update() -> void:
 	_spr.region_rect = Rect2(col * CELL, dir * CELL, CELL, CELL)
 	var night: float = solar.state.get("nightness", 0.0) if solar else 0.0
 	_blob.modulate.a = 0.55 * maxf(0.0, 1.0 - night * 0.85)
+
+
+# sombra no chão (GSH): a mancha escura do pé (alfa .55) e o corpo; escurece na sombra das árvores
+func gsh_cast(sp: ShadowPass) -> void:
+	if not is_visible_in_tree():
+		return
+	sp.add_sprite(self, _blob, position.y, _blob.modulate.a)
+	sp.add_sprite(self, _spr, position.y)
+	sp.add_owner(self, position.x, position.y, [_spr])
