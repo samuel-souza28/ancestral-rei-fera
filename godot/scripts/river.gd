@@ -23,6 +23,7 @@ var _bridges: Array = []
 var _bridge_ax := 0.5
 var _bridge_ay := -0.866
 var _clock := 0.0
+var anim := true               # Animação da água
 
 
 func _ready() -> void:
@@ -239,7 +240,8 @@ func _tex(p: String) -> Texture2D:
 
 
 func _process(dt: float) -> void:
-	_clock += dt
+	if anim:
+		_clock += dt
 	var frame := int(floor(_clock * WATER_FPS)) % 4
 	var u := _clock / FOAM_PERIOD
 	for key in _nodes:

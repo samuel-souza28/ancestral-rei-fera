@@ -27,6 +27,7 @@ var has_pos := false
 var _http: HTTPRequest
 var _timer: Timer
 var _asked_perm := false
+var connection := "online"
 
 
 func _ready() -> void:
@@ -41,11 +42,36 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--weather="):
 			override = a.substr(10)
+	get_tree().on_request_permissions_result.connect(_on_perm)
 	if override != "auto":
 		apply_preset(override)
 		return
-	get_tree().on_request_permissions_result.connect(_on_perm)
 	request_weather()
+
+
+# botão Clima da engrenagem (cycleWeatherMode): Automático volta a buscar o tempo real
+func set_override(key: String) -> void:
+	override = key
+	if key == "auto":
+		state_text = "Open-Meteo · sincronizando"
+		fetch()
+	else:
+		apply_preset(key)
+
+
+# Conexão Online/Offline (setConnectionMode)
+func set_connection(m: String) -> void:
+	if (m != "online" and m != "offline") or m == connection:
+		return
+	connection = m
+	_timer.stop()
+	if m == "offline":
+		_http.cancel_request()
+		offline()
+		if override != "auto":
+			apply_preset(override)
+	else:
+		request_weather()
 
 
 func apply_preset(key: String) -> void:
@@ -74,6 +100,9 @@ func offline() -> void:
 
 # ---------- posição ----------
 func request_weather() -> void:
+	if connection == "offline":
+		offline()
+		return
 	state_text = "Open-Meteo · localizando…"
 	if OS.get_name() == "Android":
 		var granted := PERM in OS.get_granted_permissions()
@@ -91,7 +120,7 @@ func request_weather() -> void:
 
 
 func _on_perm(permission: String, granted: bool) -> void:
-	if permission != PERM or not granted:
+	if permission != PERM or not granted or connection == "offline":
 		return
 	var p := _android_location()
 	if p != Vector2.INF and (not has_pos or state_text.find("offline") >= 0):
@@ -155,6 +184,11 @@ func use_pos(la: float, lo: float) -> void:
 # ---------- Open-Meteo ----------
 func fetch() -> void:
 	_timer.stop()
+	if connection == "offline":
+		offline()
+		if override != "auto":
+			apply_preset(override)
+		return
 	if not has_pos:
 		offline()
 		return

@@ -44,6 +44,7 @@ var _rounds_made := 0           # GSH_ROUND_MADE: no máximo 2 novas por quadro 
 var _occ: Node2D                # gshOccAt / gshOcclusion (multiply no chão)
 var _occ_list: Array = []       # [x, y, rx, alpha]
 var _occ_tex := {}
+var enabled := true          # Luz da engrenagem (lightingEnabled)
 var jin_lift := 1.0             # lift01 do Jin (pulo ainda não existe)
 const GSH_COL := Color(8 / 255.0, 14 / 255.0, 13 / 255.0)
 const SWEEP := [1.0, 0.62, 0.38, 0.24, 0.15, 0.09]
@@ -141,9 +142,9 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 	_view_spr.position = view.position
 	_view_spr.scale = view.size / Vector2(size)
 	var s: Dictionary = solar.state if solar else {}
-	var day: bool = s.get("daylight", 1.0) > 0.02
+	var day: bool = s.get("daylight", 1.0) > 0.02 and enabled
 	_view_spr.visible = day
-	_contact.visible = player != null
+	_contact.visible = player != null and enabled
 	if player:
 		_contact.position = player.global_position + Vector2(0, 2)
 		_contact.modulate.a = 0.40

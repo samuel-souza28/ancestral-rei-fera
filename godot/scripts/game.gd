@@ -23,6 +23,13 @@ var _slow_checks := 0
 var _samples: Array[float] = []
 var _check_t := 0.0
 var _testing := not OS.get_cmdline_user_args().is_empty()   # testes no computador: sem ajuste
+var _menutest := ""                  # --menutest=pasta: fotos das telas do menu
+var settings := GameSettings.new()
+var menus: Menus
+var _loading := false
+var _load_t := 0.0
+var _save_t := 0.0
+var _playing := false
 
 
 func _ready() -> void:
@@ -42,10 +49,155 @@ func _ready() -> void:
 	add_child(world_vp)
 	view.texture = world_vp.get_texture()
 	get_tree().root.size_changed.connect(_resize)
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--menutest="):
+			_menutest = x.substr(11)
+	settings.load_file()
+	if _testing and _menutest == "":
+		_resize()
+		_load_main()
+		_playing = true
+		return
+	_apply_fullscreen()
 	_resize()
+	menus = Menus.new()
+	menus.name = "Menus"
+	menus.settings = settings
+	menus.has_save = GameSettings.has_save()
+	add_child(menus)
+	menus.start_requested.connect(_on_start)
+	menus.back_to_menu_requested.connect(_on_back_to_menu)
+	menus.settings_changed.connect(_apply)
+	_boot()
+
+
+# abertura (#splash) enquanto o mundo é montado; depois o menu inicial com o mundo parado por trás
+func _boot() -> void:
+	menus.set_splash(0.12, "Abrindo o Bosque de Âmbar…")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	menus.set_splash(0.4, "Abrindo o Bosque de Âmbar…")
+	await get_tree().process_frame
+	_load_main()
+	_apply_all()
+	menus.set_splash(0.85, "Abrindo o Bosque de Âmbar…")
+	await get_tree().process_frame
+	_world_on(false)
+	menus.set_splash(1.0, "Abrindo o Bosque de Âmbar…")
+	await get_tree().create_timer(0.35).timeout
+	menus.show_title()
+	menus.hide_splash()
+	if _menutest != "":
+		_run_menutest()
+
+
+func _load_main() -> void:
 	main = load("res://main.tscn").instantiate()
 	main.set("game", self)
 	world_vp.add_child(main)
+
+
+func _hud() -> CanvasLayer:
+	return main.get("hud_node") if main else null
+
+
+func _player() -> Node2D:
+	return main.get_node_or_null("YSort/Jin") if main else null
+
+
+func _world_on(on: bool) -> void:
+	main.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	world_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	var h := _hud()
+	if h:
+		h.visible = on and _playing
+
+
+func _on_start(fresh: bool) -> void:
+	var p := _player()
+	if p and not fresh:
+		var d := GameSettings.load_game()   # restoreGameState
+		if d.has("x") and d.has("y"):
+			p.position = Vector2(float(d.x), float(d.y))
+			if d.has("dir"):
+				p.set("dir", int(d.dir))
+	_playing = false
+	_world_on(true)
+	_apply("debug")
+	_loading = true
+	_load_t = 0.0
+
+
+func _on_back_to_menu() -> void:
+	_save_game()
+	_playing = false
+	_world_on(false)
+	menus.has_save = true
+	menus.show_title()
+
+
+func _save_game() -> void:
+	var p := _player()
+	if p and _playing:
+		GameSettings.save_game(p.position.x, p.position.y, int(p.get("dir")))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_save_game()
+
+
+# ---------- configurações (engrenagem / Opções) ----------
+func _apply_all() -> void:
+	for k in ["time_mode", "zoom", "water_anim", "tree_anim", "plant_anim", "connection", "debug", "q_pixels", "light"]:
+		_apply(k)
+
+
+func _apply(key: String) -> void:
+	if main == null:
+		if key == "fullscreen":
+			_apply_fullscreen()
+		return
+	match key:
+		"time_mode":
+			if main.solar:
+				main.solar.set_mode(settings.time_mode)
+		"zoom":
+			main.set_zoom(settings.zoom)
+		"fullscreen":
+			_apply_fullscreen()
+		"water_anim":
+			main.river.anim = settings.water_anim
+		"tree_anim":
+			main.tree_anim = settings.tree_anim
+		"plant_anim":
+			if main.tall_grass:
+				main.tall_grass.anim = settings.plant_anim
+		"connection":
+			if main.weather:
+				main.weather.set_connection(settings.connection)
+		"weather":
+			if main.weather:
+				main.weather.set_override(settings.weather)
+		"debug":
+			var h := _hud()
+			if h:
+				h.set_debug(settings.debug)
+		"q_pixels":
+			_samples.clear()
+			_resize()
+		"light":
+			main.set_light(settings.light)
+
+
+func _apply_fullscreen() -> void:
+	if _testing:
+		return
+	var m := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	if OS.has_feature("mobile"):
+		m = DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED
+	if DisplayServer.window_get_mode() != m:
+		DisplayServer.window_set_mode(m)
 
 
 func device_pixel_ratio() -> float:
@@ -58,6 +210,10 @@ func device_pixel_ratio() -> float:
 func render_scale() -> float:
 	var native := Vector2(DisplayServer.window_get_size())
 	var logical := get_tree().root.get_visible_rect().size
+	var px := settings.q_pixels
+	if px != "auto":
+		var capx: float = {"minima": 0.5, "baixa": 1.0, "media": 1.5, "alta": 2.0}.get(px, 1.4)
+		return clampf(minf(capx, device_pixel_ratio()) / device_pixel_ratio(), 0.2, 1.0)
 	match quality:
 		NITIDA:
 			return 1.0
@@ -86,7 +242,24 @@ func set_quality(q: int) -> void:
 
 
 func _process(dt: float) -> void:
-	if _testing:
+	if _loading:
+		_load_t += dt
+		var gp: float = main.ground_progress()
+		menus.set_loading(minf(gp, _load_t / 0.8))
+		if (gp >= 1.0 and _load_t > 0.9) or _load_t > 15.0:
+			_loading = false
+			_playing = true
+			menus.set_loading(1.0)
+			menus.hide_loading()
+			var h := _hud()
+			if h:
+				h.visible = true
+	if _playing and menus:
+		_save_t += dt
+		if _save_t >= 4.0:   # setInterval(saveGameState, 4000)
+			_save_t = 0.0
+			_save_game()
+	if _testing or not _playing or settings.q_pixels != "auto":
 		return
 	if dt > 0.0:
 		_samples.append(dt)
@@ -136,3 +309,40 @@ func _process(dt: float) -> void:
 
 func quality_name() -> String:
 	return NAMES[quality]
+
+
+# --menutest=pasta: fotos da abertura, do menu, das Opções, dos Créditos, do carregamento e da engrenagem
+func _run_menutest() -> void:
+	var shot := func(n: String):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(_menutest + "/" + n + ".png")
+	await get_tree().create_timer(1.0).timeout
+	await shot.call("1_titulo")
+	menus._select(1)
+	await get_tree().create_timer(0.4).timeout
+	await shot.call("2_novo_jogo")
+	menus._open_opts()
+	await get_tree().create_timer(0.3).timeout
+	await shot.call("3_opcoes")
+	menus._opts.visible = false
+	menus.show_info("Créditos", Menus.CREDITS)
+	await get_tree().create_timer(0.3).timeout
+	await shot.call("4_creditos")
+	menus._info.visible = false
+	menus._select(0)
+	menus._dismiss(false)
+	await get_tree().create_timer(0.75).timeout
+	await shot.call("5_carregando")
+	while _loading:
+		await get_tree().process_frame
+	await get_tree().create_timer(1.0).timeout
+	await shot.call("6_jogo")
+	menus._toggle_panel()
+	await get_tree().create_timer(0.3).timeout
+	await shot.call("7_engrenagem")
+	settings.time_mode = "day"
+	_apply("time_mode")
+	menus._close_panel()
+	await get_tree().create_timer(3.0).timeout
+	await shot.call("8_dia")
+	get_tree().quit()

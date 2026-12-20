@@ -17,6 +17,8 @@ var _run_tex: Texture2D
 var _run_press_tex: Texture2D
 var _label: Label
 var _quality: Button
+var _fps_panel: PanelContainer
+var debug_on := false
 var _stick_id := -1
 var _run_id := -1
 var _sharp := true
@@ -79,6 +81,9 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", sb)
 	panel.position = Vector2(10, 8)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.visible = debug_on       # só aparece com DBG ligado na engrenagem
+	panel.position = Vector2(120, 8)
+	_fps_panel = panel
 	_root.add_child(panel)
 	_label = Label.new()
 	_label.add_theme_font_size_override("font_size", 13)
@@ -91,8 +96,15 @@ func _ready() -> void:
 	_anchor(_quality, Vector2(1, 0), Vector2(-160, 8), Vector2(150, 30))
 	_quality.focus_mode = Control.FOCUS_NONE
 	_quality.pressed.connect(_toggle_quality)
+	_quality.visible = false       # a qualidade agora fica na engrenagem (Qualidade pixels)
 	_root.add_child(_quality)
 	_update_quality_text()
+
+
+func set_debug(on: bool) -> void:
+	debug_on = on
+	if _fps_panel:
+		_fps_panel.visible = on
 
 
 func _anchor(c: Control, a: Vector2, off: Vector2, sz: Vector2) -> void:

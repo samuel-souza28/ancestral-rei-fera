@@ -21,6 +21,7 @@ var _live := {}                 # índice -> Sprite2D
 var _tex: Array[Texture2D] = []
 var _mat: ShaderMaterial
 var _clock := 0.0
+var anim := true               # Animação das plantas
 
 
 func _ready() -> void:
@@ -48,7 +49,8 @@ func _wind_target(t: Dictionary, clk: float) -> float:
 
 
 func update(view: Rect2, dt: float) -> void:
-	_clock += dt
+	if anim:
+		_clock += dt
 	dt = minf(0.05, dt)
 	var x0 := view.position.x - 40.0
 	var x1 := view.end.x + 40.0

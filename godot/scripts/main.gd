@@ -331,7 +331,8 @@ func _process(dt: float) -> void:
 	if baker == null:
 		return
 	# foliageAnimationClock da v508: a copa balança mais devagar à noite
-	foliage_clock += dt * (1.0 - 0.45 * (float(solar.state.get("nightness", 0.0)) if solar else 0.0))
+	if tree_anim:
+		foliage_clock += dt * (1.0 - 0.45 * (float(solar.state.get("nightness", 0.0)) if solar else 0.0))
 	RenderingServer.global_shader_parameter_set("foliage_clock", foliage_clock)
 	var view := _view_rect()
 	if tall_grass:
@@ -389,7 +390,7 @@ func _process(dt: float) -> void:
 		sky_fx.update(view, dt)
 	# vento (windSpeed / 30): copas, sombras e luzes entre as folhas
 	var ws := clampf(solar.wind_speed / 30.0, 0.0, 1.0)
-	RenderingServer.global_shader_parameter_set("foliage_wind", ws)
+	RenderingServer.global_shader_parameter_set("foliage_wind", ws if tree_anim else 0.0)
 	if shadows:
 		shadows.wind = ws
 	if dapples:
@@ -485,6 +486,42 @@ func _stream_ground(view: Rect2) -> void:
 			_ground_spr.erase(k)
 			_ground_used.erase(k)
 			baker.release(k)
+
+
+# progresso do chão em volta da câmera (barra "Preparando o mundo")
+func ground_progress() -> float:
+	if baker == null:
+		return 1.0
+	var view := _view_rect()
+	var x0 := maxi(0, int(floor(view.position.x / GCHUNK)))
+	var x1 := int(floor(minf(WORLD_W - 1, view.end.x) / GCHUNK))
+	var y0 := maxi(0, int(floor(view.position.y / GCHUNK)))
+	var y1 := int(floor(minf(WORLD_H - 1, view.end.y) / GCHUNK))
+	var n := 0
+	var ok := 0
+	for cy in range(y0, y1 + 1):
+		for cx in range(x0, x1 + 1):
+			n += 1
+			if _ground_spr.has(Vector2i(cx * GCHUNK, cy * GCHUNK)):
+				ok += 1
+	return float(ok) / maxf(1.0, float(n))
+
+
+func set_zoom(z: float) -> void:
+	var p := _ysort.get_node_or_null("Jin")
+	if p and p.get("_cam"):
+		p._cam.zoom = Vector2(z, z)
+	for n in [atmosphere, sky_fx, weather_fx]:
+		if n:
+			n.cam_zoom = z
+
+
+func set_light(on: bool) -> void:
+	light = on
+	if shadows:
+		shadows.enabled = on
+	if dapples:
+		dapples.visible = on
 
 
 func _on_ground_chunk(key: Vector2i, tex: Texture2D) -> void:
@@ -605,6 +642,8 @@ var giant: GiantTree
 var runes: RuneStones
 var hill: Hill
 var mountains: Mountains
+var tree_anim := true
+var light := true
 
 
 func _amber_info(v: int) -> Dictionary:
