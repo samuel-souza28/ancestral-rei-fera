@@ -28,6 +28,23 @@ var _http: HTTPRequest
 var _timer: Timer
 var _asked_perm := false
 var connection := "online"
+var extra = null                  # window.weatherExtra: {elev, temp, code, wind, hum, outlook[], tz, off}
+const WMO := {0: "Céu limpo", 1: "Quase limpo", 2: "Parcialmente nublado", 3: "Nublado", 45: "Neblina", 48: "Neblina", 51: "Garoa fraca", 53: "Garoa", 55: "Garoa forte", 56: "Garoa congelante", 57: "Garoa congelante", 61: "Chuva fraca", 63: "Chuva", 65: "Chuva forte", 66: "Chuva congelante", 67: "Chuva congelante forte", 71: "Neve fraca", 73: "Neve", 75: "Neve forte", 77: "Grãos de neve", 80: "Pancadas fracas", 81: "Pancadas de chuva", 82: "Pancadas fortes", 85: "Pancadas de neve", 86: "Pancadas de neve fortes", 95: "Trovoada", 96: "Trovoada com granizo", 99: "Trovoada forte"}
+
+
+static func wmo_label(c: int) -> String:
+	return WMO.get(c, "Tempo variável")
+
+
+# hora local no fuso do clima (sem clima: a hora do aparelho)
+func hour_text() -> String:
+	var t := Time.get_unix_time_from_system()
+	if extra != null:
+		t += float(extra.off)
+	else:
+		t += Time.get_time_zone_from_system().bias * 60.0
+	var d := Time.get_datetime_dict_from_unix_time(int(t))
+	return "%02d:%02d" % [d.hour, d.minute]
 
 
 func _ready() -> void:
@@ -94,6 +111,7 @@ func _set_wx(code: int, cloud: float, wind: float, wdir: float, precip: float, h
 
 
 func offline() -> void:
+	extra = null
 	state_text = "Clima local · modo offline"
 	_set_wx(0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
@@ -215,5 +233,29 @@ func _on_weather(result: int, code: int, _headers: PackedStringArray, body: Pack
 	_set_wx(int(c.get("weather_code", 0)), float(c.get("cloud_cover", 0)), float(c.get("wind_speed_10m", 0.0)),
 		float(c.get("wind_direction_10m", 0.0)), float(c.get("precipitation", 0.0)), float(c.get("relative_humidity_2m", 0.0)))
 	state_text = "Open-Meteo · sua localização"
+	extra = _build_extra(d, c)
 	if override != "auto":
 		apply_preset(override)
+
+
+# buildWeatherExtra: altitude, temperatura e as 3 próximas horas
+func _build_extra(d: Dictionary, c: Dictionary) -> Dictionary:
+	var off := float(d.get("utc_offset_seconds", 0))
+	var out := {"elev": d.get("elevation"), "temp": float(c.get("temperature_2m", 0.0)), "code": int(c.get("weather_code", 0)),
+		"wind": float(c.get("wind_speed_10m", 0.0)), "hum": float(c.get("relative_humidity_2m", 0.0)), "outlook": [],
+		"tz": str(d.get("timezone", "")), "off": off}
+	var h = d.get("hourly")
+	if h is Dictionary and h.has("time"):
+		var now := Time.get_datetime_dict_from_unix_time(int(Time.get_unix_time_from_system() + off))
+		var key := "%04d-%02d-%02dT%02d" % [now.year, now.month, now.day, now.hour]
+		var times: Array = h.time
+		var i := -1
+		for k in times.size():
+			if str(times[k]).begins_with(key):
+				i = k
+				break
+		if i >= 0:
+			for k in range(1, 4):
+				if i + k < times.size():
+					out.outlook.append({"t": str(times[i + k]).substr(11, 5), "temp": float(h.temperature_2m[i + k]), "code": int(h.weather_code[i + k])})
+	return out

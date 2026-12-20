@@ -261,19 +261,71 @@ func _medal_input(e: InputEvent) -> void:
 
 
 func _build_map() -> void:
+	# #worldMap: fundo escurecido; .wrap (até 960 px, cantos de 28) com o painel de informações à esquerda
+	# (46%, duas colunas) e o mapa à direita (cantos de 24, opacidade .75) com o marcador do Jin e os pontos
 	_map = Control.new()
 	_map.visible = false
 	_map.mouse_filter = Control.MOUSE_FILTER_STOP
 	_map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_map.gui_input.connect(func(e):
-		if e is InputEventMouseButton and not e.pressed:
+		if e is InputEventMouseButton and not e.pressed and not _wrap.get_global_rect().has_point(e.global_position):
 			_map.visible = false)
-	add_child(_map)
+	# camada própria acima de todo o HUD (z-index 60 da v508)
+	var layer := CanvasLayer.new()
+	layer.layer = 12
+	add_child(layer)
+	layer.add_child(_map)
+	_map.theme = Theme.new()
+	_map.theme.default_font = load("res://assets/menu/gaia.woff2")
+	# backdrop-filter: blur(2px)
+	var blur := ColorRect.new()
+	blur.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://scripts/backdrop_blur.gdshader")
+	blur.material = bm
+	_map.add_child(blur)
 	var bg := ColorRect.new()
 	bg.color = Color(5 / 255.0, 8 / 255.0, 6 / 255.0, 0.42)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map.add_child(bg)
+	_wrap = Panel.new()
+	_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ws := StyleBoxFlat.new()
+	ws.bg_color = Color(10 / 255.0, 14 / 255.0, 10 / 255.0, 0.32)
+	ws.border_color = Color(1, 220 / 255.0, 140 / 255.0, 0.18)
+	ws.set_border_width_all(1)
+	ws.set_corner_radius_all(28)
+	_wrap.add_theme_stylebox_override("panel", ws)
+	_map.add_child(_wrap)
+	# painel de informações (#worldMapInfo)
+	_info = PanelContainer.new()
+	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_info.clip_contents = true
+	var isb := StyleBoxFlat.new()
+	isb.bg_color = Color(20 / 255.0, 14 / 255.0, 8 / 255.0, 0.28)
+	isb.set_corner_radius_all(18)
+	isb.content_margin_left = 9
+	isb.content_margin_right = 9
+	isb.content_margin_top = 8
+	isb.content_margin_bottom = 8
+	_info.add_theme_stylebox_override("panel", isb)
+	_wrap.add_child(_info)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 7)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_info.add_child(vb)
+	_info_grid = GridContainer.new()
+	_info_grid.columns = 2
+	_info_grid.add_theme_constant_override("h_separation", 8)
+	_info_grid.add_theme_constant_override("v_separation", 7)
+	_info_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_info_grid)
+	_info_wide = VBoxContainer.new()
+	_info_wide.add_theme_constant_override("separation", 7)
+	_info_wide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(_info_wide)
 	_map_img = TextureRect.new()
 	_map_img.texture = load("res://assets/hud/worldmap.png")
 	_map_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -281,17 +333,22 @@ func _build_map() -> void:
 	_map_img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_map_img.modulate.a = 0.75
 	_map_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_map.add_child(_map_img)
+	var rm := ShaderMaterial.new()
+	rm.shader = load("res://scripts/round_rect.gdshader")
+	_map_img.material = rm
+	_wrap.add_child(_map_img)
 	_dots = Control.new()
 	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dots.draw.connect(_draw_dots)
-	_map.add_child(_dots)
+	_wrap.add_child(_dots)
 	var close := Button.new()
 	close.name = "Close"
 	close.text = "Fechar"
 	close.focus_mode = Control.FOCUS_NONE
 	close.add_theme_font_size_override("font_size", 14)
 	close.add_theme_color_override("font_color", Color("#f5e6b8"))
+	close.add_theme_color_override("font_pressed_color", Color("#f5e6b8"))
+	close.add_theme_color_override("font_hover_color", Color("#f5e6b8"))
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(20 / 255.0, 14 / 255.0, 8 / 255.0, 0.85)
 	sb.border_color = Color(1, 220 / 255.0, 140 / 255.0, 0.5)
@@ -301,25 +358,124 @@ func _build_map() -> void:
 	sb.content_margin_right = 16
 	sb.content_margin_top = 10
 	sb.content_margin_bottom = 10
-	for k in ["normal", "hover", "pressed"]:
+	for k in ["normal", "hover", "pressed", "focus"]:
 		close.add_theme_stylebox_override(k, sb)
 	close.pressed.connect(func(): _map.visible = false)
 	_map.add_child(close)
 
 
+var _wrap: Panel
+var _info: PanelContainer
+var _info_grid: GridContainer
+var _info_wide: VBoxContainer
+var _info_items: Array = []      # [k: Label, v: Label]
+var _info_wide_items: Array = []
+
+
+func _info_item(parent: Control) -> Array:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var k := Label.new()
+	k.add_theme_font_size_override("font_size", 12)
+	k.add_theme_color_override("font_color", Color("#ffe7a6"))
+	k.uppercase = true
+	var v := Label.new()
+	v.add_theme_font_size_override("font_size", 14)
+	v.add_theme_color_override("font_color", Color("#f5e6b8"))
+	v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.custom_minimum_size.x = 40
+	for l in [k, v]:
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(l)
+	parent.add_child(box)
+	return [k, v, box]
+
+
+# updateInfo: hora, posição real, posição do Jin no mundo e o clima do Open-Meteo
+func _update_info() -> void:
+	var wx: Weather = main.get("weather") if main else null
+	var parts: Array = []
+	var wide: Array = []
+	var ex = wx.extra if wx else null
+	var tz: String = str(ex.tz) if ex != null else ""
+	parts.append(["Hora", (wx.hour_text() if wx else "--:--") + ("\n" + tz.get_slice("/", tz.get_slice_count("/") - 1).replace("_", " ") if tz != "" else "")])
+	if wx and wx.connection == "online" and wx.has_pos:
+		parts.append(["Latitude real", _coord(wx.lat, "N", "S", 4)])
+		parts.append(["Longitude real", _coord(wx.lon, "L", "O", 4)])
+	if ex != null and ex.elev != null:
+		parts.append(["Altitude real", "%d m" % roundi(float(ex.elev))])
+	var jin: Node2D = main.get_node_or_null("YSort/Jin") if main else null
+	if jin:
+		# canto noroeste do mapa = -5,8° / -35,2°; 1 px = 0,027 m
+		var x := jin.global_position.x
+		var y := jin.global_position.y
+		var la := -5.8 - y * 0.027 / 111320.0
+		var lo := -35.2 + x * 0.027 / (111320.0 * cos(deg_to_rad(-5.8)))
+		parts.append(["Latitude do Jin", _coord(la, "N", "S", 6)])
+		parts.append(["Longitude do Jin", _coord(lo, "L", "O", 6)])
+		parts.append(["Altitude do Jin", "0 m"])
+	if ex != null:
+		parts.append(["Clima", Weather.wmo_label(int(ex.code)) + "\n%d°C" % roundi(float(ex.temp))])
+		parts.append(["Vento", "%d km/h" % roundi(float(ex.wind))])
+		parts.append(["Umidade", "%d%%" % roundi(float(ex.hum))])
+		if ex.outlook.size() > 0:
+			var ls: Array = []
+			for o in ex.outlook:
+				ls.append("%s · %s · %d°" % [o.t, Weather.wmo_label(int(o.code)), roundi(float(o.temp))])
+			wide.append(["Próximas horas", "\n".join(ls)])
+	else:
+		parts.append(["Clima", wx.state_text if wx else "carregando…"])
+	_fill(_info_grid, _info_items, parts)
+	_fill(_info_wide, _info_wide_items, wide)
+
+
+func _fill(parent: Control, pool: Array, rows: Array) -> void:
+	while pool.size() < rows.size():
+		pool.append(_info_item(parent))
+	for i in pool.size():
+		var it: Array = pool[i]
+		it[2].visible = i < rows.size()
+		if i < rows.size():
+			if it[0].text != rows[i][0]:
+				it[0].text = rows[i][0]
+			if it[1].text != rows[i][1]:
+				it[1].text = rows[i][1]
+
+
+static func _coord(v: float, pos: String, neg: String, n: int) -> String:
+	return (("%." + str(n) + "f") % absf(v)).replace(".", ".") + "° " + (pos if v >= 0 else neg)
+
+
+func map_open() -> bool:
+	return _map != null and _map.visible
+
+
 func _layout_map(vs: Vector2) -> void:
-	# .wrap: largura até 960, padding 12; mapa ocupa o que sobra ao lado do painel de informações (46%)
+	# padding 16; .wrap: largura min(100%, 960), padding 12, espaço 12; info 46%, o mapa ocupa o resto
 	var ww := minf(vs.x - 32.0, 960.0)
-	var avail_w := (ww - 24.0) * 0.54 - 6.0
-	var avail_h := vs.y - 24.0 - 24.0
-	var w := avail_w
-	var h := w * MAP_H / MAP_W
-	if h > avail_h:
-		h = avail_h
-		w = h * MAP_W / MAP_H
-	var x0 := (vs.x - ww) / 2.0 + 12.0
-	_map_img.position = Vector2(x0, (vs.y - h) / 2.0)
-	_map_img.size = Vector2(w, h)
+	var inner := ww - 24.0
+	var iw := inner * 0.46
+	var mw := inner - iw - 12.0
+	var max_h := vs.y - 24.0
+	var mh := mw * MAP_H / MAP_W
+	if mh > max_h - 24.0:
+		mh = max_h - 24.0
+		mw = mh * MAP_W / MAP_H
+	_info.custom_minimum_size = Vector2(iw, 0)
+	_info.size = Vector2(iw, 0)
+	_info.reset_size()
+	var ih := minf(_info.get_combined_minimum_size().y, max_h - 24.0)
+	var wh := maxf(mh, ih) + 24.0
+	_wrap.size = Vector2(ww, wh)
+	_wrap.position = Vector2((vs.x - ww) / 2.0, (vs.y - wh) / 2.0)
+	_info.position = Vector2(12, 12)
+	_info.size = Vector2(iw, wh - 24.0)
+	_map_img.position = Vector2(12 + iw + 12, (wh - mh) / 2.0)
+	_map_img.size = Vector2(mw, mh)
+	(_map_img.material as ShaderMaterial).set_shader_parameter("size_px", Vector2(mw, mh))
+	(_map_img.material as ShaderMaterial).set_shader_parameter("radius", 24.0)
 	_dots.position = _map_img.position
 	_dots.size = _map_img.size
 	var cb: Control = _map.get_node("Close")
@@ -344,13 +500,26 @@ func _place_map() -> void:
 	if main.critters and main.critters.get("rabbits"):
 		for r in main.critters.rabbits:
 			_dot_list.append([r.x, r.y, "ani"])
+	if main.squirrels and main.squirrels.get("list"):
+		for q in main.squirrels.list:
+			if int(q.get("state", -1)) >= 0:
+				_dot_list.append([q.x, q.y, "ani"])
 	if jin:
 		_dot_list.append([jin.global_position.x, jin.global_position.y, "jin"])
 	_dots.queue_redraw()
+	_update_info()
+	_layout_map(get_viewport_rect().size)
 
 
 func _draw_dots() -> void:
 	var s := _dots.size
+	var bsb := StyleBoxFlat.new()
+	bsb.draw_center = false
+	bsb.border_color = Color(1, 220 / 255.0, 140 / 255.0, 0.25)
+	bsb.set_border_width_all(1)
+	bsb.set_corner_radius_all(24)
+	bsb.anti_aliasing = true
+	_dots.draw_style_box(bsb, Rect2(Vector2.ZERO, s))
 	for d in _dot_list:
 		var x: float = d[0]
 		var y: float = d[1]

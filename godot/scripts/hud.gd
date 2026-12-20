@@ -49,6 +49,10 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# hudV438 da v508: toda a interface na fonte Gaia Âmbar
+	var th := Theme.new()
+	th.default_font = load("res://assets/menu/gaia.woff2")
+	_root.theme = th
 	add_child(_root)
 	if vitals == null:
 		vitals = Vitals.new()
@@ -239,7 +243,7 @@ func _stick_move(p: Vector2) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or (game and game.get("menus") and game.menus.panel_open()):
+	if not visible or (game and game.get("menus") and game.menus.panel_open()) or (top and top.map_open()):
 		if event is InputEventScreenTouch and not event.pressed:
 			_release(event.index)
 		return
