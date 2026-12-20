@@ -60,7 +60,11 @@ func tex(k: String) -> Texture2D:
 
 
 func cd_frac(k: String) -> float:
-	return clampf(float(cd.get(k, 0.0)) / float(FSK[k].cd), 0.0, 1.0)
+	return clampf(float(cd.get(k, 0.0)) / (float(FSK[k].cd) * cd_mul(k)), 0.0, 1.0)
+
+
+func cd_mul(k: String) -> float:
+	return Levels.current.cd_mul(k) if Levels.current else 1.0
 
 
 func _busy() -> bool:
@@ -79,7 +83,7 @@ func begin(k: String) -> bool:
 	player.skill = {"k": k, "t": 0.0, "hit": 0}
 	if vitals:
 		vitals.spend(k)
-	cd[k] = float(s.cd) * (0.7 if player.quick_t > 0.0 else 1.0)
+	cd[k] = float(s.cd) * (0.7 if player.quick_t > 0.0 else 1.0) * cd_mul(k)
 	var au := GameAudio.current
 	if au:
 		if k == "rugido":

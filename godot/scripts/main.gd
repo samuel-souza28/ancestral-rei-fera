@@ -243,6 +243,15 @@ func _ready() -> void:
 	monsters.main = self
 	add_child(monsters)
 	levels.monsters = monsters
+	# itens que caem dos monstros, mochila e equipamento (__loot)
+	loot = Loot.new()
+	loot.name = "Loot"
+	loot.player = player
+	loot.monsters = monsters
+	loot.floats = floats
+	add_child(loot)
+	hud.loot = loot
+	hud.levels = levels
 	fire.hit_monster = monsters.fire_hit
 	shadows.providers.append(monsters)
 	feral = Feral.new()
@@ -379,6 +388,10 @@ func _ready() -> void:
 			var stt: Node = load("res://scripts/stuttertest.gd").new()
 			stt.out = a.substr(14)
 			add_child(stt)
+		elif a.begins_with("--invtest="):
+			var it: Node = load("res://scripts/invtest.gd").new()
+			it.out = a.substr(10)
+			add_child(it)
 		elif a.begins_with("--runtest="):
 			var rt: Node = load("res://scripts/runtest.gd").new()
 			rt.out_dir = a.substr(10)
@@ -478,6 +491,8 @@ func _process(dt: float) -> void:
 		jupiter.update()
 	if monsters:
 		monsters.update(dt)
+	if loot:
+		loot.update(dt)
 	if feral:
 		feral.update(dt)
 		fire.feral = feral.feral
@@ -799,6 +814,7 @@ var levels: Levels
 var monsters: Monsters
 var feral: Feral
 var lobo: Lobo
+var loot: Loot
 var weather: Weather
 var weather_fx: WeatherFx
 var giant: GiantTree

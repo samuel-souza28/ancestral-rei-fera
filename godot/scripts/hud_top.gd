@@ -29,6 +29,8 @@ var _map_img: TextureRect
 var _marker: Control
 var _dots: Control
 var _map_t := 0.0
+var on_vitals: Callable          # toque nas curvas de vida e mana abre ATRIBUTOS
+var _vhits: Array = []
 
 
 class Scene extends Node2D:
@@ -72,6 +74,17 @@ func _ready() -> void:
 	_frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	_frame.gui_input.connect(_medal_input)
 	add_child(_frame)
+	# áreas de toque sobre as curvas de vida (esquerda) e mana (direita): 17 × 72 px no medalhão de 64
+	for i in 2:
+		var h := Control.new()
+		h.mouse_filter = Control.MOUSE_FILTER_STOP
+		h.gui_input.connect(func(e):
+			if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
+				accept_event()
+				if on_vitals.is_valid():
+					on_vitals.call())
+		add_child(h)
+		_vhits.append(h)
 	_build_map()
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -116,6 +129,10 @@ func _layout() -> void:
 			var tr: TextureRect = _arcs[s][layer]
 			tr.position = c - Vector2(d.cx, d.cy) / K
 			tr.size = Vector2(d.w, d.h) / K
+	for i in _vhits.size():
+		var h: Control = _vhits[i]
+		h.size = Vector2(17, 72)
+		h.position = Vector2(c.x + 33.0 if i == 1 else c.x - 33.0 - 17.0, c.y - 32.0 - 1.0)
 	if _map:
 		_layout_map(vs)
 

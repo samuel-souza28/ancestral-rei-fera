@@ -37,6 +37,10 @@ var _sk_id := -1
 var solar: Solar
 var main: Node
 var game: Node
+var loot: Loot
+var levels: Levels
+var inv: InvUi
+var _bag_btn: TextureButton
 
 var _acc := 0.0
 var _frames := 0
@@ -66,6 +70,7 @@ func _ready() -> void:
 	_root.add_child(skills)
 	top = HudTop.new()
 	top.name = "Top"
+	top.on_vitals = func(): if ensure_inv(): inv.open_atr()
 	top.vitals = vitals
 	top.solar = solar
 	top.main = main
@@ -109,6 +114,17 @@ func _ready() -> void:
 	_run = _btn.run
 	get_viewport().size_changed.connect(_lay_actions)
 	_lay_actions()
+	# mochila (v463/v466): espelha a engrenagem, no canto direito
+	_bag_btn = TextureButton.new()
+	_bag_btn.texture_normal = load("res://assets/ui/inv/bag.png")
+	_bag_btn.ignore_texture_size = true
+	_bag_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_bag_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_bag_btn.focus_mode = Control.FOCUS_NONE
+	_anchor(_bag_btn, Vector2(1, 0), Vector2(-71 - 34, 10), Vector2(34, 34))
+	_bag_btn.pressed.connect(func(): if ensure_inv(): inv.toggle_bag())
+	_root.add_child(_bag_btn)
+	ensure_inv()
 
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -139,6 +155,18 @@ func _ready() -> void:
 	_quality.visible = false       # a qualidade agora fica na engrenagem (Qualidade pixels)
 	_root.add_child(_quality)
 	_update_quality_text()
+
+
+func ensure_inv() -> bool:
+	if inv == null and loot != null and is_inside_tree():
+		inv = InvUi.new()
+		inv.name = "InvUi"
+		inv.loot = loot
+		inv.levels = levels
+		inv.vitals = vitals
+		inv.player = jin
+		add_child(inv)
+	return inv != null
 
 
 func set_debug(on: bool) -> void:
@@ -243,7 +271,7 @@ func _stick_move(p: Vector2) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible or (game and game.get("menus") and game.menus.panel_open()) or (top and top.map_open()):
+	if not visible or (game and game.get("menus") and game.menus.panel_open()) or (top and top.map_open()) or (inv and inv.is_open()):
 		if event is InputEventScreenTouch and not event.pressed:
 			_release(event.index)
 		return

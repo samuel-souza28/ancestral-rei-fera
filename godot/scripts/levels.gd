@@ -12,11 +12,15 @@ const FILE := "user://nivel.json"
 const ATR_FILE := "user://atributos.json"
 const PHYS := {"garras": 1, "pisadas": 1, "punhos": 1, "rugido": 1}
 const KEYS := ["FOR", "AGI", "VIT", "INT", "DES", "SOR"]
+const SKL_FILE := "user://habilidades.json"
+const SK := ["garras", "rugido", "olhar", "punhos", "pisadas"]
+const MAXS := 10
 
 static var current: Levels = null
 var lv := 1
 var xp := 0
 var atr := {"base": {"FOR": 5, "AGI": 5, "VIT": 5, "INT": 5, "DES": 5, "SOR": 5}, "pts": 5}
+var skl := {"lv": {}, "pts": -1}     # sklV474: nível de cada habilidade feral e pontos de habilidade
 var vitals: Vitals = null
 var player: Node2D = null
 var floats: FloatText = null
@@ -37,6 +41,11 @@ func _ready() -> void:
 	var a = JSON.parse_string(FileAccess.get_file_as_string(ATR_FILE)) if FileAccess.file_exists(ATR_FILE) else null
 	if a is Dictionary and a.has("base") and a.has("pts"):
 		atr = a
+	var k = JSON.parse_string(FileAccess.get_file_as_string(SKL_FILE)) if FileAccess.file_exists(SKL_FILE) else null
+	if k is Dictionary and k.get("lv") is Dictionary and (k.get("pts") is float or k.get("pts") is int):
+		skl = k
+	if float(skl.pts) < 0:
+		skl.pts = maxi(0, lv - 1)
 	_recalc.call_deferred()
 
 
@@ -52,11 +61,65 @@ func save_atr() -> void:
 		f.store_string(JSON.stringify(atr))
 
 
+func bonus() -> Dictionary:
+	return Loot.current.bonus() if Loot.current else {"FOR": 0, "AGI": 0, "VIT": 0, "INT": 0, "DES": 0, "SOR": 0}
+
+
 func totals() -> Dictionary:
 	var t := {}
+	var B := bonus()
 	for k in KEYS:
-		t[k] = int(atr.base.get(k, 5))
+		t[k] = int(atr.base.get(k, 5)) + int(B[k])
 	return t
+
+
+# atributos derivados (só para mostrar, como na v508)
+func derived() -> Array:
+	var b := totals()
+	return [["ATQ", str(b.FOR * 2 + b.DES / 5)], ["DEF", str(b.VIT)], ["ATQM", str(b.INT * 2)], ["DEFM", str(b.INT / 2 + b.VIT / 5)],
+		["Precisão", str(b.DES + lv)], ["Esquiva", str(b.AGI + lv)], ["Crítico", ("%.1f" % (b.SOR * 0.3)).replace(".", ",") + "%"],
+		["Vel. Atq.", ("%.2f" % (1.0 + b.AGI * 0.02)).replace(".", ",")]]
+
+
+func atr_add(k: String, d: int) -> void:
+	if d > 0 and int(atr.pts) > 0:
+		atr.base[k] = int(atr.base[k]) + 1
+		atr.pts = int(atr.pts) - 1
+	elif d < 0 and int(atr.base[k]) > 5:
+		atr.base[k] = int(atr.base[k]) - 1
+		atr.pts = int(atr.pts) + 1
+	else:
+		return
+	save_atr()
+	_recalc()
+
+
+# ---------- habilidades (sklV474): cada nível dano +15% e recarga 4% menor, até o nível 10 ----------
+func skill_lv(k: String) -> int:
+	return clampi(int(skl.lv.get(k, 1)), 1, MAXS)
+
+
+func dmg_mul(k: String) -> float:
+	return 1.0 + 0.15 * (skill_lv(k) - 1) if k in SK else 1.0
+
+
+func cd_mul(k: String) -> float:
+	return maxf(0.6, 1.0 - 0.04 * (skill_lv(k) - 1)) if k in SK else 1.0
+
+
+func skill_up(k: String) -> bool:
+	if int(skl.pts) <= 0 or skill_lv(k) >= MAXS:
+		return false
+	skl.lv[k] = skill_lv(k) + 1
+	skl.pts = int(skl.pts) - 1
+	save_skl()
+	return true
+
+
+func save_skl() -> void:
+	var f := FileAccess.open(SKL_FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(skl))
 
 
 func _night() -> bool:
@@ -94,6 +157,8 @@ func _process(dt: float) -> void:
 
 
 func _level_up() -> void:
+	skl.pts = int(skl.pts) + 1
+	save_skl()
 	atr.pts = int(atr.pts) + 3
 	save_atr()
 	var M := _recalc()
@@ -144,6 +209,7 @@ func atk(kind: String) -> Dictionary:
 	var c: bool = (phys or mag) and randf() < T.SOR * 0.003
 	if c:
 		mul *= 1.5
+	mul *= dmg_mul(kind)
 	return {"m": mul, "c": c}
 
 

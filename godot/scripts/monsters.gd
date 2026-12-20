@@ -396,8 +396,11 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 	if m.hp <= 0:
 		m.dead = true
 		m.deadT = 0.0
-		if kind != "luta" and levels:
-			levels.kill(m)
+		if kind != "luta":
+			if Loot.current:
+				Loot.current.drop(m)
+			if levels:
+				levels.kill(m)
 		if floats:
 			floats.ko(m, T)
 		if T.get("revive", false):
