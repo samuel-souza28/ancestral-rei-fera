@@ -23,6 +23,7 @@ var main: Node = null            # main.gd (mundo), para o audioFrame
 var _tracks := {}                # nome -> {p: AudioStreamPlayer, v, fade_from, fade_to, fade_t, fade_dur, then}
 var _seq = null                  # {keys, i, stopped, timer, cur, playing, gap}
 var _mood := "forest"
+var fight_check: Callable          # treino com o Lobo (e o Besouro): trilha de combate
 var _mus_night := false
 var _noise := PackedFloat32Array()
 var _pool: Array[AudioStreamPlayer] = []
@@ -582,10 +583,13 @@ func _frame(dt: float) -> void:
 		# trilha: combate > chuva > noite > floresta; noite entra acima de 0,6 e sai abaixo de 0,35
 		_mus_night = _night >= 0.35 if _mus_night else _night > 0.6
 		var rain: bool = (solar.weather_code >= 51 and solar.weather_code <= 99) or solar.precip >= 0.2
-		var mood := "rain" if rain else ("night" if _mus_night else "forest")
+		var fight: bool = fight_check.is_valid() and bool(fight_check.call())
+		var mood := "combat" if fight else ("rain" if rain else ("night" if _mus_night else "forest"))
 		if mood != _mood:
 			_mood = mood
-			if mood == "rain":
+			if mood == "combat":
+				mus_seq(SND_COMBAT_MUS, 0.0)
+			elif mood == "rain":
 				mus_seq(SND_RAIN_MUS, 0.5)
 			else:
 				mus_seq(SND_NIGHT_MUS if mood == "night" else SND_FOREST)

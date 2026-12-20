@@ -330,6 +330,29 @@ func _ready() -> void:
 	lobo.main = self
 	lobo.on_toast = hud.toast
 	_ysort.add_child(lobo)
+	# treino com o Lobo e o despertar do Sangue Feral (TRAIN)
+	train = LoboTrain.new()
+	train.name = "LoboTrain"
+	train.lobo = lobo
+	train.player = player
+	train.fire = fire
+	train.feral = feral
+	train.vitals = hud.vitals
+	train.jupiter = jupiter
+	train.solar = solar
+	add_child(train)
+	player.train = train
+	hud.train = train
+	feral.hit_wolf = train.hit_wolf
+	feral.lobo_target = train.lobo_target
+	fire.hit_lobo = train.fire_hit
+	fire.on_wild = train.wild_cast
+	if night_lights:
+		night_lights.providers.append(train)
+	if GameAudio.current:
+		GameAudio.current.fight_check = train.fighting
+	if feral.feral:
+		train.relocate_jupiter()   # start(): if(FERAL) jupRelocateToHill()
 	dapples = Dapples.new()
 	dapples.name = "Dapples"
 	dapples.shadows = shadows
@@ -392,6 +415,10 @@ func _ready() -> void:
 			var it: Node = load("res://scripts/invtest.gd").new()
 			it.out = a.substr(10)
 			add_child(it)
+		elif a.begins_with("--traintest="):
+			var tt: Node = load("res://scripts/traintest.gd").new()
+			tt.out = a.substr(12)
+			add_child(tt)
 		elif a.begins_with("--runtest="):
 			var rt: Node = load("res://scripts/runtest.gd").new()
 			rt.out_dir = a.substr(10)
@@ -459,6 +486,8 @@ func _process(dt: float) -> void:
 		hill.update(view)
 	if lobo:
 		lobo.update(dt, view)
+	if train:
+		train.update(dt)
 	if prof_on: _mark(12)
 	if mountains:
 		mountains.update(view)
@@ -815,6 +844,7 @@ var monsters: Monsters
 var feral: Feral
 var lobo: Lobo
 var loot: Loot
+var train: LoboTrain
 var weather: Weather
 var weather_fx: WeatherFx
 var giant: GiantTree

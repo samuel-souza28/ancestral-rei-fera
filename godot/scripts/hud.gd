@@ -40,6 +40,9 @@ var game: Node
 var loot: Loot
 var levels: Levels
 var inv: InvUi
+var train: LoboTrain
+var _train_btn: Button
+var _train_bar: Control
 var _bag_btn: TextureButton
 
 var _acc := 0.0
@@ -125,6 +128,7 @@ func _ready() -> void:
 	_bag_btn.pressed.connect(func(): if ensure_inv(): inv.toggle_bag())
 	_root.add_child(_bag_btn)
 	ensure_inv()
+	_build_train()
 
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -155,6 +159,85 @@ func _ready() -> void:
 	_quality.visible = false       # a qualidade agora fica na engrenagem (Qualidade pixels)
 	_root.add_child(_quality)
 	_update_quality_text()
+
+
+# trainUI da v508: botão TREINAR com o Lobo (direita, 34% da altura) e a barra de fôlego (topo, 92 px)
+func _build_train() -> void:
+	_train_btn = Button.new()
+	_train_btn.text = "TREINAR com o Lobo"
+	_train_btn.focus_mode = Control.FOCUS_NONE
+	_train_btn.add_theme_font_size_override("font_size", 14)
+	_train_btn.add_theme_color_override("font_color", Color("#fff6d9"))
+	_train_btn.add_theme_color_override("font_pressed_color", Color("#fff6d9"))
+	_train_btn.add_theme_color_override("font_hover_color", Color("#fff6d9"))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(42 / 255.0, 26 / 255.0, 10 / 255.0, 0.93)
+	sb.border_color = Color("#e9b54a")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(14)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	sb.shadow_color = Color(0, 0, 0, 0.67)
+	sb.shadow_size = 12
+	sb.shadow_offset = Vector2(0, 8)
+	for k in ["normal", "hover", "pressed", "focus"]:
+		_train_btn.add_theme_stylebox_override(k, sb)
+	_train_btn.visible = false
+	_train_btn.pressed.connect(func(): if train: train.requested = true)
+	_root.add_child(_train_btn)
+	_train_bar = Control.new()
+	_train_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_train_bar.visible = false
+	_train_bar.draw.connect(_draw_train_bar)
+	_root.add_child(_train_bar)
+
+
+func _draw_train_bar() -> void:
+	var c := _train_bar
+	var r := Rect2(Vector2.ZERO, c.size)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(14 / 255.0, 20 / 255.0, 36 / 255.0, 0.82)
+	sb.border_color = Color(233 / 255.0, 196 / 255.0, 106 / 255.0, 0.55)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(12)
+	c.draw_style_box(sb, r)
+	var f: Font = _root.get_theme_default_font()
+	var lbl := "Treino livre com o Lobo de Âmbar · fôlego de Jin" if train.spar else "Treino com o Lobo de Âmbar · fôlego de Jin"
+	c.draw_string(f, Vector2(10, 6 + 11), lbl, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 20, 11, Color("#f6ecd0"))
+	var tr := Rect2(10, 6 + 14 + 4, r.size.x - 20, 8)
+	var tb := StyleBoxFlat.new()
+	tb.bg_color = Color(1, 1, 1, 0.13)
+	tb.set_corner_radius_all(6)
+	c.draw_style_box(tb, tr)
+	var w := tr.size.x * train.stamina()
+	if w > 1.0:
+		var n := 16
+		for i in n:
+			var x0 := tr.position.x + w * i / n
+			var x1 := tr.position.x + w * (i + 1) / n
+			var col := Color("#d9542b").lerp(Color("#ffc46b"), (i + 0.5) / n)
+			c.draw_rect(Rect2(x0, tr.position.y + (1 if i == 0 or i == n - 1 else 0), x1 - x0 + 0.5, tr.size.y - (2 if i == 0 or i == n - 1 else 0)), col)
+
+
+func _update_train() -> void:
+	if train == null or _train_btn == null:
+		return
+	var vs := get_viewport().get_visible_rect().size
+	var can := train.can_start() and not (inv and inv.is_open())
+	if _train_btn.visible != can:
+		_train_btn.visible = can
+	if can:
+		_train_btn.reset_size()
+		_train_btn.position = Vector2(vs.x - 14.0 - _train_btn.size.x, roundf(vs.y * 0.34))
+	var show := train.state == "fight" or train.state == "final"
+	_train_bar.visible = show
+	if show:
+		var w := minf(360.0, vs.x * 0.7)
+		_train_bar.size = Vector2(w, 6 + 14 + 4 + 8 + 6)
+		_train_bar.position = Vector2((vs.x - w) / 2.0, 92)
+		_train_bar.queue_redraw()
 
 
 func ensure_inv() -> bool:
@@ -318,6 +401,8 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
+	if k and k.pressed and not k.echo and k.keycode == KEY_T and train:
+		train.requested = true
 	if k and k.pressed and not k.echo and feral and feral.feral:
 		var i := k.keycode - KEY_1
 		if i >= 0 and i < 5:
@@ -351,41 +436,63 @@ func _release(index: int) -> void:
 var _toast: Label
 var _toast_t := 0.0
 func toast(text: String) -> void:
+	# #loboToast da v508: embaixo (bottom 22%), até min(560, 86vw), fundo azul-noite e borda dourada, 14 px
 	if _toast == null:
 		_toast = Label.new()
 		_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_toast.add_theme_font_size_override("font_size", 13)
-		_toast.add_theme_color_override("font_color", Color("#fff1cf"))
-		_toast.add_theme_color_override("font_outline_color", Color(0.06, 0.03, 0.01))
-		_toast.add_theme_constant_override("outline_size", 4)
+		_toast.add_theme_font_size_override("font_size", 14)
+		_toast.add_theme_color_override("font_color", Color("#f6ecd0"))
+		_toast.add_theme_constant_override("line_spacing", 1)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.08, 0.05, 0.03, 0.78)
-		sb.border_color = Color(1.0, 0.75, 0.4, 0.6)
+		sb.bg_color = Color(14 / 255.0, 20 / 255.0, 36 / 255.0, 0.85)
+		sb.border_color = Color(233 / 255.0, 196 / 255.0, 106 / 255.0, 0.55)
 		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(10)
-		sb.content_margin_left = 14
-		sb.content_margin_right = 14
-		sb.content_margin_top = 8
-		sb.content_margin_bottom = 8
+		sb.set_corner_radius_all(14)
+		sb.content_margin_left = 16
+		sb.content_margin_right = 16
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 10
+		sb.shadow_color = Color(0, 0, 0, 0.53)
+		sb.shadow_size = 12
+		sb.shadow_offset = Vector2(0, 6)
 		_toast.add_theme_stylebox_override("normal", sb)
 		_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(_toast)
 	var vs := get_viewport().get_visible_rect().size
 	_toast.text = text
-	_toast.size = Vector2(minf(520.0, vs.x - 40.0), 0)
-	_toast.position = Vector2((vs.x - _toast.size.x) / 2.0, 84)
+	var f: Font = _root.get_theme_default_font()
+	var maxw := minf(560.0, vs.x * 0.86)
+	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 32.0 + 2.0
+	var w := minf(maxw, tw)
+	var th := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, w - 32.0, 14).y + 20.0 + 2.0
+	_toast.custom_minimum_size = Vector2(w, th)
+	_toast.size = Vector2(w, th)
+	_toast_wh = Vector2(w, th)
+	_toast_y = vs.y * 0.78 - th
+	_toast.position = Vector2((vs.x - w) / 2.0, _toast_y + 8.0)
 	_toast.visible = true
-	_toast.modulate.a = 1.0
+	_toast.modulate.a = 0.0
 	_toast_t = 5.2
+
+
+var _toast_y := 0.0
+var _toast_wh := Vector2.ZERO
 
 
 var _sk_shown := false
 func _process(dt: float) -> void:
-	if _toast_t > 0.0:
+	_update_train()
+	if _toast_t > 0.0 or (_toast and _toast.visible):
 		_toast_t -= dt
-		_toast.modulate.a = clampf(_toast_t / 0.4, 0.0, 1.0)
-		if _toast_t <= 0.0:
+		# entra e sai em 0,8 s (opacidade e 8 px para cima)
+		var on := _toast_t > 0.0
+		var a := clampf(_toast.modulate.a + (dt / 0.8 if on else -dt / 0.8), 0.0, 1.0)
+		_toast.modulate.a = a
+		if _toast.size != _toast_wh:   # o Label com quebra de linha só acerta a altura depois do 1º quadro
+			_toast.size = _toast_wh
+		_toast.position.y = _toast_y + 8.0 * (1.0 - a)
+		if not on and a <= 0.0:
 			_toast.visible = false
 	if skills and skills.shown() != _sk_shown:
 		_sk_shown = skills.shown()

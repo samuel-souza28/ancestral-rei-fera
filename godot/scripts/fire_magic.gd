@@ -29,6 +29,8 @@ var scorch: Array = []
 var casts: Array = []
 var feral := false
 var hit_monster: Callable           # monFireHit(b) -> bool
+var hit_lobo: Callable              # bola no Lobo de Âmbar (domo / treino) -> bool
+var on_wild: Callable               # chama descontrolada perto do Lobo
 var torch := {"on": false, "k": 0.0, "a": 0.0, "x": 0.0, "y": 0.0, "z": 0.0, "tx": 0.0, "ty": 0.0, "tz": 0.0}
 var mag := {"down": false, "h": 0.0, "used": true, "rel": false, "snd": false}
 var _spr := {}
@@ -176,6 +178,8 @@ func _spawn_ball() -> void:
 	var sp := (250.0 if c.wild else 310.0) * (1.4 if feral else 1.0)
 	balls.append({"x": p.x, "y": p.y, "z": maxf(14.0, p.z), "vx": d.x * sp, "vy": d.y * sp, "life": 1.15 if c.wild else 0.95, "age": 0.0, "wild": c.wild,
 		"level": 0 if (player.hill and player.hill.level == 0) else 1, "seed": randf() * 10.0})
+	if c.wild and on_wild.is_valid():
+		on_wild.call(balls[-1])
 	_noise(0.6 if c.wild else 0.42, 1800, 420, 1.4, 0.34 if c.wild else 0.24)
 
 
@@ -296,6 +300,10 @@ func _process(dt: float) -> void:
 			b.z += (30.0 - b.z) * minf(1.0, dt / steps * 3.0)
 			if hit_monster.is_valid() and hit_monster.call(b):
 				explode(b, false)
+				done = true
+				break
+			if hit_lobo.is_valid() and hit_lobo.call(b):
+				explode(b, true)
 				done = true
 				break
 			if b.age > 0.06 and _ball_blocked(b):

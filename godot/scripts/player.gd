@@ -71,6 +71,7 @@ var dash = null                 # investida do Olhar {k, tg, t, max, vx, vy}
 var focus_t := 0.0              # Olhar Feral ativo (dano ×1,25, investida)
 var quick_t := 0.0              # Pisadas Relâmpago (velocidade ×1,3, recargas menores)
 var feral: Node = null          # Feral (pose da habilidade)
+var train: Node = null          # LoboTrain (queda e despertar: folha feral.png)
 signal jumped
 signal landed
 
@@ -459,6 +460,12 @@ static func _cast_frame(t: float) -> int:
 
 func _update_sprite() -> void:
 	_spr.position.y = -roundf(jump_z)
+	var tp = train.pose() if train and special else null
+	if tp != null:   # cena do despertar (feralCol / feralRoarPose)
+		_set_frame(tp.tex, tp.cols, tp.rows, tp.frame)
+		_spr.scale = Vector2(SCALE * tp.k, SCALE * tp.k)
+		_spr.offset = Vector2(-Feral.CELL / 2.0, -Feral.ANCHOR)
+		return
 	var fp = feral.pose() if feral and (skill != null or dash != null) else null
 	if fp != null:   # feralSkillPose: folha da habilidade, célula de 384 na escala do Jin feral
 		_set_frame(fp.tex, 4, 4, fp.frame)

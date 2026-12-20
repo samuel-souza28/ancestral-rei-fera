@@ -29,6 +29,7 @@ var feral := false              # FERAL (o sangue feral despertou na cena do Lob
 var cd := {}                    # FSK_CD
 var request := ""               # feralSkillReq
 var hit_wolf: Callable          # feralHitWolf(range, halfArc, kind), quando o Lobo existir
+var lobo_target: Callable       # olharTarget: o Lobo durante o treino, se não houver monstro
 var mark = null                 # MVFX_MARK (alvo do Olhar)
 var _tex := {}
 var _trail := 0.0
@@ -107,6 +108,8 @@ func _target(max_d: float):
 			if dd < bd:
 				bd = dd
 				best = m
+	if best == null and lobo_target.is_valid():
+		best = lobo_target.call(max_d)
 	return best
 
 
