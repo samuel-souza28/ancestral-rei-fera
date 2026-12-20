@@ -14,6 +14,7 @@ var solar: Solar
 var critters: BushesRabbits     # griloSpotOk = o mesmo teste de lugar dos coelhos
 var visible_trees: Array = []
 var wind_speed := 0.0
+var leaves_on := true   # v510 addFallingLeaves: sem folhas caindo com a animação das árvores desligada
 var wind_direction := 0.0
 var view := Rect2()
 var grilos: Array = []
@@ -173,6 +174,10 @@ func update(v: Rect2) -> void:
 
 func _update_leaves(clock: float) -> void:
 	var used := 0
+	if not leaves_on:
+		for sp in _leaf_pool:
+			sp.visible = false
+		return
 	var style_of: Array = _meta.TREE_FALL_STYLE
 	var counts: Array = _meta.TREE_FALL_COUNTS
 	var cycles: Array = _meta.TREE_FALL_CYCLE

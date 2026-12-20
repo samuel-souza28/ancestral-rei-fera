@@ -61,18 +61,20 @@ func _process(_dt: float) -> void:
 	if player:
 		var sp: Vector2 = vp.get_canvas_transform() * player.global_position
 		_mat.set_shader_parameter("player_pos", sp / cam_zoom)
-	_mat.set_shader_parameter("nightness", s.nightness)
+	# drawAtmosphere da v510 só desenha com a Luz ligada; o céu coberto (drawSkyCover) continua
+	var lit := Solar.lighting
+	_mat.set_shader_parameter("nightness", s.nightness if lit else 0.0)
 	_torch_dark(vp)
-	_mat.set_shader_parameter("warm", s.warmOpacity)
-	_mat.set_shader_parameter("ambient", s.ambient)
+	_mat.set_shader_parameter("warm", s.warmOpacity if lit else 0.0)
+	_mat.set_shader_parameter("ambient", s.ambient if lit else 0.0)
 	_mat.set_shader_parameter("progress", s.progress)
 	_mat.set_shader_parameter("elevation", s.elevation)
-	_mat.set_shader_parameter("moon_vis", s.moonVisibility)
+	_mat.set_shader_parameter("moon_vis", s.moonVisibility if lit else 0.0)
 	_mat.set_shader_parameter("night_progress", s.nightProgress)
 	_mat.set_shader_parameter("cloud", s.cloud)
 	_sky_cover(screen)
 	# drawSunbeams: opacidade min(1, raios * (.42 + .58 * ambiente)); inclinação acompanha o sol
-	_mat.set_shader_parameter("beam_op", minf(1.0, s.sunbeamOpacity * (0.42 + 0.58 * s.ambient)))
+	_mat.set_shader_parameter("beam_op", minf(1.0, s.sunbeamOpacity * (0.42 + 0.58 * s.ambient)) if lit else 0.0)
 	_mat.set_shader_parameter("beam_phase", -0.30 + s.progress * 0.60)
 
 
@@ -113,7 +115,7 @@ func _sky_cover(screen: Vector2) -> void:
 # torchDark: buracos na escuridão em volta do Jin, à frente dele e em volta da chama do Ignis
 func _torch_dark(vp: Viewport) -> void:
 	var k: float = float(fire.torch.k) if fire else 0.0
-	if k <= 0.01 or player == null:
+	if k <= 0.01 or player == null or not Solar.lighting:
 		for n in ["th0", "th1", "th2"]:
 			_mat.set_shader_parameter(n, Vector4.ZERO)
 		return

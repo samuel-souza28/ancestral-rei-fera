@@ -174,12 +174,14 @@ func _ready() -> void:
 	insects.solar = solar
 	add_child(insects)
 	var gl := CanvasLayer.new()
+	_glow_layer = gl
 	gl.layer = 2
 	gl.follow_viewport_enabled = true
 	add_child(gl)
 	var gd: Node2D = load("res://scripts/glow_draw.gd").new()
 	gd.insects = insects
 	gl.add_child(gd)
+	_firefly_glow = gd
 	insects.glow_layer = gd
 	small = SmallLife.new()
 	small.name = "SmallLife"
@@ -342,6 +344,8 @@ func _ready() -> void:
 	night_lights.canopy = canopy
 	night_lights.river = river
 	night_lights.visible_trees = visible_trees
+	night_lights.giant = giant
+	night_lights.ducks = ducks
 	gl.add_child(night_lights)
 	vfx.attach_glow(gl)
 	night_lights.providers.append(fire)
@@ -468,6 +472,10 @@ func _ready() -> void:
 			var mt: Node = load("res://scripts/maptest.gd").new()
 			mt.out = a.substr(10)
 			add_child(mt)
+		elif a.begins_with("--skytest="):
+			var sk: Node = load("res://scripts/skytest.gd").new()
+			sk.out = a.substr(10)
+			add_child(sk)
 		elif a.begins_with("--skvtest="):
 			var sv: Node = load("res://scripts/skvtest.gd").new()
 			sv.out = a.substr(10)
@@ -779,8 +787,15 @@ func set_quality_prefs(trees: String, motion: String, water: String) -> void:
 	river.water_fps = 3.0 if water == "baixa" else (12.0 if water == "alta" else 6.0)
 	if reflections:
 		reflections.water_low = water == "baixa"
+	if night_lights:
+		night_lights.water_low = water == "baixa"
 	q_motion = motion
 	_apply_sway_band()
+	# motionFpsScale: com Movimento em Baixa as plantas do chão trocam de quadro na metade do ritmo
+	var pf := PLANT_FPS * (0.5 if motion == "baixa" else 1.0)
+	for m in [_flora_mat, _cover_mat]:
+		if m:
+			m.set_shader_parameter("fps", pf)
 
 
 # swayBand: Baixa 12 linhas, Alta metade (mínimo 2), Média/Automático a normal (12 se o jogo baixou a qualidade)
@@ -800,12 +815,50 @@ func _apply_sway_band() -> void:
 		m.set_shader_parameter("band", b)
 
 
+# v510 plantAnimationEnabled: plantas do chão no quadro 0, capim alto e arbustos parados (o tremor do coelho continua)
+func set_plant_anim(on: bool) -> void:
+	plant_anim = on
+	for m in [_flora_mat, _cover_mat]:
+		if m:
+			m.set_shader_parameter("animate", on)
+	if tall_grass:
+		tall_grass.anim = on
+	if critters:
+		critters.anim = on
+
+
+# v510 waterAnimationEnabled: água, espuma, leito, reflexos e estrelas no quadro parado; sem estrela cadente
+func set_water_anim(on: bool) -> void:
+	if river:
+		river.anim = on
+	if river_life:
+		river_life.water_anim = on
+	if reflections:
+		reflections.anim = on
+	if night_lights:
+		night_lights.water_anim = on
+
+
+# v510 treeAnimationEnabled: copas paradas no quadro 0 e nenhuma folha caindo
+func set_tree_anim(on: bool) -> void:
+	tree_anim = on
+	if small:
+		small.leaves_on = on
+
+
 func set_light(on: bool) -> void:
 	light = on
+	Solar.lighting = on
 	if shadows:
 		shadows.enabled = on
 	if dapples:
 		dapples.visible = on
+	if _firefly_glow:
+		_firefly_glow.visible = on   # luz dos vaga-lumes (estrelas, âmbar, olhos e brilho do Ignis checam Solar.lighting)
+	if sky_fx and sky_fx.moon_layer:
+		sky_fx.moon_layer.visible = on   # raios de luar
+	if reflections:
+		reflections.visible = on     # reflexos e brilhos da água
 
 
 func _on_ground_chunk(key: Vector2i, tex: Texture2D) -> void:
@@ -937,9 +990,12 @@ var runes: RuneStones
 var hill: Hill
 var mountains: Mountains
 var tree_anim := true
+var plant_anim := true
 var vfx: Vfx
 var fire: FireMagic
 var light := true
+var _glow_layer: CanvasLayer
+var _firefly_glow: Node2D
 
 
 func _amber_info(v: int) -> Dictionary:

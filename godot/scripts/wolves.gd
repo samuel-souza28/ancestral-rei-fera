@@ -421,7 +421,7 @@ func night_lights_draw(nl: NightLights, _n: float, _clk: float) -> void:
 				var R := 6.0 * SC + 2.0
 				for p in sn.pts:
 					nl.add_light(_glow, Rect2(p.x - R, p.y - R, R * 2, R * 2), a)
-		if w.pulse > 0.02:
+		if w.pulse > 0.02 and Solar.lighting:   # v510 drawWolfEyeLights: só com a Luz ligada
 			for p in w.eyes:
 				var R1 := 8.0 * SC + 3.0
 				var R2 := 4.0 * SC + 1.5

@@ -18,6 +18,7 @@ const MAP_W := 7835.0
 const MAP_H := 4600.0
 const FRUIT_TREE_W := 170.0
 
+var anim := true    # animação das plantas (plantAnimationEnabled)
 var ysort: Node2D
 var player: Node2D
 var river: River
@@ -243,6 +244,8 @@ func _draw_bushes(vr: float) -> void:
 			var ox := roundf(1.5 * fade * sin(_clock * 9.0 + b.x * 0.1))
 			spr.offset.x += ox / spr.scale.x
 			spr.self_modulate = Color(0, 0, spr.self_modulate.b, 1)
+		elif not anim:
+			spr.self_modulate = Color(0, 0, spr.self_modulate.b, 1)   # v510: plantas paradas, arbusto sem balançar
 		else:
 			var ph: float = (b.x * 0.37 + b.y * 0.21) * 0.2 - (b.x + b.y) * 0.012
 			spr.self_modulate = Color(fposmod(ph, TAU) / TAU, 1, spr.self_modulate.b, 1)

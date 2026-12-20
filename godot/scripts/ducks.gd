@@ -20,6 +20,7 @@ var trees: Array = []
 var ripples: WaterRipples
 var view := Rect2()
 var ducks: Array = []
+var spots := PackedVector2Array()   # onde cada pato está agora (v510 starHiddenAt: estrela não aparece em cima de pato)
 var _frames := {}             # "pal,act,dir,frame" -> [ax, ay, w, h, anchorX, anchorY, mw, mh]
 var _center: Array = []
 var _logs: Array = []
@@ -492,6 +493,7 @@ func update(v: Rect2) -> void:
 	var s: Dictionary = solar.state if solar else {}
 	var nightness: float = s.get("nightness", 0.0)
 	var used := 0
+	spots.clear()
 	if nightness >= DIURNAL_REST_NIGHTNESS:
 		for d in ducks:
 			d.night_hidden = true
@@ -539,6 +541,7 @@ func update(v: Rect2) -> void:
 			var top: float = p.y - pose.altitude - float(f[5]) * k + bob
 			if left + w < view.position.x or left > view.end.x or top + h < view.position.y or top > view.end.y:
 				continue
+			spots.append(Vector2(p.x, p.y))
 			var e := _node(used)
 			used += 1
 			var node: Node2D = e.node
@@ -554,7 +557,7 @@ func update(v: Rect2) -> void:
 			# sombra: na água, mancha fraca; em terra, sombra de contato
 			var sh: Sprite2D = e.sh
 			var daylight: float = s.get("daylight", 1.0)
-			sh.visible = daylight > 0.02
+			sh.visible = daylight > 0.02 and Solar.lighting
 			if sh.visible:
 				if pose.in_water:
 					sh.texture = _blob_tex

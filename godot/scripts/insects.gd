@@ -459,7 +459,7 @@ func update(v: Rect2) -> void:
 		# sombra redonda no chão de dia (shadowBlob)
 		var blob: Sprite2D = e.blob
 		var sa: float = float(s.get("shadowOpacity", 0.0)) * (0.5 if flight else 0.45)
-		blob.visible = daylight > 0.02 and sa > 0.01
+		blob.visible = daylight > 0.02 and sa > 0.01 and Solar.lighting
 		if blob.visible:
 			var rx := dw * 0.35
 			var ry := dw * 0.1

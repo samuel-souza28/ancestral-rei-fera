@@ -11,6 +11,10 @@ var player: Node2D
 var canopy: CanopyFade
 var river: River
 var visible_trees: Array = []
+var giant: GiantTree
+var water_low := false    # qualidade da água baixa: v510 não desenha estrelas nem estrela cadente
+var water_anim := true    # água animada desligada: estrelas param de piscar e não passa estrela cadente
+var ducks: Ducks
 var view := Rect2()
 var _dots := {}               # bin -> PackedFloat32Array (x, y, kind, base, w, ph, birth)
 var _star_tex: Texture2D
@@ -91,10 +95,10 @@ func _spr(tex: Texture2D, rect: Rect2, alpha: float, cut: bool) -> void:
 
 
 # luz extra: textura inteira (add_light) ou um recorte dela (add_region), na mesma mistura das luzes do âmbar
-func add_light(tex: Texture2D, rect: Rect2, alpha: float) -> void:
+func add_light(tex: Texture2D, rect: Rect2, alpha: float, back := false) -> void:
 	if alpha <= 0.01:
 		return
-	_spr(tex, rect, alpha, false)
+	_spr(tex, rect, alpha, back)    # back: luz que nasce atrás do Jin não clareia o corpo dele (v510 FL_BACK)
 	_pool[_used - 1].region_enabled = false
 
 
@@ -117,10 +121,14 @@ func update(v: Rect2) -> void:
 	var c := clampf(solar.cloud / 100.0, 0.0, 1.0) if solar else 0.0
 	var clear := 1.0 if c <= 0.25 else (0.0 if c >= 0.9 else 1.0 - (c - 0.25) / 0.65)
 	_sky = 0.0 if (solar and solar.precip > 0.05) else clampf(float(s.get("starVisibility", 0.0)), 0.0, 1.0) * clear
+	if not Solar.lighting or water_low:
+		_sky = 0.0
 	var clock := (Time.get_ticks_msec() - _t0) * 0.001
 	_meteor(clock)
-	if night >= 0.03:
+	if night >= 0.03 and Solar.lighting:     # v510 drawAmberNight: nada com a Luz desligada
 		_amber_night(night, clock)
+	if night < 0.03 or not Solar.lighting:
+		_set_jin_cut()
 	for pv in providers:
 		if is_instance_valid(pv):
 			pv.night_lights_draw(self, night, clock)
@@ -240,7 +248,7 @@ func _meteor(clock: float) -> void:
 	if _sky <= 0.02 or river == null or player == null:
 		return
 	if _met == null:
-		if _sky < 0.55:
+		if _sky < 0.55 or not water_anim:
 			_met_next = maxf(_met_next, clock + 5.0)
 			return
 		if _met_next == 0.0:
@@ -283,6 +291,12 @@ func _star_hidden(x: float, y: float) -> bool:
 		return true
 	if river and river.over_log(x, y):
 		return true
+	if ducks:
+		for q in ducks.spots:
+			if absf(q.x - x) < 28.0 and absf(q.y - y) < 22.0:
+				return true
+	if giant and giant.covers(x, y):
+		return true
 	if canopy:
 		for t in visible_trees:
 			var u: float = (x - (float(t.x) - float(t.w) / 2.0)) / float(t.w)
@@ -297,7 +311,7 @@ func _star_hidden(x: float, y: float) -> bool:
 func _draw_stars() -> void:
 	if _sky <= 0.02:
 		return
-	var t := (Time.get_ticks_msec() - _t0) * 0.001
+	var t := (Time.get_ticks_msec() - _t0) * 0.001 if water_anim else 0.0
 	var bx0 := int(floor(view.position.x / SDOT_BIN))
 	var bx1 := int(floor(view.end.x / SDOT_BIN))
 	var by0 := int(floor(view.position.y / SDOT_BIN))

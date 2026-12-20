@@ -556,16 +556,19 @@ func night_lights_draw(nl: NightLights, night: float, _clk: float) -> void:
 	var g := spr("glow")
 	var mo := spr("moon")
 	var co := spr("core")
-	var L := func(im: Texture2D, x: float, y: float, r: float, a: float, ig: bool, ground: bool):
+	var py := player.global_position.y
+	var px := player.global_position.x
+	var L := func(im: Texture2D, x: float, y: float, r: float, a: float, ig: bool, ground: bool, back := false):
 		var aa := minf(1.0, a * ((0.45 + 0.55 * night) if ig else (0.25 + 0.75 * night)))
 		var lh := 0.45 if ground else 0.8
-		nl.add_light(im, Rect2(x - r, y - r * lh, r * 2, r * 2 * lh), aa)
+		nl.add_light(im, Rect2(x - r, y - r * lh, r * 2, r * 2 * lh), aa, back)
 	for b in balls:
 		var fl := 0.85 + 0.15 * sin(b.age * 38.0 + b.seed)
 		var sy: float = b.y - b.z
-		L.call(g, b.x, sy, (120.0 if b.wild else 85.0) * fl, 0.9, true, false)
-		L.call(g, b.x, b.y, (96.0 if b.wild else 74.0) * fl, 0.8, true, true)
-		if night > 0.02:
+		var bk: bool = b.y < py
+		L.call(g, b.x, sy, (120.0 if b.wild else 85.0) * fl, 0.9, true, false, bk)
+		L.call(g, b.x, b.y, (96.0 if b.wild else 74.0) * fl, 0.8, true, true, bk)
+		if night > 0.02 and Solar.lighting and not (bk and absf(b.x - px) < 50.0 and py - b.y < 40.0):   # drawIgnisGlow: noite 0 com a Luz desligada
 			var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0)
 			var c := 6.5 * sc * fl
 			nl.add_light(co, Rect2(b.x - c, sy - c, c * 2, c * 2), night)
@@ -578,9 +581,10 @@ func night_lights_draw(nl: NightLights, night: float, _clk: float) -> void:
 	if k > 0.01:
 		var fl := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.001 * 38.0)
 		var sy: float = torch.y - torch.z
-		L.call(g, torch.x, sy, 90.0 * k * fl, 0.75, true, false)
-		L.call(g, torch.x, torch.y, 70.0 * k * fl, 0.55, true, true)
-		if night > 0.02:
+		var tb: bool = torch.y < py    # tocha na metade de trás da volta: a luz dela fica atrás do Jin
+		L.call(g, torch.x, sy, 90.0 * k * fl, 0.75, true, false, tb)
+		L.call(g, torch.x, torch.y, 70.0 * k * fl, 0.55, true, true, tb)
+		if night > 0.02 and Solar.lighting and not (tb and absf(torch.x - px) < 40.0):   # drawIgnisGlow: noite 0 com a Luz desligada
 			var c := 6.0 * k * (1.2 if feral else 1.0)
 			nl.add_light(co, Rect2(torch.x - c, sy - c, c * 2, c * 2), night)
 			nl.add_light(g, Rect2(torch.x - c * 2.6, sy - c * 2.6, c * 5.2, c * 5.2), 0.6 * night)

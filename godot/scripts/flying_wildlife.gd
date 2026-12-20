@@ -169,7 +169,9 @@ func update(v: Rect2) -> void:
 	var moon_vis: float = s.get("moonVisibility", 0.0)
 	var shadow_op := 0.0
 	var moon := false
-	if daylight > 0.02:
+	if not Solar.lighting:
+		pass
+	elif daylight > 0.02:
 		shadow_op = s.get("shadowOpacity", 0.0)
 	elif moon_vis > 0.02:
 		shadow_op = 0.30 * moon_vis

@@ -19,6 +19,9 @@ var _mat: ShaderMaterial
 var _sign: Sprite2D
 var _soil: Sprite2D
 var _t0 := Time.get_ticks_msec()
+var _img: Image   # v510 solidAlphaAt(GIANT): alfa do Angelim (tronco + copa), para esconder as estrelas
+var _aw := 0
+var _ah := 0
 
 
 func _ready() -> void:
@@ -48,6 +51,7 @@ func _ready() -> void:
 	_leaf.material = _mat
 	_node.add_child(_leaf)
 	ysort.add_child(_node)
+	_build_mask()
 	_sign = Sprite2D.new()
 	_sign.name = "PlacaNoticias"
 	_sign.texture = load("res://assets/giant/sign.png")
@@ -158,3 +162,40 @@ func update(view: Rect2) -> void:
 	_mat.set_shader_parameter("amp", 1.6 + ws * 0.09)
 	_mat.set_shader_parameter("rate", 1.05 + ws * 0.018)
 	_mat.set_shader_parameter("t", (Time.get_ticks_msec() - _t0) * 0.001)
+
+
+func _build_mask() -> void:
+	# base + folhas numa imagem só (blend_rect é nativo e rápido; nada de laço por pixel na carga)
+	var a: Image = _base.texture.get_image()
+	if a == null:
+		return
+	if a.is_compressed():
+		a.decompress()
+	a.convert(Image.FORMAT_RGBA8)
+	var b: Image = _leaf.texture.get_image()
+	if b:
+		if b.is_compressed():
+			b.decompress()
+		b.convert(Image.FORMAT_RGBA8)
+		a.blend_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), Vector2i.ZERO)
+	_img = a
+	_aw = a.get_width()
+	_ah = a.get_height()
+
+
+# v510 treeCanopyCoversPoint (parte do GIANT): ponto coberto pelo Angelim, olhando o pixel e 4 vizinhos a 3 px
+func covers(wx: float, wy: float) -> bool:
+	if _aw == 0:
+		return false
+	var l: float = roundf(float(G.x) - float(G.cx))
+	var t: float = roundf(float(G.y) - float(G.h))
+	if wx < l - 4 or wy < t - 4 or wx > l + float(G.w) + 4 or wy > t + float(G.h) + 4:
+		return false
+	for o in [Vector2(0, 0), Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
+		var px := int(floor(wx + o.x - l))
+		var py := int(floor(wy + o.y - t))
+		if px < 0 or py < 0 or px >= _aw or py >= _ah:
+			continue
+		if _img.get_pixel(px, py).a8 > 20:
+			return true
+	return false

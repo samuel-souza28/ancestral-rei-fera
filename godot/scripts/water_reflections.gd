@@ -51,8 +51,11 @@ func _ready() -> void:
 	add_child(_group)
 
 
+var anim := true    # Animação da água: v510 para a onda dos reflexos e o pulso dos brilhos
+
+
 func _clock() -> float:
-	return (Time.get_ticks_msec() - _t0) * 0.001
+	return (Time.get_ticks_msec() - _t0) * 0.001 if anim else 0.0
 
 
 # roda depois de tudo (process_priority alto), para copiar o quadro e a posição atuais do Jin

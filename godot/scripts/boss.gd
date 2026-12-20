@@ -1020,6 +1020,8 @@ func _draw_light_lines() -> void:
 func night_lights_draw(nl: NightLights, n: float, _clk: float) -> void:
 	if not on:
 		return
+	if not Solar.lighting:
+		n = 0.0   # v510 __bossLights: noite 0 com a Luz desligada
 	var t := monsters.time
 	var o = m
 	var p := power()

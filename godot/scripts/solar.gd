@@ -7,6 +7,9 @@ extends Node
 const MODES := ["auto", "dawn", "morning", "day", "noon", "afternoon", "sunset", "twilight", "night"]
 
 var mode := "auto"
+# Luz da engrenagem (lightingEnabled da v510): desligada, some a escuridão da noite, o laranja, o luar,
+# os raios de sol e de lua, todas as sombras, reflexos, estrelas na água e as luzes noturnas
+static var lighting := true
 var sunrise := 330.0
 var sunset := 1050.0
 var cloud := 0.0          # weatherCloud (0 a 100)

@@ -64,6 +64,9 @@ func _ready() -> void:
 	add_child(_fish_root)
 
 
+var water_anim := true
+
+
 func _clock() -> float:
 	return (Time.get_ticks_msec() - _t0) * 0.001
 
@@ -117,7 +120,7 @@ func update(v: Rect2) -> void:
 	var px: float = player.global_position.x
 	var py: float = player.global_position.y
 	var vr := _view_radius()
-	_update_algae(clock, night, px, py, vr)
+	_update_algae(clock if water_anim else 0.0, night, px, py, vr)   # v510: leito do rio parado com a água sem animação
 	_update_fish(clock, night, ambient, px, py, vr)
 
 
@@ -230,7 +233,7 @@ func _update_fish(clock: float, night: float, ambient: float, px: float, py: flo
 		var ry := w * 0.1
 		var cxs: float = sx + float(m[6]) * sc
 		var cys := sy + h * 0.52
-		shs.visible = true
+		shs.visible = Solar.lighting
 		shs.position = Vector2(_jround(cxs - rx), _jround(cys - ry))
 		shs.scale = Vector2(maxf(1.0, _jround(rx * 2)) / 48.0, maxf(1.0, _jround(ry * 2)) / 48.0)
 		shs.modulate.a = minf(1.0, 0.2 * (0.66 + 0.34 * ambient))

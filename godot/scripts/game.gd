@@ -185,12 +185,11 @@ func _apply(key: String) -> void:
 		"fullscreen":
 			_apply_fullscreen()
 		"water_anim":
-			main.river.anim = settings.water_anim
+			main.set_water_anim(settings.water_anim)
 		"tree_anim":
-			main.tree_anim = settings.tree_anim
+			main.set_tree_anim(settings.tree_anim)
 		"plant_anim":
-			if main.tall_grass:
-				main.tall_grass.anim = settings.plant_anim
+			main.set_plant_anim(settings.plant_anim)
 		"connection":
 			if main.weather:
 				main.weather.set_connection(settings.connection)
