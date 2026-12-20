@@ -150,6 +150,11 @@ func _ready() -> void:
 	hill.shadows = shadows
 	add_child(hill)
 	player.hill = hill
+	mountains = Mountains.new()
+	mountains.name = "Montanhas"
+	mountains.player = player
+	add_child(mountains)
+	player.mountains = mountains
 	critters = BushesRabbits.new()
 	critters.name = "BushesRabbits"
 	critters.ysort = _ysort
@@ -282,6 +287,10 @@ func _ready() -> void:
 			add_child(at)
 		elif a == "--colltest":
 			add_child(load("res://scripts/colltest.gd").new())
+		elif a.begins_with("--mtntest="):
+			var mt: Node = load("res://scripts/mtntest.gd").new()
+			mt.out = a.substr(10)
+			add_child(mt)
 		elif a.begins_with("--hilltest="):
 			var ht: Node = load("res://scripts/hilltest.gd").new()
 			ht.out = a.substr(11)
@@ -344,6 +353,8 @@ func _process(dt: float) -> void:
 		runes.update(view)
 	if hill:
 		hill.update(view)
+	if mountains:
+		mountains.update(view)
 	_cull_trees(view)
 	if canopy:
 		canopy.update(view, dt)
@@ -593,6 +604,7 @@ var weather_fx: WeatherFx
 var giant: GiantTree
 var runes: RuneStones
 var hill: Hill
+var mountains: Mountains
 
 
 func _amber_info(v: int) -> Dictionary:

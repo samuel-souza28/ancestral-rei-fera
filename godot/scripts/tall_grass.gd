@@ -72,6 +72,10 @@ func update(view: Rect2, dt: float) -> void:
 			_live.erase(i)
 	var px: float = player.global_position.x if player else -1e9
 	var py: float = player.global_position.y if player else -1e9
+	var hill = player.get("hill") if player else null
+	if hill != null and hill.level > 0:   # tallGrassQueue: só empurra o capim com o Jin no chão
+		px = -1e9
+		py = -1e9
 	var pmov: bool = player != null and player.moving
 	var prun: bool = pmov and player.running
 	for i in want:

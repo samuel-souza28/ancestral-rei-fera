@@ -18,6 +18,7 @@ var hives: Node = null        # colmeias no chão (NestsHives)
 var giant: Node = null       # angelim gigante e a placa
 var runes: Node = null       # pedras rúnicas da clareira
 var hill: Node = null        # colina da saída leste (níveis, colisão, escadas)
+var mountains: Node = null   # montanhas cinza e marrom (níveis por pixel, escadas)
 var jupiter: Node = null      # mago Júpiter (raio 14)
 var trees: Array = []          # world.trees (polígonos de colisão da v508)
 var world_size := Vector2(44835, 4600)
@@ -125,10 +126,14 @@ func _physics_process(dt: float) -> void:
 		# update() da v508: 238 correndo, 148 andando, vezes o fator da margem do rio
 		var spd := (RUN_SPEED if running else WALK_SPEED) * (river.walk_factor(global_position.x, global_position.y) if river else 1.0)
 		var sv: Vector2 = hill.stair_steer(v) if hill else v
+		if mountains:
+			sv = mountains.stair_steer(sv)
 		_move(sv.x * spd * dt, sv.y * spd * dt)
 	if hill:
 		hill.level_update()
 		hill.collide_level = 1
+	if mountains:
+		mountains.level_update()
 	var moved := global_position.distance_to(old)
 	moving = moved > 0.025
 	if moving:
@@ -151,9 +156,13 @@ func creature_free(px: float, py: float) -> bool:
 	if hill:
 		sv = hill.collide_level
 		hill.collide_level = 0
+	if mountains:
+		mountains.ent_player = false
 	var b := _blocked(px, py)
 	if hill:
 		hill.collide_level = sv
+	if mountains:
+		mountains.ent_player = true
 	return not b
 
 
@@ -216,6 +225,8 @@ func _blocked(px: float, py: float) -> bool:
 	if runes and runes.blocked_at(px, py):
 		return true
 	if hill and hill.blocked_at(px, py):
+		return true
+	if mountains and mountains.blocked_at(px, py):
 		return true
 	if river and river.feet_blocked(px, py):
 		return true
