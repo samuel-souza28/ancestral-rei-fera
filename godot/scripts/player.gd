@@ -66,6 +66,11 @@ var stagger := 0.0              # tonto depois do golpe: sem andar, pular, lanç
 var hurt_flash := 0.0
 var shake := 0.0                # TRAIN.shake: tremor da câmera (a = shake*10 px)
 var special := false            # cena especial (despertar/treino): monstros não atacam
+var skill = null                # habilidade feral em curso {k, t, hit}
+var dash = null                 # investida do Olhar {k, tg, t, max, vx, vy}
+var focus_t := 0.0              # Olhar Feral ativo (dano ×1,25, investida)
+var quick_t := 0.0              # Pisadas Relâmpago (velocidade ×1,3, recargas menores)
+var feral: Node = null          # Feral (pose da habilidade)
 signal jumped
 signal landed
 
@@ -144,7 +149,7 @@ func _physics_process(dt: float) -> void:
 		shake = maxf(0.0, shake - dt)
 	var v := _input_vector()
 	# update() da v508: sem andar durante cena especial, tontura ou segurando a tocha
-	if special or stagger > 0.0 or torch_hold > 0.0:
+	if special or skill != null or dash != null or stagger > 0.0 or torch_hold > 0.0:
 		v = Vector2.ZERO
 	running = (hud != null and hud.run_held) or Input.is_key_pressed(KEY_SHIFT)
 	var old := global_position
@@ -158,7 +163,7 @@ func _physics_process(dt: float) -> void:
 			dir = nd
 			_request_idle(dir)  # já carrega o parado da direção em que anda
 		# update() da v508: 238 correndo, 148 andando, vezes o fator da margem do rio
-		var spd := (RUN_SPEED if running else WALK_SPEED) * (river.walk_factor(global_position.x, global_position.y) if river else 1.0)
+		var spd := (RUN_SPEED if running else WALK_SPEED) * (river.walk_factor(global_position.x, global_position.y) if river else 1.0) * (1.3 if quick_t > 0.0 else 1.0)
 		var sv: Vector2 = hill.stair_steer(v) if hill else v
 		if mountains:
 			sv = mountains.stair_steer(sv)
@@ -188,7 +193,7 @@ func _physics_process(dt: float) -> void:
 	jump_requested = false
 	if hud:
 		hud.jump_requested = false
-	if req and not special and stagger <= 0.0 and jump_z <= 0.0 and jump_v <= 0.0 and jump_cd <= 0.0:
+	if req and not special and skill == null and stagger <= 0.0 and jump_z <= 0.0 and jump_v <= 0.0 and jump_cd <= 0.0:
 		jump_v = JUMP_VELOCITY
 		jump_elapsed = 0.0
 		jump_cd = 0.16
@@ -454,6 +459,15 @@ static func _cast_frame(t: float) -> int:
 
 func _update_sprite() -> void:
 	_spr.position.y = -roundf(jump_z)
+	var fp = feral.pose() if feral and (skill != null or dash != null) else null
+	if fp != null:   # feralSkillPose: folha da habilidade, célula de 384 na escala do Jin feral
+		_set_frame(fp.tex, 4, 4, fp.frame)
+		_spr.scale = Vector2(SCALE * Feral.K, SCALE * Feral.K)
+		_spr.offset = Vector2(-Feral.CELL / 2.0, -Feral.ANCHOR)
+		return
+	if _spr.offset.y != -ANCHOR:
+		_spr.scale = Vector2(SCALE, SCALE)
+		_spr.offset = Vector2(-128, -ANCHOR)
 	var air := airborne()
 	if cast != null and not air:
 		_set_frame(_cast_walk if moving else _cast_idle, 4, 8, dir * 4 + _cast_frame(cast.t))

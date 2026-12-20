@@ -245,6 +245,15 @@ func _ready() -> void:
 	levels.monsters = monsters
 	fire.hit_monster = monsters.fire_hit
 	shadows.providers.append(monsters)
+	feral = Feral.new()
+	feral.name = "Feral"
+	feral.player = player
+	feral.fire = fire
+	feral.monsters = monsters
+	feral.vitals = hud.vitals
+	add_child(feral)
+	player.feral = feral
+	hud.feral = feral
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
 	add_child(ripples)
@@ -349,6 +358,10 @@ func _ready() -> void:
 			var ft: Node = load("res://scripts/firetest.gd").new()
 			ft.out = a.substr(11)
 			add_child(ft)
+		elif a.begins_with("--skilltest="):
+			var skt: Node = load("res://scripts/skilltest.gd").new()
+			skt.out = a.substr(12)
+			add_child(skt)
 		elif a.begins_with("--montest="):
 			var mt: Node = load("res://scripts/montest.gd").new()
 			mt.out = a.substr(10)
@@ -454,6 +467,9 @@ func _process(dt: float) -> void:
 		jupiter.update()
 	if monsters:
 		monsters.update(dt)
+	if feral:
+		feral.update(dt)
+		fire.feral = feral.feral
 	if prof_on: _mark(22)
 	if small:
 		small.update(view)
@@ -770,6 +786,7 @@ var sky_fx: SkyFx
 var floats: FloatText
 var levels: Levels
 var monsters: Monsters
+var feral: Feral
 var weather: Weather
 var weather_fx: WeatherFx
 var giant: GiantTree

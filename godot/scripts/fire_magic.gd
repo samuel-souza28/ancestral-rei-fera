@@ -124,7 +124,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _blocked_mag() -> bool:
-	return player.special or player.cast != null or player.stagger > 0.0 or player.jump_z > 0.0 or player.jump_v > 0.0
+	return player.special or player.skill != null or player.dash != null or player.cast != null or player.stagger > 0.0 or player.jump_z > 0.0 or player.jump_v > 0.0
 
 
 func tip(walk: bool, charge := false) -> Vector3:
@@ -137,7 +137,7 @@ func tip(walk: bool, charge := false) -> Vector3:
 
 
 func start_cast() -> void:
-	if player.special or player.stagger > 0.0 or player.cast != null or player.cast_cd > 0.0 or player.jump_z > 0.0 or player.jump_v > 0.0:
+	if player.special or player.skill != null or player.stagger > 0.0 or player.cast != null or player.cast_cd > 0.0 or player.jump_z > 0.0 or player.jump_v > 0.0:
 		return
 	casts.append(clock)
 	while not casts.is_empty() and clock - casts[0] > 2.6:
@@ -150,8 +150,18 @@ func start_cast() -> void:
 				return null
 			var p := tip(player.cast.walk, player.cast.t < 0.28)
 			return {"x": p.x, "y": p.y, "z": p.z}})
-	player.cast_cd = 1.7 if wild else 0.62
+	player.cast_cd = (1.7 if wild else 0.62) * (0.6 if player.quick_t > 0.0 else 1.0)
 	_noise(0.28, 500, 1600, 2.5, 0.10)
+
+
+func snd_charge() -> void:   # sfxFireCharge
+	_noise(0.28, 500, 1600, 2.5, 0.10)
+
+
+func snd_boom() -> void:     # sfxFireBoom
+	_noise(0.5, 900, 120, 0.9, 0.32, "lowpass")
+	if GameAudio.current and GameAudio.current.ingame:
+		GameAudio.current.tone(110, 42, 0.3, 0.18)
 
 
 func _noise(dur: float, f0: float, f1: float, q: float, vol: float, type := "bandpass") -> void:

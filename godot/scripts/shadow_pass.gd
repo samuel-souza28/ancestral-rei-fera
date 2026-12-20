@@ -264,7 +264,7 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		var jz: float = player.get("jump_z") if player.get("jump_z") != null else 0.0
 		jin_lift = 1.0 - minf(0.6, jz / 320.0)
 		_jin.modulate.a = jin_lift
-		var top2: float = player.global_position.y - 246.0 * sc2 - jz
+		var top2: float = player.global_position.y + spr.offset.y * sc2 - jz
 		var gy2: float = player.global_position.y + 2.0
 		var h02 := gy2 - top2
 		var rows2 := clampi(int(ceil(h02 / sc2)), 0, cell_h)

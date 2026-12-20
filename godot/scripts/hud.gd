@@ -31,6 +31,9 @@ var _sharp := true
 var jin: Node2D
 var vitals: Vitals
 var top: HudTop
+var skills: SkillBar
+var feral: Feral
+var _sk_id := -1
 var solar: Solar
 var main: Node
 var game: Node
@@ -51,6 +54,12 @@ func _ready() -> void:
 		vitals = Vitals.new()
 	vitals.name = "Vitals"
 	add_child(vitals)
+	skills = SkillBar.new()
+	skills.name = "SkillBar"
+	skills.feral = feral
+	skills.vitals = vitals
+	skills.player = jin
+	_root.add_child(skills)
 	top = HudTop.new()
 	top.name = "Top"
 	top.vitals = vitals
@@ -198,10 +207,17 @@ func _lay_actions() -> void:
 	for id in LX:
 		mR = maxf(mR, LX[id] * c - D * s + 33.0)
 		mB = maxf(mB, LX[id] * s + D * c + 33.0)
+	var vis := skills != null and skills.shown()
+	if vis:   # barra de habilidades visível: o bloco inclui o arco inteiro
+		mR = maxf(mR, absf(bw / 2.0 * c) + absf(bh / 2.0 * s))
+		mB = maxf(mB, absf(bw / 2.0 * s) + absf(bh / 2.0 * c))
 	var ml := 18.0
 	var mb := 16.0
 	var cx := vs.x - ml - mR
 	var cy := vs.y - mb - mB
+	if skills:
+		skills.center = Vector2(cx, cy)
+		skills.bw = bw
 	for id in LX:
 		var b: Control = _btn[id]
 		b.position = Vector2(cx + LX[id] * c - D * s - 33.0, cy + LX[id] * s + D * c - 33.0)
@@ -235,6 +251,13 @@ func _input(event: InputEvent) -> void:
 				_stick.modulate.a = 1.0
 				_stick_move(e.position)
 				get_viewport().set_input_as_handled()
+			elif _sk_id < 0 and skills and skills.hit(e.position) != "":
+				_sk_id = e.index
+				var k := skills.hit(e.position)
+				skills.press(k, true)
+				if feral:
+					feral.request = k
+				get_viewport().set_input_as_handled()
 			elif _run_id < 0 and _run_hit(e.position):
 				_run_id = e.index
 				run_held = true
@@ -261,7 +284,19 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k and k.pressed and not k.echo and feral and feral.feral:
+		var i := k.keycode - KEY_1
+		if i >= 0 and i < 5:
+			feral.request = Feral.ORDER[i]
+
+
 func _release(index: int) -> void:
+	if index == _sk_id:
+		_sk_id = -1
+		if skills:
+			skills.press("", false)
 	if index == _stick_id:
 		_stick_id = -1
 		stick_vector = Vector2.ZERO
@@ -280,7 +315,11 @@ func _release(index: int) -> void:
 			action_released.emit(id)
 
 
+var _sk_shown := false
 func _process(dt: float) -> void:
+	if skills and skills.shown() != _sk_shown:
+		_sk_shown = skills.shown()
+		_lay_actions()
 	_deltas.append(dt)
 	_deltas_t += dt
 	while _deltas_t > 5.0 and _deltas.size() > 1:
