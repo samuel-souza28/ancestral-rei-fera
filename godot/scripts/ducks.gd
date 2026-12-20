@@ -49,9 +49,16 @@ func _ready() -> void:
 
 
 func center_y(x: float) -> float:
-	var i := 0
-	while i < _center.size() - 2 and float(_center[i + 1][0]) < x:
-		i += 1
+	# busca binária do trecho (a linha central tem centenas de pontos em x crescente)
+	var lo := 0
+	var hi := _center.size() - 2
+	while lo < hi:
+		var mid := (lo + hi) >> 1
+		if float(_center[mid + 1][0]) < x:
+			lo = mid + 1
+		else:
+			hi = mid
+	var i := lo
 	var a: Array = _center[i]
 	var b: Array = _center[i + 1]
 	var t := clampf((x - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0)
@@ -112,6 +119,10 @@ func _log_intervals(d: Dictionary) -> Array:
 			d.log_iv = iv
 			return iv
 		d.homeX = (inside[0] - 10.0) if (d.homeX - inside[0] < inside[1] - d.homeX) else (inside[1] + 10.0)
+		if attempt == 2:
+			# depois da 3ª tentativa guarda o resultado (refazer as 3 varreduras a cada quadro travava o jogo)
+			d.log_key = "%s|%.2f|%.1f" % [str(d.homeX), float(d.lateral), float(d.range)]
+			d.log_iv = iv
 	return d.get("log_iv", [])
 
 
@@ -170,12 +181,16 @@ func _surface_action(p: Dictionary) -> int:
 	return 0 if z <= 2 else (5 if z == 3 else 4)
 
 
+var _next_search := 0.0
+var _tree_sub = null            # árvores perto da busca da margem (a busca olha só um raio de ~310 px)
+
+
 func _land_clear(x: float, y: float) -> bool:
 	for oy in [-8, 0, 8]:
 		for ox in [-10, 0, 10]:
 			if _zone(roundf(x + ox), roundf(y + oy)) < 5:
 				return false
-	for t in trees:
+	for t in (_tree_sub if _tree_sub != null else trees):
 		if absf(float(t.x) - x) < maxf(16.0, minf(28.0, float(t.w) * 0.09)) and absf(float(t.y) - y) < maxf(12.0, minf(24.0, float(t.h) * 0.06)):
 			return false
 	return true
@@ -200,7 +215,31 @@ func _land_walk_target(ws: Dictionary, shore: Dictionary):
 	return null
 
 
+var _shore_cache := {}          # busca de margem guardada numa grade de 16 px (árvores e troncos não se movem)
+
+
 func _find_shore(x: float, y: float):
+	var ck := Vector2i(int(floor(x / 16.0)), int(floor(y / 16.0)))
+	if _shore_cache.has(ck):
+		return _shore_cache[ck]
+	var r = _find_shore_raw(x, y)
+	if _shore_cache.size() > 4000:
+		_shore_cache.clear()
+	_shore_cache[ck] = r
+	return r
+
+
+func _find_shore_raw(x: float, y: float):
+	_tree_sub = []
+	for t in trees:
+		if absf(float(t.x) - x) < 360.0 and absf(float(t.y) - y) < 360.0:
+			_tree_sub.append(t)
+	var r = _find_shore_in(x, y)
+	_tree_sub = null
+	return r
+
+
+func _find_shore_in(x: float, y: float):
 	var cands: Array = []
 	var radius := 18
 	while radius <= 180:
@@ -468,9 +507,13 @@ func update(v: Rect2) -> void:
 				d.nextActionAt = clock + 12.0 + fmod(float(d.phase), 7.0)
 			if absf(float(d.homeX) - px) > vr + float(d.range) + (0.0 if d.state == "swim" else 380.0):
 				continue
-			var pose := _pose(d, clock, searches < 1)
+			var _tp := Time.get_ticks_usec()
+			var pose := _pose(d, clock, searches < 1 and clock >= _next_search)
+			if ShadowPass.prof and Time.get_ticks_usec() - _tp > 1500:
+				print("DUCKPROF ", Time.get_ticks_usec() - _tp, " st=", d.state, " searched=", pose.searched, " cache=", _shore_cache.size())
 			if pose.searched:
 				searches += 1
+				_next_search = clock + 0.2   # no máximo uma busca de margem a cada 0,2 s (a busca é pesada no celular)
 			var p0: Dictionary = pose.p
 			var p := p0
 			if pose.altitude < 1.0:

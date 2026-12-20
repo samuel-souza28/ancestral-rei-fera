@@ -45,7 +45,7 @@ var _occ: Node2D                # gshOccAt / gshOcclusion (multiply no chão)
 var _occ_list: Array = []       # [x, y, rx, alpha]
 var _occ_tex := {}
 var enabled := true          # Luz da engrenagem (lightingEnabled)
-var jin_lift := 1.0             # lift01 do Jin (pulo ainda não existe)
+var jin_lift := 1.0             # lift01 do Jin: no pulo a sombra se afasta e clareia
 const GSH_COL := Color(8 / 255.0, 14 / 255.0, 13 / 255.0)
 const SWEEP := [1.0, 0.62, 0.38, 0.24, 0.15, 0.09]
 var _dx := 0.0
@@ -98,6 +98,13 @@ func _ready() -> void:
 	_contact.z_index = -13
 	_contact.texture = _contact_texture(46)
 	add_child(_contact)
+	# as imagens dos bichos e plantas que fazem sombra são lidas já no carregamento (ler uma folha de
+	# coelhos na hora custava ~4 ms e dava um engasgo na primeira vez que o bicho aparecia)
+	for path in PRELOAD_IMAGES:
+		if ResourceLoader.exists(path):
+			_image_of(load(path))
+	# as manchas de oclusão (gshOccAt) de raio 3 a 40 são montadas numa thread de trabalho
+	_occ_task = WorkerThreadPool.add_task(_occ_build_all.bind(_occ_imgs), false, "oclusao")
 
 
 static func _contact_texture(r: int) -> Texture2D:
@@ -129,6 +136,15 @@ func _sprite(i: int) -> Sprite2D:
 	return _pool[i]
 
 
+static var prof := false
+const PRELOAD_IMAGES := ["res://assets/fauna/rab_dark.png", "res://assets/fauna/rab_brown.png", "res://assets/fauna/bush.png",
+	"res://assets/jup/jupiter.png", "res://assets/nests/hiveBox.png", "res://assets/nests/hiveSkep.png", "res://assets/nests/hiveStump.png",
+	"res://assets/small/grilo.png", "res://assets/small/squirrel.png", "res://assets/fruit/flora.png", "res://assets/fruit/soil.png",
+	"res://assets/fruit/wood_0.png", "res://assets/fruit/wood_1.png", "res://assets/fruit/wood_2.png",
+	"res://assets/fruit/leaf_0.png", "res://assets/fruit/leaf_1.png", "res://assets/fruit/leaf_2.png"]
+var _occ_task := -1
+var _occ_imgs := {}
+var _prov_times := []
 func update(v: Rect2, dt: float = 0.016) -> void:
 	view = v
 	dt = minf(0.1, dt)
@@ -147,7 +163,7 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 	_contact.visible = player != null and enabled
 	if player:
 		_contact.position = player.global_position + Vector2(0, 2)
-		_contact.modulate.a = 0.40
+		_contact.modulate.a = 0.40 * jin_lift
 	if not day:
 		_items.clear()
 		by_tree.clear()
@@ -172,6 +188,8 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 	if dy < 0.3:
 		dy = 0.3
 	var k := clampf(0.55 * s.get("shadowScale", 1.0), 0.22, 1.25)
+	var _pt := Time.get_ticks_usec()
+	var _pp := []
 	_view_mat.set_shader_parameter("amount", minf(0.6, s.shadowOpacity * 0.72))
 	# árvores perto da tela (gshTrees)
 	var used := 0
@@ -229,7 +247,9 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 			spc.region_rect = Rect2(0, 0, c.W, rows_c)
 			spc.transform = Transform2D(Vector2(c.s, 0), Vector2(-dx * kf * c.sv, -dy * kf * c.sv), Vector2(c.left + dx * kf * h0c + off_c, c.gy + dy * kf * h0c))
 		_items.append([c.key, c.left, c.top, c.s, c.sv, c.gy, rows_c, c.F])
+	if prof: _pp.append(Time.get_ticks_usec() - _pt)
 	used = _draw_casters(used, dx, dy, k)
+	if prof: _pp.append(Time.get_ticks_usec() - _pt)
 	for i in range(used, _pool.size()):
 		_pool[i].visible = false
 	# Jin: silhueta do quadro atual (máscara em meia resolução na v508 = metade da célula aqui)
@@ -241,7 +261,10 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		var fx := spr.frame % cols
 		var fy := spr.frame / cols
 		var sc2: float = spr.scale.x                 # 0,5: 1 texel da célula = 0,5 px do mundo
-		var top2: float = player.global_position.y - 246.0 * sc2
+		var jz: float = player.get("jump_z") if player.get("jump_z") != null else 0.0
+		jin_lift = 1.0 - minf(0.6, jz / 320.0)
+		_jin.modulate.a = jin_lift
+		var top2: float = player.global_position.y - 246.0 * sc2 - jz
 		var gy2: float = player.global_position.y + 2.0
 		var h02 := gy2 - top2
 		var rows2 := clampi(int(ceil(h02 / sc2)), 0, cell_h)
@@ -262,14 +285,37 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		cov /= 3.0
 	var target := cov * _alpha * 0.95
 	shade += (target - shade) * minf(1.0, dt * 7.0)
+	if prof: _pp.append(Time.get_ticks_usec() - _pt)
 	_apply_tints()
+	if prof: _pp.append(Time.get_ticks_usec() - _pt)
 	_build_occ()
+	if prof:
+		_pp.append(Time.get_ticks_usec() - _pt)
+		if _pp[-1] > 4000:
+			print("GSHPROF ", _pp, _prov_times, " casts=", _casts.size(), " owners=", _owners.size())
 
 
 # gshCoverOne / gshCoverAt: quanto da sombra das árvores (0..1) cobre um ponto do chão
 func cover_at(x: float, y: float, skip = null) -> float:
 	var best := 0.0
+	var ex := _dx * _k
+	var ey := _dy * _k
 	for it in _items:
+		# recusa rápida: o ponto fica fora da faixa do chão que a sombra pode cobrir
+		var gy: float = it[5]
+		if y < gy:
+			continue
+		var fm := 1.0
+		if it.size() > 7:
+			for f in it[7]:
+				fm = maxf(fm, f)
+		var h0: float = (gy - float(it[2])) * fm
+		if y > gy + ey * h0 + 1.0:
+			continue
+		var sx0: float = it[1]
+		var shx: float = ex * h0
+		if x < sx0 + minf(0.0, shx) - 1.0 or x > sx0 + float(it[3]) * float(_info[it[0]].W) + maxf(0.0, shx) + 1.0:
+			continue
 		var v := cover_one(it, x, y)
 		if v > best:
 			best = v
@@ -277,6 +323,18 @@ func cover_at(x: float, y: float, skip = null) -> float:
 				return best
 	for c in _casts:
 		if skip != null and c.owner == skip:
+			continue
+		var cgy: float = c.gy
+		if y < cgy or int(c.get("rows", 0)) <= 0:
+			continue
+		var cfm := 1.0
+		for f in c.F:
+			cfm = maxf(cfm, f)
+		var ch0: float = (cgy - float(c.T)) * cfm
+		if y > cgy + ey * ch0 + 1.0:
+			continue
+		var cshx: float = ex * ch0
+		if x < float(c.L) + minf(0.0, cshx) - 1.0 or x > float(c.L) + float(c.w) + maxf(0.0, cshx) + 1.0:
 			continue
 		var v := _cover_cast(c, x, y)
 		if v > best:
@@ -425,10 +483,25 @@ func _image_of(tex: Texture2D) -> Image:
 	return img
 
 
+# máscara arredondada (gshRoundMask): o desfoque roda numa thread de trabalho para não travar o quadro;
+# enquanto não fica pronta, o dono usa a máscara comum (como na v508 quando passa de 2 por quadro)
+var _round_jobs := {}            # key -> [task id, dados]
 func round_mask(tex: Texture2D, reg: Rect2, flip: bool) -> Dictionary:
 	var key := "%d:%d:%d:%d:%d:%d" % [tex.get_rid().get_id(), int(reg.position.x), int(reg.position.y), int(reg.size.x), int(reg.size.y), int(flip)]
 	if _rounds.has(key):
 		return _rounds[key]
+	if _round_jobs.has(key):
+		var job: Array = _round_jobs[key]
+		if not WorkerThreadPool.is_task_completed(job[0]):
+			return {}
+		WorkerThreadPool.wait_for_task_completion(job[0])
+		_round_jobs.erase(key)
+		var d: Dictionary = job[1]
+		var e := {}
+		if d.has("img"):
+			e = {"tex": ImageTexture.create_from_image(d.img), "a": d.a, "W": d.W, "H": d.H, "P": d.P, "W0": d.W0, "H0": d.H0}
+		_rounds[key] = e
+		return e
 	if _rounds_made >= 2:
 		return {}
 	_rounds_made += 1
@@ -436,11 +509,20 @@ func round_mask(tex: Texture2D, reg: Rect2, flip: bool) -> Dictionary:
 	if src == null:
 		_rounds[key] = {}
 		return {}
-	var sub := src.get_region(Rect2i(reg))
-	if flip:
-		sub.flip_x()
 	var W0 := maxi(1, int(ceil(reg.size.x * 0.25)))
 	var H0 := maxi(1, int(ceil(reg.size.y * 0.25)))
+	var data := {"src": src, "reg": Rect2i(reg), "flip": flip, "W0": W0, "H0": H0}
+	var id := WorkerThreadPool.add_task(_round_work.bind(data), false, "mascara redonda")
+	_round_jobs[key] = [id, data]
+	return {}
+
+
+static func _round_work(d: Dictionary) -> void:
+	var W0: int = d.W0
+	var H0: int = d.H0
+	var sub: Image = (d.src as Image).get_region(d.reg)
+	if d.flip:
+		sub.flip_x()
 	sub.resize(W0, H0, Image.INTERPOLATE_BILINEAR)
 	var R := maxi(2, int(round(W0 * 0.075)))
 	var P := R * 2
@@ -448,9 +530,13 @@ func round_mask(tex: Texture2D, reg: Rect2, flip: bool) -> Dictionary:
 	var H := H0 + 2 * P
 	var m := PackedFloat32Array()
 	m.resize(W * H)
+	var raw := sub.get_data()
+	var fmt := sub.get_format()
+	var bpp := 4 if fmt == Image.FORMAT_RGBA8 else 0
 	for y in H0:
 		for x in W0:
-			if sub.get_pixel(x, y).a8 > 40:
+			var a8: int = raw[(y * W0 + x) * 4 + 3] if bpp == 4 else sub.get_pixel(x, y).a8
+			if a8 > 40:
 				m[(y + P) * W + x + P] = 1.0
 	var t := PackedFloat32Array()
 	t.resize(W * H)
@@ -485,23 +571,33 @@ func round_mask(tex: Texture2D, reg: Rect2, flip: bool) -> Dictionary:
 					acc += t[yi * W + x]
 	var a := PackedByteArray()
 	a.resize(W * H)
-	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var px := PackedByteArray()
+	px.resize(W * H * 4)
 	for i in W * H:
 		if m[i] >= 0.46:
 			a[i] = 255
-			img.set_pixel(i % W, i / W, Color8(24, 38, 40, 255))
-	var e := {"tex": ImageTexture.create_from_image(img), "a": a, "W": W, "H": H, "P": P, "W0": W0, "H0": H0}
-	_rounds[key] = e
-	return e
+			px[i * 4] = 24
+			px[i * 4 + 1] = 38
+			px[i * 4 + 2] = 40
+			px[i * 4 + 3] = 255
+	d.img = Image.create_from_data(W, H, false, Image.FORMAT_RGBA8, px)
+	d.a = a
+	d.W = W
+	d.H = H
+	d.P = P
 
 
 func _draw_casters(used: int, dx: float, dy: float, k: float) -> int:
 	_casts.clear()
 	_owners.clear()
 	_rounds_made = 0
+	var _pv := []
 	for p in providers:
 		if is_instance_valid(p):
+			var _t0 := Time.get_ticks_usec()
 			p.gsh_cast(self)
+			if prof: _pv.append("%s:%d" % [p.name, Time.get_ticks_usec() - _t0])
+	if prof: _prov_times = _pv
 	for c in _casts:
 		if c.T > view.end.y + 300 or c.gy < view.position.y - 300 or c.L > view.end.x + 400 or c.L + c.w < view.position.x - 400:
 			c.rows = 0
@@ -649,6 +745,25 @@ func _items_has(key) -> bool:
 func _occ_texture(key: int) -> Texture2D:
 	if _occ_tex.has(key):
 		return _occ_tex[key]
+	var img: Image = null
+	if _occ_task >= 0 and WorkerThreadPool.is_task_completed(_occ_task):
+		WorkerThreadPool.wait_for_task_completion(_occ_task)
+		_occ_task = -2
+	if _occ_task == -2 and _occ_imgs.has(key):
+		img = _occ_imgs[key]
+	else:
+		img = _occ_image(key)
+	var t := ImageTexture.create_from_image(img)
+	_occ_tex[key] = t
+	return t
+
+
+static func _occ_build_all(out: Dictionary) -> void:
+	for k in range(3, 41):
+		out[k] = _occ_image(k)
+
+
+static func _occ_image(key: int) -> Image:
 	var W := key * 2 + 2
 	var H := int(ceil(W * 0.22)) + 2
 	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
@@ -672,9 +787,7 @@ func _occ_texture(key: int) -> Texture2D:
 				col /= cov
 				col.a = cov / 16.0
 				img.set_pixel(x, y, col)
-	var t := ImageTexture.create_from_image(img)
-	_occ_tex[key] = t
-	return t
+	return img
 
 
 func _draw_occ() -> void:

@@ -250,11 +250,14 @@ func blocked_at(x: float, y: float) -> bool:
 # gshMerge faz com desenhos da mesma imagem), a madeira e a folhagem. Frutos e flores são pequenos
 # demais para virar sombra, mas escurecem junto na sombra das árvores.
 func gsh_cast(sp: ShadowPass) -> void:
+	var vw: Rect2 = sp.view.grow(520.0)
 	for e in _live:
 		var root: Node2D = e.node
 		if not root.visible:
 			continue
 		var ft: Dictionary = e.ft
+		if not vw.has_point(Vector2(float(ft.x), float(ft.y))):
+			continue   # longe da tela: a sombra seria descartada adiante (gshTrees corta a 400 px)
 		var gy := float(ft.y)
 		var tint: Array = []
 		for n in e.gsh:

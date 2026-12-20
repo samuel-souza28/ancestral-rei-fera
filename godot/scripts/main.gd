@@ -106,6 +106,8 @@ func _ready() -> void:
 	solar = Solar.new()
 	solar.name = "Solar"
 	add_child(solar)
+	hud.solar = solar
+	hud.main = self
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--solar="):
 			solar.mode = a.substr(8)
@@ -202,6 +204,15 @@ func _ready() -> void:
 	# quem projeta sombra no chão além das árvores (GSH.recLast da v508)
 	shadows.providers = [jupiter, small, squirrels, critters, nests, fruit]
 	player.jupiter = jupiter
+	vfx = Vfx.new()
+	vfx.name = "Vfx"
+	add_child(vfx)
+	fire = FireMagic.new()
+	fire.name = "Fire"
+	fire.player = player
+	fire.hud = hud
+	fire.ysort = _ysort
+	add_child(fire)
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
 	add_child(ripples)
@@ -302,6 +313,14 @@ func _ready() -> void:
 			if parts.size() >= 3:
 				ls.pos = Vector2(float(parts[1]), float(parts[2]))
 			add_child(ls)
+		elif a.begins_with("--firetest="):
+			var ft: Node = load("res://scripts/firetest.gd").new()
+			ft.out = a.substr(11)
+			add_child(ft)
+		elif a.begins_with("--stuttertest="):
+			var stt: Node = load("res://scripts/stuttertest.gd").new()
+			stt.out = a.substr(14)
+			add_child(stt)
 		elif a.begins_with("--runtest="):
 			var rt: Node = load("res://scripts/runtest.gd").new()
 			rt.out_dir = a.substr(10)
@@ -330,78 +349,125 @@ func _view_rect() -> Rect2:
 func _process(dt: float) -> void:
 	if baker == null:
 		return
+	if prof_on: _pt0 = Time.get_ticks_usec()
 	# foliageAnimationClock da v508: a copa balança mais devagar à noite
+	if prof_on: _mark(0)
 	if tree_anim:
 		foliage_clock += dt * (1.0 - 0.45 * (float(solar.state.get("nightness", 0.0)) if solar else 0.0))
+	if prof_on: _mark(1)
 	RenderingServer.global_shader_parameter_set("foliage_clock", foliage_clock)
+	if prof_on: _mark(2)
 	var view := _view_rect()
+	if prof_on: _mark(3)
 	if tall_grass:
 		tall_grass.update(view, dt)
+	if prof_on: _mark(4)
 	_stream_ground(view)
+	if prof_on: _mark(5)
 	_stream_plants(view)
+	if prof_on: _mark(6)
 	river.stream(view)
+	if prof_on: _mark(7)
 	if shadows:
 		shadows.clock = foliage_clock
 		shadows.update(view, dt)
 		_jin_shade()
 		if dapples:
 			dapples.update(view)
+	if prof_on: _mark(8)
 	if fruit:
 		fruit.update(view)
+	if prof_on: _mark(9)
 	if giant:
 		giant.update(view)
+	if prof_on: _mark(10)
 	if runes:
 		runes.update(view)
+	if prof_on: _mark(11)
 	if hill:
 		hill.update(view)
+	if prof_on: _mark(12)
 	if mountains:
 		mountains.update(view)
+	if prof_on: _mark(13)
 	_cull_trees(view)
+	if prof_on: _mark(14)
 	if canopy:
 		canopy.update(view, dt)
+	if prof_on: _mark(15)
 	if critters:
 		critters.update(view, dt)
+	if prof_on: _mark(16)
 	if nests:
 		nests.update(view)
+	if prof_on: _mark(17)
 	if insects:
 		insects.foliage_clock = foliage_clock
 		insects.update(view)
+	if prof_on: _mark(18)
 	if flyers:
 		flyers.update(view)
+	if prof_on: _mark(19)
 	if ducks:
 		ducks.update(view)
+	if prof_on: _mark(20)
 	if river_life:
 		river_life.update(view)
+	if prof_on: _mark(21)
 	if jupiter:
 		jupiter.update()
+	if prof_on: _mark(22)
 	if small:
 		small.update(view)
+	if prof_on: _mark(23)
 	if squirrels:
 		squirrels.update(view)
+	if prof_on: _mark(24)
 	if ripples:
 		ripples.update(view)
+	if prof_on: _mark(25)
 	if atmosphere:
 		atmosphere.view = view
+	if prof_on: _mark(26)
 	if weather_fx:
 		weather_fx.update(view)
+	if prof_on: _mark(27)
 	if sky_fx:
 		sky_fx.wind_speed = solar.wind_speed
 		sky_fx.wind_direction = solar.wind_direction
 		sky_fx.update(view, dt)
 	# vento (windSpeed / 30): copas, sombras e luzes entre as folhas
+	if prof_on: _mark(28)
 	var ws := clampf(solar.wind_speed / 30.0, 0.0, 1.0)
+	if prof_on: _mark(29)
 	RenderingServer.global_shader_parameter_set("foliage_wind", ws if tree_anim else 0.0)
+	if prof_on: _mark(30)
 	if shadows:
 		shadows.wind = ws
+	if prof_on: _mark(31)
 	if dapples:
 		dapples.wind = ws
+	if prof_on: _mark(32)
 	if small:
 		small.wind_speed = solar.wind_speed
 		small.wind_direction = solar.wind_direction
+	if prof_on: _mark(33)
 	if night_lights:
 		night_lights.update(view)
+	if prof_on: _mark(34)
 	if solar:
 		river.night = solar.state.get("nightness", 0.0)
+	if prof_on: _mark(35)
+
+
+# perfil por trecho do _process (só em teste): tempo em microssegundos de cada bloco no quadro atual
+var prof_on := false
+var prof_frame := {}
+var _pt0 := 0
+func _mark(k: int) -> void:
+	var t := Time.get_ticks_usec()
+	prof_frame[k] = t - _pt0
+	_pt0 = t
 
 
 # visibleTrees da v508: a árvore só é desenhada se a base estiver dentro do raio de visão do Jin
@@ -670,6 +736,8 @@ var runes: RuneStones
 var hill: Hill
 var mountains: Mountains
 var tree_anim := true
+var vfx: Vfx
+var fire: FireMagic
 var light := true
 
 

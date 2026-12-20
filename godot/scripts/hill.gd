@@ -34,9 +34,10 @@ var _blocks: Array = []
 var _stair_spr: Sprite2D
 var _stair_ov := {}
 var _occ_tex: Texture2D
-var _shadow_spr: Sprite2D
+var _shadow_spr: Node2D
+var _sil_tex: Texture2D
+var _sh_off := Vector2.ZERO
 var _shadow_key := ""
-var _sil: Image
 
 
 func _ready() -> void:
@@ -91,13 +92,11 @@ func _ready() -> void:
 	_stair_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_stair_spr.visible = false
 	player.add_child(_stair_spr)
-	_sil = (load("res://assets/hill/sil_half.png") as Texture2D).get_image()
-	if _sil.is_compressed():
-		_sil.decompress()
-	_sil.convert(Image.FORMAT_RGBA8)
+	_sil_tex = load("res://assets/hill/sil_half.png")
 	if shadows:
-		_shadow_spr = Sprite2D.new()
-		_shadow_spr.centered = false
+		# 25 cópias da silhueta (hillCastShadowCanvas) desenhadas direto na GPU, sem montar imagem
+		_shadow_spr = Node2D.new()
+		_shadow_spr.draw.connect(_draw_cast)
 		_shadow_spr.z_index = 1           # por cima das máscaras das árvores e dos bichos no quadro das sombras
 		_shadow_spr.visible = false
 		shadows.add_vp_node(_shadow_spr)
@@ -306,6 +305,14 @@ func _update_jin(on: bool, st: int) -> void:
 
 
 # sombra da colina pelo sol (hillCastShadowCanvas), em meia resolução, desenhada no quadro das sombras
+func _draw_cast() -> void:
+	var sz := _sil_tex.get_size() * 2.0
+	for i in 25:
+		var t := i / 24.0
+		var o := Vector2(int(round(_sh_off.x * t * 0.5)), int(round(_sh_off.y * t * 0.5))) * 2.0
+		_shadow_spr.draw_texture_rect(_sil_tex, Rect2(Vector2(ox, oy) + o, sz), false)
+
+
 func _update_shadow(on: bool) -> void:
 	if _shadow_spr == null:
 		return
@@ -319,15 +326,6 @@ func _update_shadow(on: bool) -> void:
 	var key := "%d,%d" % [int(round(dx / 3.0)), int(round(dy / 3.0))]
 	if key != _shadow_key:
 		_shadow_key = key
-		var pad := int(ceil(maxf(absf(dx), absf(dy)))) + 4
-		var hw := _sil.get_width()
-		var hh := _sil.get_height()
-		var hp := int(ceil(pad * 0.5))
-		var img := Image.create(hw + hp * 2, hh + hp * 2, false, Image.FORMAT_RGBA8)
-		for i in 25:
-			var t := i / 24.0
-			img.blend_rect(_sil, Rect2i(0, 0, hw, hh), Vector2i(hp + int(round(dx * t * 0.5)), hp + int(round(dy * t * 0.5))))
-		_shadow_spr.texture = ImageTexture.create_from_image(img)
-		_shadow_spr.position = Vector2(ox - hp * 2, oy - hp * 2)
-		_shadow_spr.scale = Vector2(2, 2)
+		_sh_off = Vector2(dx, dy)
+		_shadow_spr.queue_redraw()
 	_shadow_spr.visible = true

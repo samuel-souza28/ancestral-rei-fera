@@ -8,7 +8,7 @@ func _process(dt):
 	jin.set_physics_process(false)
 	jin.global_position = pos
 	if t > 3.0:
-		get_viewport().get_texture().get_image().save_png(out)
+		get_tree().root.get_texture().get_image().save_png(out)
 		var m = get_parent()
 		print("SOLAR ", JSON.stringify(m.solar.state), " K ", m.shadows._k, " DX ", m.shadows._dx, " DY ", m.shadows._dy, " A ", m.shadows._alpha, " SHADE ", m.shadows.shade)
 		get_tree().quit()

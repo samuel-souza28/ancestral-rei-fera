@@ -21,8 +21,18 @@ var _fps_panel: PanelContainer
 var debug_on := false
 var _stick_id := -1
 var _run_id := -1
+var _btn := {}                   # id -> TextureRect
+var _btn_id := {"magic": -1, "jump": -1}
+var jump_requested := false
+var magic_held := false
+signal action_pressed(id: String)
+signal action_released(id: String)
 var _sharp := true
 var jin: Node2D
+var vitals: Vitals
+var top: HudTop
+var solar: Solar
+var main: Node
 var game: Node
 
 var _acc := 0.0
@@ -37,6 +47,15 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	vitals = Vitals.new()
+	vitals.name = "Vitals"
+	add_child(vitals)
+	top = HudTop.new()
+	top.name = "Top"
+	top.vitals = vitals
+	top.solar = solar
+	top.main = main
+	_root.add_child(top)
 
 	_stick = TextureRect.new()
 	_stick.texture = load("res://assets/ui/stick.webp")
@@ -58,17 +77,24 @@ func _ready() -> void:
 	_stick.add_child(_nub)
 	_place_nub()
 
-	_run_tex = load("res://assets/ui/run.webp")
-	_run_press_tex = load("res://assets/ui/run_press.webp")
-	_run = TextureRect.new()
-	_run.texture = _run_tex
-	_run.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_run.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_run.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_run.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_anchor(_run, Vector2(1, 1), Vector2(-RUN_SIZE - 70, -RUN_SIZE - 40), Vector2(RUN_SIZE, RUN_SIZE))
-	_run.modulate.a = 0.6
-	_root.add_child(_run)
+	# botões de ação em arco (hudV437js da v508): MAGIA, PULAR e CORRER, 66 px, mesmas margens do analógico
+	for id in ["magic", "jump", "run"]:
+		var b := TextureRect.new()
+		b.texture = load("res://assets/hud/btn_%s.png" % id)
+		b.set_meta("tex", b.texture)
+		b.set_meta("tex_press", load("res://assets/hud/btn_%s_press.png" % id))
+		b.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.size = Vector2(RUN_SIZE, RUN_SIZE)
+		b.pivot_offset = b.size / 2.0
+		b.modulate.a = 0.6
+		_root.add_child(b)
+		_btn[id] = b
+	_run = _btn.run
+	get_viewport().size_changed.connect(_lay_actions)
+	_lay_actions()
 
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -148,7 +174,43 @@ func _stick_hit(p: Vector2) -> bool:
 
 
 func _run_hit(p: Vector2) -> bool:
-	return _run.get_global_rect().grow(16).has_point(p)
+	return _hit("run", p)
+
+
+func _hit(id: String, p: Vector2) -> bool:
+	var b: Control = _btn[id]
+	return b.visible and b.get_global_rect().get_center().distance_to(p) <= RUN_SIZE * 0.5 + 6.0
+
+
+# lay() da v508 (paisagem, barra de habilidades escondida): arco a -49°, passo de 80 px, D = meia altura + 41
+func _lay_actions() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var th := deg_to_rad(-49.0)
+	var c := cos(th)
+	var s := sin(th)
+	var bw := minf(300.0, 0.74 * vs.y)
+	var bh := bw * 253.0 / 780.0
+	var D := bh / 2.0 + 8.0 + 33.0
+	var LX := {"magic": 0.0, "jump": 80.0, "run": -80.0}
+	var mR := -1e9
+	var mB := -1e9
+	for id in LX:
+		mR = maxf(mR, LX[id] * c - D * s + 33.0)
+		mB = maxf(mB, LX[id] * s + D * c + 33.0)
+	var ml := 18.0
+	var mb := 16.0
+	var cx := vs.x - ml - mR
+	var cy := vs.y - mb - mB
+	for id in LX:
+		var b: Control = _btn[id]
+		b.position = Vector2(cx + LX[id] * c - D * s - 33.0, cy + LX[id] * s + D * c - 33.0)
+
+
+func _press_btn(id: String, on: bool) -> void:
+	var b: TextureRect = _btn[id]
+	b.texture = b.get_meta("tex_press") if on else b.get_meta("tex")
+	b.modulate.a = 1.0 if on else 0.6
+	b.scale = Vector2(0.95, 0.95) if on else Vector2.ONE
 
 
 func _stick_move(p: Vector2) -> void:
@@ -175,9 +237,20 @@ func _input(event: InputEvent) -> void:
 			elif _run_id < 0 and _run_hit(e.position):
 				_run_id = e.index
 				run_held = true
-				_run.texture = _run_press_tex
-				_run.modulate.a = 1.0
+				_press_btn("run", true)
 				get_viewport().set_input_as_handled()
+			else:
+				for id in ["magic", "jump"]:
+					if _btn_id[id] < 0 and _hit(id, e.position):
+						_btn_id[id] = e.index
+						_press_btn(id, true)
+						if id == "jump":
+							jump_requested = true
+						else:
+							magic_held = true
+						action_pressed.emit(id)
+						get_viewport().set_input_as_handled()
+						break
 		else:
 			_release(e.index)
 	elif event is InputEventScreenDrag:
@@ -196,8 +269,14 @@ func _release(index: int) -> void:
 	if index == _run_id:
 		_run_id = -1
 		run_held = false
-		_run.texture = _run_tex
-		_run.modulate.a = 0.6
+		_press_btn("run", false)
+	for id in ["magic", "jump"]:
+		if index == _btn_id[id]:
+			_btn_id[id] = -1
+			_press_btn(id, false)
+			if id == "magic":
+				magic_held = false
+			action_released.emit(id)
 
 
 func _process(dt: float) -> void:

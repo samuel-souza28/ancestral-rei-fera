@@ -85,6 +85,7 @@ func _ready() -> void:
 	_water.stream = _wav(w, true)
 	_water.volume_db = -80.0
 	add_child(_water)
+	_load_files.call_deferred()
 
 
 func _bus(name: String) -> int:
@@ -222,10 +223,7 @@ func _wav(data: PackedFloat32Array, loop := false) -> AudioStreamWAV:
 func _play(data: PackedFloat32Array) -> void:
 	if sfx_level <= 0.0:
 		return
-	var p := _pool[_pool_i]
-	_pool_i = (_pool_i + 1) % _pool.size()
-	p.stream = _wav(data)
-	p.play()
+	_play_stream(_wav(data))
 
 
 # coeficientes do BiquadFilter do Web Audio (lowpass: Q em dB; bandpass: Q direto)
@@ -291,7 +289,81 @@ static func _env(t: float, dur: float, vol: float, atk: float) -> float:
 
 
 # sndHit: ruído filtrado com a frequência em rampa exponencial
+# sons gerados guardados por parâmetro (até 3 variações cada): gerar amostra a amostra em GDScript
+# custa alguns ms no celular, e em combate o mesmo som se repete muito
+var _synth_cache := {}
+func _cached(key: String) -> bool:
+	if sfx_level <= 0.0:
+		return true
+	var L: Array = _synth_cache.get(key, [])
+	if L.size() >= 3:
+		_play_stream(L[randi() % L.size()])
+		return true
+	return false
+
+
+func _store(key: String, data: PackedFloat32Array) -> void:
+	var w := _wav(data)
+	var L: Array = _synth_cache.get(key, [])
+	L.append(w)
+	_synth_cache[key] = L
+	_play_stream(w)
+
+
+func _play_stream(w: AudioStream, vol_db := 0.0, pitch := 1.0) -> void:
+	var p := _pool[_pool_i]
+	_pool_i = (_pool_i + 1) % _pool.size()
+	p.stream = w
+	p.volume_db = vol_db
+	p.pitch_scale = pitch
+	p.play()
+
+
+# sfxFile: sons do pacote PUNCH90 da v508 (OGG), um sorteado do grupo, volume min(1,v)*.55, rate .94-1.06
+var _sfx_files := {}
+func file(group: String, v := 1.0, rate := 0.0) -> bool:
+	if _sfx_files.is_empty():
+		_load_files()
+	var L: Array = _sfx_files.get(group, [])
+	if L.is_empty():
+		return false
+	if sfx_level <= 0.0:
+		return true
+	var g := minf(1.0, v) * 0.55
+	if g <= 0.0001:
+		return true
+	_play_stream(L[randi() % L.size()], linear_to_db(g), rate if rate > 0.0 else 0.94 + randf() * 0.12)
+	return true
+
+
+func _load_files() -> void:
+	var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/sfx_files.json"))
+	for g in j:
+		var L: Array = []
+		for f in j[g]:
+			L.append(load("res://assets/sfx/" + f))
+		_sfx_files[g] = L
+
+
+# sfxGate: no máximo `mx` sons da categoria tocando, com `gap` s entre eles
+var _gates := {}
+func gate(cat: String, mx: int, gap: float, dur: float) -> bool:
+	var now := _clock
+	var G: Dictionary = _gates.get(cat, {"t": -9.0, "e": []})
+	_gates[cat] = G
+	var e: Array = G.e.filter(func(x): return x > now)
+	G.e = e
+	if e.size() >= mx or now - float(G.t) < gap:
+		return false
+	G.t = now
+	e.append(now + dur)
+	return true
+
+
 func hit(dur: float, vol: float, f0: float, f1: float, q: float, type := "bandpass") -> void:
+	var ck := "h%.3f|%.3f|%d|%d|%.2f|%s" % [dur, vol, int(f0), int(f1), q, type]
+	if _cached(ck):
+		return
 	var n := int((dur + 0.05) * SR)
 	var out := PackedFloat32Array()
 	out.resize(n)
@@ -315,11 +387,14 @@ func hit(dur: float, vol: float, f0: float, f1: float, q: float, type := "bandpa
 		y2 = y1
 		y1 = y
 		out[i] = y * _env(t, dur, vol, atk)
-	_play(out)
+	_store(ck, out)
 
 
 # sndTone: oscilador com a frequência em rampa exponencial
 func tone(f0: float, f1: float, dur: float, vol: float, type := "sine") -> void:
+	var ck := "t%d|%d|%.3f|%.3f|%s" % [int(f0), int(f1), dur, vol, type]
+	if _cached(ck):
+		return
 	var n := int((dur + 0.05) * SR)
 	var out := PackedFloat32Array()
 	out.resize(n)
@@ -330,9 +405,14 @@ func tone(f0: float, f1: float, dur: float, vol: float, type := "sine") -> void:
 		var t := float(i) / SR
 		var f := f0 * pow(f1c / f0, minf(1.0, t / dur))
 		ph = fmod(ph + f / SR, 1.0)
-		var s := sin(ph * TAU) if type == "sine" else (4.0 * absf(ph - 0.5) - 1.0)
+		var s := 0.0
+		match type:
+			"sine": s = sin(ph * TAU)
+			"square": s = 1.0 if ph < 0.5 else -1.0
+			"sawtooth": s = 2.0 * ph - 1.0
+			_: s = 4.0 * absf(ph - 0.5) - 1.0
 		out[i] = s * _env(t, dur, vol, atk)
-	_play(out)
+	_store(ck, out)
 
 
 func cricket(vol: float) -> void:

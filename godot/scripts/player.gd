@@ -46,6 +46,23 @@ var _wet := false
 var _wet_ripple := -9.0
 const WET_LINE_UP := 17.0
 var _cam: Camera2D
+# pulo (JUMP_VELOCITY 390, JUMP_GRAVITY 950) e magia (player.cast / torchHold) da v508
+const JUMP_VELOCITY := 390.0
+const JUMP_GRAVITY := 950.0
+var jump_z := 0.0
+var jump_v := 0.0
+var jump_cd := 0.0
+var jump_elapsed := 0.0
+var land_t := 0.0
+var jump_requested := false
+var cast = null                 # {t, fired, walk, wild} enquanto lança a chama
+var cast_cd := 0.0
+var torch_hold := 0.0
+var _jump_tex: Texture2D
+var _cast_idle: Texture2D
+var _cast_walk: Texture2D
+signal jumped
+signal landed
 
 
 func _ready() -> void:
@@ -59,6 +76,9 @@ func _ready() -> void:
 		_walk.append(load("res://assets/jin/walk_%d.webp" % r))
 		_run.append(load("res://assets/jin/run_%d.webp" % r))
 	_idle_first = load("res://assets/jin/idle_first.webp")
+	_jump_tex = load("res://assets/jin/jump.png")
+	_cast_idle = load("res://assets/jin/cast_idle.png")
+	_cast_walk = load("res://assets/jin/cast_walk.png")
 	_spr = Sprite2D.new()
 	_spr.centered = false
 	_spr.scale = Vector2(SCALE, SCALE)
@@ -136,6 +156,29 @@ func _physics_process(dt: float) -> void:
 		mountains.level_update()
 	var moved := global_position.distance_to(old)
 	moving = moved > 0.025
+	# pulo: um toque em PULAR (ou espaço) com o Jin no chão
+	jump_cd = maxf(0.0, jump_cd - dt)
+	var req: bool = jump_requested or (hud != null and hud.get("jump_requested") == true)
+	jump_requested = false
+	if hud:
+		hud.jump_requested = false
+	if req and jump_z <= 0.0 and jump_v <= 0.0 and jump_cd <= 0.0:
+		jump_v = JUMP_VELOCITY
+		jump_elapsed = 0.0
+		jump_cd = 0.16
+		land_t = 0.0
+		jumped.emit()
+	if jump_v > 0.0 or jump_z > 0.0:
+		jump_elapsed += dt
+		jump_v -= JUMP_GRAVITY * dt
+		jump_z += jump_v * dt
+		if jump_z <= 0.0:
+			jump_z = 0.0
+			jump_v = 0.0
+			land_t = 0.13
+			landed.emit()
+	elif land_t > 0.0:
+		land_t = maxf(0.0, land_t - dt)
 	if moving:
 		idle_t = 0.0
 		walk_phase = fmod(walk_phase + moved / VSTRIDE, 1.0)
@@ -362,7 +405,36 @@ func _draw_wet_refl() -> void:
 		_wet_refl.draw_texture_rect_region(tex, dst, Rect2(fx, fyy + ty, cw, 1.0 / SCALE), Color(1, 1, 1, 0.42 * (1.0 - k / 8.0)))
 
 
+func airborne() -> bool:
+	return jump_z > 0.0 or jump_v > 0.0 or land_t > 0.0
+
+
+func _jump_frame() -> int:
+	if land_t > 0.0:
+		return 3
+	if jump_elapsed < 0.11:
+		return 0
+	if jump_v < 0.0 and jump_z < 26.0:
+		return 2
+	return 1
+
+
+static func _cast_frame(t: float) -> int:
+	return 0 if t < 0.10 else (1 if t < 0.28 else (2 if t < 0.46 else 3))
+
+
 func _update_sprite() -> void:
+	_spr.position.y = -roundf(jump_z)
+	var air := airborne()
+	if cast != null and not air:
+		_set_frame(_cast_walk if moving else _cast_idle, 4, 8, dir * 4 + _cast_frame(cast.t))
+		return
+	if torch_hold > 0.0 and not air:
+		_set_frame(_cast_idle, 4, 8, dir * 4 + 1)
+		return
+	if air:
+		_set_frame(_jump_tex, 4, 8, dir * 4 + _jump_frame())
+		return
 	if moving and running:
 		var n: int = GameData.RUN_N[dir]
 		var f := int(floor(run_phase * n)) % n
