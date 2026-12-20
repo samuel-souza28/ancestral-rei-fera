@@ -5,7 +5,7 @@ class_name River
 extends Node2D
 
 const CHUNK := 512
-const WATER_FPS := 6.0          # waterFrameRate() na qualidade automática
+var water_fps := 6.0            # waterFrameRate(): Qualidade água baixa 3, alta 12, outras 6
 const FOAM_PERIOD := 3.2        # RIVER_FOAM_PERIOD
 const RIVER_W := 7835
 const RIVER_H := 4600
@@ -242,7 +242,7 @@ func _tex(p: String) -> Texture2D:
 func _process(dt: float) -> void:
 	if anim:
 		_clock += dt
-	var frame := int(floor(_clock * WATER_FPS)) % 4
+	var frame := int(floor(_clock * water_fps)) % 4
 	var u := _clock / FOAM_PERIOD
 	for key in _nodes:
 		var n: Dictionary = _nodes[key]

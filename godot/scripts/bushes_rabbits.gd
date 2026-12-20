@@ -194,6 +194,7 @@ func _update_bushes(vr: float) -> void:
 		spr.centered = false
 		spr.region_enabled = true
 		spr.material = _bush_mat
+		spr.self_modulate = Color(0, 1, 0, 1)   # b = 0: sem escurecer até a sombra calcular
 		spr.visible = false
 		ysort.add_child(spr)
 		bushes.append({"x": 0.0, "y": 0.0, "cell": 0, "ok": false, "next": 0.0, "placed": false, "shake": 0.0, "spr": spr})
@@ -249,6 +250,8 @@ func _draw_bushes(vr: float) -> void:
 # ---------- coelhos ----------
 func _rab_jump(r: Dictionary, ex: float, ey: float, dur: float, h: float, flee: bool) -> void:
 	r.state = 1
+	if GameAudio.current and player:
+		GameAudio.current.grilo_hop(Vector2(r.x, r.y).distance_to(player.global_position))
 	r.t0 = _clock
 	r.dur = dur
 	r.h = h

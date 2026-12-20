@@ -55,6 +55,8 @@ func _hop(g: Dictionary, clock: float, ang: float, dist: float, dur: float, heig
 		var ey: float = g.y - cos(a) * dist
 		if _spot_ok(ex, ey):
 			g.state = 1
+			if GameAudio.current and player:
+				GameAudio.current.grilo_hop(Vector2(g.x, g.y).distance_to(player.global_position))
 			g.t0 = clock
 			g.dur = dur
 			g.h = height

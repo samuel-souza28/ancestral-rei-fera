@@ -1,0 +1,475 @@
+class_name GameAudio
+extends Node
+# Áudio da v508 (bloco "áudio v182"): música em sequência por clima de jogo (menu, floresta, noite,
+# chuva, combate) com pausa de 3 s entre as faixas e fade de entrada/saída; efeitos sintetizados
+# como no Web Audio (ruído marrom filtrado, tons com rampa exponencial) passando por um limitador;
+# água em laço contínuo com volume pela distância do rio; pássaros de dia, grilos à noite, sapos/patos
+# perto da água, passos e farfalhar das árvores.
+
+const SR := 22050
+const SND_MENU := ["journeyA", "journeyB"]
+const SND_FOREST := ["autumnA", "autumnB"]
+const SND_NIGHT_MUS := ["nightA", "nightB"]
+const SND_RAIN_MUS := ["rainA", "rainB"]
+const SND_COMBAT_MUS := ["combatA", "combatB"]
+const SND_GAP := 3.0
+const MUSIC_VOL := 0.6
+
+static var current: GameAudio = null
+var sfx_level := 1.0
+var music_level := 1.0
+var ingame := false
+var main: Node = null            # main.gd (mundo), para o audioFrame
+var _tracks := {}                # nome -> {p: AudioStreamPlayer, v, fade_from, fade_to, fade_t, fade_dur, then}
+var _seq = null                  # {keys, i, stopped, timer, cur, playing, gap}
+var _mood := "forest"
+var _mus_night := false
+var _noise := PackedFloat32Array()
+var _pool: Array[AudioStreamPlayer] = []
+var _pool_i := 0
+var _water: AudioStreamPlayer
+var _water_v := 0.0
+var _sfx_bus := -1
+var _music_bus := -1
+var _clock := 0.0
+var _pending: Array = []         # [hora, Callable] (setTimeout dos efeitos)
+# audioFrame
+var _air := false
+var _px := 0.0
+var _py := 0.0
+var _step := 0.0
+var _next_bird := 0.0
+var _next_cricket := 0.0
+var _next_frog := 0.0
+var _next_rustle := 0.0
+var _solar_t := 0.0
+var _day := 1.0
+var _night := 0.0
+var _inited := false
+
+
+func _ready() -> void:
+	current = self
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_sfx_bus = _bus("SFX")
+	_music_bus = _bus("Musica")
+	# limitador do Web Audio (threshold -10, knee 6, ratio 8, attack 3 ms, release 200 ms)
+	var lim := AudioEffectCompressor.new()
+	lim.threshold = -10.0
+	lim.ratio = 8.0
+	lim.attack_us = 3000.0
+	lim.release_ms = 200.0
+	AudioServer.add_bus_effect(_sfx_bus, lim)
+	set_sfx(sfx_level)
+	set_music(music_level)
+	# ruído marrom normalizado de 2 s (SND_NOISE)
+	var n := SR * 2
+	_noise.resize(n)
+	var last := 0.0
+	var peak := 0.0
+	for i in n:
+		last = (last + 0.02 * (randf() * 2.0 - 1.0)) / 1.02
+		_noise[i] = last
+		peak = maxf(peak, absf(last))
+	for i in n:
+		_noise[i] = _noise[i] / maxf(peak, 1e-6) * 0.8
+	for i in 10:
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_pool.append(p)
+	# água: laço do ruído passando por um passa-baixa de 650 Hz, mudo longe do rio
+	var w := _filter_loop(650.0, 1.0)
+	_water = AudioStreamPlayer.new()
+	_water.bus = "SFX"
+	_water.stream = _wav(w, true)
+	_water.volume_db = -80.0
+	add_child(_water)
+
+
+func _bus(name: String) -> int:
+	var i := AudioServer.get_bus_index(name)
+	if i < 0:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, name)
+		AudioServer.set_bus_send(i, "Master")
+	return i
+
+
+func set_sfx(v: float) -> void:
+	sfx_level = clampf(v, 0.0, 1.0)
+	AudioServer.set_bus_volume_db(_sfx_bus, linear_to_db(maxf(0.0001, 0.7 * sfx_level)))
+	AudioServer.set_bus_mute(_sfx_bus, sfx_level <= 0.0)
+
+
+func set_music(v: float) -> void:
+	music_level = clampf(v, 0.0, 1.0)
+	for k in _tracks:
+		_apply_vol(_tracks[k])
+
+
+# ---------- música ----------
+func _track(key: String) -> Dictionary:
+	if _tracks.has(key):
+		return _tracks[key]
+	var p := AudioStreamPlayer.new()
+	p.bus = "Musica"
+	var st = load("res://assets/music/%s.mp3" % key)
+	if st is AudioStreamMP3:
+		st.loop = false
+	p.stream = st
+	add_child(p)
+	var t := {"key": key, "p": p, "v": 0.0, "fade_t": -1.0}
+	p.finished.connect(_on_track_end.bind(key))
+	_tracks[key] = t
+	_apply_vol(t)
+	return t
+
+
+func _apply_vol(t: Dictionary) -> void:
+	var v := clampf(float(t.v) * music_level, 0.0, 1.0)
+	t.p.volume_db = linear_to_db(maxf(v, 0.00001))
+
+
+func _fade(t: Dictionary, to: float, secs: float, then := Callable()) -> void:
+	t.fade_from = t.v
+	t.fade_to = to
+	t.fade_dur = maxf(0.05, secs)
+	t.fade_t = 0.0
+	t.then = then
+
+
+# sequência: faixa → pausa de SND_GAP segundos → próxima, em laço
+func mus_seq(keys: Array, gap := SND_GAP) -> void:
+	var old = _seq
+	if old:
+		old.stopped = true
+		if old.cur != "":
+			var ot: Dictionary = _tracks[old.cur]
+			_fade(ot, 0.0, 0.9, func(): ot.p.stop())
+	_seq = {"keys": keys, "i": 0, "stopped": false, "timer": -1.0, "cur": "", "playing": false, "gap": gap}
+	_step_seq(_seq)
+
+
+func _step_seq(seq: Dictionary) -> void:
+	if seq.stopped:
+		return
+	var key: String = seq.keys[seq.i % seq.keys.size()]
+	var t := _track(key)
+	seq.cur = key
+	seq.playing = true
+	var live: bool = t.p.playing
+	if not live:
+		t.v = 0.0
+		_apply_vol(t)
+		t.p.play()
+		_fade(t, MUSIC_VOL, 1.2)
+	elif float(t.v) < MUSIC_VOL - 0.01:
+		_fade(t, MUSIC_VOL, 0.8)
+
+
+func _on_track_end(key: String) -> void:
+	var seq = _seq
+	if seq == null or seq.stopped or seq.cur != key:
+		return
+	seq.playing = false
+	seq.i += 1
+	seq.timer = seq.gap
+
+
+# abertura: a primeira faixa do menu começa com o logo (fade até 0,6 em passos de 0,02 a cada 50 ms)
+func start_menu() -> void:
+	if ingame:
+		return
+	if _seq and not _seq.stopped and _seq.keys == SND_MENU:
+		return
+	mus_seq(SND_MENU)
+
+
+func on_game_start() -> void:
+	ingame = true
+	_mood = "forest"
+	_inited = false
+	mus_seq(SND_FOREST)
+
+
+func on_back_to_menu() -> void:
+	ingame = false
+	_water_v = 0.0
+	_water.stop()
+	start_menu()
+
+
+# ---------- efeitos ----------
+func _wav(data: PackedFloat32Array, loop := false) -> AudioStreamWAV:
+	var b := PackedByteArray()
+	b.resize(data.size() * 2)
+	for i in data.size():
+		b.encode_s16(i * 2, int(clampf(data[i], -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = SR
+	w.stereo = false
+	w.data = b
+	if loop:
+		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		w.loop_begin = 0
+		w.loop_end = data.size()
+	return w
+
+
+func _play(data: PackedFloat32Array) -> void:
+	if sfx_level <= 0.0:
+		return
+	var p := _pool[_pool_i]
+	_pool_i = (_pool_i + 1) % _pool.size()
+	p.stream = _wav(data)
+	p.play()
+
+
+# coeficientes do BiquadFilter do Web Audio (lowpass: Q em dB; bandpass: Q direto)
+static func _coef(type: String, f: float, q: float) -> Array:
+	var w0 := TAU * clampf(f, 10.0, SR * 0.49) / SR
+	var cs := cos(w0)
+	var sn := sin(w0)
+	var b0: float
+	var b1: float
+	var b2: float
+	var a0: float
+	var a1: float
+	var a2: float
+	if type == "bandpass":
+		var alpha := sn / (2.0 * maxf(q, 0.0001))
+		b0 = alpha
+		b1 = 0.0
+		b2 = -alpha
+		a0 = 1.0 + alpha
+		a1 = -2.0 * cs
+		a2 = 1.0 - alpha
+	else:
+		var qq := pow(10.0, q / 20.0)
+		var alpha := sn / (2.0 * qq)
+		b0 = (1.0 - cs) / 2.0
+		b1 = 1.0 - cs
+		b2 = (1.0 - cs) / 2.0
+		a0 = 1.0 + alpha
+		a1 = -2.0 * cs
+		a2 = 1.0 - alpha
+	return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0]
+
+
+func _filter_loop(f: float, q: float) -> PackedFloat32Array:
+	var n := _noise.size()
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var c := _coef("lowpass", f, q)
+	var x1 := 0.0
+	var x2 := 0.0
+	var y1 := 0.0
+	var y2 := 0.0
+	for pass_i in 2:
+		for i in n:
+			var x := _noise[i]
+			var y: float = c[0] * x + c[1] * x1 + c[2] * x2 - c[3] * y1 - c[4] * y2
+			x2 = x1
+			x1 = x
+			y2 = y1
+			y1 = y
+			if pass_i == 1:
+				out[i] = y
+	return out
+
+
+static func _env(t: float, dur: float, vol: float, atk: float) -> float:
+	# setValueAtTime(.0001) → rampa exponencial até vol em atk → rampa exponencial até .0001 em dur
+	if t < atk:
+		return 0.0001 * pow(vol / 0.0001, t / atk)
+	if t < dur:
+		return vol * pow(0.0001 / vol, (t - atk) / maxf(0.0001, dur - atk))
+	return 0.0001
+
+
+# sndHit: ruído filtrado com a frequência em rampa exponencial
+func hit(dur: float, vol: float, f0: float, f1: float, q: float, type := "bandpass") -> void:
+	var n := int((dur + 0.05) * SR)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var off := int(randf() * 1.5 * SR)
+	var x1 := 0.0
+	var x2 := 0.0
+	var y1 := 0.0
+	var y2 := 0.0
+	var atk := minf(0.015, dur * 0.25)
+	var c: Array = []
+	var f1c := maxf(20.0, f1)
+	for i in n:
+		var t := float(i) / SR
+		if i % 32 == 0:
+			var f := f0 * pow(f1c / f0, minf(1.0, t / dur))
+			c = _coef(type, f, q)
+		var x := _noise[(off + i) % _noise.size()]
+		var y: float = c[0] * x + c[1] * x1 + c[2] * x2 - c[3] * y1 - c[4] * y2
+		x2 = x1
+		x1 = x
+		y2 = y1
+		y1 = y
+		out[i] = y * _env(t, dur, vol, atk)
+	_play(out)
+
+
+# sndTone: oscilador com a frequência em rampa exponencial
+func tone(f0: float, f1: float, dur: float, vol: float, type := "sine") -> void:
+	var n := int((dur + 0.05) * SR)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var ph := 0.0
+	var atk := minf(0.02, dur * 0.25)
+	var f1c := maxf(20.0, f1)
+	for i in n:
+		var t := float(i) / SR
+		var f := f0 * pow(f1c / f0, minf(1.0, t / dur))
+		ph = fmod(ph + f / SR, 1.0)
+		var s := sin(ph * TAU) if type == "sine" else (4.0 * absf(ph - 0.5) - 1.0)
+		out[i] = s * _env(t, dur, vol, atk)
+	_play(out)
+
+
+func cricket(vol: float) -> void:
+	var n := int((4 * 0.038 + 0.03) * SR)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for k in 5:
+		var s0 := int(k * 0.038 * SR)
+		for i in int(0.03 * SR):
+			var t := float(i) / SR
+			var e := 0.0001 * pow(vol / 0.0001, t / 0.004) if t < 0.004 else (vol * pow(0.0001 / vol, (t - 0.004) / 0.020) if t < 0.024 else 0.0001)
+			if s0 + i < n:
+				out[s0 + i] += sin(TAU * 4100.0 * t) * e
+	_play(out)
+
+
+func grilo_hop(dist: float) -> void:
+	if not ingame or dist > 220.0:
+		return
+	hit(0.035, 0.010 * (1.0 - dist / 240.0), 2600, 1700, 2.2, "bandpass")
+
+
+func bird() -> void:
+	tone(randf_range(2100, 2800), randf_range(2900, 3600), 0.11, 0.035, "sine")
+	_later(0.14, func(): tone(randf_range(2600, 3200), randf_range(2200, 2700), 0.08, 0.025, "sine"))
+
+
+func quack() -> void:
+	tone(430, 250, 0.16, 0.02, "triangle")
+	_later(0.22, func(): tone(400, 230, 0.14, 0.015, "triangle"))
+
+
+func _later(secs: float, cb: Callable) -> void:
+	_pending.append([_clock + secs, cb])
+
+
+func _process(dt: float) -> void:
+	_clock += dt
+	for t in _tracks.values():
+		if float(t.fade_t) >= 0.0:
+			t.fade_t += dt
+			var k := minf(1.0, float(t.fade_t) / float(t.fade_dur))
+			t.v = lerpf(t.fade_from, t.fade_to, k)
+			_apply_vol(t)
+			if k >= 1.0:
+				t.fade_t = -1.0
+				var cb: Callable = t.then
+				if cb.is_valid():
+					cb.call()
+	if _seq and not _seq.stopped and not _seq.playing and _seq.timer >= 0.0:
+		_seq.timer -= dt
+		if _seq.timer < 0.0:
+			_step_seq(_seq)
+	var i := 0
+	while i < _pending.size():
+		if _clock >= _pending[i][0]:
+			var cb: Callable = _pending[i][1]
+			_pending.remove_at(i)
+			if ingame:
+				cb.call()
+		else:
+			i += 1
+	if ingame:
+		_frame(dt)
+
+
+# audioFrame, a cada quadro do jogo
+func _frame(dt: float) -> void:
+	if main == null or main.process_mode == Node.PROCESS_MODE_DISABLED:
+		return
+	var player: Node2D = main.get_node_or_null("YSort/Jin")
+	if player == null:
+		return
+	var now := _clock
+	if not _inited:
+		_inited = true
+		_px = player.position.x
+		_py = player.position.y
+		if not _water.playing:
+			_water.play()
+	var airborne := false     # o pulo ainda não existe no Godot
+	_air = airborne
+	var dx := player.position.x - _px
+	var dy := player.position.y - _py
+	_px = player.position.x
+	_py = player.position.y
+	if player.moving and not airborne:
+		_step += Vector2(dx, dy).length()
+		var stride := 46.0 if player.running else 30.0
+		if _step >= stride:
+			_step = 0.0
+			hit(0.07, 0.07 if player.running else 0.045, randf_range(300, 500), 140, 1.0, "lowpass")
+		if now >= _next_rustle:
+			for t in main.visible_trees:
+				if Vector2(float(t.x) - player.position.x, float(t.y) - player.position.y).length_squared() < 70.0 * 70.0:
+					hit(0.22, 0.02, 1400, 700, 1.2, "bandpass")
+					_next_rustle = now + randf_range(0.45, 0.9)
+					break
+	else:
+		_step = 0.0
+	var solar = main.solar
+	if now >= _solar_t and solar:
+		_solar_t = now + 0.5
+		_day = float(solar.state.get("daylight", 1.0))
+		_night = float(solar.state.get("nightness", 0.0))
+		# trilha: combate > chuva > noite > floresta; noite entra acima de 0,6 e sai abaixo de 0,35
+		_mus_night = _night >= 0.35 if _mus_night else _night > 0.6
+		var rain: bool = (solar.weather_code >= 51 and solar.weather_code <= 99) or solar.precip >= 0.2
+		var mood := "rain" if rain else ("night" if _mus_night else "forest")
+		if mood != _mood:
+			_mood = mood
+			if mood == "rain":
+				mus_seq(SND_RAIN_MUS, 0.5)
+			else:
+				mus_seq(SND_NIGHT_MUS if mood == "night" else SND_FOREST)
+	# água: volume pela proximidade do rio
+	var z: int = main.river.zone_at(player.position.x, player.position.y) if main.river else 99
+	var near := 1.0 if z <= 4 else (0.6 if z == 5 else (0.25 if z == 6 else 0.0))
+	_water_v += (0.035 * near - _water_v) * (1.0 - exp(-dt / 0.3))
+	_water.volume_db = linear_to_db(maxf(_water_v, 0.00001))
+	if near > 0.0 and now >= _next_frog:
+		quack()
+		_next_frog = now + randf_range(6, 14)
+	if _day > 0.35 and now >= _next_bird:
+		bird()
+		_next_bird = now + randf_range(2.5, 8)
+	if _night > 0.4 and now >= _next_cricket:
+		cricket(0.004 + 0.003 * _night)
+		_next_cricket = now + randf_range(0.6, 1.4)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		for t in _tracks.values():
+			t.p.stream_paused = true
+		_water.stream_paused = true
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		for t in _tracks.values():
+			t.p.stream_paused = false
+		_water.stream_paused = false

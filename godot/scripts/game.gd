@@ -26,6 +26,7 @@ var _testing := not OS.has_feature("mobile") and not OS.get_cmdline_user_args().
 var _menutest := ""                  # --menutest=pasta: fotos das telas do menu
 var settings := GameSettings.new()
 var menus: Menus
+var audio: GameAudio
 var _loading := false
 var _load_t := 0.0
 var _save_t := 0.0
@@ -60,6 +61,12 @@ func _ready() -> void:
 		return
 	_apply_fullscreen()
 	_resize()
+	audio = GameAudio.new()
+	audio.name = "Audio"
+	add_child(audio)
+	audio.set_sfx(settings.sfx / 100.0)
+	audio.set_music(settings.music / 100.0)
+	audio.start_menu()             # a música da abertura começa junto com o logo
 	menus = Menus.new()
 	menus.name = "Menus"
 	menus.settings = settings
@@ -79,6 +86,7 @@ func _boot() -> void:
 	menus.set_splash(0.4, "Abrindo o Bosque de Âmbar…")
 	await get_tree().process_frame
 	_load_main()
+	audio.main = main
 	_apply_all()
 	menus.set_splash(0.85, "Abrindo o Bosque de Âmbar…")
 	await get_tree().process_frame
@@ -132,6 +140,8 @@ func _on_back_to_menu() -> void:
 	_save_game()
 	_playing = false
 	_world_on(false)
+	if audio:
+		audio.on_back_to_menu()
 	menus.has_save = true
 	menus.show_title()
 
@@ -149,7 +159,7 @@ func _notification(what: int) -> void:
 
 # ---------- configurações (engrenagem / Opções) ----------
 func _apply_all() -> void:
-	for k in ["time_mode", "zoom", "water_anim", "tree_anim", "plant_anim", "connection", "debug", "q_pixels", "light"]:
+	for k in ["time_mode", "zoom", "water_anim", "tree_anim", "plant_anim", "connection", "debug", "q_pixels", "light", "q_water"]:
 		_apply(k)
 
 
@@ -188,6 +198,14 @@ func _apply(key: String) -> void:
 			_resize()
 		"light":
 			main.set_light(settings.light)
+		"sfx":
+			if audio:
+				audio.set_sfx(settings.sfx / 100.0)
+		"music":
+			if audio:
+				audio.set_music(settings.music / 100.0)
+		"q_water", "q_motion", "q_trees":
+			main.set_quality_prefs(settings.q_trees, settings.q_motion, settings.q_water)
 
 
 func _apply_fullscreen() -> void:
@@ -249,6 +267,8 @@ func _process(dt: float) -> void:
 		if (gp >= 1.0 and _load_t > 0.9) or _load_t > 15.0:
 			_loading = false
 			_playing = true
+			if audio:
+				audio.on_game_start()
 			menus.set_loading(1.0)
 			menus.hide_loading()
 			var h := _hud()

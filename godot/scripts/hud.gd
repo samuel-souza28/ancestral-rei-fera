@@ -160,6 +160,10 @@ func _stick_move(p: Vector2) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not visible or (game and game.get("menus") and game.menus.panel_open()):
+		if event is InputEventScreenTouch and not event.pressed:
+			_release(event.index)
+		return
 	if event is InputEventScreenTouch:
 		var e := event as InputEventScreenTouch
 		if e.pressed:
@@ -175,21 +179,25 @@ func _input(event: InputEvent) -> void:
 				_run.modulate.a = 1.0
 				get_viewport().set_input_as_handled()
 		else:
-			if e.index == _stick_id:
-				_stick_id = -1
-				stick_vector = Vector2.ZERO
-				_stick.modulate.a = 0.6
-				_place_nub()
-			if e.index == _run_id:
-				_run_id = -1
-				run_held = false
-				_run.texture = _run_tex
-				_run.modulate.a = 0.6
+			_release(e.index)
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _stick_id:
 			_stick_move(d.position)
 			get_viewport().set_input_as_handled()
+
+
+func _release(index: int) -> void:
+	if index == _stick_id:
+		_stick_id = -1
+		stick_vector = Vector2.ZERO
+		_stick.modulate.a = 0.6
+		_place_nub()
+	if index == _run_id:
+		_run_id = -1
+		run_held = false
+		_run.texture = _run_tex
+		_run.modulate.a = 0.6
 
 
 func _process(dt: float) -> void:

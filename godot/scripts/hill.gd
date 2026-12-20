@@ -326,7 +326,7 @@ func _update_shadow(on: bool) -> void:
 		var img := Image.create(hw + hp * 2, hh + hp * 2, false, Image.FORMAT_RGBA8)
 		for i in 25:
 			var t := i / 24.0
-			img.blend_rect(_sil, Rect2i(0, 0, hw, hh), Vector2i(int(round((pad + dx * t) * 0.5)) - (pad - hp), int(round((pad + dy * t) * 0.5)) - (pad - hp)))
+			img.blend_rect(_sil, Rect2i(0, 0, hw, hh), Vector2i(hp + int(round(dx * t * 0.5)), hp + int(round(dy * t * 0.5))))
 		_shadow_spr.texture = ImageTexture.create_from_image(img)
 		_shadow_spr.position = Vector2(ox - hp * 2, oy - hp * 2)
 		_shadow_spr.scale = Vector2(2, 2)

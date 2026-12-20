@@ -11,6 +11,7 @@ extends Node2D
 const REFL_S := 0.5            # buffer em meia resolução (qualityPrefs.water 'auto')
 const KIND_TREE := 0
 
+var water_low := false          # Qualidade água = Baixa: sem reflexos (drawWaterReflections)
 var main: Node2D
 var river: River
 var solar: Solar
@@ -216,7 +217,7 @@ func _copy(dst: Sprite2D, src: Sprite2D, fy: float, chain: bool) -> void:
 
 
 func _update_mirror() -> void:
-	var off: bool = solar == null or (game != null and (game.quality == 0 or game.adaptive_low))
+	var off: bool = solar == null or water_low or (game != null and (game.quality == 0 or game.adaptive_low))
 	if not off:
 		_gather()
 	if off or _items.is_empty():

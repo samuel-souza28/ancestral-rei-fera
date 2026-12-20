@@ -516,6 +516,33 @@ func set_zoom(z: float) -> void:
 			n.cam_zoom = z
 
 
+# Qualidade árvores / movimento / água da engrenagem (qualityPrefs)
+var q_motion := "auto"
+func set_quality_prefs(trees: String, motion: String, water: String) -> void:
+	river.water_fps = 3.0 if water == "baixa" else (12.0 if water == "alta" else 6.0)
+	if reflections:
+		reflections.water_low = water == "baixa"
+	q_motion = motion
+	_apply_sway_band()
+
+
+# swayBand: Baixa 12 linhas, Alta metade (mínimo 2), Média/Automático a normal (12 se o jogo baixou a qualidade)
+func _apply_sway_band() -> void:
+	var low_auto: bool = game != null and game.adaptive_low
+	for v in _sway_mats:
+		var m: ShaderMaterial = _sway_mats[v]
+		var normal := 7.0 if v >= AMBER_V0 else 6.0
+		var b := normal
+		match q_motion:
+			"baixa":
+				b = 12.0
+			"alta":
+				b = maxf(2.0, roundf(normal / 2.0))
+			"auto":
+				b = 12.0 if low_auto else normal
+		m.set_shader_parameter("band", b)
+
+
 func set_light(on: bool) -> void:
 	light = on
 	if shadows:
