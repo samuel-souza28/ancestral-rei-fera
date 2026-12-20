@@ -159,7 +159,7 @@ func _notification(what: int) -> void:
 
 # ---------- configurações (engrenagem / Opções) ----------
 func _apply_all() -> void:
-	for k in ["time_mode", "zoom", "water_anim", "tree_anim", "plant_anim", "connection", "debug", "q_pixels", "light", "q_water"]:
+	for k in ["time_mode", "zoom", "water_anim", "tree_anim", "plant_anim", "connection", "debug", "q_pixels", "light", "q_water", "feixe"]:
 		_apply(k)
 
 
@@ -198,6 +198,9 @@ func _apply(key: String) -> void:
 			_resize()
 		"light":
 			main.set_light(settings.light)
+		"feixe":
+			if main.feral:
+				main.feral.beam_sel = settings.feixe
 		"sfx":
 			if audio:
 				audio.set_sfx(settings.sfx / 100.0)

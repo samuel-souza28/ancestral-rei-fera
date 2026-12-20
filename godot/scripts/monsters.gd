@@ -36,6 +36,7 @@ var portals: Array = []         # PORTALS
 var spawn_t := 2.0              # MON_SPAWN_T
 var inv := 0.0                  # MON_INV
 var onca: Node = null           # onças de Âmbar (rivais dos monstros)
+var boss: Node = null           # Besouro de Âmbar (chefe da clareira)
 var night := 0.0                # MON_NIGHT (nightness)
 var clk := 0.0                  # MON_CLK (minuto do relógio dos monstros)
 var clock_override = null       # MON_CLOCK_OVERRIDE (testes)
@@ -76,6 +77,9 @@ static func _init_types() -> void:
 		"glow": 44, "slam": {"r": 70, "at": 0.8, "cd": 4.5, "min": 80, "max": 240}, "revive": true}
 	MON_T.slimeambar = {"sheet": "slimeambar", "kind": "one", "ground": 84, "cx": 48, "sc": 1.0, "hp": 6, "r": 24, "speed": 30, "chase": 62, "sense": 270, "atkR": 46, "atkCd": 1.5, "hitAt": 0.62, "pow": 230, "fps": 9, "glow": 38,
 		"a": A_SLIME, "end": "", "markZ": 30}
+	MON_T.besouro = {"sheet": "besouro", "kind": "dir8", "ground": 176, "cx": 96, "sc": 1.35, "shadow": 72, "hp": 90, "r": 62, "speed": 36, "chase": 36, "sense": 0,
+		"atkR": 86, "atkCd": 1.3, "hitAt": 0.5, "pow": 320, "fps": 8, "dmg": 0, "a": {"idle": "Idle", "walk": "Walk", "chase": "Walk", "attack": "Attack", "hurt": "Idle", "death": "Idle"},
+		"end": "", "markZ": 80, "boss": true}
 	for k in ["slime1", "slime2", "slime3", "slimeambar"]:
 		MON_T[k].slime = true
 	for k in MON_T:   # valores que a v508 lê com || (atkCd e outros podem faltar nos fungos)
@@ -229,6 +233,8 @@ func spawn(t: String, x: float, y: float, color := "") -> Dictionary:
 	var T: Dictionary = MON_T.get(t, {})
 	if T.is_empty():
 		return {}
+	if not T.get("boss", false) and boss and boss.eng:
+		return {}
 	_id += 1
 	var m := {"id": _id, "t": t, "x": x, "y": y, "z": float(T.get("fly", 0)), "hp": float(T.hp), "st": "wander", "an": "idle", "at": randf(),
 		"fx": 0.0, "fy": 1.0, "tx": x, "ty": y, "wt": 0.0, "cd": 0.6, "hurtT": 0.0, "kvx": 0.0, "kvy": 0.0, "dead": false, "deadT": 0.0,
@@ -377,12 +383,18 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 	if m.dead:
 		return false
 	var T: Dictionary = MON_T[m.t]
+	if T.get("boss", false) and boss:
+		dmg = boss.dmg_hook(m, dmg, kind)
+		if not (dmg > 0.0):
+			return false
 	var lvm := {"m": 1.0, "c": false}
 	if kind != "luta" and levels:
 		lvm = levels.atk(kind)
 	var focus := 1.25 if float(player.get("focus_t") if player.get("focus_t") != null else 0.0) > 0.0 else 1.0
 	var d: float = dmg * focus * float(lvm.m)
 	m.hp -= d
+	if T.get("boss", false) and boss:
+		boss.clamp_hp(m)
 	m.barUntil = time + 3.0
 	if floats:
 		floats.hit(m, T, d, focus > 1.0 or bool(lvm.c))
@@ -409,7 +421,7 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		m.st = "dead"
 		set_anim(m, T.a.death)
 		_snd_death(_vol(m.x, m.y))
-	elif m.st != "waking":
+	elif m.st != "waking" and not T.get("boss", false):
 		m.st = "chase"
 	return true
 
@@ -437,6 +449,8 @@ func hit_arc(rng: float, half_arc: float, dmg: float, kind: String, kb: float) -
 		var dd := maxf(dist, 0.0001)
 		if damage(m, dmg, dx / dd, dy / 1.4 / dd, kb, kind):
 			n += 1
+	if boss:
+		n += boss.rune_arc(rng, half_arc, dmg, fa)
 	if onca:
 		n += onca.jin_arc(rng, half_arc, dmg, kind)
 	return n
@@ -444,6 +458,8 @@ func hit_arc(rng: float, half_arc: float, dmg: float, kind: String, kb: float) -
 
 # monFireHit(b): a bola de fogo acerta o primeiro monstro no caminho
 func fire_hit(b: Dictionary) -> bool:
+	if boss and boss.rune_fire(b):
+		return true
 	if onca and onca.fire_hit(b):
 		return true
 	for m in list:
@@ -453,7 +469,7 @@ func fire_hit(b: Dictionary) -> bool:
 		var dz := absf(float(b.get("z", 0.0)) - (float(m.z) + 20.0))
 		if Vector2(b.x - m.x, (b.y - m.y) * 1.4).length() < float(T.r) + 12.0 and dz < 70.0:
 			var v := maxf(0.0001, Vector2(b.vx, b.vy).length())
-			var feral: bool = player.get("feral") == true
+			var feral: bool = player.feral != null and player.feral.feral
 			damage(m, (2.0 if feral else 1.0) + (1.0 if b.get("wild", false) else 0.0), b.vx / v, b.vy / v, 150.0, "fogo")
 			return true
 	return false
@@ -495,6 +511,8 @@ func update(dt: float) -> void:
 	clk = clock_min()
 	_pump_loads()
 	_sheet_gc()
+	if boss:
+		boss.tick(dt)
 	_portal_update(dt)
 	if inv > 0.0:
 		inv -= dt
@@ -529,6 +547,10 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 	var T: Dictionary = MON_T[m.t]
 	m.at += dt
 	m.born = minf(1.0, m.born + dt * 2.0)
+	if T.get("boss", false):
+		if boss:
+			boss.step(m, dt)
+		return false
 	if T.get("revive", false) and m.dead:
 		m.deadT += dt
 		if m.hurtT > 0.0:
@@ -902,6 +924,17 @@ func _make_node(m: Dictionary) -> void:
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.visible = false
 	n.add_child(spr)
+	if MON_T[m.t].get("boss", false):
+		var es := Sprite2D.new()
+		es.centered = false
+		es.region_enabled = true
+		es.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		es.visible = false
+		var em := CanvasItemMaterial.new()
+		em.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		es.material = em
+		n.add_child(es)
+		m.emit = es
 	var bar := Node2D.new()
 	bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	bar.draw.connect(_draw_bar.bind(m, bar))
@@ -949,6 +982,8 @@ func _draw_mon(m: Dictionary) -> void:
 			vis = false
 	spr.visible = vis
 	m.halo.visible = false
+	if m.has("emit"):
+		m.emit.visible = false
 	m.shadow.visible = vis and T.has("shadow")
 	m.bar.visible = vis
 	if not vis:
@@ -977,6 +1012,9 @@ func _draw_mon(m: Dictionary) -> void:
 	spr.offset = Vector2(-cx, -gy)
 	spr.position = Vector2(0, -z)
 	spr.modulate.a = a
+	if m.has("emit"):
+		if boss:
+			boss.emit(m, spr, m.emit, a)
 	if T.has("shadow"):
 		var sr: float = float(T.shadow) * (0.8 if T.has("fly") else 1.0)
 		m.shadow.position = Vector2(0, 1)
@@ -984,7 +1022,10 @@ func _draw_mon(m: Dictionary) -> void:
 		m.shadow.modulate.a = a
 	# monHalo: brilho do contorno no ataque (laranja) ou nos que brilham (âmbar)
 	var hc = null
-	if not m.dead and a > 0.05:
+	var bh = boss.halo(m, a) if (T.get("boss", false) and boss and not m.dead and a > 0.05) else null
+	if bh != null:
+		hc = bh
+	elif not m.dead and a > 0.05:
 		if m.st == "slam" or m.st == "fight" or m.an == T.a.attack:
 			hc = [Color("#ff7a2a"), 0.9 * a, 3.0]
 		elif T.has("glow"):

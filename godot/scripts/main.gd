@@ -278,6 +278,8 @@ func _ready() -> void:
 	feral.vitals = hud.vitals
 	add_child(feral)
 	player.feral = feral
+	atmosphere.fire = fire
+	atmosphere.feral = feral
 	hud.feral = feral
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
@@ -337,6 +339,9 @@ func _ready() -> void:
 	night_lights.river = river
 	night_lights.visible_trees = visible_trees
 	gl.add_child(night_lights)
+	vfx.attach_glow(gl)
+	vfx.night_fn = func(): return clampf(float(solar.state.get("nightness", 0.0)), 0.0, 1.0) if (light and solar) else 0.0
+	feral.attach_glow(gl, vfx.night_fn)
 	lobo = Lobo.new()
 	lobo.name = "Lobo"
 	lobo.player = player
@@ -346,6 +351,14 @@ func _ready() -> void:
 	lobo.main = self
 	lobo.on_toast = hud.toast
 	_ysort.add_child(lobo)
+	wolves = Wolves.new()
+	wolves.name = "Wolves"
+	wolves.player = player
+	wolves.solar = solar
+	wolves.critters = critters
+	wolves.ysort = _ysort
+	wolves.night_lights = night_lights
+	add_child(wolves)
 	# treino com o Lobo e o despertar do Sangue Feral (TRAIN)
 	train = LoboTrain.new()
 	train.name = "LoboTrain"
@@ -365,8 +378,19 @@ func _ready() -> void:
 	fire.on_wild = train.wild_cast
 	if night_lights:
 		night_lights.providers.append(train)
+	boss = Besouro.new()
+	boss.name = "Besouro"
+	boss.monsters = monsters
+	boss.player = player
+	boss.runes = runes
+	boss.night_lights = night_lights
+	boss.main = self
+	boss.onca = onca
+	add_child(boss)
+	monsters.boss = boss
+	runes.boss = boss
 	if GameAudio.current:
-		GameAudio.current.fight_check = train.fighting
+		GameAudio.current.fight_check = func(): return train.fighting() or boss.eng
 	if feral.feral:
 		train.relocate_jupiter()   # start(): if(FERAL) jupRelocateToHill()
 	dapples = Dapples.new()
@@ -435,6 +459,18 @@ func _ready() -> void:
 			var tt: Node = load("res://scripts/traintest.gd").new()
 			tt.out = a.substr(12)
 			add_child(tt)
+		elif a.begins_with("--olhartest="):
+			var ol: Node = load("res://scripts/olhartest.gd").new()
+			ol.out = a.substr(12)
+			add_child(ol)
+		elif a.begins_with("--bosstest="):
+			var bt: Node = load("res://scripts/bosstest.gd").new()
+			bt.out = a.substr(11)
+			add_child(bt)
+		elif a.begins_with("--wolftest="):
+			var wt: Node = load("res://scripts/wolftest.gd").new()
+			wt.out = a.substr(11)
+			add_child(wt)
 		elif a.begins_with("--oncatest="):
 			var ot: Node = load("res://scripts/oncatest.gd").new()
 			ot.out = a.substr(11)
@@ -506,6 +542,8 @@ func _process(dt: float) -> void:
 		hill.update(view)
 	if lobo:
 		lobo.update(dt, view)
+	if wolves:
+		wolves.update(view, dt)
 	if train:
 		train.update(dt)
 	if prof_on: _mark(12)
@@ -546,6 +584,7 @@ func _process(dt: float) -> void:
 		onca.update(dt)
 	if feral:
 		feral.update(dt)
+		feral.update_beams()
 		fire.feral = feral.feral
 	if prof_on: _mark(22)
 	if small:
@@ -865,9 +904,11 @@ var levels: Levels
 var monsters: Monsters
 var feral: Feral
 var lobo: Lobo
+var wolves: Wolves
 var loot: Loot
 var train: LoboTrain
 var onca: Onca
+var boss: Besouro
 var weather: Weather
 var weather_fx: WeatherFx
 var giant: GiantTree

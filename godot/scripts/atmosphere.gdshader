@@ -25,6 +25,18 @@ uniform float sky_q = 0.0;         // peso da segunda textura
 uniform vec2 sky_off = vec2(0.0);  // deslocamento do padrão, em pontos da tela
 uniform float sky_tile = 700.7;    // 539 * 1,3
 uniform vec2 screen_pts = vec2(787.0, 384.0);
+// torchDark: com o Ignis aceso, a escuridão ganha buracos de luz (x, y, raio, força) em volta do Jin,
+// no caminho à frente dele e em volta da chama
+uniform vec4 th0 = vec4(0.0);
+uniform vec4 th1 = vec4(0.0);
+uniform vec4 th2 = vec4(0.0);
+
+float torch_hole(vec2 p, vec4 h) {
+	if (h.w <= 0.0 || h.z <= 0.0) return 0.0;
+	float t = length(p - h.xy) / h.z;
+	float g = t < 0.5 ? mix(1.0, 0.72, t / 0.5) : (t < 0.8 ? mix(0.72, 0.3, (t - 0.5) / 0.3) : (t < 1.0 ? mix(0.3, 0.0, (t - 0.8) / 0.2) : 0.0));
+	return g * h.w;
+}
 
 vec4 over(vec4 dst, vec3 c, float a) { return vec4(c * a + dst.rgb * (1.0 - a), a + dst.a * (1.0 - a)); }
 
@@ -75,6 +87,7 @@ void fragment() {
 		}
 		// véu da noite e luz quente
 		float night_a = 0.80 * nightness;
+		night_a *= (1.0 - torch_hole(p, th0)) * (1.0 - torch_hole(p, th1)) * (1.0 - torch_hole(p, th2));
 		if (night_a > 0.004) acc = over(acc, vec3(5, 12, 29) / 255.0, night_a);
 		if (warm > 0.004) acc = over(acc, vec3(255, 145, 55) / 255.0, min(0.22, warm * 1.55));
 		// luar: halo da lua no alto e a poça de luz em volta do Jin

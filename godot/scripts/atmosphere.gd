@@ -8,6 +8,8 @@ var view := Rect2()
 const SKY_STOPS := [0.0, 0.15, 0.25, 0.3, 0.7, 1.0]
 var _sky_tex: Array[Texture2D] = []
 var player: Node2D
+var fire: Node = null       # FireMagic (TORCH do Ignis)
+var feral: Node = null
 var cam_zoom := 0.7
 var _rect: ColorRect
 var _mat: ShaderMaterial
@@ -60,6 +62,7 @@ func _process(_dt: float) -> void:
 		var sp: Vector2 = vp.get_canvas_transform() * player.global_position
 		_mat.set_shader_parameter("player_pos", sp / cam_zoom)
 	_mat.set_shader_parameter("nightness", s.nightness)
+	_torch_dark(vp)
 	_mat.set_shader_parameter("warm", s.warmOpacity)
 	_mat.set_shader_parameter("ambient", s.ambient)
 	_mat.set_shader_parameter("progress", s.progress)
@@ -105,3 +108,23 @@ func _sky_cover(screen: Vector2) -> void:
 	_mat.set_shader_parameter("sky_off", Vector2(ox, oy))
 	_mat.set_shader_parameter("sky_tile", tile)
 	_mat.set_shader_parameter("screen_pts", screen)
+
+
+# torchDark: buracos na escuridão em volta do Jin, à frente dele e em volta da chama do Ignis
+func _torch_dark(vp: Viewport) -> void:
+	var k: float = float(fire.torch.k) if fire else 0.0
+	if k <= 0.01 or player == null:
+		for n in ["th0", "th1", "th2"]:
+			_mat.set_shader_parameter(n, Vector4.ZERO)
+		return
+	var t := Time.get_ticks_msec() * 0.001
+	var fl := 1.0 + 0.035 * sin(t * 13.0) + 0.025 * sin(t * 7.3)
+	var fk := 1.15 if (feral and feral.feral) else 1.0
+	var d: Vector2 = FireMagic.FIRE_DIR[player.dir]
+	var ct := vp.get_canvas_transform()
+	var P: Vector2 = player.global_position - Vector2(0, float(player.jump_z))
+	var pp := ct * P / cam_zoom
+	var tp := ct * Vector2(fire.torch.x, fire.torch.y - fire.torch.z) / cam_zoom
+	_mat.set_shader_parameter("th0", Vector4(pp.x, pp.y - 40.0 * fk, 175.0 * k * fl * fk, 0.9 * k))
+	_mat.set_shader_parameter("th1", Vector4(pp.x + d.x * 120.0 * fk, pp.y - 12.0 + d.y * 85.0 * fk, 150.0 * k * fl * fk, 0.78 * k))
+	_mat.set_shader_parameter("th2", Vector4(tp.x, tp.y, 70.0 * k * fl, 0.6 * k))

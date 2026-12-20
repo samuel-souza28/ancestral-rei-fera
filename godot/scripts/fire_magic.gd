@@ -195,7 +195,7 @@ func explode(b: Dictionary, soft: bool) -> void:
 		if soft:
 			Vfx.current.spawn("hitSpark", b.x, b.y, b.z, {"sc": 1.6, "add": true})
 		else:
-			Vfx.current.spawn("fbImpact", b.x, b.y, b.z, {"sc": 1.7 * (1.35 if feral else 1.0) * (1.2 if b.wild else 1.0), "rot": atan2(b.vy, b.vx)})
+			Vfx.current.spawn("fbImpact", b.x, b.y, b.z, {"sc": 1.7 * (1.35 if feral else 1.0) * (1.2 if b.wild else 1.0), "rot": atan2(b.vy, b.vx), "light": 90, "glow": true})
 	booms.append({"x": b.x, "y": b.y, "z": b.z, "age": 0.0, "big": 1.35 if b.wild else 1.0, "soft": soft})
 	if not soft:
 		burst(b.x, b.y, b.z, 26 if b.wild else 18, "fire", 120, 0.55, 40)

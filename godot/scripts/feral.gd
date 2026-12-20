@@ -31,6 +31,13 @@ var request := ""               # feralSkillReq
 var hit_wolf: Callable          # feralHitWolf(range, halfArc, kind), quando o Lobo existir
 var lobo_target: Callable       # olharTarget: o Lobo durante o treino, se não houver monstro
 var mark = null                 # MVFX_MARK (alvo do Olhar)
+var beam_sel := 0               # "Feixe do Olhar" (0 = automático: variação 8 de frente e de lado)
+var _beams: Dictionary = {}
+var _beam_node: Node2D
+var _back_node: Node2D
+var _beam_glow: Node2D          # o feixe também volta a brilhar depois da escuridão da noite
+var _back_glow: Node2D
+var night_fn: Callable
 var _tex := {}
 var _trail := 0.0
 
@@ -42,6 +49,163 @@ func _ready() -> void:
 		feral = j is Dictionary and bool(j.get("feral", false))
 	for k in ORDER:
 		cd[k] = 0.0
+	_beams = JSON.parse_string(FileAccess.get_file_as_string("res://data/beams.json"))
+	if player:
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_beam_node = Node2D.new()
+		_beam_node.name = "OlharBeams"
+		_beam_node.material = add
+		_beam_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_beam_node.z_index = 1
+		_beam_node.draw.connect(_draw_beams.bind(_beam_node))
+		player.add_child(_beam_node)
+		_back_node = Node2D.new()
+		_back_node.name = "OlharBack"
+		var bm := ShaderMaterial.new()
+		bm.shader = load("res://scripts/beam_back.gdshader")
+		_back_node.material = bm
+		_back_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_back_node.z_index = 1
+		_back_node.draw.connect(_draw_back.bind(_back_node))
+		player.add_child(_back_node)
+
+
+# ---------- Olhar Feral: feixes animados (20 variações do autor, 16 quadros) presos aos olhos ----------
+# olhos medidos na folha do Olhar, px da célula de 384. Linha: 1 frente, 2 leste, 3 oeste; costas sem olhos.
+const OLHAR_EYES := {1: [[[175, 152], [198, 152]], [[166, 152], [196, 152]], [[157, 157], [186, 157]], [[150, 152], [173, 152]]],
+	2: [[[229, 151]], [[222, 149]], [[222, 149]], [[226, 148]]], 3: [[[167, 126]], [[156, 135]], [[150, 137]], [[143, 135]]]}
+const BEAM_FRONT_K := 1.25
+const BEAM_SIDE_K := 0.62
+const BEAM_PEAK_T := 0.575
+const BEAM_END_T := 0.9
+const BACK_HEAD := [[190, 140], [186, 140], [188, 140], [190, 140]]
+const BACK_K := 1.2
+const BACK_AY := 83.0
+
+
+# a textura tem de ficar guardada: o desenho só leva o RID, e um load() solto some depois do _draw
+func _vtex(n: String) -> Texture2D:
+	if not _tex.has(n):
+		_tex[n] = load("res://assets/vfx/%s.png" % n)
+	return _tex[n]
+
+
+func _beam_var(side: bool) -> Dictionary:
+	var bv: Array = _beams.beamVar
+	var n := beam_sel if beam_sel > 0 else 8
+	return bv[clampi(n, 1, bv.size()) - 1]
+
+
+func _olhar_on() -> bool:
+	return feral and player.skill != null and player.skill.k == "olhar"
+
+
+func _pose_f() -> int:
+	var f := 3
+	for p in FSK.olhar.seq:
+		if player.skill.t < float(p[1]):
+			f = int(p[0])
+			break
+	return f
+
+
+func _beam_frame(n: int, pk: int, tt: float) -> int:
+	var v: float = tt / BEAM_PEAK_T * pk if tt < BEAM_PEAK_T else pk + (tt - BEAM_PEAK_T) / (BEAM_END_T - BEAM_PEAK_T) * (n - pk)
+	return clampi(int(floor(v)), 0, n)
+
+
+func attach_glow(parent: Node, nf: Callable) -> void:
+	night_fn = nf
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_beam_glow = Node2D.new()
+	_beam_glow.material = add
+	_beam_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_beam_glow.draw.connect(_draw_beams.bind(_beam_glow))
+	parent.add_child(_beam_glow)
+	_back_glow = Node2D.new()
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://scripts/beam_back.gdshader")
+	_back_glow.material = bm
+	_back_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_back_glow.draw.connect(_draw_back.bind(_back_glow))
+	parent.add_child(_back_glow)
+
+
+func update_beams() -> void:
+	if _beam_node == null:
+		return
+	var on := _olhar_on()
+	var row: int = ROW[player.dir] if on else -1
+	_beam_node.visible = on and row != 0
+	_back_node.visible = on and row == 0
+	if _beam_node.visible:
+		_beam_node.queue_redraw()
+	if _back_node.visible:
+		_back_node.queue_redraw()
+	if _beam_glow:
+		var night := float(night_fn.call()) if night_fn.is_valid() else 0.0
+		_beam_glow.visible = _beam_node.visible and night > 0.02
+		_back_glow.visible = _back_node.visible and night > 0.02
+		for g in [_beam_glow, _back_glow]:
+			if g.visible:
+				g.position = player.global_position
+				g.modulate.a = 0.85 * night
+				g.queue_redraw()
+
+
+func _draw_beams(c: Node2D) -> void:
+	if not _olhar_on():
+		return
+	var row: int = ROW[player.dir]
+	if row == 0 or not OLHAR_EYES.has(row):
+		return
+	var V := _beam_var(row != 1)
+	var im := _vtex("vfx_beams%d" % int(V.sheet))
+	var F: Dictionary = V.frames[_beam_frame(15, int(V.get("peak", 8)), player.skill.t)]
+	var E: Array = OLHAR_EYES[row][_pose_f()]
+	var sc: float = player.SCALE * K
+	var w := CELL * sc
+	var x0 := -w / 2.0
+	var y0 := -ANCHOR * sc + float(player._spr.position.y)
+	var src := Rect2(F.x, F.y, F.w, F.h)
+	if row == 1:
+		var mx: float = (E[0][0] + E[1][0]) / 2.0
+		var my: float = (E[0][1] + E[1][1]) / 2.0
+		var k: float = (E[1][0] - E[0][0]) / float(V.spacing) * BEAM_FRONT_K * sc
+		c.draw_texture_rect_region(im, Rect2(roundf(x0) + mx * sc - F.ax * k, roundf(y0) + my * sc - F.ay * k, F.w * k, F.h * k), src)
+	else:
+		var k := BEAM_SIDE_K * sc
+		var ex: float = roundf(x0) + E[0][0] * sc
+		var ey: float = roundf(y0) + E[0][1] * sc
+		c.draw_set_transform(Vector2(ex, ey), 0, Vector2(-1 if row == 3 else 1, 1))
+		c.draw_texture_rect_region(im, Rect2(-F.ax * k, -F.ay * k, F.w * k, F.h * k), src)
+		c.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+# de costas: a luz vem da frente e vaza em volta da cabeça; a parte sobre o Jin some
+func _draw_back(c: Node2D) -> void:
+	if not _olhar_on():
+		return
+	var B: Dictionary = _beams.beamBack
+	var im := _vtex("vfx_beamBack")
+	var jin: Texture2D = tex("olhar")
+	var n: int = B.frames.size() - 1
+	var F: Dictionary = B.frames[_beam_frame(n, int(B.peak), player.skill.t)]
+	var f := _pose_f()
+	var sc: float = player.SCALE * K
+	var w := CELL * sc
+	var x0 := roundf(-w / 2.0)
+	var y0 := roundf(-ANCHOR * sc + float(player._spr.position.y))
+	var H: Array = BACK_HEAD[f]
+	var k := BACK_K * sc
+	var mat: ShaderMaterial = c.material
+	var js := jin.get_size()
+	mat.set_shader_parameter("jin_tex", jin)
+	mat.set_shader_parameter("jin_rect", Vector4(x0, y0, w, w))
+	mat.set_shader_parameter("jin_uv", Vector4(f * CELL / js.x, 0.0, CELL / js.x, CELL / js.y))
+	c.draw_texture_rect_region(im, Rect2(x0 + H[0] * sc - F.w / 2.0 * k, y0 + H[1] * sc - BACK_AY * k, F.w * k, F.h * k), Rect2(F.x, F.y, F.w, F.h))
 
 
 func set_feral(v: bool) -> void:
@@ -132,7 +296,7 @@ func olhar_mark(t) -> void:
 	for e in Vfx.current.list:
 		if e.k == "targetMark" and e.get("mark", false):
 			return
-	var e: Dictionary = Vfx.current.spawn("targetMark", t.x, t.y, 0, {"sc": 1.3, "until": Vfx.current.clock + maxf(0.5, player.focus_t), "alpha": 0.9,
+	var e: Dictionary = Vfx.current.spawn("targetMark", t.x, t.y, 0, {"sc": 1.3, "glow": true, "until": Vfx.current.clock + maxf(0.5, player.focus_t), "alpha": 0.9,
 		"follow": func():
 			var q = mark
 			if q == null or q.dead or player.focus_t <= 0.0:
@@ -242,22 +406,22 @@ func _mvfx_hit(k: String, i: int) -> void:
 	var P: Vector2 = player.global_position
 	_snd_skill(k)
 	if k == "garras":
-		_vfx("clawFire", P.x + d.x * 42, P.y + d.y * 24, z, {"sc": 2.2, "flip": (i % 2 == 1) != west})
+		_vfx("clawFire", P.x + d.x * 42, P.y + d.y * 24, z, {"sc": 2.2, "light": 60, "glow": true, "flip": (i % 2 == 1) != west})
 		if monsters:
 			monsters.hit_arc(110, 1.0, 1, "garras", 120)
 	elif k == "rugido":
-		_vfx("fireNova", P.x, P.y, 0, {"sc": 2.4})
-		_vfx("shockEmber", P.x, P.y, 0, {"sc": 2.3, "delay": 0.12, "alpha": 0.9})
+		_vfx("fireNova", P.x, P.y, 0, {"sc": 2.4, "light": 150, "glow": true})
+		_vfx("shockEmber", P.x, P.y, 0, {"sc": 2.3, "glow": true, "delay": 0.12, "alpha": 0.9})
 		if monsters:
 			monsters.hit_arc(200, PI, 2, "rugido", 320)
 	elif k == "olhar":
 		var until := (Vfx.current.clock if Vfx.current else 0.0) + 8.0
-		_vfx("powerAura", P.x, P.y, 0, {"sc": 2.2, "until": until, "alpha": 0.85,
+		_vfx("powerAura", P.x, P.y, 0, {"sc": 2.2, "glow": true, "until": until, "alpha": 0.85,
 			"follow": func(): return {"x": player.global_position.x, "y": player.global_position.y, "z": 0.0} if player.focus_t > 0.0 else null})
 		var tg = _target(520.0)
 		if tg != null:
 			mark = tg
-			var e := _vfx("targetMark", tg.x, tg.y, 0, {"sc": 1.3, "until": until, "alpha": 0.9,
+			var e := _vfx("targetMark", tg.x, tg.y, 0, {"sc": 1.3, "glow": true, "until": until, "alpha": 0.9,
 				"follow": func():
 					var t = mark
 					if t == null or t.dead or player.focus_t <= 0.0:
@@ -268,17 +432,17 @@ func _mvfx_hit(k: String, i: int) -> void:
 	elif k == "punhos":
 		var px := P.x + d.x * 44
 		var py := P.y + d.y * 24
-		_vfx("critHit", px, py, z, {"sc": 1.6, "rot": atan2(d.y, d.x), "add": true})
-		_vfx("punchHit", px, py, z, {"sc": 2.0, "flip": west})
+		_vfx("critHit", px, py, z, {"sc": 1.6, "light": 110, "glow": true, "rot": atan2(d.y, d.x), "add": true})
+		_vfx("punchHit", px, py, z, {"sc": 2.0, "light": 70, "glow": true, "flip": west})
 		if monsters:
 			monsters.hit_arc(130, 0.65, 3, "punhos", 260)
 	elif k == "pisadas":
-		_vfx("staticBurst", P.x, P.y, 4, {"sc": 1.6, "add": true})
+		_vfx("staticBurst", P.x, P.y, 4, {"sc": 1.6, "light": 70, "glow": true, "add": true})
 		_vfx("groundSlam", P.x, P.y, 0, {"sc": 1.5, "alpha": 0.85, "layer": "ground"})
 		var until := (Vfx.current.clock if Vfx.current else 0.0) + 6.0
 		var aura := func(): return {"x": player.global_position.x, "y": player.global_position.y, "z": 52.0 + player.jump_z} if player.quick_t > 0.0 else null
-		_vfx("lightRing", P.x, P.y, 52, {"sc": 1.15, "until": until, "add": true, "alpha": 0.95, "follow": aura})
-		_vfx("lightSparks", P.x, P.y, 52, {"sc": 1.1, "until": until, "add": true, "alpha": 0.9, "follow": aura})
+		_vfx("lightRing", P.x, P.y, 52, {"sc": 1.15, "glow": true, "until": until, "add": true, "alpha": 0.95, "follow": aura})
+		_vfx("lightSparks", P.x, P.y, 52, {"sc": 1.1, "glow": true, "until": until, "add": true, "alpha": 0.9, "follow": aura})
 		if monsters:
 			monsters.hit_arc(115, PI, 1, "pisadas", 200)
 
@@ -392,7 +556,7 @@ func update(dt: float) -> void:
 		if _trail <= 0.0:
 			_trail = 0.2
 			var a: float = FireMagic.FIRE_DIR[player.dir].angle()
-			_vfx("lightDash", P.x - cos(a) * 20, P.y - sin(a) * 10, 6, {"sc": 1.2, "rot": a, "add": true, "alpha": 0.85})
+			_vfx("lightDash", P.x - cos(a) * 20, P.y - sin(a) * 10, 6, {"sc": 1.2, "rot": a, "add": true, "alpha": 0.85, "glow": true})
 			if randf() < 0.5:
 				_vfx("dashDust", P.x, P.y, 0, {"sc": 1.4, "flip": cos(a) < 0, "alpha": 0.8})
 	else:
