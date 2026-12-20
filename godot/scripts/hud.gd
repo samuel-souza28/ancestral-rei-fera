@@ -47,7 +47,8 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
-	vitals = Vitals.new()
+	if vitals == null:
+		vitals = Vitals.new()
 	vitals.name = "Vitals"
 	add_child(vitals)
 	top = HudTop.new()

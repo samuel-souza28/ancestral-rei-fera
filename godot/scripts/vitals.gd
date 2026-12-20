@@ -94,3 +94,16 @@ func set_max(h: float, m: float) -> void:
 		v[s] = minf(val, v[s])
 		show[s] = minf(val, show[s] + maxf(d, 0.0))
 		trail[s] = show[s]
+
+
+# __vital.set(hp, mp)
+func set_values(hp = null, mp = null) -> void:
+	if hp != null:
+		if hp < v.hp:
+			hold.hp = 0.45
+		v.hp = clampf(hp, 0.0, mx.hp)
+		last_hit = clock
+	if mp != null:
+		if mp < v.mp:
+			hold.mp = 0.35
+		v.mp = clampf(mp, 0.0, mx.mp)

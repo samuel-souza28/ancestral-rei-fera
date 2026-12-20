@@ -10,6 +10,7 @@ var clock := 0.0
 var _tex := {}
 var _add_mat: CanvasItemMaterial
 var _add_node: Node2D
+var _ground: Node2D            # camada 'ground' da v508 (marca do Tronco, pancada no chão): acima do chão, abaixo dos bichos
 
 
 func _ready() -> void:
@@ -24,6 +25,12 @@ func _ready() -> void:
 	_add_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_add_node.draw.connect(func(): _draw_list(_add_node, true))
 	add_child(_add_node)
+	_ground = Node2D.new()
+	_ground.z_index = -12
+	_ground.z_as_relative = false
+	_ground.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ground.draw.connect(func(): _draw_list(_ground, false, true))
+	add_child(_ground)
 
 
 func tex(k: String) -> Texture2D:
@@ -38,7 +45,8 @@ func spawn(k: String, x: float, y: float, z := 0.0, o := {}) -> Dictionary:
 	tex(k)
 	var e := {"k": k, "x": x, "y": y, "z": z, "t": -float(o.get("delay", 0.0)), "sc": float(o.get("sc", 2.0)), "rot": float(o.get("rot", 0.0)),
 		"flip": bool(o.get("flip", false)), "alpha": float(o.get("alpha", 1.0)), "until": float(o.get("until", 0.0)),
-		"follow": o.get("follow", null), "speed": float(o.get("speed", 1.0)), "add": bool(o.get("add", false))}
+		"follow": o.get("follow", null), "speed": float(o.get("speed", 1.0)), "add": bool(o.get("add", false)),
+		"ground": str(o.get("layer", "top")) == "ground"}
 	list.append(e)
 	if list.size() > 90:
 		list.pop_front()
@@ -70,15 +78,16 @@ func _process(dt: float) -> void:
 		i -= 1
 	queue_redraw()
 	_add_node.queue_redraw()
+	_ground.queue_redraw()
 
 
 func _draw() -> void:
 	_draw_list(self, false)
 
 
-func _draw_list(c: CanvasItem, additive: bool) -> void:
+func _draw_list(c: CanvasItem, additive: bool, ground := false) -> void:
 	for e in list:
-		if e.t < 0.0 or bool(e.add) != additive:
+		if e.t < 0.0 or bool(e.get("ground", false)) != ground or (not ground and bool(e.add) != additive):
 			continue
 		var d: Dictionary = meta[e.k]
 		var f := int(floor(e.t * 1000.0 / d.ms))

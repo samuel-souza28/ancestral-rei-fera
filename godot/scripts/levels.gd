@@ -1,0 +1,165 @@
+class_name Levels
+extends Node
+# v472 da v508 (__lvl): nível do Jin e monstros que acompanham.
+# XP = vida base do monstro × 4 × (1 + 0,1 por nível do monstro acima de 1); Âmbar e Tronco à noite ×1,5.
+# Próximo nível: 30·L^1,5 + 20. Subir: +3 pontos de atributo, vida e mana cheias. Monstros nascem no nível
+# do Jin (−1/+1 às vezes): vida +18% e dano +12% por nível. Atributos: FOR/INT +6% de dano (físico/fogo) por
+# ponto acima de 5; VIT +6 de vida e reduz dano; INT +5 de mana; AGI 1,2% de esquiva (até 40%); SOR 0,3% de
+# crítico (×1,5). Cada nível: +5 vida, +3 mana.
+
+const MAXLV := 99
+const FILE := "user://nivel.json"
+const ATR_FILE := "user://atributos.json"
+const PHYS := {"garras": 1, "pisadas": 1, "punhos": 1, "rugido": 1}
+const KEYS := ["FOR", "AGI", "VIT", "INT", "DES", "SOR"]
+
+static var current: Levels = null
+var lv := 1
+var xp := 0
+var atr := {"base": {"FOR": 5, "AGI": 5, "VIT": 5, "INT": 5, "DES": 5, "SOR": 5}, "pts": 5}
+var vitals: Vitals = null
+var player: Node2D = null
+var floats: FloatText = null
+var monsters = null               # Monsters (para o relógio da noite)
+var _recalc_t := 0.0
+
+
+static func need(L: int) -> int:
+	return int(round(30.0 * pow(L, 1.5) + 20.0))
+
+
+func _ready() -> void:
+	current = self
+	var j = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
+	if j is Dictionary and float(j.get("lv", 0)) >= 1 and float(j.get("lv", 0)) <= MAXLV and float(j.get("xp", -1)) >= 0:
+		lv = int(j.lv)
+		xp = int(j.xp)
+	var a = JSON.parse_string(FileAccess.get_file_as_string(ATR_FILE)) if FileAccess.file_exists(ATR_FILE) else null
+	if a is Dictionary and a.has("base") and a.has("pts"):
+		atr = a
+	_recalc.call_deferred()
+
+
+func _save() -> void:
+	var f := FileAccess.open(FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"lv": lv, "xp": xp}))
+
+
+func save_atr() -> void:
+	var f := FileAccess.open(ATR_FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(atr))
+
+
+func totals() -> Dictionary:
+	var t := {}
+	for k in KEYS:
+		t[k] = int(atr.base.get(k, 5))
+	return t
+
+
+func _night() -> bool:
+	return monsters != null and monsters.is_night()
+
+
+func scale(m: Dictionary) -> void:
+	var T: Dictionary = Monsters.MON_T.get(m.t, {})
+	if T.is_empty():
+		return
+	var r := randf()
+	var l := clampi(lv + (-1 if r < 0.2 else (1 if r > 0.8 else 0)), 1, MAXLV)
+	m.lv = l
+	m.hpMax = float(T.hp) * (1.0 + 0.18 * (l - 1))
+	m.hp = m.hpMax
+
+
+func maxes() -> Dictionary:
+	var T := totals()
+	return {"hp": round(100.0 + (T.VIT - 5) * 6 + (lv - 1) * 5), "mp": round(100.0 + (T.INT - 5) * 5 + (lv - 1) * 3)}
+
+
+func _recalc() -> Dictionary:
+	var M := maxes()
+	if vitals:
+		vitals.set_max(M.hp, M.mp)
+	return M
+
+
+func _process(dt: float) -> void:
+	_recalc_t += dt
+	if _recalc_t >= 0.5:   # setInterval(recalc, 500)
+		_recalc_t = 0.0
+		_recalc()
+
+
+func _level_up() -> void:
+	atr.pts = int(atr.pts) + 3
+	save_atr()
+	var M := _recalc()
+	if vitals:
+		vitals.set_values(M.hp, M.mp)
+	if floats and player:
+		floats.lvl_float("Nível %d!" % lv, Color("#ffcf5c"), player.global_position.x, player.global_position.y, true)
+		floats.level_ring()
+	var au := GameAudio.current
+	if au:
+		au.tone(523, 1047, 0.35, 0.04, "triangle")
+		get_tree().create_timer(0.14).timeout.connect(func(): au.tone(784, 1568, 0.3, 0.03, "triangle"))
+
+
+func kill(m: Dictionary) -> int:
+	var T: Dictionary = Monsters.MON_T.get(m.t, {})
+	if T.is_empty() or (lv >= MAXLV and xp >= need(MAXLV)):
+		return 0
+	var x := float(T.hp) * 4.0 * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
+	if (m.t == "slimeambar" or m.t == "tronco") and _night():
+		x *= 1.5
+	var gain := maxi(1, int(round(x)))
+	add_xp(gain, m.x, m.y)
+	return gain
+
+
+func add_xp(gain: int, fx := INF, fy := INF) -> void:
+	xp += gain
+	if floats and fx != INF:
+		floats.lvl_float("+%d XP" % gain, Color("#7fe6da"), fx, fy, false)
+	while lv < MAXLV and xp >= need(lv):
+		xp -= need(lv)
+		lv += 1
+		_level_up()
+	_save()
+
+
+# atk(kind): multiplicador de dano e crítico
+func atk(kind: String) -> Dictionary:
+	var T := totals()
+	var phys := PHYS.has(kind)
+	var mag := kind == "fogo"
+	var mul := 1.0
+	if phys:
+		mul = maxf(0.7, 1.0 + (T.FOR - 5) * 0.06)
+	elif mag:
+		mul = maxf(0.7, 1.0 + (T.INT - 5) * 0.06)
+	var c: bool = (phys or mag) and randf() < T.SOR * 0.003
+	if c:
+		mul *= 1.5
+	return {"m": mul, "c": c}
+
+
+# dmgIn(pow, m): dano que o Jin recebe (esquiva pela AGI, redução pela VIT)
+func dmg_in(pw: float, m = null) -> int:
+	var T := totals()
+	var dodge := minf(0.4, maxf(0.0, (T.AGI - 5) * 0.012))
+	if randf() < dodge:
+		if floats and player:
+			floats.lvl_float("Esquiva", Color("#9fe8a0"), player.global_position.x, player.global_position.y, false)
+		return 0
+	var mlv: int = int(m.get("lv", 1)) if m is Dictionary else 1
+	var base := (pw if pw > 0 else 220.0) / 20.0 * (1.0 + 0.12 * (mlv - 1))
+	var red := 100.0 / (100.0 + maxf(0.0, T.VIT - 5) * 4.0)
+	return maxi(1, int(round(base * red)))
+
+
+func state() -> Dictionary:
+	return {"lv": lv, "xp": xp, "need": need(lv)}

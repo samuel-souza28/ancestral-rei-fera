@@ -43,7 +43,8 @@ func _process(dt: float) -> void:
 	jin.moving = true
 	jin.running = true
 	if int(t * 2) != int((t - dt) * 2):
-		print("pos t=%.1f %s" % [t, str(get_parent().get_node("YSort/Jin").global_position.round())])
+		var mm = get_parent().get("monsters")
+		print("pos t=%.1f %s mon=%d" % [t, str(get_parent().get_node("YSort/Jin").global_position.round()), mm.list.size() if mm else -1])
 	if t < 2.0:
 		return
 	var m = get_parent()

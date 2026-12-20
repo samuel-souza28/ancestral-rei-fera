@@ -325,7 +325,7 @@ func cover_at(x: float, y: float, skip = null) -> float:
 		if skip != null and c.owner == skip:
 			continue
 		var cgy: float = c.gy
-		if y < cgy or int(c.get("rows", 0)) <= 0:
+		if y < cgy or int(c.get("rows", 0)) <= 0 or c.get("nocover", false):
 			continue
 		var cfm := 1.0
 		for f in c.F:
@@ -429,7 +429,7 @@ static func sprite_draw(spr: Sprite2D) -> Dictionary:
 
 
 # gshRecord + gshMerge: um desenho com alfa acima de .35 e área de 300 px ou mais vira sombra inclinada
-func add_sprite(owner: Object, spr: Sprite2D, gy: float, a: float = 1.0, sweep := false) -> void:
+func add_sprite(owner: Object, spr: Sprite2D, gy: float, a: float = 1.0, sweep := false, nocover := false) -> void:
 	if not spr.is_visible_in_tree() or a <= 0.35:
 		return
 	var d := sprite_draw(spr)
@@ -440,6 +440,7 @@ func add_sprite(owner: Object, spr: Sprite2D, gy: float, a: float = 1.0, sweep :
 	d.F = SWEEP if sweep else [1.0]
 	d.owner = owner
 	d.round = null
+	d.nocover = nocover   # monstros: a sombra aparece, mas não escurece outros bichos (sem ler a folha no CPU)
 	_casts.append(d)
 
 

@@ -213,6 +213,38 @@ func _ready() -> void:
 	fire.hud = hud
 	fire.ysort = _ysort
 	add_child(fire)
+	# combate: nível/XP, textos flutuantes e monstros (MON da v508)
+	if hud.vitals == null:   # o HUD só entra na árvore depois; a vida já existe para o combate ligar nela
+		hud.vitals = Vitals.new()
+	floats = FloatText.new()
+	floats.name = "FloatText"
+	floats.player = player
+	add_child(floats)
+	levels = Levels.new()
+	levels.name = "Levels"
+	levels.vitals = hud.vitals
+	levels.player = player
+	levels.floats = floats
+	add_child(levels)
+	hud.vitals.dmg_in = levels.dmg_in
+	monsters = Monsters.new()
+	monsters.name = "Monsters"
+	monsters.player = player
+	monsters.hud = hud
+	monsters.vitals = hud.vitals
+	monsters.levels = levels
+	monsters.floats = floats
+	monsters.solar = solar
+	monsters.river = river
+	monsters.hill = hill
+	monsters.hives = nests
+	monsters.jupiter = jupiter
+	monsters.ysort = _ysort
+	monsters.main = self
+	add_child(monsters)
+	levels.monsters = monsters
+	fire.hit_monster = monsters.fire_hit
+	shadows.providers.append(monsters)
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
 	add_child(ripples)
@@ -317,6 +349,10 @@ func _ready() -> void:
 			var ft: Node = load("res://scripts/firetest.gd").new()
 			ft.out = a.substr(11)
 			add_child(ft)
+		elif a.begins_with("--montest="):
+			var mt: Node = load("res://scripts/montest.gd").new()
+			mt.out = a.substr(10)
+			add_child(mt)
 		elif a.begins_with("--stuttertest="):
 			var stt: Node = load("res://scripts/stuttertest.gd").new()
 			stt.out = a.substr(14)
@@ -416,6 +452,8 @@ func _process(dt: float) -> void:
 	if prof_on: _mark(21)
 	if jupiter:
 		jupiter.update()
+	if monsters:
+		monsters.update(dt)
 	if prof_on: _mark(22)
 	if small:
 		small.update(view)
@@ -729,6 +767,9 @@ var ripples: WaterRipples
 var reflections: WaterReflections
 var river_life: RiverLife
 var sky_fx: SkyFx
+var floats: FloatText
+var levels: Levels
+var monsters: Monsters
 var weather: Weather
 var weather_fx: WeatherFx
 var giant: GiantTree

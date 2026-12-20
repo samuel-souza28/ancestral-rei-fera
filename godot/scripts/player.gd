@@ -61,6 +61,11 @@ var torch_hold := 0.0
 var _jump_tex: Texture2D
 var _cast_idle: Texture2D
 var _cast_walk: Texture2D
+var knock = null                # {vx, vy, t}: empurrão de um golpe (player.knock da v508)
+var stagger := 0.0              # tonto depois do golpe: sem andar, pular, lançar
+var hurt_flash := 0.0
+var shake := 0.0                # TRAIN.shake: tremor da câmera (a = shake*10 px)
+var special := false            # cena especial (despertar/treino): monstros não atacam
 signal jumped
 signal landed
 
@@ -131,7 +136,16 @@ func _direction_index(v: Vector2) -> int:
 
 
 func _physics_process(dt: float) -> void:
+	if stagger > 0.0:
+		stagger -= dt
+	if hurt_flash > 0.0:
+		hurt_flash -= dt
+	if shake > 0.0:
+		shake = maxf(0.0, shake - dt)
 	var v := _input_vector()
+	# update() da v508: sem andar durante cena especial, tontura ou segurando a tocha
+	if special or stagger > 0.0 or torch_hold > 0.0:
+		v = Vector2.ZERO
 	running = (hud != null and hud.run_held) or Input.is_key_pressed(KEY_SHIFT)
 	var old := global_position
 	if hill:   # update(): nível da colina antes e depois do passo; colisão do chão só no nível 0
@@ -154,6 +168,18 @@ func _physics_process(dt: float) -> void:
 		hill.collide_level = 1
 	if mountains:
 		mountains.level_update()
+	# empurrão do golpe (trainUpdate da v508): anda com a colisão do nível em que está e freia 6/s
+	if knock != null:
+		knock.t -= dt
+		if hill:
+			hill.collide_level = 0 if hill.level == 0 else 1
+		_move(knock.vx * dt, knock.vy * dt)
+		if hill:
+			hill.collide_level = 1
+		knock.vx *= 1.0 - dt * 6.0
+		knock.vy *= 1.0 - dt * 6.0
+		if knock.t <= 0.0:
+			knock = null
 	var moved := global_position.distance_to(old)
 	moving = moved > 0.025
 	# pulo: um toque em PULAR (ou espaço) com o Jin no chão
@@ -162,7 +188,7 @@ func _physics_process(dt: float) -> void:
 	jump_requested = false
 	if hud:
 		hud.jump_requested = false
-	if req and jump_z <= 0.0 and jump_v <= 0.0 and jump_cd <= 0.0:
+	if req and not special and stagger <= 0.0 and jump_z <= 0.0 and jump_v <= 0.0 and jump_cd <= 0.0:
 		jump_v = JUMP_VELOCITY
 		jump_elapsed = 0.0
 		jump_cd = 0.16
@@ -362,6 +388,9 @@ func _process(_dt: float) -> void:
 	# câmera: o Jin fica a 58% da altura da tela, como na v508
 	var vh := get_viewport_rect().size.y / _cam.zoom.y
 	_cam.offset = Vector2(0, -0.08 * vh)
+	if shake > 0.0:   # trainShakeOffset
+		var a := shake * 10.0
+		_cam.offset += Vector2((randf() - 0.5) * a, (randf() - 0.5) * a)
 	_poll_idle()
 	_update_sprite()
 	_update_wet()
