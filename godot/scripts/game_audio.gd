@@ -86,6 +86,7 @@ func _ready() -> void:
 	_water.volume_db = -80.0
 	add_child(_water)
 	_load_files.call_deferred()
+	_howl_task = WorkerThreadPool.add_task(_howl_build.bind(_howl_data), false, "uivo")
 
 
 func _bus(name: String) -> int:
@@ -413,6 +414,66 @@ func tone(f0: float, f1: float, dur: float, vol: float, type := "sine") -> void:
 			_: s = 4.0 * absf(ph - 0.5) - 1.0
 		out[i] = s * _env(t, dur, vol, atk)
 	_store(ck, out)
+
+
+# sfxLoboHowl: 3 parciais (seno, triângulo ×2, seno ×3) 330 -> 540 Hz em .55 s, 540 até 1,4 s, 400 Hz em 2,6 s,
+# vibrato de 5,2 Hz (±7 Hz), envelope até .22, passa-baixa 1700 Hz e eco de 230 ms (realimentação .32). Gerado uma vez.
+var _howl_w: AudioStreamWAV = null
+var _howl_data := {}
+var _howl_task := -1
+func howl() -> void:
+	if sfx_level <= 0.0:
+		return
+	if _howl_w == null and _howl_task >= 0 and WorkerThreadPool.is_task_completed(_howl_task):
+		WorkerThreadPool.wait_for_task_completion(_howl_task)
+		_howl_task = -1
+		_howl_w = _wav(_howl_data.out)
+	if _howl_w != null:
+		_play_stream(_howl_w)
+
+
+static func _howl_build(res: Dictionary) -> void:
+	if true:
+		var dur := 2.6
+		var n := int((dur + 1.6) * SR)
+		var out := PackedFloat32Array()
+		out.resize(n)
+		var ph := [0.0, 0.0, 0.0]
+		var parts := [[1.0, "sine", 0.55], [2.0, "tri", 0.12], [3.0, "sine", 0.05]]
+		for i in int(dur * SR):
+			var t := float(i) / SR
+			var f := 330.0
+			if t < 0.55:
+				f = 330.0 * pow(540.0 / 330.0, t / 0.55)
+			elif t < 1.4:
+				f = 540.0
+			else:
+				f = 540.0 * pow(400.0 / 540.0, (t - 1.4) / (dur - 1.4))
+			var vib := 7.0 * sin(TAU * 5.2 * t)
+			var g := 0.0001
+			if t < 0.35:
+				g = 0.0001 * pow(0.22 / 0.0001, t / 0.35)
+			elif t < 1.6:
+				g = 0.22
+			else:
+				g = 0.22 * pow(0.0001 / 0.22, (t - 1.6) / (dur - 1.6))
+			var sm := 0.0
+			for k in 3:
+				var p: Array = parts[k]
+				ph[k] = fmod(ph[k] + (f * p[0] + vib) / SR, 1.0)
+				var w: float = sin(ph[k] * TAU) if p[1] == "sine" else 4.0 * absf(ph[k] - 0.5) - 1.0
+				sm += w * p[2]
+			out[i] = sm * g
+		# passa-baixa de 1 polo em 1700 Hz e eco
+		var a := exp(-TAU * 1700.0 / SR)
+		var y := 0.0
+		for i in n:
+			y = (1.0 - a) * out[i] + a * y
+			out[i] = y
+		var d := int(0.23 * SR)
+		for i in range(d, n):
+			out[i] += out[i - d] * 0.32
+		res.out = out
 
 
 func cricket(vol: float) -> void:

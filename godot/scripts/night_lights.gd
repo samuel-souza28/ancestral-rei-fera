@@ -23,6 +23,7 @@ var _pool: Array[Sprite2D] = []
 var _used := 0
 var _stars: Node2D
 var _sky := 0.0
+var providers: Array = []     # quem acende luzes por cima da noite (Lobo de Âmbar): night_lights_draw(nl, night, clock)
 var _t0 := Time.get_ticks_msec()
 
 
@@ -81,11 +82,30 @@ func _spr(tex: Texture2D, rect: Rect2, alpha: float, cut: bool) -> void:
 	var s := _pool[_used]
 	_used += 1
 	s.visible = true
+	s.region_enabled = false
 	s.texture = tex
 	s.position = rect.position
 	s.scale = rect.size / Vector2(tex.get_size())
 	s.modulate = Color(1, 1, 1, clampf(alpha, 0.0, 1.0))
 	s.material = _mat_cut if cut else _mat_nocut
+
+
+# luz extra: textura inteira (add_light) ou um recorte dela (add_region), na mesma mistura das luzes do âmbar
+func add_light(tex: Texture2D, rect: Rect2, alpha: float) -> void:
+	if alpha <= 0.01:
+		return
+	_spr(tex, rect, alpha, false)
+	_pool[_used - 1].region_enabled = false
+
+
+func add_region(tex: Texture2D, src: Rect2, rect: Rect2, alpha: float) -> void:
+	if alpha <= 0.01:
+		return
+	_spr(tex, rect, alpha, false)
+	var s := _pool[_used - 1]
+	s.region_enabled = true
+	s.region_rect = src
+	s.scale = rect.size / src.size
 
 
 func update(v: Rect2) -> void:
@@ -101,6 +121,9 @@ func update(v: Rect2) -> void:
 	_meteor(clock)
 	if night >= 0.03:
 		_amber_night(night, clock)
+	for pv in providers:
+		if is_instance_valid(pv):
+			pv.night_lights_draw(self, night, clock)
 	for i in range(_used, _pool.size()):
 		_pool[i].visible = false
 	_stars.queue_redraw()

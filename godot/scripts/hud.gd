@@ -315,8 +315,46 @@ func _release(index: int) -> void:
 			action_released.emit(id)
 
 
+# loboToast: aviso no alto da tela por 5,2 s
+var _toast: Label
+var _toast_t := 0.0
+func toast(text: String) -> void:
+	if _toast == null:
+		_toast = Label.new()
+		_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_toast.add_theme_font_size_override("font_size", 13)
+		_toast.add_theme_color_override("font_color", Color("#fff1cf"))
+		_toast.add_theme_color_override("font_outline_color", Color(0.06, 0.03, 0.01))
+		_toast.add_theme_constant_override("outline_size", 4)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.05, 0.03, 0.78)
+		sb.border_color = Color(1.0, 0.75, 0.4, 0.6)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(10)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 8
+		_toast.add_theme_stylebox_override("normal", sb)
+		_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(_toast)
+	var vs := get_viewport().get_visible_rect().size
+	_toast.text = text
+	_toast.size = Vector2(minf(520.0, vs.x - 40.0), 0)
+	_toast.position = Vector2((vs.x - _toast.size.x) / 2.0, 84)
+	_toast.visible = true
+	_toast.modulate.a = 1.0
+	_toast_t = 5.2
+
+
 var _sk_shown := false
 func _process(dt: float) -> void:
+	if _toast_t > 0.0:
+		_toast_t -= dt
+		_toast.modulate.a = clampf(_toast_t / 0.4, 0.0, 1.0)
+		if _toast_t <= 0.0:
+			_toast.visible = false
 	if skills and skills.shown() != _sk_shown:
 		_sk_shown = skills.shown()
 		_lay_actions()

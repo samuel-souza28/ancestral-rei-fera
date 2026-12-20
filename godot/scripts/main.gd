@@ -312,6 +312,15 @@ func _ready() -> void:
 	night_lights.river = river
 	night_lights.visible_trees = visible_trees
 	gl.add_child(night_lights)
+	lobo = Lobo.new()
+	lobo.name = "Lobo"
+	lobo.player = player
+	lobo.hill = hill
+	lobo.solar = solar
+	lobo.night_lights = night_lights
+	lobo.main = self
+	lobo.on_toast = hud.toast
+	_ysort.add_child(lobo)
 	dapples = Dapples.new()
 	dapples.name = "Dapples"
 	dapples.shadows = shadows
@@ -435,6 +444,8 @@ func _process(dt: float) -> void:
 	if prof_on: _mark(11)
 	if hill:
 		hill.update(view)
+	if lobo:
+		lobo.update(dt, view)
 	if prof_on: _mark(12)
 	if mountains:
 		mountains.update(view)
@@ -787,6 +798,7 @@ var floats: FloatText
 var levels: Levels
 var monsters: Monsters
 var feral: Feral
+var lobo: Lobo
 var weather: Weather
 var weather_fx: WeatherFx
 var giant: GiantTree

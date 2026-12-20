@@ -7,7 +7,7 @@ func _process(dt):
 	var jin = get_parent().get_node("YSort/Jin")
 	jin.set_physics_process(false)
 	jin.global_position = pos
-	if t > 3.0:
+	if t > float(OS.get_environment("SHOT_T") if OS.get_environment("SHOT_T") != "" else "3.0"):
 		get_tree().root.get_texture().get_image().save_png(out)
 		var m = get_parent()
 		print("SOLAR ", JSON.stringify(m.solar.state), " K ", m.shadows._k, " DX ", m.shadows._dx, " DY ", m.shadows._dy, " A ", m.shadows._alpha, " SHADE ", m.shadows.shade)
