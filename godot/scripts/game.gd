@@ -22,7 +22,7 @@ var _adapt_drops := 0
 var _slow_checks := 0
 var _samples: Array[float] = []
 var _check_t := 0.0
-var _testing := not OS.get_cmdline_user_args().is_empty()   # testes no computador: sem ajuste
+var _testing := not OS.has_feature("mobile") and not OS.get_cmdline_user_args().is_empty()   # testes no computador: sem ajuste
 var _menutest := ""                  # --menutest=pasta: fotos das telas do menu
 var settings := GameSettings.new()
 var menus: Menus
