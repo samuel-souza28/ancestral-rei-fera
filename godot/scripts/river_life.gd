@@ -130,7 +130,7 @@ func _update_algae(clock: float, night: float, px: float, py: float, vr: float) 
 	var bx1 := int(floor((cx + view.size.x + 40.0) / _bin))
 	var by0 := int(floor((cy - 40.0) / _bin))
 	var by1 := int(floor((cy + view.size.y + 60.0) / _bin))
-	var budget := 3
+	var t_start := Time.get_ticks_usec()
 	var used := 0
 	for by in range(by0, by1 + 1):
 		for bx in range(bx0, bx1 + 1):
@@ -146,9 +146,9 @@ func _update_algae(clock: float, night: float, px: float, py: float, vr: float) 
 					continue
 				var tex: ImageTexture = _cache.get(it.id)
 				if tex == null:
-					if budget <= 0:
+					# no máximo ~2 ms por quadro gerando algas novas, para não engasgar
+					if Time.get_ticks_usec() - t_start > 2000:
 						continue
-					budget -= 1
 					tex = _algae_texture(it)
 					_cache[it.id] = tex
 					_cache_order.append(it.id)

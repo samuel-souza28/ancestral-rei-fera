@@ -233,6 +233,10 @@ func _ready() -> void:
 	tall_grass.player = player
 	add_child(tall_grass)
 	_make_borders()
+	var pw := Prewarm.new()
+	pw.name = "Prewarm"
+	pw.target = player
+	add_child(pw)
 	for a in OS.get_cmdline_user_args():
 		if a == "--noshadow":
 			shadows.visible = false
