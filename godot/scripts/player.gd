@@ -16,6 +16,7 @@ var river: River = null
 var fruit: Node = null         # árvores frutíferas (colisão)
 var hives: Node = null        # colmeias no chão (NestsHives)
 var giant: Node = null       # angelim gigante e a placa
+var runes: Node = null       # pedras rúnicas da clareira
 var jupiter: Node = null      # mago Júpiter (raio 14)
 var trees: Array = []          # world.trees (polígonos de colisão da v508)
 var world_size := Vector2(44835, 4600)
@@ -139,6 +140,8 @@ func _feet_within(px: float, py: float) -> bool:
 
 
 func _blocked(px: float, py: float) -> bool:
+	if runes and runes.blocked_at(px, py):
+		return true
 	if river and river.feet_blocked(px, py):
 		return true
 	if jupiter and jupiter.blocked_at(px, py):

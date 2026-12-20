@@ -131,6 +131,11 @@ func _ready() -> void:
 	giant.solar = solar
 	add_child(giant)
 	player.giant = giant
+	runes = RuneStones.new()
+	runes.name = "RuneStones"
+	runes.ysort = _ysort
+	add_child(runes)
+	player.runes = runes
 	shadows = ShadowPass.new()
 	shadows.name = "Shadows"
 	shadows.solar = solar
@@ -321,6 +326,8 @@ func _process(dt: float) -> void:
 		fruit.update(view)
 	if giant:
 		giant.update(view)
+	if runes:
+		runes.update(view)
 	_cull_trees(view)
 	if canopy:
 		canopy.update(view, dt)
@@ -566,6 +573,7 @@ var sky_fx: SkyFx
 var weather: Weather
 var weather_fx: WeatherFx
 var giant: GiantTree
+var runes: RuneStones
 
 
 func _amber_info(v: int) -> Dictionary:
