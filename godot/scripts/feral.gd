@@ -39,6 +39,14 @@ var _beam_glow: Node2D          # o feixe também volta a brilhar depois da escu
 var _back_glow: Node2D
 var night_fn: Callable
 var _tex := {}
+# v510 (FSKV): folhas novas das habilidades, uma por linha (0 costas, 1 frente, 2 leste, 3 oeste) e poder,
+# 16 quadros em 4×4 de 384. Carregadas em segundo plano só na direção em uso; sem a folha nova pronta,
+# vale a folha antiga (como na v510).
+const SKV_MAX := 10                # folhas novas guardadas na memória (duas direções inteiras)
+var skv := {}                      # data/fskv.json: n, prep, roar, eyes, backHead
+var _skv_tex := {}                 # "linha_poder" -> Texture2D
+var _skv_req := {}                 # "linha_poder" -> caminho pedido
+var _skv_order: Array = []
 var _trail := 0.0
 
 
@@ -50,6 +58,9 @@ func _ready() -> void:
 	for k in ORDER:
 		cd[k] = 0.0
 	_beams = JSON.parse_string(FileAccess.get_file_as_string("res://data/beams.json"))
+	var sj = JSON.parse_string(FileAccess.get_file_as_string("res://data/fskv.json"))
+	if sj is Dictionary:
+		skv = sj
 	if player:
 		var add := CanvasItemMaterial.new()
 		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -165,6 +176,9 @@ func _draw_beams(c: Node2D) -> void:
 	var im := _vtex("vfx_beams%d" % int(V.sheet))
 	var F: Dictionary = V.frames[_beam_frame(15, int(V.get("peak", 8)), player.skill.t)]
 	var E: Array = OLHAR_EYES[row][_pose_f()]
+	# v510: olhos medidos em cada quadro da folha nova
+	if skv_tex("olhar", row) != null and skv.eyes.has(str(row)):
+		E = skv.eyes[str(row)][skv_idx(player.skill)]
 	var sc: float = player.SCALE * K
 	var w := CELL * sc
 	var x0 := -w / 2.0
@@ -191,6 +205,8 @@ func _draw_back(c: Node2D) -> void:
 	var B: Dictionary = _beams.beamBack
 	var im := _vtex("vfx_beamBack")
 	var jin: Texture2D = tex("olhar")
+	var nv := skv_tex("olhar", 0)
+	var j := skv_idx(player.skill)
 	var n: int = B.frames.size() - 1
 	var F: Dictionary = B.frames[_beam_frame(n, int(B.peak), player.skill.t)]
 	var f := _pose_f()
@@ -201,10 +217,15 @@ func _draw_back(c: Node2D) -> void:
 	var H: Array = BACK_HEAD[f]
 	var k := BACK_K * sc
 	var mat: ShaderMaterial = c.material
+	var uv := Vector2(f * CELL, 0.0)
+	if nv != null:   # v510: cabeça de costas e recorte da silhueta pelo quadro da folha nova
+		H = skv.backHead[j]
+		jin = nv
+		uv = Vector2((j % 4) * CELL, (j / 4) * CELL)
 	var js := jin.get_size()
 	mat.set_shader_parameter("jin_tex", jin)
 	mat.set_shader_parameter("jin_rect", Vector4(x0, y0, w, w))
-	mat.set_shader_parameter("jin_uv", Vector4(f * CELL / js.x, 0.0, CELL / js.x, CELL / js.y))
+	mat.set_shader_parameter("jin_uv", Vector4(uv.x / js.x, uv.y / js.y, CELL / js.x, CELL / js.y))
 	c.draw_texture_rect_region(im, Rect2(x0 + H[0] * sc - F.w / 2.0 * k, y0 + H[1] * sc - BACK_AY * k, F.w * k, F.h * k), Rect2(F.x, F.y, F.w, F.h))
 
 
@@ -216,6 +237,78 @@ func set_feral(v: bool) -> void:
 	if v:
 		for k in ORDER:
 			tex(k)
+
+
+# ---------- folhas da v510 ----------
+func skv_idx(sk) -> int:   # fskvIdx: o quadro segue o tempo da habilidade
+	return clampi(int(floor(float(sk.t) / float(FSK[sk.k].dur) * 16.0)), 0, 15)
+
+
+func skv_tex(k: String, row := -1) -> Texture2D:
+	if skv.is_empty():
+		return null
+	if row < 0:
+		row = ROW[player.dir]
+	var key := "%d_%s" % [row, k]
+	if _skv_tex.has(key):
+		return _skv_tex[key]
+	_skv_request(key)
+	_skv_poll()
+	return _skv_tex.get(key)
+
+
+func _skv_request(key: String) -> void:
+	if _skv_tex.has(key) or _skv_req.has(key):
+		return
+	var path := "res://assets/feral/v510/r%s.webp" % key
+	if ResourceLoader.load_threaded_request(path) == OK:
+		_skv_req[key] = path
+
+
+func _skv_poll() -> void:
+	for key in _skv_req.keys():
+		var path: String = _skv_req[key]
+		var st := ResourceLoader.load_threaded_get_status(path)
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			_skv_tex[key] = ResourceLoader.load_threaded_get(path)
+			_skv_order.append(key)
+			_skv_req.erase(key)
+		elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_skv_req.erase(key)
+	# guarda só as mais recentes; a da direção atual nunca sai
+	var cur: int = ROW[player.dir] if player else -1
+	var i := 0
+	while _skv_order.size() > SKV_MAX and i < _skv_order.size():
+		var k0: String = _skv_order[i]
+		if k0.begins_with("%d_" % cur):
+			i += 1
+			continue
+		_skv_tex.erase(k0)
+		_skv_order.remove_at(i)
+
+
+# as 5 folhas da direção em uso, antes do primeiro golpe (feralPreload da v510): uma de cada vez e só
+# depois de o Jin ficar meio segundo na mesma direção, para não subir várias folhas grandes no mesmo quadro
+var _skv_row := -1
+var _skv_hold := 0.0
+
+
+func skv_preload(dt := 0.0) -> void:
+	if skv.is_empty() or player == null:
+		return
+	_skv_poll()
+	var row: int = ROW[player.dir]
+	if row != _skv_row:
+		_skv_row = row
+		_skv_hold = 0.0
+	_skv_hold += dt
+	if _skv_hold < 0.5 or not _skv_req.is_empty():
+		return
+	for k in ORDER:
+		var key := "%d_%s" % [row, k]
+		if not _skv_tex.has(key):
+			_skv_request(key)
+			return
 
 
 func tex(k: String) -> Texture2D:
@@ -528,6 +621,8 @@ func update(dt: float) -> void:
 		player.focus_t = maxf(0.0, player.focus_t - dt)
 	if player.quick_t > 0.0:
 		player.quick_t = maxf(0.0, player.quick_t - dt)
+	if feral and not skv.is_empty():
+		skv_preload(dt)
 	_dash_update(dt)
 	var req := request
 	request = ""
@@ -565,6 +660,15 @@ func update(dt: float) -> void:
 
 # feralSkillPose / feralDashPose: quadro da folha da habilidade
 func pose():
+	# v510: folha nova da direção (preparação do avanço = FSKV.prep; golpe = quadro pelo tempo)
+	if player.dash != null and FSK.has(player.dash.k):
+		var tv: Texture2D = skv_tex(player.dash.k)
+		if tv:
+			return {"tex": tv, "frame": int(skv.prep.get(player.dash.k, 2))}
+	elif player.skill != null and FSK.has(player.skill.k):
+		var tv: Texture2D = skv_tex(player.skill.k)
+		if tv:
+			return {"tex": tv, "frame": skv_idx(player.skill)}
 	var k := ""
 	var f := 3
 	if player.dash != null:

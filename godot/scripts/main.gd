@@ -468,6 +468,10 @@ func _ready() -> void:
 			var mt: Node = load("res://scripts/maptest.gd").new()
 			mt.out = a.substr(10)
 			add_child(mt)
+		elif a.begins_with("--skvtest="):
+			var sv: Node = load("res://scripts/skvtest.gd").new()
+			sv.out = a.substr(10)
+			add_child(sv)
 		elif a.begins_with("--talktest="):
 			var tk: Node = load("res://scripts/talktest.gd").new()
 			tk.out = a.substr(11)

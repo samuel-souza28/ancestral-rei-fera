@@ -584,6 +584,9 @@ func pose():
 	if sp.get("k", "") != "fall":
 		return null
 	if sp.has("tRise") and float(sp.t) - float(sp.tRise) >= CUT.rise * 0.82:
+		var tv: Texture2D = feral.skv_tex("rugido")   # v510: quadro do rugido na folha nova (FSKV.roar)
+		if tv:
+			return {"tex": tv, "cols": 4, "rows": 4, "frame": int(feral.skv.get("roar", 8)), "k": Feral.K}
 		return {"tex": feral.tex("rugido"), "cols": 4, "rows": 4, "frame": Feral.ROW[player.dir] * 4 + 2, "k": Feral.K}
 	if _feral_tex == null:
 		_feral_tex = load(FERAL_SHEET)
