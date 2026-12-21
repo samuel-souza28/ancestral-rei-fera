@@ -166,6 +166,7 @@ func _ready() -> void:
 	critters.trees = world.trees
 	critters.fruit = fruit
 	critters.hill = hill
+	critters.mountains = mountains
 	add_child(critters)
 	insects = Insects.new()
 	insects.name = "Insects"
@@ -493,6 +494,10 @@ func _ready() -> void:
 			var bt: Node = load("res://scripts/bordatest.gd").new()
 			bt.out = a.substr(12)
 			add_child(bt)
+		elif a.begins_with("--cordtest="):
+			var ct: Node = load("res://scripts/cordtest.gd").new()
+			ct.out = a.substr(11)
+			add_child(ct)
 		elif a.begins_with("--panoramatest="):
 			var pt: Node = load("res://scripts/panoramatest.gd").new()
 			pt.out = a.substr(15)

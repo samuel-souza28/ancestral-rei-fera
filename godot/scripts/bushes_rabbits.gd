@@ -25,6 +25,7 @@ var river: River
 var solar: Solar
 var trees: Array = []           # world.trees
 var hill: Node = null           # colina (griloSpotOk recusa perto dela)
+var mountains: Node = null      # cordilheiras e montanhas: nada de bicho ou arbusto em cima da pedra
 var fruit: FruitTrees
 var view := Rect2()
 var bushes: Array = []
@@ -83,6 +84,10 @@ func _grilo_spot_ok(x: float, y: float) -> bool:
 		return false
 	if hill and hill.near(x, y):
 		return false
+	if mountains and mountains.mtn_at(x, y, 16.0) != null:
+		for o in [Vector2(0, 0), Vector2(-14, 0), Vector2(14, 0), Vector2(0, -14), Vector2(0, 8)]:
+			if mountains.code(x + o.x, y + o.y) != 0:
+				return false
 	if _hive_blocked(x, y):
 		return false
 	for t in trees:

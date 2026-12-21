@@ -1,4 +1,4 @@
-# Só para testes: godot -- --mtntest=/tmp/pasta. Mesmo roteiro do __mtn.go da v508 na montanha cinza.
+# Só para testes: godot -- --mtntest=/tmp/pasta. Mesmo roteiro do __mtn.go da v508 na montanha cinza (que agora fica 1300 px mais a leste, em x 9600).
 extends Node
 var t := 0.0
 var stage := 0
@@ -15,7 +15,7 @@ func _process(dt):
 	var hud = main.hud_node
 	var mt = main.mountains
 	if stage == 0:
-		jin.global_position = Vector2(9452, 2646)
+		jin.global_position = Vector2(10752, 2646)
 		mt.level = 0
 		hud.stick_vector = Vector2(0, -1)
 		stage = 1
@@ -24,7 +24,7 @@ func _process(dt):
 		print("parede: ", jin.global_position.round(), " nivel ", mt.level, " codigo ", mt.code(jin.global_position.x, jin.global_position.y))
 		_shot("m_parede")
 		hud.stick_vector = Vector2.ZERO
-		jin.global_position = Vector2(9453, 1597)
+		jin.global_position = Vector2(10753, 1597)
 		mt.level = 2
 		stage = 2
 		t = 0.0

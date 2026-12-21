@@ -14,9 +14,14 @@ var slow := 0
 var worst := 0.0
 var sum := 0.0
 var hist := {}
+var ksum := {}             # tempo médio de cada trecho em todos os quadros
 
 
 func _ready() -> void:
+	# --stuttertest=arquivo,norte: trajeto pela borda norte e pela passagem leste (cordilheiras)
+	if out.ends_with(",norte"):
+		out = out.trim_suffix(",norte")
+		path = [Vector2(400, 760), Vector2(2000, 720), Vector2(3600, 760), Vector2(5600, 720), Vector2(7200, 1600), Vector2(7700, 2950), Vector2(9400, 2950), Vector2(7600, 3100), Vector2(7600, 4300), Vector2(5000, 4300)]
 	get_parent().prof_on = true
 	ShadowPass.prof = true
 
@@ -55,6 +60,8 @@ func _process(dt: float) -> void:
 	var proc := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	frames += 1
 	sum += total / 1000.0
+	for k in m.prof_frame:
+		ksum[k] = ksum.get(k, 0.0) + m.prof_frame[k] / 1000.0
 	worst = maxf(worst, total / 1000.0)
 	var b := int(total / 2000)
 	hist[b] = hist.get(b, 0) + 1
@@ -71,6 +78,13 @@ func _process(dt: float) -> void:
 	if seg >= path.size() - 1 or t > 400.0:
 		var f := FileAccess.open(out, FileAccess.WRITE)
 		f.store_line("quadros %d  média main %.2f ms  pior %.1f ms  lentos(>6ms) %d" % [frames, sum / frames, worst, slow])
+		var med := []
+		var kk = ksum.keys()
+		kk.sort()
+		for k in kk:
+			if ksum[k] / frames >= 0.05:
+				med.append("%d:%.2f" % [k, ksum[k] / frames])
+		f.store_line("média por trecho: " + " ".join(med))
 		var hk = hist.keys()
 		hk.sort()
 		for k in hk:
