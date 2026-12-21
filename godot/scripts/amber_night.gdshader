@@ -6,11 +6,26 @@ uniform float cut = 0.0;
 global uniform vec4 jin_cut;        // retângulo do quadro do Jin no mundo (x, y, w, h)
 global uniform vec4 jin_cut_uv;     // região do quadro na textura (u0, v0, u1, v1)
 global uniform sampler2D jin_cut_tex : filter_linear;
+// profundidade das árvores (amber_depth.gdshader): a luz some onde há uma árvore mais da frente
+global uniform sampler2D amber_depth_tex : filter_nearest;
+global uniform vec4 amber_depth_view;   // retângulo do mapa de profundidade no mundo (x, y, w, h)
+const float DEPTH_MAX = 8192.0;
 varying vec2 wpos;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+varying flat vec4 pc;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; pc = COLOR; }
 void fragment() {
-	vec4 c = COLOR;   // no fragment, COLOR já vem com a textura vezes a cor do nó
+	vec4 tx = texture(TEXTURE, UV);
+	vec4 c = vec4(tx.rgb, tx.a * pc.a);   // a cor do nó leva o pé da árvore (r, g) e a força da luz (a)
 	float k = 1.0;
+	if (amber_depth_view.z > 0.0 && pc.r < 0.999) {
+		vec2 dq = (wpos - amber_depth_view.xy) / amber_depth_view.zw;
+		if (dq.x >= 0.0 && dq.y >= 0.0 && dq.x <= 1.0 && dq.y <= 1.0) {
+			vec4 d = texture(amber_depth_tex, dq);
+			float frente = (d.r + d.g / 255.0) * DEPTH_MAX;
+			float eu = (pc.r + pc.g / 255.0) * DEPTH_MAX;
+			if (d.a > 0.5 && frente > eu + 3.0) k = 0.0;
+		}
+	}
 	if (cut > 0.5 && jin_cut.z > 0.0) {
 		vec2 q = (wpos - jin_cut.xy) / jin_cut.zw;
 		if (q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0) {

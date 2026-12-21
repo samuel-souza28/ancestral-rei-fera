@@ -21,5 +21,5 @@ void fragment() {
 		+ pm(texture(gem_flat, UV)) * a * (1.0 - 0.6 * p)
 		+ pm(texture(gem_ramp, UV)) * a * p * 0.9
 		+ pm(texture(gem_hi, UV)) * a * (0.5 + 0.5 * p);
-	COLOR = vec4(c * boost * th_keep(), 1.0);
+	COLOR = vec4(c * boost, 1.0);
 }

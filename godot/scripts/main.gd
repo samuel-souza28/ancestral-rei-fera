@@ -347,6 +347,7 @@ func _ready() -> void:
 	night_lights.giant = giant
 	night_lights.ducks = ducks
 	gl.add_child(night_lights)
+	night_lights.build_depth(_tree_nodes, giant)
 	vfx.attach_glow(gl)
 	night_lights.providers.append(fire)
 	vfx.night_fn = func(): return clampf(float(solar.state.get("nightness", 0.0)), 0.0, 1.0) if (light and solar) else 0.0
@@ -468,6 +469,34 @@ func _ready() -> void:
 			var tt: Node = load("res://scripts/traintest.gd").new()
 			tt.out = a.substr(12)
 			add_child(tt)
+		elif a.begins_with("--mundotest="):
+			var mu: Node = load("res://scripts/mundotest.gd").new()
+			mu.out = a.substr(12)
+			add_child(mu)
+		elif a.begins_with("--arvoretest="):
+			var av: Node = load("res://scripts/arvoretest.gd").new()
+			av.out = a.substr(13)
+			add_child(av)
+		elif a.begins_with("--troncotest="):
+			var tt2: Node = load("res://scripts/troncotest.gd").new()
+			tt2.out = a.substr(13)
+			add_child(tt2)
+		elif a.begins_with("--troncotest2="):
+			var tt3: Node = load("res://scripts/troncotest2.gd").new()
+			tt3.out = a.substr(14)
+			add_child(tt3)
+		elif a.begins_with("--ordemtest="):
+			var ot: Node = load("res://scripts/ordemtest.gd").new()
+			ot.out = a.substr(12)
+			add_child(ot)
+		elif a.begins_with("--bordatest="):
+			var bt: Node = load("res://scripts/bordatest.gd").new()
+			bt.out = a.substr(12)
+			add_child(bt)
+		elif a.begins_with("--panoramatest="):
+			var pt: Node = load("res://scripts/panoramatest.gd").new()
+			pt.out = a.substr(15)
+			add_child(pt)
 		elif a.begins_with("--maptest="):
 			var mt: Node = load("res://scripts/maptest.gd").new()
 			mt.out = a.substr(10)
@@ -580,6 +609,7 @@ func _process(dt: float) -> void:
 		mountains.update(view)
 	if prof_on: _mark(13)
 	_cull_trees(view)
+	_sort_trees_jin()
 	if prof_on: _mark(14)
 	if canopy:
 		canopy.update(view, dt)
@@ -697,6 +727,108 @@ func _cull_trees(view: Rect2) -> void:
 				nests.set_tree_visible(t, vis)
 		if vis:
 			visible_trees.append(t)
+
+
+# ---------- ordem do Jin com as árvores (como o giantSortY do angelim, para todas) ----------
+# A ordem normal usa uma linha fixa no pé da árvore. Rente ao tronco isso falha: vindo por trás, o pé do
+# Jin passa da linha ainda encostado nas costas do tronco e ele aparece por cima da madeira. Aqui, para
+# as árvores perto dele, a coluna em que o Jin está decide: acima da borda de trás do polígono do tronco
+# ele fica atrás; abaixo da borda da frente, na frente. A árvore muda de lugar na fila e os desenhos dela
+# voltam o mesmo tanto, então nada se move na tela.
+var _sort_mov := {}          # índice da árvore -> deslocamento atual
+
+
+static func _poly_col(poly: PackedVector2Array, x: float) -> Vector2:
+	# borda de trás (menor y) e da frente (maior y) do polígono na coluna x; x = INF se a coluna não corta
+	var lo := INF
+	var hi := -INF
+	var n := poly.size()
+	for i in n:
+		var a := poly[i]
+		var b := poly[(i + 1) % n]
+		if (a.x <= x and b.x >= x) or (b.x <= x and a.x >= x):
+			var y := a.y if absf(b.x - a.x) < 1e-6 else a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x)
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+	return Vector2(lo, hi)
+
+
+func jin_tree_side(t: Dictionary, px: float, py: float) -> int:
+	# -1 = Jin atrás da árvore, 1 = na frente, 0 = deixa a ordem normal
+	if not t.has("_poly"):
+		var pts := PackedVector2Array()
+		for q in t.poly:
+			pts.append(Vector2(q[0], q[1]))
+		t["_poly"] = pts
+	var poly: PackedVector2Array = t["_poly"]
+	var atras := false
+	var frente := 0
+	var cols := 0
+	for dx in [-6.0, 0.0, 6.0]:
+		var c := _poly_col(poly, px + dx)
+		if c.x == INF:
+			continue
+		cols += 1
+		if py <= c.x + 1.0:
+			atras = true
+		elif py >= c.y - 1.0:
+			frente += 1
+		elif py < (c.x + c.y) * 0.5:
+			atras = true
+		else:
+			frente += 1
+	if atras:
+		return -1
+	if cols > 0 and frente == cols:
+		return 1
+	return 0
+
+
+var ordem_por_coluna := true     # testes: false volta à linha fixa antiga
+
+
+func _sort_trees_jin() -> void:
+	if not ordem_por_coluna:
+		for i in _sort_mov.keys():
+			_mover_ordem(i, 0.0)
+		_sort_mov = {}
+		return
+	var jin: Node2D = get_node_or_null("YSort/Jin")
+	if jin == null:
+		return
+	var px := jin.global_position.x
+	var py := jin.global_position.y
+	var vistas := {}
+	for t in visible_trees:
+		var i: int = t.i
+		if absf(px - float(t.x)) > float(t.w) / 2.0 + 40.0 or py < float(t.y) - float(t.h) - 10.0 or py > float(t.y) + 40.0:
+			continue
+		var base: float = t.sy
+		var d := 0.0
+		match jin_tree_side(t, px, py):
+			-1:
+				d = maxf(0.0, py + 0.5 - base)
+			1:
+				d = minf(0.0, py - 0.5 - base)
+		if d != 0.0:
+			vistas[i] = d
+	for i in _sort_mov.keys():
+		if not vistas.has(i):
+			_mover_ordem(i, 0.0)
+	for i in vistas:
+		_mover_ordem(i, vistas[i])
+	_sort_mov = vistas
+
+
+func _mover_ordem(i: int, d: float) -> void:
+	var n: Node2D = _tree_nodes[i]
+	var t: Dictionary = _trees[i]
+	var antes: float = n.position.y - float(t.sy)
+	if absf(antes - d) < 0.01:
+		return
+	n.position.y = float(t.sy) + d
+	for c in n.get_children():
+		(c as Node2D).position.y -= d - antes
 
 
 func _jin_shade() -> void:
@@ -1016,7 +1148,11 @@ func _tree_info(v: int) -> Dictionary:
 	return _tree_meta[v]
 
 
-func _layer(tex: Texture2D, left: float, top: float, k: Vector2) -> Sprite2D:
+var _solid_mat: ShaderMaterial
+var _amber_hole_mats := {}
+
+
+func _layer(tex: Texture2D, left: float, top: float, k: Vector2, solido := false) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = tex
 	s.centered = false
@@ -1026,6 +1162,11 @@ func _layer(tex: Texture2D, left: float, top: float, k: Vector2) -> Sprite2D:
 		_plain_mat = ShaderMaterial.new()
 		_plain_mat.shader = load("res://scripts/tree_plain.gdshader")
 	s.material = _plain_mat
+	if solido:
+		if _solid_mat == null:
+			_solid_mat = ShaderMaterial.new()
+			_solid_mat.shader = load("res://scripts/tree_solid.gdshader")
+		s.material = _solid_mat
 	return s
 
 
@@ -1039,6 +1180,7 @@ func _make_tree(t: Dictionary) -> Node2D:
 	var origin := Vector2(t.x, t.y - h * (1.0 - sort_frac))
 	var node := Node2D.new()
 	node.position = origin
+	t["sy"] = origin.y          # pé da árvore na ordem de desenho (a luz do âmbar usa)
 	if v < AMBER_V0:
 		# drawTreeBase da v508: folhagem inteira, folhagem de novo em faixas balançando, tronco e terra da base
 		var inf := _tree_info(v)
@@ -1058,8 +1200,8 @@ func _make_tree(t: Dictionary) -> Node2D:
 		var amp_tex: float = 1.5 * (float(_tree_meta["tmp"][v]) / 1.7)
 		sw.self_modulate = Color(clampf(float(t.get("lwp", 0.0)), 0.0, 1.0), amp_tex / 4.0, 0, 1)
 		node.add_child(sw)
-		node.add_child(_layer(load("res://assets/trees2/wood_%d.png" % v), tl.x, tl.y, k))
-		node.add_child(_layer(load("res://assets/trees2/rootdress_%d.png" % v), tl.x, tl.y, k))
+		node.add_child(_layer(load("res://assets/trees2/wood_%d.png" % v), tl.x, tl.y, k, true))
+		node.add_child(_layer(load("res://assets/trees2/rootdress_%d.png" % v), tl.x, tl.y, k, true))
 	else:
 		# drawTree (âmbar) da v508: copa parada + faixas de 7 linhas balançando até o corte, tronco e
 		# raízes abaixo do corte, terra da base e o brilho das gemas somado à cena
@@ -1074,6 +1216,12 @@ func _make_tree(t: Dictionary) -> Node2D:
 		var st := _layer(load("res://assets/amber/stat_%d.png" % v), tl.x, tl.y, Vector2(sc, cut_px / cut))
 		st.region_enabled = true
 		st.region_rect = Rect2(0, 0, aw, cut)
+		if not _amber_hole_mats.has(v):
+			var hm := ShaderMaterial.new()
+			hm.shader = load("res://scripts/tree_amber_hole.gdshader")
+			hm.set_shader_parameter("trunk_mask", load("res://assets/amber/trunk_%d.png" % v))
+			_amber_hole_mats[v] = hm
+		st.material = _amber_hole_mats[v]
 		node.add_child(st)
 		var fo := _layer(load("res://assets/amber/fol_%d.png" % v), tl.x, tl.y, Vector2(sc, sc))
 		if not _sway_mats.has(v):
@@ -1089,7 +1237,7 @@ func _make_tree(t: Dictionary) -> Node2D:
 		fo.self_modulate = Color(clampf(float(t.get("lwp", 0.0)), 0.0, 1.0), 1.2 / 4.0, 0, 1)
 		node.add_child(fo)
 		for nm in ["wood", "rootdress"]:
-			var lw := _layer(load("res://assets/trees2/%s_%d.png" % [nm, v]), tl.x, tl.y + cut_px, Vector2(sc, (h - cut_px) / (ah - cut)))
+			var lw := _layer(load("res://assets/trees2/%s_%d.png" % [nm, v]), tl.x, tl.y + cut_px, Vector2(sc, (h - cut_px) / (ah - cut)), true)
 			lw.region_enabled = true
 			lw.region_rect = Rect2(0, cut, aw, ah - cut)
 			node.add_child(lw)

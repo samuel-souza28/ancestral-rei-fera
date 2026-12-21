@@ -1,0 +1,9805 @@
+{
+ "formato": "ancestral-gaia",
+ "versao": 2,
+ "semente": 71931,
+ "nome": "Gaia",
+ "nivel": "continente",
+ "referencia": {
+  "imagem": "tools/gaia_conceito.png",
+  "largura": 1536,
+  "altura": 1024,
+  "raio_hex_px": 50.0
+ },
+ "grade": {
+  "tipo": "hex_ponta_para_cima_odd_r",
+  "colunas": 17,
+  "linhas": 13,
+  "direcoes": [
+   "leste",
+   "nordeste",
+   "noroeste",
+   "oeste",
+   "sudoeste",
+   "sudeste"
+  ]
+ },
+ "regiao_px": [
+  3000,
+  2300
+ ],
+ "biomas": {
+  "mar": "Mar",
+  "montanhas": "Montanhas",
+  "bosque_ambar": "Floresta de âmbar",
+  "floresta_temperada": "Floresta temperada",
+  "planicies": "Planícies",
+  "campos": "Campos e lavouras",
+  "litoral": "Litoral e penhascos",
+  "corrompida": "Região corrompida"
+ },
+ "estados_de_conhecimento": [
+  "UNKNOWN",
+  "SUSPECTED",
+  "DISCOVERED",
+  "MAPPED",
+  "EXPLORED",
+  "DOCUMENTED"
+ ],
+ "regiao_inicial": "gaia-10-03",
+ "rios": [
+  {
+   "nome": null,
+   "regioes": [
+    "gaia-10-05",
+    "gaia-10-06",
+    "gaia-09-06",
+    "gaia-08-06",
+    "gaia-07-07",
+    "gaia-06-07",
+    "gaia-07-08",
+    "gaia-07-09",
+    "gaia-08-09",
+    "gaia-09-10"
+   ]
+  },
+  {
+   "nome": null,
+   "regioes": [
+    "gaia-13-01",
+    "gaia-14-02",
+    "gaia-13-03",
+    "gaia-13-04",
+    "gaia-12-05",
+    "gaia-13-06",
+    "gaia-12-06",
+    "gaia-12-07",
+    "gaia-11-07",
+    "gaia-11-08",
+    "gaia-10-08",
+    "gaia-09-09",
+    "gaia-09-10"
+   ]
+  }
+ ],
+ "rotas": [
+  {
+   "nome": "Rota para o norte",
+   "regioes": [
+    "gaia-07-04",
+    "gaia-07-03",
+    "gaia-07-02",
+    "gaia-08-02",
+    "gaia-07-01"
+   ]
+  }
+ ],
+ "regioes": [
+  {
+   "id": "gaia-00-00",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 0,
+    "q": 0,
+    "r": 0
+   },
+   "ref_px": [
+    61.3,
+    68.0
+   ],
+   "bioma": "mar",
+   "latitude": 45.2,
+   "longitude": -11.2,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064255409,
+   "vizinhas": {
+    "leste": "gaia-01-00",
+    "sudeste": "gaia-00-01"
+   }
+  },
+  {
+   "id": "gaia-01-00",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 0,
+    "q": 1,
+    "r": 0
+   },
+   "ref_px": [
+    147.9,
+    68.0
+   ],
+   "bioma": "mar",
+   "latitude": 45.2,
+   "longitude": -10.1,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064263328,
+   "vizinhas": {
+    "leste": "gaia-02-00",
+    "oeste": "gaia-00-00",
+    "sudoeste": "gaia-00-01",
+    "sudeste": "gaia-01-01"
+   }
+  },
+  {
+   "id": "gaia-02-00",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 0,
+    "q": 2,
+    "r": 0
+   },
+   "ref_px": [
+    234.5,
+    68.0
+   ],
+   "bioma": "mar",
+   "latitude": 45.2,
+   "longitude": -8.9,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064271247,
+   "vizinhas": {
+    "leste": "gaia-03-00",
+    "oeste": "gaia-01-00",
+    "sudoeste": "gaia-01-01",
+    "sudeste": "gaia-02-01"
+   }
+  },
+  {
+   "id": "gaia-03-00",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 0,
+    "q": 3,
+    "r": 0
+   },
+   "ref_px": [
+    321.1,
+    68.0
+   ],
+   "bioma": "litoral",
+   "latitude": 45.2,
+   "longitude": -7.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064279166,
+   "vizinhas": {
+    "leste": "gaia-04-00",
+    "oeste": "gaia-02-00",
+    "sudoeste": "gaia-02-01",
+    "sudeste": "gaia-03-01"
+   }
+  },
+  {
+   "id": "gaia-04-00",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 0,
+    "q": 4,
+    "r": 0
+   },
+   "ref_px": [
+    407.7,
+    68.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 45.2,
+   "longitude": -6.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064287085,
+   "vizinhas": {
+    "leste": "gaia-05-00",
+    "oeste": "gaia-03-00",
+    "sudoeste": "gaia-03-01",
+    "sudeste": "gaia-04-01"
+   }
+  },
+  {
+   "id": "gaia-05-00",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 0,
+    "q": 5,
+    "r": 0
+   },
+   "ref_px": [
+    494.3,
+    68.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 45.2,
+   "longitude": -5.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064295004,
+   "vizinhas": {
+    "leste": "gaia-06-00",
+    "oeste": "gaia-04-00",
+    "sudoeste": "gaia-04-01",
+    "sudeste": "gaia-05-01"
+   }
+  },
+  {
+   "id": "gaia-06-00",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 0,
+    "q": 6,
+    "r": 0
+   },
+   "ref_px": [
+    580.9,
+    68.0
+   ],
+   "bioma": "planicies",
+   "latitude": 45.2,
+   "longitude": -4.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064302923,
+   "vizinhas": {
+    "leste": "gaia-07-00",
+    "oeste": "gaia-05-00",
+    "sudoeste": "gaia-05-01",
+    "sudeste": "gaia-06-01"
+   }
+  },
+  {
+   "id": "gaia-07-00",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 0,
+    "q": 7,
+    "r": 0
+   },
+   "ref_px": [
+    667.5,
+    68.0
+   ],
+   "bioma": "planicies",
+   "latitude": 45.2,
+   "longitude": -3.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064310842,
+   "vizinhas": {
+    "leste": "gaia-08-00",
+    "oeste": "gaia-06-00",
+    "sudoeste": "gaia-06-01",
+    "sudeste": "gaia-07-01"
+   }
+  },
+  {
+   "id": "gaia-08-00",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 0,
+    "q": 8,
+    "r": 0
+   },
+   "ref_px": [
+    754.1,
+    68.0
+   ],
+   "bioma": "planicies",
+   "latitude": 45.2,
+   "longitude": -2.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064318761,
+   "vizinhas": {
+    "leste": "gaia-09-00",
+    "oeste": "gaia-07-00",
+    "sudoeste": "gaia-07-01",
+    "sudeste": "gaia-08-01"
+   }
+  },
+  {
+   "id": "gaia-09-00",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 0,
+    "q": 9,
+    "r": 0
+   },
+   "ref_px": [
+    840.7,
+    68.0
+   ],
+   "bioma": "planicies",
+   "latitude": 45.2,
+   "longitude": -1.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064326680,
+   "vizinhas": {
+    "leste": "gaia-10-00",
+    "oeste": "gaia-08-00",
+    "sudoeste": "gaia-08-01",
+    "sudeste": "gaia-09-01"
+   }
+  },
+  {
+   "id": "gaia-10-00",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 0,
+    "q": 10,
+    "r": 0
+   },
+   "ref_px": [
+    927.3,
+    68.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 45.2,
+   "longitude": 0.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064334599,
+   "vizinhas": {
+    "leste": "gaia-11-00",
+    "oeste": "gaia-09-00",
+    "sudoeste": "gaia-09-01",
+    "sudeste": "gaia-10-01"
+   }
+  },
+  {
+   "id": "gaia-11-00",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 0,
+    "q": 11,
+    "r": 0
+   },
+   "ref_px": [
+    1013.9,
+    68.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 45.2,
+   "longitude": 1.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064342518,
+   "vizinhas": {
+    "leste": "gaia-12-00",
+    "oeste": "gaia-10-00",
+    "sudoeste": "gaia-10-01",
+    "sudeste": "gaia-11-01"
+   }
+  },
+  {
+   "id": "gaia-12-00",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 0,
+    "q": 12,
+    "r": 0
+   },
+   "ref_px": [
+    1100.5,
+    68.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 45.2,
+   "longitude": 2.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064350437,
+   "vizinhas": {
+    "leste": "gaia-13-00",
+    "oeste": "gaia-11-00",
+    "sudoeste": "gaia-11-01",
+    "sudeste": "gaia-12-01"
+   }
+  },
+  {
+   "id": "gaia-13-00",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 0,
+    "q": 13,
+    "r": 0
+   },
+   "ref_px": [
+    1187.1,
+    68.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 45.2,
+   "longitude": 3.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064358356,
+   "vizinhas": {
+    "leste": "gaia-14-00",
+    "oeste": "gaia-12-00",
+    "sudoeste": "gaia-12-01",
+    "sudeste": "gaia-13-01"
+   }
+  },
+  {
+   "id": "gaia-14-00",
+   "nome": "Torre Ancestral",
+   "grade": {
+    "col": 14,
+    "lin": 0,
+    "q": 14,
+    "r": 0
+   },
+   "ref_px": [
+    1273.7,
+    68.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 45.2,
+   "longitude": 4.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "torre",
+     "nome": "Torre Ancestral",
+     "acesso": "teleporte do Bosque de Âmbar"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": "torre_ancestral",
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064366275,
+   "vizinhas": {
+    "leste": "gaia-15-00",
+    "oeste": "gaia-13-00",
+    "sudoeste": "gaia-13-01",
+    "sudeste": "gaia-14-01"
+   }
+  },
+  {
+   "id": "gaia-15-00",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 0,
+    "q": 15,
+    "r": 0
+   },
+   "ref_px": [
+    1360.3,
+    68.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 45.2,
+   "longitude": 5.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064374194,
+   "vizinhas": {
+    "leste": "gaia-16-00",
+    "oeste": "gaia-14-00",
+    "sudoeste": "gaia-14-01",
+    "sudeste": "gaia-15-01"
+   }
+  },
+  {
+   "id": "gaia-16-00",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 0,
+    "q": 16,
+    "r": 0
+   },
+   "ref_px": [
+    1446.9,
+    68.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 45.2,
+   "longitude": 6.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064382113,
+   "vizinhas": {
+    "oeste": "gaia-15-00",
+    "sudoeste": "gaia-15-01",
+    "sudeste": "gaia-16-01"
+   }
+  },
+  {
+   "id": "gaia-00-01",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 1,
+    "q": 0,
+    "r": 1
+   },
+   "ref_px": [
+    104.6,
+    143.0
+   ],
+   "bioma": "mar",
+   "latitude": 44.3,
+   "longitude": -10.6,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064360138,
+   "vizinhas": {
+    "leste": "gaia-01-01",
+    "nordeste": "gaia-01-00",
+    "noroeste": "gaia-00-00",
+    "sudoeste": "gaia-00-02",
+    "sudeste": "gaia-01-02"
+   }
+  },
+  {
+   "id": "gaia-01-01",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 1,
+    "q": 1,
+    "r": 1
+   },
+   "ref_px": [
+    191.2,
+    143.0
+   ],
+   "bioma": "mar",
+   "latitude": 44.3,
+   "longitude": -9.5,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064368057,
+   "vizinhas": {
+    "leste": "gaia-02-01",
+    "nordeste": "gaia-02-00",
+    "noroeste": "gaia-01-00",
+    "oeste": "gaia-00-01",
+    "sudoeste": "gaia-01-02",
+    "sudeste": "gaia-02-02"
+   }
+  },
+  {
+   "id": "gaia-02-01",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 1,
+    "q": 2,
+    "r": 1
+   },
+   "ref_px": [
+    277.8,
+    143.0
+   ],
+   "bioma": "litoral",
+   "latitude": 44.3,
+   "longitude": -8.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064375976,
+   "vizinhas": {
+    "leste": "gaia-03-01",
+    "nordeste": "gaia-03-00",
+    "noroeste": "gaia-02-00",
+    "oeste": "gaia-01-01",
+    "sudoeste": "gaia-02-02",
+    "sudeste": "gaia-03-02"
+   }
+  },
+  {
+   "id": "gaia-03-01",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 1,
+    "q": 3,
+    "r": 1
+   },
+   "ref_px": [
+    364.4,
+    143.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 44.3,
+   "longitude": -7.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064383895,
+   "vizinhas": {
+    "leste": "gaia-04-01",
+    "nordeste": "gaia-04-00",
+    "noroeste": "gaia-03-00",
+    "oeste": "gaia-02-01",
+    "sudoeste": "gaia-03-02",
+    "sudeste": "gaia-04-02"
+   }
+  },
+  {
+   "id": "gaia-04-01",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 1,
+    "q": 4,
+    "r": 1
+   },
+   "ref_px": [
+    451.0,
+    143.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 44.3,
+   "longitude": -6.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064391814,
+   "vizinhas": {
+    "leste": "gaia-05-01",
+    "nordeste": "gaia-05-00",
+    "noroeste": "gaia-04-00",
+    "oeste": "gaia-03-01",
+    "sudoeste": "gaia-04-02",
+    "sudeste": "gaia-05-02"
+   }
+  },
+  {
+   "id": "gaia-05-01",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 1,
+    "q": 5,
+    "r": 1
+   },
+   "ref_px": [
+    537.6,
+    143.0
+   ],
+   "bioma": "planicies",
+   "latitude": 44.3,
+   "longitude": -5.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "pedra_runica",
+     "nome": "Pedra rúnica",
+     "forma": "em_pe"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064399733,
+   "vizinhas": {
+    "leste": "gaia-06-01",
+    "nordeste": "gaia-06-00",
+    "noroeste": "gaia-05-00",
+    "oeste": "gaia-04-01",
+    "sudoeste": "gaia-05-02",
+    "sudeste": "gaia-06-02"
+   }
+  },
+  {
+   "id": "gaia-06-01",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 1,
+    "q": 6,
+    "r": 1
+   },
+   "ref_px": [
+    624.2,
+    143.0
+   ],
+   "bioma": "planicies",
+   "latitude": 44.3,
+   "longitude": -3.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064407652,
+   "vizinhas": {
+    "leste": "gaia-07-01",
+    "nordeste": "gaia-07-00",
+    "noroeste": "gaia-06-00",
+    "oeste": "gaia-05-01",
+    "sudoeste": "gaia-06-02",
+    "sudeste": "gaia-07-02"
+   }
+  },
+  {
+   "id": "gaia-07-01",
+   "nome": "Thorium",
+   "grade": {
+    "col": 7,
+    "lin": 1,
+    "q": 7,
+    "r": 1
+   },
+   "ref_px": [
+    710.8,
+    143.0
+   ],
+   "bioma": "planicies",
+   "latitude": 44.3,
+   "longitude": -2.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": null,
+   "assentamentos": [
+    {
+     "nome": "Thorium",
+     "tipo": "Cidade",
+     "futuro": true
+    }
+   ],
+   "pontos_de_interesse": [],
+   "rotas": [
+    "Rota para o norte"
+   ],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064415571,
+   "vizinhas": {
+    "leste": "gaia-08-01",
+    "nordeste": "gaia-08-00",
+    "noroeste": "gaia-07-00",
+    "oeste": "gaia-06-01",
+    "sudoeste": "gaia-07-02",
+    "sudeste": "gaia-08-02"
+   }
+  },
+  {
+   "id": "gaia-08-01",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 1,
+    "q": 8,
+    "r": 1
+   },
+   "ref_px": [
+    797.4,
+    143.0
+   ],
+   "bioma": "planicies",
+   "latitude": 44.3,
+   "longitude": -1.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064423490,
+   "vizinhas": {
+    "leste": "gaia-09-01",
+    "nordeste": "gaia-09-00",
+    "noroeste": "gaia-08-00",
+    "oeste": "gaia-07-01",
+    "sudoeste": "gaia-08-02",
+    "sudeste": "gaia-09-02"
+   }
+  },
+  {
+   "id": "gaia-09-01",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 1,
+    "q": 9,
+    "r": 1
+   },
+   "ref_px": [
+    884.0,
+    143.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 44.3,
+   "longitude": -0.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064431409,
+   "vizinhas": {
+    "leste": "gaia-10-01",
+    "nordeste": "gaia-10-00",
+    "noroeste": "gaia-09-00",
+    "oeste": "gaia-08-01",
+    "sudoeste": "gaia-09-02",
+    "sudeste": "gaia-10-02"
+   }
+  },
+  {
+   "id": "gaia-10-01",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 1,
+    "q": 10,
+    "r": 1
+   },
+   "ref_px": [
+    970.6,
+    143.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 44.3,
+   "longitude": 0.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064439328,
+   "vizinhas": {
+    "leste": "gaia-11-01",
+    "nordeste": "gaia-11-00",
+    "noroeste": "gaia-10-00",
+    "oeste": "gaia-09-01",
+    "sudoeste": "gaia-10-02",
+    "sudeste": "gaia-11-02"
+   }
+  },
+  {
+   "id": "gaia-11-01",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 1,
+    "q": 11,
+    "r": 1
+   },
+   "ref_px": [
+    1057.2,
+    143.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 44.3,
+   "longitude": 1.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064447247,
+   "vizinhas": {
+    "leste": "gaia-12-01",
+    "nordeste": "gaia-12-00",
+    "noroeste": "gaia-11-00",
+    "oeste": "gaia-10-01",
+    "sudoeste": "gaia-11-02",
+    "sudeste": "gaia-12-02"
+   }
+  },
+  {
+   "id": "gaia-12-01",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 1,
+    "q": 12,
+    "r": 1
+   },
+   "ref_px": [
+    1143.8,
+    143.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 44.3,
+   "longitude": 2.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064455166,
+   "vizinhas": {
+    "leste": "gaia-13-01",
+    "nordeste": "gaia-13-00",
+    "noroeste": "gaia-12-00",
+    "oeste": "gaia-11-01",
+    "sudoeste": "gaia-12-02",
+    "sudeste": "gaia-13-02"
+   }
+  },
+  {
+   "id": "gaia-13-01",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 1,
+    "q": 13,
+    "r": 1
+   },
+   "ref_px": [
+    1230.4,
+    143.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 44.3,
+   "longitude": 4.0,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": null,
+      "sai_por": "sudeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064463085,
+   "vizinhas": {
+    "leste": "gaia-14-01",
+    "nordeste": "gaia-14-00",
+    "noroeste": "gaia-13-00",
+    "oeste": "gaia-12-01",
+    "sudoeste": "gaia-13-02",
+    "sudeste": "gaia-14-02"
+   }
+  },
+  {
+   "id": "gaia-14-01",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 1,
+    "q": 14,
+    "r": 1
+   },
+   "ref_px": [
+    1317.0,
+    143.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 44.3,
+   "longitude": 5.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064471004,
+   "vizinhas": {
+    "leste": "gaia-15-01",
+    "nordeste": "gaia-15-00",
+    "noroeste": "gaia-14-00",
+    "oeste": "gaia-13-01",
+    "sudoeste": "gaia-14-02",
+    "sudeste": "gaia-15-02"
+   }
+  },
+  {
+   "id": "gaia-15-01",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 1,
+    "q": 15,
+    "r": 1
+   },
+   "ref_px": [
+    1403.6,
+    143.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 44.3,
+   "longitude": 6.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064478923,
+   "vizinhas": {
+    "leste": "gaia-16-01",
+    "nordeste": "gaia-16-00",
+    "noroeste": "gaia-15-00",
+    "oeste": "gaia-14-01",
+    "sudoeste": "gaia-15-02",
+    "sudeste": "gaia-16-02"
+   }
+  },
+  {
+   "id": "gaia-16-01",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 1,
+    "q": 16,
+    "r": 1
+   },
+   "ref_px": [
+    1490.2,
+    143.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 44.3,
+   "longitude": 7.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064486842,
+   "vizinhas": {
+    "noroeste": "gaia-16-00",
+    "oeste": "gaia-15-01",
+    "sudoeste": "gaia-16-02"
+   }
+  },
+  {
+   "id": "gaia-00-02",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 2,
+    "q": -1,
+    "r": 2
+   },
+   "ref_px": [
+    61.3,
+    218.0
+   ],
+   "bioma": "mar",
+   "latitude": 43.4,
+   "longitude": -11.2,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064464867,
+   "vizinhas": {
+    "leste": "gaia-01-02",
+    "nordeste": "gaia-00-01",
+    "sudeste": "gaia-00-03"
+   }
+  },
+  {
+   "id": "gaia-01-02",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 2,
+    "q": 0,
+    "r": 2
+   },
+   "ref_px": [
+    147.9,
+    218.0
+   ],
+   "bioma": "mar",
+   "latitude": 43.4,
+   "longitude": -10.1,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064472786,
+   "vizinhas": {
+    "leste": "gaia-02-02",
+    "nordeste": "gaia-01-01",
+    "noroeste": "gaia-00-01",
+    "oeste": "gaia-00-02",
+    "sudoeste": "gaia-00-03",
+    "sudeste": "gaia-01-03"
+   }
+  },
+  {
+   "id": "gaia-02-02",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 2,
+    "q": 1,
+    "r": 2
+   },
+   "ref_px": [
+    234.5,
+    218.0
+   ],
+   "bioma": "litoral",
+   "latitude": 43.4,
+   "longitude": -8.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064480705,
+   "vizinhas": {
+    "leste": "gaia-03-02",
+    "nordeste": "gaia-02-01",
+    "noroeste": "gaia-01-01",
+    "oeste": "gaia-01-02",
+    "sudoeste": "gaia-01-03",
+    "sudeste": "gaia-02-03"
+   }
+  },
+  {
+   "id": "gaia-03-02",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 2,
+    "q": 2,
+    "r": 2
+   },
+   "ref_px": [
+    321.1,
+    218.0
+   ],
+   "bioma": "planicies",
+   "latitude": 43.4,
+   "longitude": -7.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064488624,
+   "vizinhas": {
+    "leste": "gaia-04-02",
+    "nordeste": "gaia-03-01",
+    "noroeste": "gaia-02-01",
+    "oeste": "gaia-02-02",
+    "sudoeste": "gaia-02-03",
+    "sudeste": "gaia-03-03"
+   }
+  },
+  {
+   "id": "gaia-04-02",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 2,
+    "q": 3,
+    "r": 2
+   },
+   "ref_px": [
+    407.7,
+    218.0
+   ],
+   "bioma": "planicies",
+   "latitude": 43.4,
+   "longitude": -6.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064496543,
+   "vizinhas": {
+    "leste": "gaia-05-02",
+    "nordeste": "gaia-04-01",
+    "noroeste": "gaia-03-01",
+    "oeste": "gaia-03-02",
+    "sudoeste": "gaia-03-03",
+    "sudeste": "gaia-04-03"
+   }
+  },
+  {
+   "id": "gaia-05-02",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 2,
+    "q": 4,
+    "r": 2
+   },
+   "ref_px": [
+    494.3,
+    218.0
+   ],
+   "bioma": "planicies",
+   "latitude": 43.4,
+   "longitude": -5.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064504462,
+   "vizinhas": {
+    "leste": "gaia-06-02",
+    "nordeste": "gaia-05-01",
+    "noroeste": "gaia-04-01",
+    "oeste": "gaia-04-02",
+    "sudoeste": "gaia-04-03",
+    "sudeste": "gaia-05-03"
+   }
+  },
+  {
+   "id": "gaia-06-02",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 2,
+    "q": 5,
+    "r": 2
+   },
+   "ref_px": [
+    580.9,
+    218.0
+   ],
+   "bioma": "planicies",
+   "latitude": 43.4,
+   "longitude": -4.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064512381,
+   "vizinhas": {
+    "leste": "gaia-07-02",
+    "nordeste": "gaia-06-01",
+    "noroeste": "gaia-05-01",
+    "oeste": "gaia-05-02",
+    "sudoeste": "gaia-05-03",
+    "sudeste": "gaia-06-03"
+   }
+  },
+  {
+   "id": "gaia-07-02",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 2,
+    "q": 6,
+    "r": 2
+   },
+   "ref_px": [
+    667.5,
+    218.0
+   ],
+   "bioma": "planicies",
+   "latitude": 43.4,
+   "longitude": -3.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [
+    "Rota para o norte"
+   ],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064520300,
+   "vizinhas": {
+    "leste": "gaia-08-02",
+    "nordeste": "gaia-07-01",
+    "noroeste": "gaia-06-01",
+    "oeste": "gaia-06-02",
+    "sudoeste": "gaia-06-03",
+    "sudeste": "gaia-07-03"
+   }
+  },
+  {
+   "id": "gaia-08-02",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 2,
+    "q": 7,
+    "r": 2
+   },
+   "ref_px": [
+    754.1,
+    218.0
+   ],
+   "bioma": "planicies",
+   "latitude": 43.4,
+   "longitude": -2.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [
+    "Rota para o norte"
+   ],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064528219,
+   "vizinhas": {
+    "leste": "gaia-09-02",
+    "nordeste": "gaia-08-01",
+    "noroeste": "gaia-07-01",
+    "oeste": "gaia-07-02",
+    "sudoeste": "gaia-07-03",
+    "sudeste": "gaia-08-03"
+   }
+  },
+  {
+   "id": "gaia-09-02",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 2,
+    "q": 8,
+    "r": 2
+   },
+   "ref_px": [
+    840.7,
+    218.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 43.4,
+   "longitude": -1.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064536138,
+   "vizinhas": {
+    "leste": "gaia-10-02",
+    "nordeste": "gaia-09-01",
+    "noroeste": "gaia-08-01",
+    "oeste": "gaia-08-02",
+    "sudoeste": "gaia-08-03",
+    "sudeste": "gaia-09-03"
+   }
+  },
+  {
+   "id": "gaia-10-02",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 2,
+    "q": 9,
+    "r": 2
+   },
+   "ref_px": [
+    927.3,
+    218.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 43.4,
+   "longitude": 0.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064544057,
+   "vizinhas": {
+    "leste": "gaia-11-02",
+    "nordeste": "gaia-10-01",
+    "noroeste": "gaia-09-01",
+    "oeste": "gaia-09-02",
+    "sudoeste": "gaia-09-03",
+    "sudeste": "gaia-10-03"
+   }
+  },
+  {
+   "id": "gaia-11-02",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 2,
+    "q": 10,
+    "r": 2
+   },
+   "ref_px": [
+    1013.9,
+    218.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 43.4,
+   "longitude": 1.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064551976,
+   "vizinhas": {
+    "leste": "gaia-12-02",
+    "nordeste": "gaia-11-01",
+    "noroeste": "gaia-10-01",
+    "oeste": "gaia-10-02",
+    "sudoeste": "gaia-10-03",
+    "sudeste": "gaia-11-03"
+   }
+  },
+  {
+   "id": "gaia-12-02",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 2,
+    "q": 11,
+    "r": 2
+   },
+   "ref_px": [
+    1100.5,
+    218.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 43.4,
+   "longitude": 2.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064559895,
+   "vizinhas": {
+    "leste": "gaia-13-02",
+    "nordeste": "gaia-12-01",
+    "noroeste": "gaia-11-01",
+    "oeste": "gaia-11-02",
+    "sudoeste": "gaia-11-03",
+    "sudeste": "gaia-12-03"
+   }
+  },
+  {
+   "id": "gaia-13-02",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 2,
+    "q": 12,
+    "r": 2
+   },
+   "ref_px": [
+    1187.1,
+    218.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 43.4,
+   "longitude": 3.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064567814,
+   "vizinhas": {
+    "leste": "gaia-14-02",
+    "nordeste": "gaia-13-01",
+    "noroeste": "gaia-12-01",
+    "oeste": "gaia-12-02",
+    "sudoeste": "gaia-12-03",
+    "sudeste": "gaia-13-03"
+   }
+  },
+  {
+   "id": "gaia-14-02",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 2,
+    "q": 13,
+    "r": 2
+   },
+   "ref_px": [
+    1273.7,
+    218.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 43.4,
+   "longitude": 4.6,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "noroeste",
+      "sai_por": "sudoeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064575733,
+   "vizinhas": {
+    "leste": "gaia-15-02",
+    "nordeste": "gaia-14-01",
+    "noroeste": "gaia-13-01",
+    "oeste": "gaia-13-02",
+    "sudoeste": "gaia-13-03",
+    "sudeste": "gaia-14-03"
+   }
+  },
+  {
+   "id": "gaia-15-02",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 2,
+    "q": 14,
+    "r": 2
+   },
+   "ref_px": [
+    1360.3,
+    218.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 43.4,
+   "longitude": 5.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064583652,
+   "vizinhas": {
+    "leste": "gaia-16-02",
+    "nordeste": "gaia-15-01",
+    "noroeste": "gaia-14-01",
+    "oeste": "gaia-14-02",
+    "sudoeste": "gaia-14-03",
+    "sudeste": "gaia-15-03"
+   }
+  },
+  {
+   "id": "gaia-16-02",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 2,
+    "q": 15,
+    "r": 2
+   },
+   "ref_px": [
+    1446.9,
+    218.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 43.4,
+   "longitude": 6.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064591571,
+   "vizinhas": {
+    "nordeste": "gaia-16-01",
+    "noroeste": "gaia-15-01",
+    "oeste": "gaia-15-02",
+    "sudoeste": "gaia-15-03",
+    "sudeste": "gaia-16-03"
+   }
+  },
+  {
+   "id": "gaia-00-03",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 3,
+    "q": -1,
+    "r": 3
+   },
+   "ref_px": [
+    104.6,
+    293.0
+   ],
+   "bioma": "mar",
+   "latitude": 42.6,
+   "longitude": -10.6,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064569596,
+   "vizinhas": {
+    "leste": "gaia-01-03",
+    "nordeste": "gaia-01-02",
+    "noroeste": "gaia-00-02",
+    "sudoeste": "gaia-00-04",
+    "sudeste": "gaia-01-04"
+   }
+  },
+  {
+   "id": "gaia-01-03",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 3,
+    "q": 0,
+    "r": 3
+   },
+   "ref_px": [
+    191.2,
+    293.0
+   ],
+   "bioma": "litoral",
+   "latitude": 42.6,
+   "longitude": -9.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064577515,
+   "vizinhas": {
+    "leste": "gaia-02-03",
+    "nordeste": "gaia-02-02",
+    "noroeste": "gaia-01-02",
+    "oeste": "gaia-00-03",
+    "sudoeste": "gaia-01-04",
+    "sudeste": "gaia-02-04"
+   }
+  },
+  {
+   "id": "gaia-02-03",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 3,
+    "q": 1,
+    "r": 3
+   },
+   "ref_px": [
+    277.8,
+    293.0
+   ],
+   "bioma": "planicies",
+   "latitude": 42.6,
+   "longitude": -8.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064585434,
+   "vizinhas": {
+    "leste": "gaia-03-03",
+    "nordeste": "gaia-03-02",
+    "noroeste": "gaia-02-02",
+    "oeste": "gaia-01-03",
+    "sudoeste": "gaia-02-04",
+    "sudeste": "gaia-03-04"
+   }
+  },
+  {
+   "id": "gaia-03-03",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 3,
+    "q": 2,
+    "r": 3
+   },
+   "ref_px": [
+    364.4,
+    293.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 42.6,
+   "longitude": -7.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064593353,
+   "vizinhas": {
+    "leste": "gaia-04-03",
+    "nordeste": "gaia-04-02",
+    "noroeste": "gaia-03-02",
+    "oeste": "gaia-02-03",
+    "sudoeste": "gaia-03-04",
+    "sudeste": "gaia-04-04"
+   }
+  },
+  {
+   "id": "gaia-04-03",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 3,
+    "q": 3,
+    "r": 3
+   },
+   "ref_px": [
+    451.0,
+    293.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 42.6,
+   "longitude": -6.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064601272,
+   "vizinhas": {
+    "leste": "gaia-05-03",
+    "nordeste": "gaia-05-02",
+    "noroeste": "gaia-04-02",
+    "oeste": "gaia-03-03",
+    "sudoeste": "gaia-04-04",
+    "sudeste": "gaia-05-04"
+   }
+  },
+  {
+   "id": "gaia-05-03",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 3,
+    "q": 4,
+    "r": 3
+   },
+   "ref_px": [
+    537.6,
+    293.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 42.6,
+   "longitude": -5.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064609191,
+   "vizinhas": {
+    "leste": "gaia-06-03",
+    "nordeste": "gaia-06-02",
+    "noroeste": "gaia-05-02",
+    "oeste": "gaia-04-03",
+    "sudoeste": "gaia-05-04",
+    "sudeste": "gaia-06-04"
+   }
+  },
+  {
+   "id": "gaia-06-03",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 3,
+    "q": 5,
+    "r": 3
+   },
+   "ref_px": [
+    624.2,
+    293.0
+   ],
+   "bioma": "planicies",
+   "latitude": 42.6,
+   "longitude": -3.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064617110,
+   "vizinhas": {
+    "leste": "gaia-07-03",
+    "nordeste": "gaia-07-02",
+    "noroeste": "gaia-06-02",
+    "oeste": "gaia-05-03",
+    "sudoeste": "gaia-06-04",
+    "sudeste": "gaia-07-04"
+   }
+  },
+  {
+   "id": "gaia-07-03",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 3,
+    "q": 6,
+    "r": 3
+   },
+   "ref_px": [
+    710.8,
+    293.0
+   ],
+   "bioma": "planicies",
+   "latitude": 42.6,
+   "longitude": -2.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [
+    "Rota para o norte"
+   ],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064625029,
+   "vizinhas": {
+    "leste": "gaia-08-03",
+    "nordeste": "gaia-08-02",
+    "noroeste": "gaia-07-02",
+    "oeste": "gaia-06-03",
+    "sudoeste": "gaia-07-04",
+    "sudeste": "gaia-08-04"
+   }
+  },
+  {
+   "id": "gaia-08-03",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 3,
+    "q": 7,
+    "r": 3
+   },
+   "ref_px": [
+    797.4,
+    293.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 42.6,
+   "longitude": -1.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064632948,
+   "vizinhas": {
+    "leste": "gaia-09-03",
+    "nordeste": "gaia-09-02",
+    "noroeste": "gaia-08-02",
+    "oeste": "gaia-07-03",
+    "sudoeste": "gaia-08-04",
+    "sudeste": "gaia-09-04"
+   }
+  },
+  {
+   "id": "gaia-09-03",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 3,
+    "q": 8,
+    "r": 3
+   },
+   "ref_px": [
+    884.0,
+    293.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 42.6,
+   "longitude": -0.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064640867,
+   "vizinhas": {
+    "leste": "gaia-10-03",
+    "nordeste": "gaia-10-02",
+    "noroeste": "gaia-09-02",
+    "oeste": "gaia-08-03",
+    "sudoeste": "gaia-09-04",
+    "sudeste": "gaia-10-04"
+   }
+  },
+  {
+   "id": "gaia-10-03",
+   "nome": "Bosque de Âmbar",
+   "grade": {
+    "col": 10,
+    "lin": 3,
+    "q": 9,
+    "r": 3
+   },
+   "ref_px": [
+    970.6,
+    293.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 42.6,
+   "longitude": 0.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "EXPLORED",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "teleporte",
+     "nome": "Teleporte da Torre Ancestral",
+     "onde": "alto da colina",
+     "leva_a": "torre_ancestral"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": "bosque_de_ambar",
+   "receita_pronta": true,
+   "visitavel": true,
+   "semente": 1064648786,
+   "vizinhas": {
+    "leste": "gaia-11-03",
+    "nordeste": "gaia-11-02",
+    "noroeste": "gaia-10-02",
+    "oeste": "gaia-09-03",
+    "sudoeste": "gaia-10-04",
+    "sudeste": "gaia-11-04"
+   }
+  },
+  {
+   "id": "gaia-11-03",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 3,
+    "q": 10,
+    "r": 3
+   },
+   "ref_px": [
+    1057.2,
+    293.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 42.6,
+   "longitude": 1.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064656705,
+   "vizinhas": {
+    "leste": "gaia-12-03",
+    "nordeste": "gaia-12-02",
+    "noroeste": "gaia-11-02",
+    "oeste": "gaia-10-03",
+    "sudoeste": "gaia-11-04",
+    "sudeste": "gaia-12-04"
+   }
+  },
+  {
+   "id": "gaia-12-03",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 3,
+    "q": 11,
+    "r": 3
+   },
+   "ref_px": [
+    1143.8,
+    293.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 42.6,
+   "longitude": 2.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064664624,
+   "vizinhas": {
+    "leste": "gaia-13-03",
+    "nordeste": "gaia-13-02",
+    "noroeste": "gaia-12-02",
+    "oeste": "gaia-11-03",
+    "sudoeste": "gaia-12-04",
+    "sudeste": "gaia-13-04"
+   }
+  },
+  {
+   "id": "gaia-13-03",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 3,
+    "q": 12,
+    "r": 3
+   },
+   "ref_px": [
+    1230.4,
+    293.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 42.6,
+   "longitude": 4.0,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "nordeste",
+      "sai_por": "sudoeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064672543,
+   "vizinhas": {
+    "leste": "gaia-14-03",
+    "nordeste": "gaia-14-02",
+    "noroeste": "gaia-13-02",
+    "oeste": "gaia-12-03",
+    "sudoeste": "gaia-13-04",
+    "sudeste": "gaia-14-04"
+   }
+  },
+  {
+   "id": "gaia-14-03",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 3,
+    "q": 13,
+    "r": 3
+   },
+   "ref_px": [
+    1317.0,
+    293.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 42.6,
+   "longitude": 5.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064680462,
+   "vizinhas": {
+    "leste": "gaia-15-03",
+    "nordeste": "gaia-15-02",
+    "noroeste": "gaia-14-02",
+    "oeste": "gaia-13-03",
+    "sudoeste": "gaia-14-04",
+    "sudeste": "gaia-15-04"
+   }
+  },
+  {
+   "id": "gaia-15-03",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 3,
+    "q": 14,
+    "r": 3
+   },
+   "ref_px": [
+    1403.6,
+    293.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 42.6,
+   "longitude": 6.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064688381,
+   "vizinhas": {
+    "leste": "gaia-16-03",
+    "nordeste": "gaia-16-02",
+    "noroeste": "gaia-15-02",
+    "oeste": "gaia-14-03",
+    "sudoeste": "gaia-15-04",
+    "sudeste": "gaia-16-04"
+   }
+  },
+  {
+   "id": "gaia-16-03",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 3,
+    "q": 15,
+    "r": 3
+   },
+   "ref_px": [
+    1490.2,
+    293.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 42.6,
+   "longitude": 7.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064696300,
+   "vizinhas": {
+    "noroeste": "gaia-16-02",
+    "oeste": "gaia-15-03",
+    "sudoeste": "gaia-16-04"
+   }
+  },
+  {
+   "id": "gaia-00-04",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 4,
+    "q": -2,
+    "r": 4
+   },
+   "ref_px": [
+    61.3,
+    368.0
+   ],
+   "bioma": "mar",
+   "latitude": 41.7,
+   "longitude": -11.2,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064674325,
+   "vizinhas": {
+    "leste": "gaia-01-04",
+    "nordeste": "gaia-00-03",
+    "sudeste": "gaia-00-05"
+   }
+  },
+  {
+   "id": "gaia-01-04",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 4,
+    "q": -1,
+    "r": 4
+   },
+   "ref_px": [
+    147.9,
+    368.0
+   ],
+   "bioma": "mar",
+   "latitude": 41.7,
+   "longitude": -10.1,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064682244,
+   "vizinhas": {
+    "leste": "gaia-02-04",
+    "nordeste": "gaia-01-03",
+    "noroeste": "gaia-00-03",
+    "oeste": "gaia-00-04",
+    "sudoeste": "gaia-00-05",
+    "sudeste": "gaia-01-05"
+   }
+  },
+  {
+   "id": "gaia-02-04",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 4,
+    "q": 0,
+    "r": 4
+   },
+   "ref_px": [
+    234.5,
+    368.0
+   ],
+   "bioma": "litoral",
+   "latitude": 41.7,
+   "longitude": -8.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064690163,
+   "vizinhas": {
+    "leste": "gaia-03-04",
+    "nordeste": "gaia-02-03",
+    "noroeste": "gaia-01-03",
+    "oeste": "gaia-01-04",
+    "sudoeste": "gaia-01-05",
+    "sudeste": "gaia-02-05"
+   }
+  },
+  {
+   "id": "gaia-03-04",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 4,
+    "q": 1,
+    "r": 4
+   },
+   "ref_px": [
+    321.1,
+    368.0
+   ],
+   "bioma": "campos",
+   "latitude": 41.7,
+   "longitude": -7.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "moinho",
+     "nome": "Moinho"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064698082,
+   "vizinhas": {
+    "leste": "gaia-04-04",
+    "nordeste": "gaia-03-03",
+    "noroeste": "gaia-02-03",
+    "oeste": "gaia-02-04",
+    "sudoeste": "gaia-02-05",
+    "sudeste": "gaia-03-05"
+   }
+  },
+  {
+   "id": "gaia-04-04",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 4,
+    "q": 2,
+    "r": 4
+   },
+   "ref_px": [
+    407.7,
+    368.0
+   ],
+   "bioma": "campos",
+   "latitude": 41.7,
+   "longitude": -6.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064706001,
+   "vizinhas": {
+    "leste": "gaia-05-04",
+    "nordeste": "gaia-04-03",
+    "noroeste": "gaia-03-03",
+    "oeste": "gaia-03-04",
+    "sudoeste": "gaia-03-05",
+    "sudeste": "gaia-04-05"
+   }
+  },
+  {
+   "id": "gaia-05-04",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 4,
+    "q": 3,
+    "r": 4
+   },
+   "ref_px": [
+    494.3,
+    368.0
+   ],
+   "bioma": "planicies",
+   "latitude": 41.7,
+   "longitude": -5.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064713920,
+   "vizinhas": {
+    "leste": "gaia-06-04",
+    "nordeste": "gaia-05-03",
+    "noroeste": "gaia-04-03",
+    "oeste": "gaia-04-04",
+    "sudoeste": "gaia-04-05",
+    "sudeste": "gaia-05-05"
+   }
+  },
+  {
+   "id": "gaia-06-04",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 4,
+    "q": 4,
+    "r": 4
+   },
+   "ref_px": [
+    580.9,
+    368.0
+   ],
+   "bioma": "planicies",
+   "latitude": 41.7,
+   "longitude": -4.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064721839,
+   "vizinhas": {
+    "leste": "gaia-07-04",
+    "nordeste": "gaia-06-03",
+    "noroeste": "gaia-05-03",
+    "oeste": "gaia-05-04",
+    "sudoeste": "gaia-05-05",
+    "sudeste": "gaia-06-05"
+   }
+  },
+  {
+   "id": "gaia-07-04",
+   "nome": "Reino Nobre",
+   "grade": {
+    "col": 7,
+    "lin": 4,
+    "q": 5,
+    "r": 4
+   },
+   "ref_px": [
+    667.5,
+    368.0
+   ],
+   "bioma": "planicies",
+   "latitude": 41.7,
+   "longitude": -3.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": "Reino Nobre",
+   "assentamentos": [
+    {
+     "nome": "Reino Nobre",
+     "tipo": "Capital"
+    }
+   ],
+   "pontos_de_interesse": [],
+   "rotas": [
+    "Rota para o norte"
+   ],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064729758,
+   "vizinhas": {
+    "leste": "gaia-08-04",
+    "nordeste": "gaia-07-03",
+    "noroeste": "gaia-06-03",
+    "oeste": "gaia-06-04",
+    "sudoeste": "gaia-06-05",
+    "sudeste": "gaia-07-05"
+   }
+  },
+  {
+   "id": "gaia-08-04",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 4,
+    "q": 6,
+    "r": 4
+   },
+   "ref_px": [
+    754.1,
+    368.0
+   ],
+   "bioma": "planicies",
+   "latitude": 41.7,
+   "longitude": -2.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064737677,
+   "vizinhas": {
+    "leste": "gaia-09-04",
+    "nordeste": "gaia-08-03",
+    "noroeste": "gaia-07-03",
+    "oeste": "gaia-07-04",
+    "sudoeste": "gaia-07-05",
+    "sudeste": "gaia-08-05"
+   }
+  },
+  {
+   "id": "gaia-09-04",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 4,
+    "q": 7,
+    "r": 4
+   },
+   "ref_px": [
+    840.7,
+    368.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 41.7,
+   "longitude": -1.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064745596,
+   "vizinhas": {
+    "leste": "gaia-10-04",
+    "nordeste": "gaia-09-03",
+    "noroeste": "gaia-08-03",
+    "oeste": "gaia-08-04",
+    "sudoeste": "gaia-08-05",
+    "sudeste": "gaia-09-05"
+   }
+  },
+  {
+   "id": "gaia-10-04",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 4,
+    "q": 8,
+    "r": 4
+   },
+   "ref_px": [
+    927.3,
+    368.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 41.7,
+   "longitude": 0.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064753515,
+   "vizinhas": {
+    "leste": "gaia-11-04",
+    "nordeste": "gaia-10-03",
+    "noroeste": "gaia-09-03",
+    "oeste": "gaia-09-04",
+    "sudoeste": "gaia-09-05",
+    "sudeste": "gaia-10-05"
+   }
+  },
+  {
+   "id": "gaia-11-04",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 4,
+    "q": 9,
+    "r": 4
+   },
+   "ref_px": [
+    1013.9,
+    368.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 41.7,
+   "longitude": 1.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064761434,
+   "vizinhas": {
+    "leste": "gaia-12-04",
+    "nordeste": "gaia-11-03",
+    "noroeste": "gaia-10-03",
+    "oeste": "gaia-10-04",
+    "sudoeste": "gaia-10-05",
+    "sudeste": "gaia-11-05"
+   }
+  },
+  {
+   "id": "gaia-12-04",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 4,
+    "q": 10,
+    "r": 4
+   },
+   "ref_px": [
+    1100.5,
+    368.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 41.7,
+   "longitude": 2.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064769353,
+   "vizinhas": {
+    "leste": "gaia-13-04",
+    "nordeste": "gaia-12-03",
+    "noroeste": "gaia-11-03",
+    "oeste": "gaia-11-04",
+    "sudoeste": "gaia-11-05",
+    "sudeste": "gaia-12-05"
+   }
+  },
+  {
+   "id": "gaia-13-04",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 4,
+    "q": 11,
+    "r": 4
+   },
+   "ref_px": [
+    1187.1,
+    368.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 41.7,
+   "longitude": 3.5,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "nordeste",
+      "sai_por": "sudoeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064777272,
+   "vizinhas": {
+    "leste": "gaia-14-04",
+    "nordeste": "gaia-13-03",
+    "noroeste": "gaia-12-03",
+    "oeste": "gaia-12-04",
+    "sudoeste": "gaia-12-05",
+    "sudeste": "gaia-13-05"
+   }
+  },
+  {
+   "id": "gaia-14-04",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 4,
+    "q": 12,
+    "r": 4
+   },
+   "ref_px": [
+    1273.7,
+    368.0
+   ],
+   "bioma": "planicies",
+   "latitude": 41.7,
+   "longitude": 4.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064785191,
+   "vizinhas": {
+    "leste": "gaia-15-04",
+    "nordeste": "gaia-14-03",
+    "noroeste": "gaia-13-03",
+    "oeste": "gaia-13-04",
+    "sudoeste": "gaia-13-05",
+    "sudeste": "gaia-14-05"
+   }
+  },
+  {
+   "id": "gaia-15-04",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 4,
+    "q": 13,
+    "r": 4
+   },
+   "ref_px": [
+    1360.3,
+    368.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 41.7,
+   "longitude": 5.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064793110,
+   "vizinhas": {
+    "leste": "gaia-16-04",
+    "nordeste": "gaia-15-03",
+    "noroeste": "gaia-14-03",
+    "oeste": "gaia-14-04",
+    "sudoeste": "gaia-14-05",
+    "sudeste": "gaia-15-05"
+   }
+  },
+  {
+   "id": "gaia-16-04",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 4,
+    "q": 14,
+    "r": 4
+   },
+   "ref_px": [
+    1446.9,
+    368.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 41.7,
+   "longitude": 6.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064801029,
+   "vizinhas": {
+    "nordeste": "gaia-16-03",
+    "noroeste": "gaia-15-03",
+    "oeste": "gaia-15-04",
+    "sudoeste": "gaia-15-05",
+    "sudeste": "gaia-16-05"
+   }
+  },
+  {
+   "id": "gaia-00-05",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 5,
+    "q": -2,
+    "r": 5
+   },
+   "ref_px": [
+    104.6,
+    443.0
+   ],
+   "bioma": "mar",
+   "latitude": 40.8,
+   "longitude": -10.6,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064779054,
+   "vizinhas": {
+    "leste": "gaia-01-05",
+    "nordeste": "gaia-01-04",
+    "noroeste": "gaia-00-04",
+    "sudoeste": "gaia-00-06",
+    "sudeste": "gaia-01-06"
+   }
+  },
+  {
+   "id": "gaia-01-05",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 5,
+    "q": -1,
+    "r": 5
+   },
+   "ref_px": [
+    191.2,
+    443.0
+   ],
+   "bioma": "litoral",
+   "latitude": 40.8,
+   "longitude": -9.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064786973,
+   "vizinhas": {
+    "leste": "gaia-02-05",
+    "nordeste": "gaia-02-04",
+    "noroeste": "gaia-01-04",
+    "oeste": "gaia-00-05",
+    "sudoeste": "gaia-01-06",
+    "sudeste": "gaia-02-06"
+   }
+  },
+  {
+   "id": "gaia-02-05",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 5,
+    "q": 0,
+    "r": 5
+   },
+   "ref_px": [
+    277.8,
+    443.0
+   ],
+   "bioma": "campos",
+   "latitude": 40.8,
+   "longitude": -8.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064794892,
+   "vizinhas": {
+    "leste": "gaia-03-05",
+    "nordeste": "gaia-03-04",
+    "noroeste": "gaia-02-04",
+    "oeste": "gaia-01-05",
+    "sudoeste": "gaia-02-06",
+    "sudeste": "gaia-03-06"
+   }
+  },
+  {
+   "id": "gaia-03-05",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 5,
+    "q": 1,
+    "r": 5
+   },
+   "ref_px": [
+    364.4,
+    443.0
+   ],
+   "bioma": "campos",
+   "latitude": 40.8,
+   "longitude": -7.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064802811,
+   "vizinhas": {
+    "leste": "gaia-04-05",
+    "nordeste": "gaia-04-04",
+    "noroeste": "gaia-03-04",
+    "oeste": "gaia-02-05",
+    "sudoeste": "gaia-03-06",
+    "sudeste": "gaia-04-06"
+   }
+  },
+  {
+   "id": "gaia-04-05",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 5,
+    "q": 2,
+    "r": 5
+   },
+   "ref_px": [
+    451.0,
+    443.0
+   ],
+   "bioma": "campos",
+   "latitude": 40.8,
+   "longitude": -6.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064810730,
+   "vizinhas": {
+    "leste": "gaia-05-05",
+    "nordeste": "gaia-05-04",
+    "noroeste": "gaia-04-04",
+    "oeste": "gaia-03-05",
+    "sudoeste": "gaia-04-06",
+    "sudeste": "gaia-05-06"
+   }
+  },
+  {
+   "id": "gaia-05-05",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 5,
+    "q": 3,
+    "r": 5
+   },
+   "ref_px": [
+    537.6,
+    443.0
+   ],
+   "bioma": "planicies",
+   "latitude": 40.8,
+   "longitude": -5.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064818649,
+   "vizinhas": {
+    "leste": "gaia-06-05",
+    "nordeste": "gaia-06-04",
+    "noroeste": "gaia-05-04",
+    "oeste": "gaia-04-05",
+    "sudoeste": "gaia-05-06",
+    "sudeste": "gaia-06-06"
+   }
+  },
+  {
+   "id": "gaia-06-05",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 5,
+    "q": 4,
+    "r": 5
+   },
+   "ref_px": [
+    624.2,
+    443.0
+   ],
+   "bioma": "planicies",
+   "latitude": 40.8,
+   "longitude": -3.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064826568,
+   "vizinhas": {
+    "leste": "gaia-07-05",
+    "nordeste": "gaia-07-04",
+    "noroeste": "gaia-06-04",
+    "oeste": "gaia-05-05",
+    "sudoeste": "gaia-06-06",
+    "sudeste": "gaia-07-06"
+   }
+  },
+  {
+   "id": "gaia-07-05",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 5,
+    "q": 5,
+    "r": 5
+   },
+   "ref_px": [
+    710.8,
+    443.0
+   ],
+   "bioma": "planicies",
+   "latitude": 40.8,
+   "longitude": -2.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064834487,
+   "vizinhas": {
+    "leste": "gaia-08-05",
+    "nordeste": "gaia-08-04",
+    "noroeste": "gaia-07-04",
+    "oeste": "gaia-06-05",
+    "sudoeste": "gaia-07-06",
+    "sudeste": "gaia-08-06"
+   }
+  },
+  {
+   "id": "gaia-08-05",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 5,
+    "q": 6,
+    "r": 5
+   },
+   "ref_px": [
+    797.4,
+    443.0
+   ],
+   "bioma": "planicies",
+   "latitude": 40.8,
+   "longitude": -1.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064842406,
+   "vizinhas": {
+    "leste": "gaia-09-05",
+    "nordeste": "gaia-09-04",
+    "noroeste": "gaia-08-04",
+    "oeste": "gaia-07-05",
+    "sudoeste": "gaia-08-06",
+    "sudeste": "gaia-09-06"
+   }
+  },
+  {
+   "id": "gaia-09-05",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 5,
+    "q": 7,
+    "r": 5
+   },
+   "ref_px": [
+    884.0,
+    443.0
+   ],
+   "bioma": "planicies",
+   "latitude": 40.8,
+   "longitude": -0.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064850325,
+   "vizinhas": {
+    "leste": "gaia-10-05",
+    "nordeste": "gaia-10-04",
+    "noroeste": "gaia-09-04",
+    "oeste": "gaia-08-05",
+    "sudoeste": "gaia-09-06",
+    "sudeste": "gaia-10-06"
+   }
+  },
+  {
+   "id": "gaia-10-05",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 5,
+    "q": 8,
+    "r": 5
+   },
+   "ref_px": [
+    970.6,
+    443.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 40.8,
+   "longitude": 0.6,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": null,
+      "sai_por": "sudoeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064858244,
+   "vizinhas": {
+    "leste": "gaia-11-05",
+    "nordeste": "gaia-11-04",
+    "noroeste": "gaia-10-04",
+    "oeste": "gaia-09-05",
+    "sudoeste": "gaia-10-06",
+    "sudeste": "gaia-11-06"
+   }
+  },
+  {
+   "id": "gaia-11-05",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 5,
+    "q": 9,
+    "r": 5
+   },
+   "ref_px": [
+    1057.2,
+    443.0
+   ],
+   "bioma": "bosque_ambar",
+   "latitude": 40.8,
+   "longitude": 1.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064866163,
+   "vizinhas": {
+    "leste": "gaia-12-05",
+    "nordeste": "gaia-12-04",
+    "noroeste": "gaia-11-04",
+    "oeste": "gaia-10-05",
+    "sudoeste": "gaia-11-06",
+    "sudeste": "gaia-12-06"
+   }
+  },
+  {
+   "id": "gaia-12-05",
+   "nome": "Catarata de Cristal",
+   "grade": {
+    "col": 12,
+    "lin": 5,
+    "q": 10,
+    "r": 5
+   },
+   "ref_px": [
+    1143.8,
+    443.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 40.8,
+   "longitude": 2.9,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "nordeste",
+      "sai_por": "sudeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "cachoeira",
+     "nome": "Catarata de Cristal"
+    },
+    {
+     "tipo": "cristais",
+     "nome": "Cristais da Catarata"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064874082,
+   "vizinhas": {
+    "leste": "gaia-13-05",
+    "nordeste": "gaia-13-04",
+    "noroeste": "gaia-12-04",
+    "oeste": "gaia-11-05",
+    "sudoeste": "gaia-12-06",
+    "sudeste": "gaia-13-06"
+   }
+  },
+  {
+   "id": "gaia-13-05",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 5,
+    "q": 11,
+    "r": 5
+   },
+   "ref_px": [
+    1230.4,
+    443.0
+   ],
+   "bioma": "planicies",
+   "latitude": 40.8,
+   "longitude": 4.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064882001,
+   "vizinhas": {
+    "leste": "gaia-14-05",
+    "nordeste": "gaia-14-04",
+    "noroeste": "gaia-13-04",
+    "oeste": "gaia-12-05",
+    "sudoeste": "gaia-13-06",
+    "sudeste": "gaia-14-06"
+   }
+  },
+  {
+   "id": "gaia-14-05",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 5,
+    "q": 12,
+    "r": 5
+   },
+   "ref_px": [
+    1317.0,
+    443.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 40.8,
+   "longitude": 5.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064889920,
+   "vizinhas": {
+    "leste": "gaia-15-05",
+    "nordeste": "gaia-15-04",
+    "noroeste": "gaia-14-04",
+    "oeste": "gaia-13-05",
+    "sudoeste": "gaia-14-06",
+    "sudeste": "gaia-15-06"
+   }
+  },
+  {
+   "id": "gaia-15-05",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 5,
+    "q": 13,
+    "r": 5
+   },
+   "ref_px": [
+    1403.6,
+    443.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 40.8,
+   "longitude": 6.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064897839,
+   "vizinhas": {
+    "leste": "gaia-16-05",
+    "nordeste": "gaia-16-04",
+    "noroeste": "gaia-15-04",
+    "oeste": "gaia-14-05",
+    "sudoeste": "gaia-15-06",
+    "sudeste": "gaia-16-06"
+   }
+  },
+  {
+   "id": "gaia-16-05",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 5,
+    "q": 14,
+    "r": 5
+   },
+   "ref_px": [
+    1490.2,
+    443.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 40.8,
+   "longitude": 7.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064905758,
+   "vizinhas": {
+    "noroeste": "gaia-16-04",
+    "oeste": "gaia-15-05",
+    "sudoeste": "gaia-16-06"
+   }
+  },
+  {
+   "id": "gaia-00-06",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 6,
+    "q": -3,
+    "r": 6
+   },
+   "ref_px": [
+    61.3,
+    518.0
+   ],
+   "bioma": "mar",
+   "latitude": 39.9,
+   "longitude": -11.2,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064883783,
+   "vizinhas": {
+    "leste": "gaia-01-06",
+    "nordeste": "gaia-00-05",
+    "sudeste": "gaia-00-07"
+   }
+  },
+  {
+   "id": "gaia-01-06",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 6,
+    "q": -2,
+    "r": 6
+   },
+   "ref_px": [
+    147.9,
+    518.0
+   ],
+   "bioma": "litoral",
+   "latitude": 39.9,
+   "longitude": -10.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064891702,
+   "vizinhas": {
+    "leste": "gaia-02-06",
+    "nordeste": "gaia-01-05",
+    "noroeste": "gaia-00-05",
+    "oeste": "gaia-00-06",
+    "sudoeste": "gaia-00-07",
+    "sudeste": "gaia-01-07"
+   }
+  },
+  {
+   "id": "gaia-02-06",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 6,
+    "q": -1,
+    "r": 6
+   },
+   "ref_px": [
+    234.5,
+    518.0
+   ],
+   "bioma": "campos",
+   "latitude": 39.9,
+   "longitude": -8.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064899621,
+   "vizinhas": {
+    "leste": "gaia-03-06",
+    "nordeste": "gaia-02-05",
+    "noroeste": "gaia-01-05",
+    "oeste": "gaia-01-06",
+    "sudoeste": "gaia-01-07",
+    "sudeste": "gaia-02-07"
+   }
+  },
+  {
+   "id": "gaia-03-06",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 6,
+    "q": 0,
+    "r": 6
+   },
+   "ref_px": [
+    321.1,
+    518.0
+   ],
+   "bioma": "campos",
+   "latitude": 39.9,
+   "longitude": -7.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064907540,
+   "vizinhas": {
+    "leste": "gaia-04-06",
+    "nordeste": "gaia-03-05",
+    "noroeste": "gaia-02-05",
+    "oeste": "gaia-02-06",
+    "sudoeste": "gaia-02-07",
+    "sudeste": "gaia-03-07"
+   }
+  },
+  {
+   "id": "gaia-04-06",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 6,
+    "q": 1,
+    "r": 6
+   },
+   "ref_px": [
+    407.7,
+    518.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.9,
+   "longitude": -6.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064915459,
+   "vizinhas": {
+    "leste": "gaia-05-06",
+    "nordeste": "gaia-04-05",
+    "noroeste": "gaia-03-05",
+    "oeste": "gaia-03-06",
+    "sudoeste": "gaia-03-07",
+    "sudeste": "gaia-04-07"
+   }
+  },
+  {
+   "id": "gaia-05-06",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 6,
+    "q": 2,
+    "r": 6
+   },
+   "ref_px": [
+    494.3,
+    518.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.9,
+   "longitude": -5.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064923378,
+   "vizinhas": {
+    "leste": "gaia-06-06",
+    "nordeste": "gaia-05-05",
+    "noroeste": "gaia-04-05",
+    "oeste": "gaia-04-06",
+    "sudoeste": "gaia-04-07",
+    "sudeste": "gaia-05-07"
+   }
+  },
+  {
+   "id": "gaia-06-06",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 6,
+    "q": 3,
+    "r": 6
+   },
+   "ref_px": [
+    580.9,
+    518.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.9,
+   "longitude": -4.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064931297,
+   "vizinhas": {
+    "leste": "gaia-07-06",
+    "nordeste": "gaia-06-05",
+    "noroeste": "gaia-05-05",
+    "oeste": "gaia-05-06",
+    "sudoeste": "gaia-05-07",
+    "sudeste": "gaia-06-07"
+   }
+  },
+  {
+   "id": "gaia-07-06",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 6,
+    "q": 4,
+    "r": 6
+   },
+   "ref_px": [
+    667.5,
+    518.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.9,
+   "longitude": -3.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064939216,
+   "vizinhas": {
+    "leste": "gaia-08-06",
+    "nordeste": "gaia-07-05",
+    "noroeste": "gaia-06-05",
+    "oeste": "gaia-06-06",
+    "sudoeste": "gaia-06-07",
+    "sudeste": "gaia-07-07"
+   }
+  },
+  {
+   "id": "gaia-08-06",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 6,
+    "q": 5,
+    "r": 6
+   },
+   "ref_px": [
+    754.1,
+    518.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.9,
+   "longitude": -2.2,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": "leste",
+      "sai_por": "sudoeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064947135,
+   "vizinhas": {
+    "leste": "gaia-09-06",
+    "nordeste": "gaia-08-05",
+    "noroeste": "gaia-07-05",
+    "oeste": "gaia-07-06",
+    "sudoeste": "gaia-07-07",
+    "sudeste": "gaia-08-07"
+   }
+  },
+  {
+   "id": "gaia-09-06",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 6,
+    "q": 6,
+    "r": 6
+   },
+   "ref_px": [
+    840.7,
+    518.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.9,
+   "longitude": -1.1,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": "leste",
+      "sai_por": "oeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064955054,
+   "vizinhas": {
+    "leste": "gaia-10-06",
+    "nordeste": "gaia-09-05",
+    "noroeste": "gaia-08-05",
+    "oeste": "gaia-08-06",
+    "sudoeste": "gaia-08-07",
+    "sudeste": "gaia-09-07"
+   }
+  },
+  {
+   "id": "gaia-10-06",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 6,
+    "q": 7,
+    "r": 6
+   },
+   "ref_px": [
+    927.3,
+    518.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 39.9,
+   "longitude": 0.1,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": "nordeste",
+      "sai_por": "oeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1064962973,
+   "vizinhas": {
+    "leste": "gaia-11-06",
+    "nordeste": "gaia-10-05",
+    "noroeste": "gaia-09-05",
+    "oeste": "gaia-09-06",
+    "sudoeste": "gaia-09-07",
+    "sudeste": "gaia-10-07"
+   }
+  },
+  {
+   "id": "gaia-11-06",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 6,
+    "q": 8,
+    "r": 6
+   },
+   "ref_px": [
+    1013.9,
+    518.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 39.9,
+   "longitude": 1.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064970892,
+   "vizinhas": {
+    "leste": "gaia-12-06",
+    "nordeste": "gaia-11-05",
+    "noroeste": "gaia-10-05",
+    "oeste": "gaia-10-06",
+    "sudoeste": "gaia-10-07",
+    "sudeste": "gaia-11-07"
+   }
+  },
+  {
+   "id": "gaia-12-06",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 6,
+    "q": 9,
+    "r": 6
+   },
+   "ref_px": [
+    1100.5,
+    518.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 39.9,
+   "longitude": 2.3,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "leste",
+      "sai_por": "sudeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064978811,
+   "vizinhas": {
+    "leste": "gaia-13-06",
+    "nordeste": "gaia-12-05",
+    "noroeste": "gaia-11-05",
+    "oeste": "gaia-11-06",
+    "sudoeste": "gaia-11-07",
+    "sudeste": "gaia-12-07"
+   }
+  },
+  {
+   "id": "gaia-13-06",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 6,
+    "q": 10,
+    "r": 6
+   },
+   "ref_px": [
+    1187.1,
+    518.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 39.9,
+   "longitude": 3.5,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "noroeste",
+      "sai_por": "oeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064986730,
+   "vizinhas": {
+    "leste": "gaia-14-06",
+    "nordeste": "gaia-13-05",
+    "noroeste": "gaia-12-05",
+    "oeste": "gaia-12-06",
+    "sudoeste": "gaia-12-07",
+    "sudeste": "gaia-13-07"
+   }
+  },
+  {
+   "id": "gaia-14-06",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 6,
+    "q": 11,
+    "r": 6
+   },
+   "ref_px": [
+    1273.7,
+    518.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.9,
+   "longitude": 4.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064994649,
+   "vizinhas": {
+    "leste": "gaia-15-06",
+    "nordeste": "gaia-14-05",
+    "noroeste": "gaia-13-05",
+    "oeste": "gaia-13-06",
+    "sudoeste": "gaia-13-07",
+    "sudeste": "gaia-14-07"
+   }
+  },
+  {
+   "id": "gaia-15-06",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 6,
+    "q": 12,
+    "r": 6
+   },
+   "ref_px": [
+    1360.3,
+    518.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 39.9,
+   "longitude": 5.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065002568,
+   "vizinhas": {
+    "leste": "gaia-16-06",
+    "nordeste": "gaia-15-05",
+    "noroeste": "gaia-14-05",
+    "oeste": "gaia-14-06",
+    "sudoeste": "gaia-14-07",
+    "sudeste": "gaia-15-07"
+   }
+  },
+  {
+   "id": "gaia-16-06",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 6,
+    "q": 13,
+    "r": 6
+   },
+   "ref_px": [
+    1446.9,
+    518.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 39.9,
+   "longitude": 6.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065010487,
+   "vizinhas": {
+    "nordeste": "gaia-16-05",
+    "noroeste": "gaia-15-05",
+    "oeste": "gaia-15-06",
+    "sudoeste": "gaia-15-07",
+    "sudeste": "gaia-16-07"
+   }
+  },
+  {
+   "id": "gaia-00-07",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 7,
+    "q": -3,
+    "r": 7
+   },
+   "ref_px": [
+    104.6,
+    593.0
+   ],
+   "bioma": "mar",
+   "latitude": 39.1,
+   "longitude": -10.6,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064988512,
+   "vizinhas": {
+    "leste": "gaia-01-07",
+    "nordeste": "gaia-01-06",
+    "noroeste": "gaia-00-06",
+    "sudoeste": "gaia-00-08",
+    "sudeste": "gaia-01-08"
+   }
+  },
+  {
+   "id": "gaia-01-07",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 7,
+    "q": -2,
+    "r": 7
+   },
+   "ref_px": [
+    191.2,
+    593.0
+   ],
+   "bioma": "litoral",
+   "latitude": 39.1,
+   "longitude": -9.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1064996431,
+   "vizinhas": {
+    "leste": "gaia-02-07",
+    "nordeste": "gaia-02-06",
+    "noroeste": "gaia-01-06",
+    "oeste": "gaia-00-07",
+    "sudoeste": "gaia-01-08",
+    "sudeste": "gaia-02-08"
+   }
+  },
+  {
+   "id": "gaia-02-07",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 7,
+    "q": -1,
+    "r": 7
+   },
+   "ref_px": [
+    277.8,
+    593.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 39.1,
+   "longitude": -8.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065004350,
+   "vizinhas": {
+    "leste": "gaia-03-07",
+    "nordeste": "gaia-03-06",
+    "noroeste": "gaia-02-06",
+    "oeste": "gaia-01-07",
+    "sudoeste": "gaia-02-08",
+    "sudeste": "gaia-03-08"
+   }
+  },
+  {
+   "id": "gaia-03-07",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 7,
+    "q": 0,
+    "r": 7
+   },
+   "ref_px": [
+    364.4,
+    593.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 39.1,
+   "longitude": -7.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065012269,
+   "vizinhas": {
+    "leste": "gaia-04-07",
+    "nordeste": "gaia-04-06",
+    "noroeste": "gaia-03-06",
+    "oeste": "gaia-02-07",
+    "sudoeste": "gaia-03-08",
+    "sudeste": "gaia-04-08"
+   }
+  },
+  {
+   "id": "gaia-04-07",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 7,
+    "q": 1,
+    "r": 7
+   },
+   "ref_px": [
+    451.0,
+    593.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 39.1,
+   "longitude": -6.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065020188,
+   "vizinhas": {
+    "leste": "gaia-05-07",
+    "nordeste": "gaia-05-06",
+    "noroeste": "gaia-04-06",
+    "oeste": "gaia-03-07",
+    "sudoeste": "gaia-04-08",
+    "sudeste": "gaia-05-08"
+   }
+  },
+  {
+   "id": "gaia-05-07",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 7,
+    "q": 2,
+    "r": 7
+   },
+   "ref_px": [
+    537.6,
+    593.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 39.1,
+   "longitude": -5.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065028107,
+   "vizinhas": {
+    "leste": "gaia-06-07",
+    "nordeste": "gaia-06-06",
+    "noroeste": "gaia-05-06",
+    "oeste": "gaia-04-07",
+    "sudoeste": "gaia-05-08",
+    "sudeste": "gaia-06-08"
+   }
+  },
+  {
+   "id": "gaia-06-07",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 7,
+    "q": 3,
+    "r": 7
+   },
+   "ref_px": [
+    624.2,
+    593.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.1,
+   "longitude": -3.9,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": "leste",
+      "sai_por": "sudeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065036026,
+   "vizinhas": {
+    "leste": "gaia-07-07",
+    "nordeste": "gaia-07-06",
+    "noroeste": "gaia-06-06",
+    "oeste": "gaia-05-07",
+    "sudoeste": "gaia-06-08",
+    "sudeste": "gaia-07-08"
+   }
+  },
+  {
+   "id": "gaia-07-07",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 7,
+    "q": 4,
+    "r": 7
+   },
+   "ref_px": [
+    710.8,
+    593.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.1,
+   "longitude": -2.7,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": "nordeste",
+      "sai_por": "oeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065043945,
+   "vizinhas": {
+    "leste": "gaia-08-07",
+    "nordeste": "gaia-08-06",
+    "noroeste": "gaia-07-06",
+    "oeste": "gaia-06-07",
+    "sudoeste": "gaia-07-08",
+    "sudeste": "gaia-08-08"
+   }
+  },
+  {
+   "id": "gaia-08-07",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 7,
+    "q": 5,
+    "r": 7
+   },
+   "ref_px": [
+    797.4,
+    593.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.1,
+   "longitude": -1.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Nobre",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065051864,
+   "vizinhas": {
+    "leste": "gaia-09-07",
+    "nordeste": "gaia-09-06",
+    "noroeste": "gaia-08-06",
+    "oeste": "gaia-07-07",
+    "sudoeste": "gaia-08-08",
+    "sudeste": "gaia-09-08"
+   }
+  },
+  {
+   "id": "gaia-09-07",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 7,
+    "q": 6,
+    "r": 7
+   },
+   "ref_px": [
+    884.0,
+    593.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 39.1,
+   "longitude": -0.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065059783,
+   "vizinhas": {
+    "leste": "gaia-10-07",
+    "nordeste": "gaia-10-06",
+    "noroeste": "gaia-09-06",
+    "oeste": "gaia-08-07",
+    "sudoeste": "gaia-09-08",
+    "sudeste": "gaia-10-08"
+   }
+  },
+  {
+   "id": "gaia-10-07",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 7,
+    "q": 7,
+    "r": 7
+   },
+   "ref_px": [
+    970.6,
+    593.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 39.1,
+   "longitude": 0.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065067702,
+   "vizinhas": {
+    "leste": "gaia-11-07",
+    "nordeste": "gaia-11-06",
+    "noroeste": "gaia-10-06",
+    "oeste": "gaia-09-07",
+    "sudoeste": "gaia-10-08",
+    "sudeste": "gaia-11-08"
+   }
+  },
+  {
+   "id": "gaia-11-07",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 7,
+    "q": 8,
+    "r": 7
+   },
+   "ref_px": [
+    1057.2,
+    593.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 39.1,
+   "longitude": 1.8,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "leste",
+      "sai_por": "sudoeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065075621,
+   "vizinhas": {
+    "leste": "gaia-12-07",
+    "nordeste": "gaia-12-06",
+    "noroeste": "gaia-11-06",
+    "oeste": "gaia-10-07",
+    "sudoeste": "gaia-11-08",
+    "sudeste": "gaia-12-08"
+   }
+  },
+  {
+   "id": "gaia-12-07",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 7,
+    "q": 9,
+    "r": 7
+   },
+   "ref_px": [
+    1143.8,
+    593.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.1,
+   "longitude": 2.9,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "noroeste",
+      "sai_por": "oeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065083540,
+   "vizinhas": {
+    "leste": "gaia-13-07",
+    "nordeste": "gaia-13-06",
+    "noroeste": "gaia-12-06",
+    "oeste": "gaia-11-07",
+    "sudoeste": "gaia-12-08",
+    "sudeste": "gaia-13-08"
+   }
+  },
+  {
+   "id": "gaia-13-07",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 7,
+    "q": 10,
+    "r": 7
+   },
+   "ref_px": [
+    1230.4,
+    593.0
+   ],
+   "bioma": "planicies",
+   "latitude": 39.1,
+   "longitude": 4.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065091459,
+   "vizinhas": {
+    "leste": "gaia-14-07",
+    "nordeste": "gaia-14-06",
+    "noroeste": "gaia-13-06",
+    "oeste": "gaia-12-07",
+    "sudoeste": "gaia-13-08",
+    "sudeste": "gaia-14-08"
+   }
+  },
+  {
+   "id": "gaia-14-07",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 7,
+    "q": 11,
+    "r": 7
+   },
+   "ref_px": [
+    1317.0,
+    593.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 39.1,
+   "longitude": 5.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065099378,
+   "vizinhas": {
+    "leste": "gaia-15-07",
+    "nordeste": "gaia-15-06",
+    "noroeste": "gaia-14-06",
+    "oeste": "gaia-13-07",
+    "sudoeste": "gaia-14-08",
+    "sudeste": "gaia-15-08"
+   }
+  },
+  {
+   "id": "gaia-15-07",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 7,
+    "q": 12,
+    "r": 7
+   },
+   "ref_px": [
+    1403.6,
+    593.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 39.1,
+   "longitude": 6.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "leste",
+    "sudoeste",
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065107297,
+   "vizinhas": {
+    "leste": "gaia-16-07",
+    "nordeste": "gaia-16-06",
+    "noroeste": "gaia-15-06",
+    "oeste": "gaia-14-07",
+    "sudoeste": "gaia-15-08",
+    "sudeste": "gaia-16-08"
+   }
+  },
+  {
+   "id": "gaia-16-07",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 7,
+    "q": 13,
+    "r": 7
+   },
+   "ref_px": [
+    1490.2,
+    593.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 39.1,
+   "longitude": 7.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "noroeste",
+    "oeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065115216,
+   "vizinhas": {
+    "noroeste": "gaia-16-06",
+    "oeste": "gaia-15-07",
+    "sudoeste": "gaia-16-08"
+   }
+  },
+  {
+   "id": "gaia-00-08",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 8,
+    "q": -4,
+    "r": 8
+   },
+   "ref_px": [
+    61.3,
+    668.0
+   ],
+   "bioma": "mar",
+   "latitude": 38.2,
+   "longitude": -11.2,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065093241,
+   "vizinhas": {
+    "leste": "gaia-01-08",
+    "nordeste": "gaia-00-07",
+    "sudeste": "gaia-00-09"
+   }
+  },
+  {
+   "id": "gaia-01-08",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 8,
+    "q": -3,
+    "r": 8
+   },
+   "ref_px": [
+    147.9,
+    668.0
+   ],
+   "bioma": "litoral",
+   "latitude": 38.2,
+   "longitude": -10.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065101160,
+   "vizinhas": {
+    "leste": "gaia-02-08",
+    "nordeste": "gaia-01-07",
+    "noroeste": "gaia-00-07",
+    "oeste": "gaia-00-08",
+    "sudoeste": "gaia-00-09",
+    "sudeste": "gaia-01-09"
+   }
+  },
+  {
+   "id": "gaia-02-08",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 8,
+    "q": -2,
+    "r": 8
+   },
+   "ref_px": [
+    234.5,
+    668.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 38.2,
+   "longitude": -8.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065109079,
+   "vizinhas": {
+    "leste": "gaia-03-08",
+    "nordeste": "gaia-02-07",
+    "noroeste": "gaia-01-07",
+    "oeste": "gaia-01-08",
+    "sudoeste": "gaia-01-09",
+    "sudeste": "gaia-02-09"
+   }
+  },
+  {
+   "id": "gaia-03-08",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 8,
+    "q": -1,
+    "r": 8
+   },
+   "ref_px": [
+    321.1,
+    668.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 38.2,
+   "longitude": -7.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "pedra_runica",
+     "nome": "Pedra rúnica",
+     "forma": "redonda"
+    },
+    {
+     "tipo": "ruinas",
+     "nome": "Ruínas"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065116998,
+   "vizinhas": {
+    "leste": "gaia-04-08",
+    "nordeste": "gaia-03-07",
+    "noroeste": "gaia-02-07",
+    "oeste": "gaia-02-08",
+    "sudoeste": "gaia-02-09",
+    "sudeste": "gaia-03-09"
+   }
+  },
+  {
+   "id": "gaia-04-08",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 8,
+    "q": 0,
+    "r": 8
+   },
+   "ref_px": [
+    407.7,
+    668.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 38.2,
+   "longitude": -6.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065124917,
+   "vizinhas": {
+    "leste": "gaia-05-08",
+    "nordeste": "gaia-04-07",
+    "noroeste": "gaia-03-07",
+    "oeste": "gaia-03-08",
+    "sudoeste": "gaia-03-09",
+    "sudeste": "gaia-04-09"
+   }
+  },
+  {
+   "id": "gaia-05-08",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 8,
+    "q": 1,
+    "r": 8
+   },
+   "ref_px": [
+    494.3,
+    668.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 38.2,
+   "longitude": -5.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065132836,
+   "vizinhas": {
+    "leste": "gaia-06-08",
+    "nordeste": "gaia-05-07",
+    "noroeste": "gaia-04-07",
+    "oeste": "gaia-04-08",
+    "sudoeste": "gaia-04-09",
+    "sudeste": "gaia-05-09"
+   }
+  },
+  {
+   "id": "gaia-06-08",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 8,
+    "q": 2,
+    "r": 8
+   },
+   "ref_px": [
+    580.9,
+    668.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 38.2,
+   "longitude": -4.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065140755,
+   "vizinhas": {
+    "leste": "gaia-07-08",
+    "nordeste": "gaia-06-07",
+    "noroeste": "gaia-05-07",
+    "oeste": "gaia-05-08",
+    "sudoeste": "gaia-05-09",
+    "sudeste": "gaia-06-09"
+   }
+  },
+  {
+   "id": "gaia-07-08",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 8,
+    "q": 3,
+    "r": 8
+   },
+   "ref_px": [
+    667.5,
+    668.0
+   ],
+   "bioma": "planicies",
+   "latitude": 38.2,
+   "longitude": -3.3,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": "noroeste",
+      "sai_por": "sudeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065148674,
+   "vizinhas": {
+    "leste": "gaia-08-08",
+    "nordeste": "gaia-07-07",
+    "noroeste": "gaia-06-07",
+    "oeste": "gaia-06-08",
+    "sudoeste": "gaia-06-09",
+    "sudeste": "gaia-07-09"
+   }
+  },
+  {
+   "id": "gaia-08-08",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 8,
+    "q": 4,
+    "r": 8
+   },
+   "ref_px": [
+    754.1,
+    668.0
+   ],
+   "bioma": "planicies",
+   "latitude": 38.2,
+   "longitude": -2.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "pedra_runica",
+     "nome": "Pedra rúnica",
+     "forma": "redonda"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065156593,
+   "vizinhas": {
+    "leste": "gaia-09-08",
+    "nordeste": "gaia-08-07",
+    "noroeste": "gaia-07-07",
+    "oeste": "gaia-07-08",
+    "sudoeste": "gaia-07-09",
+    "sudeste": "gaia-08-09"
+   }
+  },
+  {
+   "id": "gaia-09-08",
+   "nome": "Uz",
+   "grade": {
+    "col": 9,
+    "lin": 8,
+    "q": 5,
+    "r": 8
+   },
+   "ref_px": [
+    840.7,
+    668.0
+   ],
+   "bioma": "planicies",
+   "latitude": 38.2,
+   "longitude": -1.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": null,
+   "assentamentos": [
+    {
+     "nome": "Uz",
+     "tipo": "Vila"
+    }
+   ],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065164512,
+   "vizinhas": {
+    "leste": "gaia-10-08",
+    "nordeste": "gaia-09-07",
+    "noroeste": "gaia-08-07",
+    "oeste": "gaia-08-08",
+    "sudoeste": "gaia-08-09",
+    "sudeste": "gaia-09-09"
+   }
+  },
+  {
+   "id": "gaia-10-08",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 8,
+    "q": 6,
+    "r": 8
+   },
+   "ref_px": [
+    927.3,
+    668.0
+   ],
+   "bioma": "planicies",
+   "latitude": 38.2,
+   "longitude": 0.1,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "leste",
+      "sai_por": "sudoeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065172431,
+   "vizinhas": {
+    "leste": "gaia-11-08",
+    "nordeste": "gaia-10-07",
+    "noroeste": "gaia-09-07",
+    "oeste": "gaia-09-08",
+    "sudoeste": "gaia-09-09",
+    "sudeste": "gaia-10-09"
+   }
+  },
+  {
+   "id": "gaia-11-08",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 8,
+    "q": 7,
+    "r": 8
+   },
+   "ref_px": [
+    1013.9,
+    668.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 38.2,
+   "longitude": 1.2,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "nordeste",
+      "sai_por": "oeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065180350,
+   "vizinhas": {
+    "leste": "gaia-12-08",
+    "nordeste": "gaia-11-07",
+    "noroeste": "gaia-10-07",
+    "oeste": "gaia-10-08",
+    "sudoeste": "gaia-10-09",
+    "sudeste": "gaia-11-09"
+   }
+  },
+  {
+   "id": "gaia-12-08",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 8,
+    "q": 8,
+    "r": 8
+   },
+   "ref_px": [
+    1100.5,
+    668.0
+   ],
+   "bioma": "planicies",
+   "latitude": 38.2,
+   "longitude": 2.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065188269,
+   "vizinhas": {
+    "leste": "gaia-13-08",
+    "nordeste": "gaia-12-07",
+    "noroeste": "gaia-11-07",
+    "oeste": "gaia-11-08",
+    "sudoeste": "gaia-11-09",
+    "sudeste": "gaia-12-09"
+   }
+  },
+  {
+   "id": "gaia-13-08",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 8,
+    "q": 9,
+    "r": 8
+   },
+   "ref_px": [
+    1187.1,
+    668.0
+   ],
+   "bioma": "planicies",
+   "latitude": 38.2,
+   "longitude": 3.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "pedra_runica",
+     "nome": "Pedra rúnica",
+     "forma": "em_pe"
+    }
+   ],
+   "rotas": [],
+   "muralha": [
+    "sudoeste",
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065196188,
+   "vizinhas": {
+    "leste": "gaia-14-08",
+    "nordeste": "gaia-13-07",
+    "noroeste": "gaia-12-07",
+    "oeste": "gaia-12-08",
+    "sudoeste": "gaia-12-09",
+    "sudeste": "gaia-13-09"
+   }
+  },
+  {
+   "id": "gaia-14-08",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 8,
+    "q": 10,
+    "r": 8
+   },
+   "ref_px": [
+    1273.7,
+    668.0
+   ],
+   "bioma": "planicies",
+   "latitude": 38.2,
+   "longitude": 4.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "leste",
+    "sudoeste",
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065204107,
+   "vizinhas": {
+    "leste": "gaia-15-08",
+    "nordeste": "gaia-14-07",
+    "noroeste": "gaia-13-07",
+    "oeste": "gaia-13-08",
+    "sudoeste": "gaia-13-09",
+    "sudeste": "gaia-14-09"
+   }
+  },
+  {
+   "id": "gaia-15-08",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 8,
+    "q": 11,
+    "r": 8
+   },
+   "ref_px": [
+    1360.3,
+    668.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 38.2,
+   "longitude": 5.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "nordeste",
+    "noroeste",
+    "oeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065212026,
+   "vizinhas": {
+    "leste": "gaia-16-08",
+    "nordeste": "gaia-15-07",
+    "noroeste": "gaia-14-07",
+    "oeste": "gaia-14-08",
+    "sudoeste": "gaia-14-09",
+    "sudeste": "gaia-15-09"
+   }
+  },
+  {
+   "id": "gaia-16-08",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 8,
+    "q": 12,
+    "r": 8
+   },
+   "ref_px": [
+    1446.9,
+    668.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 38.2,
+   "longitude": 6.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "noroeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065219945,
+   "vizinhas": {
+    "nordeste": "gaia-16-07",
+    "noroeste": "gaia-15-07",
+    "oeste": "gaia-15-08",
+    "sudoeste": "gaia-15-09",
+    "sudeste": "gaia-16-09"
+   }
+  },
+  {
+   "id": "gaia-00-09",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 9,
+    "q": -4,
+    "r": 9
+   },
+   "ref_px": [
+    104.6,
+    743.0
+   ],
+   "bioma": "litoral",
+   "latitude": 37.3,
+   "longitude": -10.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065197970,
+   "vizinhas": {
+    "leste": "gaia-01-09",
+    "nordeste": "gaia-01-08",
+    "noroeste": "gaia-00-08",
+    "sudoeste": "gaia-00-10",
+    "sudeste": "gaia-01-10"
+   }
+  },
+  {
+   "id": "gaia-01-09",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 9,
+    "q": -3,
+    "r": 9
+   },
+   "ref_px": [
+    191.2,
+    743.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 37.3,
+   "longitude": -9.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065205889,
+   "vizinhas": {
+    "leste": "gaia-02-09",
+    "nordeste": "gaia-02-08",
+    "noroeste": "gaia-01-08",
+    "oeste": "gaia-00-09",
+    "sudoeste": "gaia-01-10",
+    "sudeste": "gaia-02-10"
+   }
+  },
+  {
+   "id": "gaia-02-09",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 9,
+    "q": -2,
+    "r": 9
+   },
+   "ref_px": [
+    277.8,
+    743.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 37.3,
+   "longitude": -8.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065213808,
+   "vizinhas": {
+    "leste": "gaia-03-09",
+    "nordeste": "gaia-03-08",
+    "noroeste": "gaia-02-08",
+    "oeste": "gaia-01-09",
+    "sudoeste": "gaia-02-10",
+    "sudeste": "gaia-03-10"
+   }
+  },
+  {
+   "id": "gaia-03-09",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 9,
+    "q": -1,
+    "r": 9
+   },
+   "ref_px": [
+    364.4,
+    743.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 37.3,
+   "longitude": -7.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065221727,
+   "vizinhas": {
+    "leste": "gaia-04-09",
+    "nordeste": "gaia-04-08",
+    "noroeste": "gaia-03-08",
+    "oeste": "gaia-02-09",
+    "sudoeste": "gaia-03-10",
+    "sudeste": "gaia-04-10"
+   }
+  },
+  {
+   "id": "gaia-04-09",
+   "nome": "Reino Inferior",
+   "grade": {
+    "col": 4,
+    "lin": 9,
+    "q": 0,
+    "r": 9
+   },
+   "ref_px": [
+    451.0,
+    743.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 37.3,
+   "longitude": -6.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": "Reino Inferior",
+   "assentamentos": [
+    {
+     "nome": "Reino Inferior",
+     "tipo": "Vila"
+    }
+   ],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065229646,
+   "vizinhas": {
+    "leste": "gaia-05-09",
+    "nordeste": "gaia-05-08",
+    "noroeste": "gaia-04-08",
+    "oeste": "gaia-03-09",
+    "sudoeste": "gaia-04-10",
+    "sudeste": "gaia-05-10"
+   }
+  },
+  {
+   "id": "gaia-05-09",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 9,
+    "q": 1,
+    "r": 9
+   },
+   "ref_px": [
+    537.6,
+    743.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 37.3,
+   "longitude": -5.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065237565,
+   "vizinhas": {
+    "leste": "gaia-06-09",
+    "nordeste": "gaia-06-08",
+    "noroeste": "gaia-05-08",
+    "oeste": "gaia-04-09",
+    "sudoeste": "gaia-05-10",
+    "sudeste": "gaia-06-10"
+   }
+  },
+  {
+   "id": "gaia-06-09",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 9,
+    "q": 2,
+    "r": 9
+   },
+   "ref_px": [
+    624.2,
+    743.0
+   ],
+   "bioma": "planicies",
+   "latitude": 37.3,
+   "longitude": -3.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065245484,
+   "vizinhas": {
+    "leste": "gaia-07-09",
+    "nordeste": "gaia-07-08",
+    "noroeste": "gaia-06-08",
+    "oeste": "gaia-05-09",
+    "sudoeste": "gaia-06-10",
+    "sudeste": "gaia-07-10"
+   }
+  },
+  {
+   "id": "gaia-07-09",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 9,
+    "q": 3,
+    "r": 9
+   },
+   "ref_px": [
+    710.8,
+    743.0
+   ],
+   "bioma": "planicies",
+   "latitude": 37.3,
+   "longitude": -2.7,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": "noroeste",
+      "sai_por": "leste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065253403,
+   "vizinhas": {
+    "leste": "gaia-08-09",
+    "nordeste": "gaia-08-08",
+    "noroeste": "gaia-07-08",
+    "oeste": "gaia-06-09",
+    "sudoeste": "gaia-07-10",
+    "sudeste": "gaia-08-10"
+   }
+  },
+  {
+   "id": "gaia-08-09",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 9,
+    "q": 4,
+    "r": 9
+   },
+   "ref_px": [
+    797.4,
+    743.0
+   ],
+   "bioma": "planicies",
+   "latitude": 37.3,
+   "longitude": -1.6,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": "oeste",
+      "sai_por": "sudeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065261322,
+   "vizinhas": {
+    "leste": "gaia-09-09",
+    "nordeste": "gaia-09-08",
+    "noroeste": "gaia-08-08",
+    "oeste": "gaia-07-09",
+    "sudoeste": "gaia-08-10",
+    "sudeste": "gaia-09-10"
+   }
+  },
+  {
+   "id": "gaia-09-09",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 9,
+    "q": 5,
+    "r": 9
+   },
+   "ref_px": [
+    884.0,
+    743.0
+   ],
+   "bioma": "planicies",
+   "latitude": 37.3,
+   "longitude": -0.5,
+   "agua": {
+    "rios": [
+     {
+      "rio": 2,
+      "entra_por": "nordeste",
+      "sai_por": "sudoeste"
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065269241,
+   "vizinhas": {
+    "leste": "gaia-10-09",
+    "nordeste": "gaia-10-08",
+    "noroeste": "gaia-09-08",
+    "oeste": "gaia-08-09",
+    "sudoeste": "gaia-09-10",
+    "sudeste": "gaia-10-10"
+   }
+  },
+  {
+   "id": "gaia-10-09",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 9,
+    "q": 6,
+    "r": 9
+   },
+   "ref_px": [
+    970.6,
+    743.0
+   ],
+   "bioma": "campos",
+   "latitude": 37.3,
+   "longitude": 0.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065277160,
+   "vizinhas": {
+    "leste": "gaia-11-09",
+    "nordeste": "gaia-11-08",
+    "noroeste": "gaia-10-08",
+    "oeste": "gaia-09-09",
+    "sudoeste": "gaia-10-10",
+    "sudeste": "gaia-11-10"
+   }
+  },
+  {
+   "id": "gaia-11-09",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 9,
+    "q": 7,
+    "r": 9
+   },
+   "ref_px": [
+    1057.2,
+    743.0
+   ],
+   "bioma": "campos",
+   "latitude": 37.3,
+   "longitude": 1.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "leste",
+    "sudoeste",
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065285079,
+   "vizinhas": {
+    "leste": "gaia-12-09",
+    "nordeste": "gaia-12-08",
+    "noroeste": "gaia-11-08",
+    "oeste": "gaia-10-09",
+    "sudoeste": "gaia-11-10",
+    "sudeste": "gaia-12-10"
+   }
+  },
+  {
+   "id": "gaia-12-09",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 9,
+    "q": 8,
+    "r": 9
+   },
+   "ref_px": [
+    1143.8,
+    743.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 37.3,
+   "longitude": 2.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "nordeste",
+    "noroeste",
+    "oeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065292998,
+   "vizinhas": {
+    "leste": "gaia-13-09",
+    "nordeste": "gaia-13-08",
+    "noroeste": "gaia-12-08",
+    "oeste": "gaia-11-09",
+    "sudoeste": "gaia-12-10",
+    "sudeste": "gaia-13-10"
+   }
+  },
+  {
+   "id": "gaia-13-09",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 9,
+    "q": 9,
+    "r": 9
+   },
+   "ref_px": [
+    1230.4,
+    743.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 37.3,
+   "longitude": 4.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "nordeste",
+    "noroeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065300917,
+   "vizinhas": {
+    "leste": "gaia-14-09",
+    "nordeste": "gaia-14-08",
+    "noroeste": "gaia-13-08",
+    "oeste": "gaia-12-09",
+    "sudoeste": "gaia-13-10",
+    "sudeste": "gaia-14-10"
+   }
+  },
+  {
+   "id": "gaia-14-09",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 9,
+    "q": 10,
+    "r": 9
+   },
+   "ref_px": [
+    1317.0,
+    743.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 37.3,
+   "longitude": 5.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "noroeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065308836,
+   "vizinhas": {
+    "leste": "gaia-15-09",
+    "nordeste": "gaia-15-08",
+    "noroeste": "gaia-14-08",
+    "oeste": "gaia-13-09",
+    "sudoeste": "gaia-14-10",
+    "sudeste": "gaia-15-10"
+   }
+  },
+  {
+   "id": "gaia-15-09",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 9,
+    "q": 11,
+    "r": 9
+   },
+   "ref_px": [
+    1403.6,
+    743.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 37.3,
+   "longitude": 6.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065316755,
+   "vizinhas": {
+    "leste": "gaia-16-09",
+    "nordeste": "gaia-16-08",
+    "noroeste": "gaia-15-08",
+    "oeste": "gaia-14-09",
+    "sudoeste": "gaia-15-10",
+    "sudeste": "gaia-16-10"
+   }
+  },
+  {
+   "id": "gaia-16-09",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 9,
+    "q": 12,
+    "r": 9
+   },
+   "ref_px": [
+    1490.2,
+    743.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 37.3,
+   "longitude": 7.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "ruinas",
+     "nome": "Ruínas"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065324674,
+   "vizinhas": {
+    "noroeste": "gaia-16-08",
+    "oeste": "gaia-15-09",
+    "sudoeste": "gaia-16-10"
+   }
+  },
+  {
+   "id": "gaia-00-10",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 10,
+    "q": -5,
+    "r": 10
+   },
+   "ref_px": [
+    61.3,
+    818.0
+   ],
+   "bioma": "mar",
+   "latitude": 36.4,
+   "longitude": -11.2,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065302699,
+   "vizinhas": {
+    "leste": "gaia-01-10",
+    "nordeste": "gaia-00-09",
+    "sudeste": "gaia-00-11"
+   }
+  },
+  {
+   "id": "gaia-01-10",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 10,
+    "q": -4,
+    "r": 10
+   },
+   "ref_px": [
+    147.9,
+    818.0
+   ],
+   "bioma": "litoral",
+   "latitude": 36.4,
+   "longitude": -10.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065310618,
+   "vizinhas": {
+    "leste": "gaia-02-10",
+    "nordeste": "gaia-01-09",
+    "noroeste": "gaia-00-09",
+    "oeste": "gaia-00-10",
+    "sudoeste": "gaia-00-11",
+    "sudeste": "gaia-01-11"
+   }
+  },
+  {
+   "id": "gaia-02-10",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 10,
+    "q": -3,
+    "r": 10
+   },
+   "ref_px": [
+    234.5,
+    818.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 36.4,
+   "longitude": -8.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065318537,
+   "vizinhas": {
+    "leste": "gaia-03-10",
+    "nordeste": "gaia-02-09",
+    "noroeste": "gaia-01-09",
+    "oeste": "gaia-01-10",
+    "sudoeste": "gaia-01-11",
+    "sudeste": "gaia-02-11"
+   }
+  },
+  {
+   "id": "gaia-03-10",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 10,
+    "q": -2,
+    "r": 10
+   },
+   "ref_px": [
+    321.1,
+    818.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 36.4,
+   "longitude": -7.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065326456,
+   "vizinhas": {
+    "leste": "gaia-04-10",
+    "nordeste": "gaia-03-09",
+    "noroeste": "gaia-02-09",
+    "oeste": "gaia-02-10",
+    "sudoeste": "gaia-02-11",
+    "sudeste": "gaia-03-11"
+   }
+  },
+  {
+   "id": "gaia-04-10",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 10,
+    "q": -1,
+    "r": 10
+   },
+   "ref_px": [
+    407.7,
+    818.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 36.4,
+   "longitude": -6.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065334375,
+   "vizinhas": {
+    "leste": "gaia-05-10",
+    "nordeste": "gaia-04-09",
+    "noroeste": "gaia-03-09",
+    "oeste": "gaia-03-10",
+    "sudoeste": "gaia-03-11",
+    "sudeste": "gaia-04-11"
+   }
+  },
+  {
+   "id": "gaia-05-10",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 10,
+    "q": 0,
+    "r": 10
+   },
+   "ref_px": [
+    494.3,
+    818.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 36.4,
+   "longitude": -5.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065342294,
+   "vizinhas": {
+    "leste": "gaia-06-10",
+    "nordeste": "gaia-05-09",
+    "noroeste": "gaia-04-09",
+    "oeste": "gaia-04-10",
+    "sudoeste": "gaia-04-11",
+    "sudeste": "gaia-05-11"
+   }
+  },
+  {
+   "id": "gaia-06-10",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 10,
+    "q": 1,
+    "r": 10
+   },
+   "ref_px": [
+    580.9,
+    818.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 36.4,
+   "longitude": -4.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "ruinas",
+     "nome": "Ruínas"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065350213,
+   "vizinhas": {
+    "leste": "gaia-07-10",
+    "nordeste": "gaia-06-09",
+    "noroeste": "gaia-05-09",
+    "oeste": "gaia-05-10",
+    "sudoeste": "gaia-05-11",
+    "sudeste": "gaia-06-11"
+   }
+  },
+  {
+   "id": "gaia-07-10",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 10,
+    "q": 2,
+    "r": 10
+   },
+   "ref_px": [
+    667.5,
+    818.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 36.4,
+   "longitude": -3.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065358132,
+   "vizinhas": {
+    "leste": "gaia-08-10",
+    "nordeste": "gaia-07-09",
+    "noroeste": "gaia-06-09",
+    "oeste": "gaia-06-10",
+    "sudoeste": "gaia-06-11",
+    "sudeste": "gaia-07-11"
+   }
+  },
+  {
+   "id": "gaia-08-10",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 10,
+    "q": 3,
+    "r": 10
+   },
+   "ref_px": [
+    754.1,
+    818.0
+   ],
+   "bioma": "planicies",
+   "latitude": 36.4,
+   "longitude": -2.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065366051,
+   "vizinhas": {
+    "leste": "gaia-09-10",
+    "nordeste": "gaia-08-09",
+    "noroeste": "gaia-07-09",
+    "oeste": "gaia-07-10",
+    "sudoeste": "gaia-07-11",
+    "sudeste": "gaia-08-11"
+   }
+  },
+  {
+   "id": "gaia-09-10",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 10,
+    "q": 4,
+    "r": 10
+   },
+   "ref_px": [
+    840.7,
+    818.0
+   ],
+   "bioma": "planicies",
+   "latitude": 36.4,
+   "longitude": -1.1,
+   "agua": {
+    "rios": [
+     {
+      "rio": 1,
+      "entra_por": "noroeste",
+      "sai_por": null
+     },
+     {
+      "rio": 2,
+      "entra_por": "nordeste",
+      "sai_por": null
+     }
+    ],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065373970,
+   "vizinhas": {
+    "leste": "gaia-10-10",
+    "nordeste": "gaia-09-09",
+    "noroeste": "gaia-08-09",
+    "oeste": "gaia-08-10",
+    "sudoeste": "gaia-08-11",
+    "sudeste": "gaia-09-11"
+   }
+  },
+  {
+   "id": "gaia-10-10",
+   "nome": "Portão da Muralha",
+   "grade": {
+    "col": 10,
+    "lin": 10,
+    "q": 5,
+    "r": 10
+   },
+   "ref_px": [
+    927.3,
+    818.0
+   ],
+   "bioma": "planicies",
+   "latitude": 36.4,
+   "longitude": 0.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "SUSPECTED",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "portao",
+     "nome": "Portão da Muralha",
+     "leva_a": "Reino Desconhecido"
+    }
+   ],
+   "rotas": [],
+   "muralha": [
+    "leste",
+    "sudoeste",
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065381889,
+   "vizinhas": {
+    "leste": "gaia-11-10",
+    "nordeste": "gaia-10-09",
+    "noroeste": "gaia-09-09",
+    "oeste": "gaia-09-10",
+    "sudoeste": "gaia-09-11",
+    "sudeste": "gaia-10-11"
+   }
+  },
+  {
+   "id": "gaia-11-10",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 10,
+    "q": 6,
+    "r": 10
+   },
+   "ref_px": [
+    1013.9,
+    818.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 36.4,
+   "longitude": 1.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "nordeste",
+    "noroeste",
+    "oeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065389808,
+   "vizinhas": {
+    "leste": "gaia-12-10",
+    "nordeste": "gaia-11-09",
+    "noroeste": "gaia-10-09",
+    "oeste": "gaia-10-10",
+    "sudoeste": "gaia-10-11",
+    "sudeste": "gaia-11-11"
+   }
+  },
+  {
+   "id": "gaia-12-10",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 10,
+    "q": 7,
+    "r": 10
+   },
+   "ref_px": [
+    1100.5,
+    818.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 36.4,
+   "longitude": 2.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "noroeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065397727,
+   "vizinhas": {
+    "leste": "gaia-13-10",
+    "nordeste": "gaia-12-09",
+    "noroeste": "gaia-11-09",
+    "oeste": "gaia-11-10",
+    "sudoeste": "gaia-11-11",
+    "sudeste": "gaia-12-11"
+   }
+  },
+  {
+   "id": "gaia-13-10",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 10,
+    "q": 8,
+    "r": 10
+   },
+   "ref_px": [
+    1187.1,
+    818.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 36.4,
+   "longitude": 3.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065405646,
+   "vizinhas": {
+    "leste": "gaia-14-10",
+    "nordeste": "gaia-13-09",
+    "noroeste": "gaia-12-09",
+    "oeste": "gaia-12-10",
+    "sudoeste": "gaia-12-11",
+    "sudeste": "gaia-13-11"
+   }
+  },
+  {
+   "id": "gaia-14-10",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 10,
+    "q": 9,
+    "r": 10
+   },
+   "ref_px": [
+    1273.7,
+    818.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 36.4,
+   "longitude": 4.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065413565,
+   "vizinhas": {
+    "leste": "gaia-15-10",
+    "nordeste": "gaia-14-09",
+    "noroeste": "gaia-13-09",
+    "oeste": "gaia-13-10",
+    "sudoeste": "gaia-13-11",
+    "sudeste": "gaia-14-11"
+   }
+  },
+  {
+   "id": "gaia-15-10",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 10,
+    "q": 10,
+    "r": 10
+   },
+   "ref_px": [
+    1360.3,
+    818.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 36.4,
+   "longitude": 5.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065421484,
+   "vizinhas": {
+    "leste": "gaia-16-10",
+    "nordeste": "gaia-15-09",
+    "noroeste": "gaia-14-09",
+    "oeste": "gaia-14-10",
+    "sudoeste": "gaia-14-11",
+    "sudeste": "gaia-15-11"
+   }
+  },
+  {
+   "id": "gaia-16-10",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 10,
+    "q": 11,
+    "r": 10
+   },
+   "ref_px": [
+    1446.9,
+    818.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 36.4,
+   "longitude": 6.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065429403,
+   "vizinhas": {
+    "nordeste": "gaia-16-09",
+    "noroeste": "gaia-15-09",
+    "oeste": "gaia-15-10",
+    "sudoeste": "gaia-15-11",
+    "sudeste": "gaia-16-11"
+   }
+  },
+  {
+   "id": "gaia-00-11",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 11,
+    "q": -5,
+    "r": 11
+   },
+   "ref_px": [
+    104.6,
+    893.0
+   ],
+   "bioma": "litoral",
+   "latitude": 35.5,
+   "longitude": -10.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065407428,
+   "vizinhas": {
+    "leste": "gaia-01-11",
+    "nordeste": "gaia-01-10",
+    "noroeste": "gaia-00-10",
+    "sudoeste": "gaia-00-12",
+    "sudeste": "gaia-01-12"
+   }
+  },
+  {
+   "id": "gaia-01-11",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 11,
+    "q": -4,
+    "r": 11
+   },
+   "ref_px": [
+    191.2,
+    893.0
+   ],
+   "bioma": "litoral",
+   "latitude": 35.5,
+   "longitude": -9.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065415347,
+   "vizinhas": {
+    "leste": "gaia-02-11",
+    "nordeste": "gaia-02-10",
+    "noroeste": "gaia-01-10",
+    "oeste": "gaia-00-11",
+    "sudoeste": "gaia-01-12",
+    "sudeste": "gaia-02-12"
+   }
+  },
+  {
+   "id": "gaia-02-11",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 11,
+    "q": -3,
+    "r": 11
+   },
+   "ref_px": [
+    277.8,
+    893.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 35.5,
+   "longitude": -8.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065423266,
+   "vizinhas": {
+    "leste": "gaia-03-11",
+    "nordeste": "gaia-03-10",
+    "noroeste": "gaia-02-10",
+    "oeste": "gaia-01-11",
+    "sudoeste": "gaia-02-12",
+    "sudeste": "gaia-03-12"
+   }
+  },
+  {
+   "id": "gaia-03-11",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 11,
+    "q": -2,
+    "r": 11
+   },
+   "ref_px": [
+    364.4,
+    893.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 35.5,
+   "longitude": -7.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065431185,
+   "vizinhas": {
+    "leste": "gaia-04-11",
+    "nordeste": "gaia-04-10",
+    "noroeste": "gaia-03-10",
+    "oeste": "gaia-02-11",
+    "sudoeste": "gaia-03-12",
+    "sudeste": "gaia-04-12"
+   }
+  },
+  {
+   "id": "gaia-04-11",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 11,
+    "q": -1,
+    "r": 11
+   },
+   "ref_px": [
+    451.0,
+    893.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 35.5,
+   "longitude": -6.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065439104,
+   "vizinhas": {
+    "leste": "gaia-05-11",
+    "nordeste": "gaia-05-10",
+    "noroeste": "gaia-04-10",
+    "oeste": "gaia-03-11",
+    "sudoeste": "gaia-04-12",
+    "sudeste": "gaia-05-12"
+   }
+  },
+  {
+   "id": "gaia-05-11",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 11,
+    "q": 0,
+    "r": 11
+   },
+   "ref_px": [
+    537.6,
+    893.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 35.5,
+   "longitude": -5.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Inferior",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065447023,
+   "vizinhas": {
+    "leste": "gaia-06-11",
+    "nordeste": "gaia-06-10",
+    "noroeste": "gaia-05-10",
+    "oeste": "gaia-04-11",
+    "sudoeste": "gaia-05-12",
+    "sudeste": "gaia-06-12"
+   }
+  },
+  {
+   "id": "gaia-06-11",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 11,
+    "q": 1,
+    "r": 11
+   },
+   "ref_px": [
+    624.2,
+    893.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 35.5,
+   "longitude": -3.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065454942,
+   "vizinhas": {
+    "leste": "gaia-07-11",
+    "nordeste": "gaia-07-10",
+    "noroeste": "gaia-06-10",
+    "oeste": "gaia-05-11",
+    "sudoeste": "gaia-06-12",
+    "sudeste": "gaia-07-12"
+   }
+  },
+  {
+   "id": "gaia-07-11",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 11,
+    "q": 2,
+    "r": 11
+   },
+   "ref_px": [
+    710.8,
+    893.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 35.5,
+   "longitude": -2.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065462861,
+   "vizinhas": {
+    "leste": "gaia-08-11",
+    "nordeste": "gaia-08-10",
+    "noroeste": "gaia-07-10",
+    "oeste": "gaia-06-11",
+    "sudoeste": "gaia-07-12",
+    "sudeste": "gaia-08-12"
+   }
+  },
+  {
+   "id": "gaia-08-11",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 11,
+    "q": 3,
+    "r": 11
+   },
+   "ref_px": [
+    797.4,
+    893.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 35.5,
+   "longitude": -1.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "leste",
+    "sudoeste",
+    "sudeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065470780,
+   "vizinhas": {
+    "leste": "gaia-09-11",
+    "nordeste": "gaia-09-10",
+    "noroeste": "gaia-08-10",
+    "oeste": "gaia-07-11",
+    "sudoeste": "gaia-08-12",
+    "sudeste": "gaia-09-12"
+   }
+  },
+  {
+   "id": "gaia-09-11",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 11,
+    "q": 4,
+    "r": 11
+   },
+   "ref_px": [
+    884.0,
+    893.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 35.5,
+   "longitude": -0.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "nordeste",
+    "noroeste",
+    "oeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065478699,
+   "vizinhas": {
+    "leste": "gaia-10-11",
+    "nordeste": "gaia-10-10",
+    "noroeste": "gaia-09-10",
+    "oeste": "gaia-08-11",
+    "sudoeste": "gaia-09-12",
+    "sudeste": "gaia-10-12"
+   }
+  },
+  {
+   "id": "gaia-10-11",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 11,
+    "q": 5,
+    "r": 11
+   },
+   "ref_px": [
+    970.6,
+    893.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 35.5,
+   "longitude": 0.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "noroeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065486618,
+   "vizinhas": {
+    "leste": "gaia-11-11",
+    "nordeste": "gaia-11-10",
+    "noroeste": "gaia-10-10",
+    "oeste": "gaia-09-11",
+    "sudoeste": "gaia-10-12",
+    "sudeste": "gaia-11-12"
+   }
+  },
+  {
+   "id": "gaia-11-11",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 11,
+    "q": 6,
+    "r": 11
+   },
+   "ref_px": [
+    1057.2,
+    893.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 35.5,
+   "longitude": 1.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065494537,
+   "vizinhas": {
+    "leste": "gaia-12-11",
+    "nordeste": "gaia-12-10",
+    "noroeste": "gaia-11-10",
+    "oeste": "gaia-10-11",
+    "sudoeste": "gaia-11-12",
+    "sudeste": "gaia-12-12"
+   }
+  },
+  {
+   "id": "gaia-12-11",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 11,
+    "q": 7,
+    "r": 11
+   },
+   "ref_px": [
+    1143.8,
+    893.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 35.5,
+   "longitude": 2.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065502456,
+   "vizinhas": {
+    "leste": "gaia-13-11",
+    "nordeste": "gaia-13-10",
+    "noroeste": "gaia-12-10",
+    "oeste": "gaia-11-11",
+    "sudoeste": "gaia-12-12",
+    "sudeste": "gaia-13-12"
+   }
+  },
+  {
+   "id": "gaia-13-11",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 11,
+    "q": 8,
+    "r": 11
+   },
+   "ref_px": [
+    1230.4,
+    893.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 35.5,
+   "longitude": 4.0,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065510375,
+   "vizinhas": {
+    "leste": "gaia-14-11",
+    "nordeste": "gaia-14-10",
+    "noroeste": "gaia-13-10",
+    "oeste": "gaia-12-11",
+    "sudoeste": "gaia-13-12",
+    "sudeste": "gaia-14-12"
+   }
+  },
+  {
+   "id": "gaia-14-11",
+   "nome": "Reino Desconhecido",
+   "grade": {
+    "col": 14,
+    "lin": 11,
+    "q": 9,
+    "r": 11
+   },
+   "ref_px": [
+    1317.0,
+    893.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 35.5,
+   "longitude": 5.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065518294,
+   "vizinhas": {
+    "leste": "gaia-15-11",
+    "nordeste": "gaia-15-10",
+    "noroeste": "gaia-14-10",
+    "oeste": "gaia-13-11",
+    "sudoeste": "gaia-14-12",
+    "sudeste": "gaia-15-12"
+   }
+  },
+  {
+   "id": "gaia-15-11",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 11,
+    "q": 10,
+    "r": 11
+   },
+   "ref_px": [
+    1403.6,
+    893.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 35.5,
+   "longitude": 6.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065526213,
+   "vizinhas": {
+    "leste": "gaia-16-11",
+    "nordeste": "gaia-16-10",
+    "noroeste": "gaia-15-10",
+    "oeste": "gaia-14-11",
+    "sudoeste": "gaia-15-12",
+    "sudeste": "gaia-16-12"
+   }
+  },
+  {
+   "id": "gaia-16-11",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 11,
+    "q": 11,
+    "r": 11
+   },
+   "ref_px": [
+    1490.2,
+    893.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 35.5,
+   "longitude": 7.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065534132,
+   "vizinhas": {
+    "noroeste": "gaia-16-10",
+    "oeste": "gaia-15-11",
+    "sudoeste": "gaia-16-12"
+   }
+  },
+  {
+   "id": "gaia-00-12",
+   "nome": null,
+   "grade": {
+    "col": 0,
+    "lin": 12,
+    "q": -6,
+    "r": 12
+   },
+   "ref_px": [
+    61.3,
+    968.0
+   ],
+   "bioma": "mar",
+   "latitude": 34.7,
+   "longitude": -11.2,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065512157,
+   "vizinhas": {
+    "leste": "gaia-01-12",
+    "nordeste": "gaia-00-11"
+   }
+  },
+  {
+   "id": "gaia-01-12",
+   "nome": null,
+   "grade": {
+    "col": 1,
+    "lin": 12,
+    "q": -5,
+    "r": 12
+   },
+   "ref_px": [
+    147.9,
+    968.0
+   ],
+   "bioma": "mar",
+   "latitude": 34.7,
+   "longitude": -10.1,
+   "agua": {
+    "rios": [],
+    "mar": true
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065520076,
+   "vizinhas": {
+    "leste": "gaia-02-12",
+    "nordeste": "gaia-01-11",
+    "noroeste": "gaia-00-11",
+    "oeste": "gaia-00-12"
+   }
+  },
+  {
+   "id": "gaia-02-12",
+   "nome": null,
+   "grade": {
+    "col": 2,
+    "lin": 12,
+    "q": -4,
+    "r": 12
+   },
+   "ref_px": [
+    234.5,
+    968.0
+   ],
+   "bioma": "litoral",
+   "latitude": 34.7,
+   "longitude": -8.9,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065527995,
+   "vizinhas": {
+    "leste": "gaia-03-12",
+    "nordeste": "gaia-02-11",
+    "noroeste": "gaia-01-11",
+    "oeste": "gaia-01-12"
+   }
+  },
+  {
+   "id": "gaia-03-12",
+   "nome": null,
+   "grade": {
+    "col": 3,
+    "lin": 12,
+    "q": -3,
+    "r": 12
+   },
+   "ref_px": [
+    321.1,
+    968.0
+   ],
+   "bioma": "floresta_temperada",
+   "latitude": 34.7,
+   "longitude": -7.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": true,
+   "visitavel": false,
+   "semente": 1065535914,
+   "vizinhas": {
+    "leste": "gaia-04-12",
+    "nordeste": "gaia-03-11",
+    "noroeste": "gaia-02-11",
+    "oeste": "gaia-02-12"
+   }
+  },
+  {
+   "id": "gaia-04-12",
+   "nome": null,
+   "grade": {
+    "col": 4,
+    "lin": 12,
+    "q": -2,
+    "r": 12
+   },
+   "ref_px": [
+    407.7,
+    968.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 34.7,
+   "longitude": -6.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065543833,
+   "vizinhas": {
+    "leste": "gaia-05-12",
+    "nordeste": "gaia-04-11",
+    "noroeste": "gaia-03-11",
+    "oeste": "gaia-03-12"
+   }
+  },
+  {
+   "id": "gaia-05-12",
+   "nome": null,
+   "grade": {
+    "col": 5,
+    "lin": 12,
+    "q": -1,
+    "r": 12
+   },
+   "ref_px": [
+    494.3,
+    968.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 34.7,
+   "longitude": -5.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065551752,
+   "vizinhas": {
+    "leste": "gaia-06-12",
+    "nordeste": "gaia-05-11",
+    "noroeste": "gaia-04-11",
+    "oeste": "gaia-04-12"
+   }
+  },
+  {
+   "id": "gaia-06-12",
+   "nome": null,
+   "grade": {
+    "col": 6,
+    "lin": 12,
+    "q": 0,
+    "r": 12
+   },
+   "ref_px": [
+    580.9,
+    968.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 34.7,
+   "longitude": -4.4,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065559671,
+   "vizinhas": {
+    "leste": "gaia-07-12",
+    "nordeste": "gaia-06-11",
+    "noroeste": "gaia-05-11",
+    "oeste": "gaia-05-12"
+   }
+  },
+  {
+   "id": "gaia-07-12",
+   "nome": null,
+   "grade": {
+    "col": 7,
+    "lin": 12,
+    "q": 1,
+    "r": 12
+   },
+   "ref_px": [
+    667.5,
+    968.0
+   ],
+   "bioma": "montanhas",
+   "latitude": 34.7,
+   "longitude": -3.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "natural",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": null,
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "leste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065567590,
+   "vizinhas": {
+    "leste": "gaia-08-12",
+    "nordeste": "gaia-07-11",
+    "noroeste": "gaia-06-11",
+    "oeste": "gaia-06-12"
+   }
+  },
+  {
+   "id": "gaia-08-12",
+   "nome": null,
+   "grade": {
+    "col": 8,
+    "lin": 12,
+    "q": 2,
+    "r": 12
+   },
+   "ref_px": [
+    754.1,
+    968.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 34.7,
+   "longitude": -2.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "nordeste",
+    "noroeste",
+    "oeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065575509,
+   "vizinhas": {
+    "leste": "gaia-09-12",
+    "nordeste": "gaia-08-11",
+    "noroeste": "gaia-07-11",
+    "oeste": "gaia-07-12"
+   }
+  },
+  {
+   "id": "gaia-09-12",
+   "nome": null,
+   "grade": {
+    "col": 9,
+    "lin": 12,
+    "q": 3,
+    "r": 12
+   },
+   "ref_px": [
+    840.7,
+    968.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 34.7,
+   "longitude": -1.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [
+    "noroeste"
+   ],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065583428,
+   "vizinhas": {
+    "leste": "gaia-10-12",
+    "nordeste": "gaia-09-11",
+    "noroeste": "gaia-08-11",
+    "oeste": "gaia-08-12"
+   }
+  },
+  {
+   "id": "gaia-10-12",
+   "nome": null,
+   "grade": {
+    "col": 10,
+    "lin": 12,
+    "q": 4,
+    "r": 12
+   },
+   "ref_px": [
+    927.3,
+    968.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 34.7,
+   "longitude": 0.1,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065591347,
+   "vizinhas": {
+    "leste": "gaia-11-12",
+    "nordeste": "gaia-10-11",
+    "noroeste": "gaia-09-11",
+    "oeste": "gaia-09-12"
+   }
+  },
+  {
+   "id": "gaia-11-12",
+   "nome": null,
+   "grade": {
+    "col": 11,
+    "lin": 12,
+    "q": 5,
+    "r": 12
+   },
+   "ref_px": [
+    1013.9,
+    968.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 34.7,
+   "longitude": 1.2,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065599266,
+   "vizinhas": {
+    "leste": "gaia-12-12",
+    "nordeste": "gaia-11-11",
+    "noroeste": "gaia-10-11",
+    "oeste": "gaia-10-12"
+   }
+  },
+  {
+   "id": "gaia-12-12",
+   "nome": null,
+   "grade": {
+    "col": 12,
+    "lin": 12,
+    "q": 6,
+    "r": 12
+   },
+   "ref_px": [
+    1100.5,
+    968.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 34.7,
+   "longitude": 2.3,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065607185,
+   "vizinhas": {
+    "leste": "gaia-13-12",
+    "nordeste": "gaia-12-11",
+    "noroeste": "gaia-11-11",
+    "oeste": "gaia-11-12"
+   }
+  },
+  {
+   "id": "gaia-13-12",
+   "nome": null,
+   "grade": {
+    "col": 13,
+    "lin": 12,
+    "q": 7,
+    "r": 12
+   },
+   "ref_px": [
+    1187.1,
+    968.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 34.7,
+   "longitude": 3.5,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "ruinas",
+     "nome": "Ruínas"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065615104,
+   "vizinhas": {
+    "leste": "gaia-14-12",
+    "nordeste": "gaia-13-11",
+    "noroeste": "gaia-12-11",
+    "oeste": "gaia-12-12"
+   }
+  },
+  {
+   "id": "gaia-14-12",
+   "nome": null,
+   "grade": {
+    "col": 14,
+    "lin": 12,
+    "q": 8,
+    "r": 12
+   },
+   "ref_px": [
+    1273.7,
+    968.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 34.7,
+   "longitude": 4.6,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065623023,
+   "vizinhas": {
+    "leste": "gaia-15-12",
+    "nordeste": "gaia-14-11",
+    "noroeste": "gaia-13-11",
+    "oeste": "gaia-13-12"
+   }
+  },
+  {
+   "id": "gaia-15-12",
+   "nome": null,
+   "grade": {
+    "col": 15,
+    "lin": 12,
+    "q": 9,
+    "r": 12
+   },
+   "ref_px": [
+    1360.3,
+    968.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 34.7,
+   "longitude": 5.7,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [
+    {
+     "tipo": "ruinas",
+     "nome": "Ruínas"
+    }
+   ],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065630942,
+   "vizinhas": {
+    "leste": "gaia-16-12",
+    "nordeste": "gaia-15-11",
+    "noroeste": "gaia-14-11",
+    "oeste": "gaia-14-12"
+   }
+  },
+  {
+   "id": "gaia-16-12",
+   "nome": null,
+   "grade": {
+    "col": 16,
+    "lin": 12,
+    "q": 10,
+    "r": 12
+   },
+   "ref_px": [
+    1446.9,
+    968.0
+   ],
+   "bioma": "corrompida",
+   "latitude": 34.7,
+   "longitude": 6.8,
+   "agua": {
+    "rios": [],
+    "mar": false
+   },
+   "mana": {
+    "tipo": "corrompida",
+    "concentracao": null
+   },
+   "conhecimento": "UNKNOWN",
+   "reino": "Reino Desconhecido",
+   "assentamentos": [],
+   "pontos_de_interesse": [],
+   "rotas": [],
+   "muralha": [],
+   "fixa": null,
+   "receita_pronta": false,
+   "visitavel": false,
+   "semente": 1065638861,
+   "vizinhas": {
+    "nordeste": "gaia-16-11",
+    "noroeste": "gaia-15-11",
+    "oeste": "gaia-15-12"
+   }
+  }
+ ]
+}

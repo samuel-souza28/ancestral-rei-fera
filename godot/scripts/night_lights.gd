@@ -76,7 +76,7 @@ static func _radial(size: int, stops: Array) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-func _spr(tex: Texture2D, rect: Rect2, alpha: float, cut: bool) -> void:
+func _spr(tex: Texture2D, rect: Rect2, alpha: float, cut: bool, pe := -1.0) -> void:
 	while _pool.size() <= _used:
 		var s := Sprite2D.new()
 		s.centered = false
@@ -90,7 +90,8 @@ func _spr(tex: Texture2D, rect: Rect2, alpha: float, cut: bool) -> void:
 	s.texture = tex
 	s.position = rect.position
 	s.scale = rect.size / Vector2(tex.get_size())
-	s.modulate = Color(1, 1, 1, clampf(alpha, 0.0, 1.0))
+	var e := _enc(pe)
+	s.modulate = Color(e.x, e.y, 1, clampf(alpha, 0.0, 1.0))
 	s.material = _mat_cut if cut else _mat_nocut
 
 
@@ -112,6 +113,94 @@ func add_region(tex: Texture2D, src: Rect2, rect: Rect2, alpha: float) -> void:
 	s.scale = rect.size / src.size
 
 
+# pé da árvore em dois canais de 8 bits (r alto, g baixo); r = 1 quer dizer "luz que nada tapa"
+static func _enc(y: float) -> Vector2:
+	if y < 0.0:
+		return Vector2(1, 1)
+	var d := clampf(y / 8192.0, 0.0, 0.995) * 255.0
+	return Vector2(floorf(d) / 255.0, d - floorf(d))
+
+
+# ---- profundidade: as árvores mais da frente tapam a luz do âmbar que está atrás delas ----
+const DEPTH_K := 1.0            # resolução do mapa (um ponto por ponto do mundo)
+var _depth_vp: SubViewport
+var _depth_root: Node2D
+var _depth_mat: ShaderMaterial
+var _depth_giant: Node2D
+
+
+func build_depth(tree_nodes: Array, giant_tree: GiantTree) -> void:
+	_depth_vp = SubViewport.new()
+	_depth_vp.name = "ProfundidadeAmbar"
+	_depth_vp.transparent_bg = true
+	_depth_vp.disable_3d = true
+	_depth_vp.size = Vector2i(64, 64)
+	_depth_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_depth_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(_depth_vp)
+	_depth_root = Node2D.new()
+	_depth_root.y_sort_enabled = true
+	_depth_vp.add_child(_depth_root)
+	_depth_mat = ShaderMaterial.new()
+	_depth_mat.shader = load("res://scripts/amber_depth.gdshader")
+	for n in tree_nodes:
+		_depth_root.add_child(_copia_silhueta(n))
+	if giant_tree and giant_tree.get("_node"):
+		_depth_giant = _copia_silhueta(giant_tree._node)
+		_depth_root.add_child(_depth_giant)
+	RenderingServer.global_shader_parameter_set("amber_depth_tex", _depth_vp.get_texture())
+
+
+# cópia da árvore só com a silhueta (sem o brilho das gemas), no mesmo lugar e na mesma ordem
+func _copia_silhueta(n: Node2D) -> Node2D:
+	var d := Node2D.new()
+	d.position = n.position
+	var e := _enc(n.position.y)
+	for c in n.get_children():
+		if not (c is Sprite2D):
+			continue
+		var s: Sprite2D = c
+		if s.material is ShaderMaterial and (s.material as ShaderMaterial).shader.resource_path.ends_with("amber_glow.gdshader"):
+			continue
+		var k := Sprite2D.new()
+		k.texture = s.texture
+		k.centered = s.centered
+		k.offset = s.offset
+		k.position = s.position
+		k.scale = s.scale
+		k.flip_h = s.flip_h
+		k.region_enabled = s.region_enabled
+		k.region_rect = s.region_rect
+		k.material = _depth_mat
+		k.self_modulate = Color(e.x, e.y, 0, 1)
+		d.add_child(k)
+	return d
+
+
+func _update_depth(on: bool) -> void:
+	if _depth_vp == null:
+		return
+	if not on:
+		_depth_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		RenderingServer.global_shader_parameter_set("amber_depth_view", Vector4.ZERO)
+		return
+	var sz := Vector2i(maxi(16, int(ceil(view.size.x * DEPTH_K))), maxi(16, int(ceil(view.size.y * DEPTH_K))))
+	if _depth_vp.size != sz:
+		_depth_vp.size = sz
+	var k := Vector2(sz) / view.size
+	_depth_vp.canvas_transform = Transform2D(0.0, k, 0.0, -view.position * k)
+	if _depth_giant and giant and giant.get("_node"):
+		var gy: float = giant._node.position.y
+		if _depth_giant.position.y != gy:
+			_depth_giant.position.y = gy
+			var e := _enc(gy)
+			for c in _depth_giant.get_children():
+				(c as Sprite2D).position = (giant._node.get_child(c.get_index()) as Sprite2D).position
+				(c as Sprite2D).self_modulate = Color(e.x, e.y, 0, 1)
+	_depth_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	RenderingServer.global_shader_parameter_set("amber_depth_view", Vector4(view.position.x, view.position.y, view.size.x, view.size.y))
+
+
 func update(v: Rect2) -> void:
 	view = v
 	_used = 0
@@ -125,6 +214,7 @@ func update(v: Rect2) -> void:
 		_sky = 0.0
 	var clock := (Time.get_ticks_msec() - _t0) * 0.001
 	_meteor(clock)
+	_update_depth(night >= 0.03 and Solar.lighting)
 	if night >= 0.03 and Solar.lighting:     # v510 drawAmberNight: nada com a Luz desligada
 		_amber_night(night, clock)
 	if night < 0.03 or not Solar.lighting:
@@ -164,6 +254,7 @@ func _amber_night(night: float, clock: float) -> void:
 		var pulse := 0.5 + 0.5 * sin(clock * (1.25 + lp * 0.4) + lp * 6.283)
 		var slow := 0.5 + 0.5 * sin(clock * 0.6 + lp * 4.0)
 		var cut: bool = py > float(t.y)
+		var pe: float = float(t.get("sy", t.y))
 		# halos das gemas (amberPaintHalos)
 		var i := 0
 		for li in A.lights:
@@ -171,25 +262,25 @@ func _amber_night(night: float, clock: float) -> void:
 			var x := L + float(li[0]) * w
 			var y := T + float(li[1]) * h
 			var R := (64.0 + 64.0 * float(li[2])) * sc * (1.0 + 0.12 * pi)
-			_spr(_light_tex, Rect2(x - R, y - R, R * 2, R * 2), night * float(li[2]) * (0.12 + 0.12 * pi), cut)
+			_spr(_light_tex, Rect2(x - R, y - R, R * 2, R * 2), night * float(li[2]) * (0.12 + 0.12 * pi), cut, pe)
 			i += 1
-		_crop("spill", v, A, ox, oy, ceilf(float(A.spillWH[0]) * sc), ceilf(float(A.spillWH[1]) * sc), night * (0.42 + 0.40 * pulse), cut)
+		_crop("spill", v, A, ox, oy, ceilf(float(A.spillWH[0]) * sc), ceilf(float(A.spillWH[1]) * sc), night * (0.42 + 0.40 * pulse), cut, pe)
 		# emissão (amberDrawEmission com night*1,3)
 		var n2 := night * 1.3
-		_crop("rim", v, A, ox, oy, pw, ph, n2 * (0.62 + 0.28 * pulse), cut)
+		_crop("rim", v, A, ox, oy, pw, ph, n2 * (0.62 + 0.28 * pulse), cut, pe)
 		if pulse < 0.999:
-			_crop("g0", v, A, ox, oy, pw, ph, night * (1.0 - pulse), cut)
+			_crop("g0", v, A, ox, oy, pw, ph, night * (1.0 - pulse), cut, pe)
 		if pulse > 0.001:
-			_crop("g1", v, A, ox, oy, pw, ph, night * pulse, cut)
+			_crop("g1", v, A, ox, oy, pw, ph, night * pulse, cut, pe)
 
 
-func _crop(k: String, v: int, A: Dictionary, ox: float, oy: float, pw: float, ph: float, alpha: float, cut: bool) -> void:
+func _crop(k: String, v: int, A: Dictionary, ox: float, oy: float, pw: float, ph: float, alpha: float, cut: bool, pe := -1.0) -> void:
 	var e: Dictionary = A[k]
 	if float(e.w) <= 0.0:
 		return
 	var kx: float = pw / float(e.W)
 	var ky: float = ph / float(e.H)
-	_spr(_tex[k + str(v)], Rect2(ox + e.x * kx, oy + e.y * ky, e.w * kx, e.h * ky), alpha, cut)
+	_spr(_tex[k + str(v)], Rect2(ox + e.x * kx, oy + e.y * ky, e.w * kx, e.h * ky), alpha, cut, pe)
 
 
 func _set_jin_cut() -> void:

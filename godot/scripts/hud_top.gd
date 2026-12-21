@@ -29,6 +29,8 @@ var _map_img: TextureRect
 var _marker: Control
 var _dots: Control
 var _map_t := 0.0
+var _mundo: MapaMundo            # Mapa de Gaia (mapa-múndi), aberto pelo ícone dentro do mapa do medalhão
+var _b_mundi: TextureButton
 var on_vitals: Callable          # toque nas curvas de vida e mana abre ATRIBUTOS
 var _vhits: Array = []
 
@@ -261,6 +263,9 @@ func _process(dt: float) -> void:
 	t += dt
 	_scene.queue_redraw()
 	_update_arcs()
+	if _map.visible and _b_mundi:
+		var k := 1.0 + 0.05 * sin(t * 2.4)
+		_b_mundi.scale = Vector2(k, k)
 	if _map.visible:
 		_map_t += dt
 		if _map_t >= 0.15:
@@ -286,6 +291,11 @@ func open_map() -> void:
 
 
 var _map_blur: ColorRect
+
+
+func open_mundi() -> void:
+	_map.visible = false
+	_mundo.abrir()
 
 
 func _build_map() -> void:
@@ -388,6 +398,39 @@ func _build_map() -> void:
 		close.add_theme_stylebox_override(k, sb)
 	close.pressed.connect(func(): _map.visible = false)
 	_map.add_child(close)
+	# ícone do mapa-múndi: abre o Mapa de Gaia
+	_b_mundi = TextureButton.new()
+	_b_mundi.name = "Mundi"
+	_b_mundi.texture_normal = load("res://assets/hud/icone_mapa_mundi.png")
+	_b_mundi.ignore_texture_size = true
+	_b_mundi.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_b_mundi.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_b_mundi.custom_minimum_size = Vector2(52, 52)
+	_b_mundi.size = Vector2(52, 52)
+	_b_mundi.pivot_offset = Vector2(26, 26)
+	_b_mundi.focus_mode = Control.FOCUS_NONE
+	_b_mundi.tooltip_text = "Mapa de Gaia"
+	_b_mundi.pressed.connect(open_mundi)
+	_map.add_child(_b_mundi)
+	var dica := Label.new()
+	dica.name = "MundiNome"
+	dica.text = "Gaia"
+	dica.add_theme_font_size_override("font_size", 12)
+	dica.add_theme_color_override("font_color", Color("#f2b145"))
+	dica.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.02, 0.9))
+	dica.add_theme_constant_override("outline_size", 3)
+	dica.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map.add_child(dica)
+	var camada_mundo := CanvasLayer.new()
+	camada_mundo.layer = 13
+	add_child(camada_mundo)
+	_mundo = MapaMundo.new()
+	_mundo.top = self
+	_mundo.visible = false
+	_mundo.fechou.connect(func():
+		_map.visible = true
+		_place_map())
+	camada_mundo.add_child(_mundo)
 
 
 var _wrap: Panel
@@ -477,7 +520,7 @@ static func _coord(v: float, pos: String, neg: String, n: int) -> String:
 
 
 func map_open() -> bool:
-	return _map != null and _map.visible
+	return (_map != null and _map.visible) or (_mundo != null and _mundo.visible)
 
 
 func _layout_map(vs: Vector2) -> void:
@@ -509,6 +552,10 @@ func _layout_map(vs: Vector2) -> void:
 	var cb: Control = _map.get_node("Close")
 	cb.reset_size()
 	cb.position = Vector2(vs.x - cb.size.x - 12.0, 12.0)
+	_b_mundi.position = Vector2(cb.position.x - 52.0 - 10.0, 6.0)
+	var dn: Label = _map.get_node("MundiNome")
+	dn.reset_size()
+	dn.position = Vector2(_b_mundi.position.x + 26.0 - dn.size.x / 2.0, _b_mundi.position.y + 50.0)
 
 
 var _dot_list: Array = []
