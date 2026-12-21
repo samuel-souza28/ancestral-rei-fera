@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Desenha as cordilheiras (data/mountains.json) no mapa da área (assets/hud/worldmap.png, 3000 x 1761 para o
 mapa de 7835 x 4600 da v508), como a colina já aparece nele. Só entram os pixels de pedra opacos (alfa >= 128),
-copiados por cima: rodar de novo dá o mesmo resultado. A cordilheira leste começa em x 7840, fora do mapa.
+copiados por cima: rodar de novo dá o mesmo resultado (para tirar uma cordilheira, volte antes o worldmap.png
+original, do commit 037a578). Da cordilheira leste (x 7808) só a beirada cabe no mapa.
 Uso: python3 tools/mapa_com_cordilheiras.py
 """
 import gzip
@@ -28,7 +29,10 @@ def main():
         lw, lh = round(m["w"] * m["s"] * k), round(m["h"] * m["s"] * k)
         p = np.array(pedra.resize((lw, lh), Image.LANCZOS))
         x0, y0 = round(m["x"] * k), round(m["y"] * k)
-        x1, y1 = min(W, x0 + lw), min(H, y0 + lh)
+        if x0 < 0 or y0 < 0:                      # parte acima ou à esquerda do mundo fica de fora
+            p = p[max(0, -y0):, max(0, -x0):]
+            x0, y0 = max(0, x0), max(0, y0)
+        x1, y1 = min(W, x0 + p.shape[1]), min(H, y0 + p.shape[0])
         p = p[:y1 - y0, :x1 - x0]
         sel = p[..., 3] >= 128
         alvo = base[y0:y1, x0:x1]

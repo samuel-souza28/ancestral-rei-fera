@@ -12,15 +12,17 @@ var casos: Array = []
 
 func _ready() -> void:
 	casos = [
-		["n1_sobe_escada", Vector2(970, 640), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 1 and p.y < 420 else "não subiu a escada"],
-		["n2_paredao", Vector2(1300, 380), 1, Vector2(0, -1), 3.0, func(p, L): return "" if L == 1 and p.y > 200 else "atravessou o paredão do patamar 2"],
-		["n3_desce_escada", Vector2(2634, 400), 1, Vector2(0, 1), 3.0, func(p, L): return "" if L == 0 and p.y > 600 else "não desceu a escada"],
-		["n4_parede_chao", Vector2(1800, 700), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 0 and p.y > 560 else "entrou na parede do patamar 1"],
-		["n5_patamar_anda", Vector2(1300, 380), 1, Vector2(1, 0), 4.0, func(p, L): return "" if L == 1 and p.x > 1700 else "não andou no patamar 1"],
-		["l1_passagem", Vector2(7700, 2950), 0, Vector2(1, 0), 9.0, func(p, L): return "" if L == 0 and p.x > 9000 else "não atravessou a passagem leste"],
-		["l2_bloqueado", Vector2(7760, 2000), 0, Vector2(1, 0), 3.0, func(p, L): return "" if p.x < 7860 else "atravessou a cordilheira leste fora da passagem"],
-		["l3_escada", Vector2(8298, 2830), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 1 and p.y < 2600 else "não subiu a escada da passagem"],
-		["l4_volta", Vector2(9050, 2950), 0, Vector2(-1, 0), 9.0, func(p, L): return "" if L == 0 and p.x < 7800 else "não voltou pela passagem"],
+		["n1_sobe_escada", Vector2(960, 760), 0, Vector2(0, -1), 3.5, func(p, L): return "" if L == 1 and p.y < 480 else "não subiu a escada"],
+		["n2_paredao", Vector2(1300, 400), 1, Vector2(0, -1), 3.0, func(p, L): return "" if L == 1 and p.y > 250 else "atravessou o paredão do patamar 2"],
+		["n3_desce_escada", Vector2(2624, 460), 1, Vector2(0, 1), 3.5, func(p, L): return "" if L == 0 and p.y > 720 else "não desceu a escada"],
+		["n4_parede_chao", Vector2(1800, 760), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 0 and p.y > 626 else "entrou na parede do patamar 1"],
+		["n5_patamar_anda", Vector2(1300, 360), 1, Vector2(1, 0), 4.0, func(p, L): return "" if L == 1 and p.x > 1700 else "não andou no patamar 1"],
+		["n6_paredao_lago", Vector2(7400, 420), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 0 and p.y > 174 else "atravessou o paredão do lago"],
+		["n7_patamar_inteiro", Vector2(300, 330), 1, Vector2(1, 0), 36.0, func(p, L): return "" if L == 1 and p.x > 5200 else "travou no patamar 1 do norte"],
+		["l1_passagem", Vector2(7700, 3000), 0, Vector2(1, 0), 9.0, func(p, L): return "" if L == 0 and p.x > 8970 else "não atravessou a passagem leste"],
+		["l2_bloqueado", Vector2(7760, 2000), 0, Vector2(1, 0), 3.0, func(p, L): return "" if p.x < 7830 else "atravessou a cordilheira leste fora da passagem"],
+		["l3_escada", Vector2(8266, 2900), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 1 and p.y < 2600 else "não subiu a escada da passagem"],
+		["l4_volta", Vector2(9050, 3000), 0, Vector2(-1, 0), 9.0, func(p, L): return "" if L == 0 and p.x < 7790 else "não voltou pela passagem"],
 	]
 
 
@@ -43,7 +45,7 @@ func _process(dt: float) -> void:
 	if k >= casos.size():
 		if fase < 10:
 			hud.stick_vector = Vector2.ZERO
-			jin.global_position = Vector2(1500, 700) if fase != 11 else Vector2(7700, 2000)
+			jin.global_position = Vector2(1500, 780) if fase != 11 else Vector2(7700, 2000)
 			mt.level = 0
 			fase = 10 if fase < 10 else fase
 			t = 0.0
@@ -78,6 +80,15 @@ func _process(dt: float) -> void:
 		var e: String = c[5].call(p, mt.level)
 		if e != "":
 			erros += 1
+		if e != "" and OS.has_environment("CORD_DEBUG"):
+			var q: Vector2 = p + (c[3] as Vector2) * 3.0
+			for nm in ["runes", "hill", "mountains", "river", "jupiter", "hives", "fruit", "giant"]:
+				var o = jin.get(nm)
+				if o and o.has_method("blocked_at"):
+					print("   ", nm, " bloqueia: ", o.blocked_at(q.x, q.y))
+			for o in [Vector2(0, 0), Vector2(-7, 0), Vector2(7, 0), Vector2(-7, -6), Vector2(7, -6)]:
+				print("   código em ", (q + o).round(), ": ", mt.code(q.x + o.x, q.y + o.y), " montanha ", mt.mtn_at(q.x + o.x, q.y + o.y, 24.0).name if mt.mtn_at(q.x + o.x, q.y + o.y, 24.0) else "-")
+			print("   _blocked: ", jin._blocked(q.x, q.y), " river.feet_blocked ", jin.river.feet_blocked(q.x, q.y) if jin.river else null)
 		print(c[0], " fim ", p.round(), " nível ", mt.level, " código ", mt.code(p.x, p.y), "  ", "ok" if e == "" else "ERRO: " + e)
 		_shot(c[0])
 		fase = 3

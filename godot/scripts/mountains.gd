@@ -1,6 +1,7 @@
 class_name Mountains
 extends Node
-# Montanhas da v496/v508 (MTN_DATA, pack LPC Mountains 2, peças de 32 px ampliadas x2): pedra cinza e penhasco marrom,
+# Montanhas da v496/v508 (MTN_DATA, pack LPC Mountains 2, peças de 32 px ampliadas x2): pedra cinza (a marrom saiu
+# na 0.9.17) e as cordilheiras norte e leste feitas com as peças dela (tools/gerar_cordilheira.py),
 # 3 patamares e uma escada por patamar. Mapa de níveis por pixel nativo: 0 chão; 1..3 topo; 11..13 parede (sólida);
 # 20+i escada i (liga a -> b). O Jin só pisa o topo do próprio nível e as escadas dele; bichos usam o nível 0
 # (a montanha inteira é sólida para eles). Com o Jin atrás de um pedaço mais alto, a pedra é redesenhada por cima dele.
