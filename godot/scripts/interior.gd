@@ -622,7 +622,7 @@ func _livre_em(s: String, p: Vector2) -> bool:
 func _barra(sala: String, px: float, py: float) -> bool:
 	var q := na_arte(sala, Vector2(px, py))
 	if sala == "jardim" or sala == "colina":
-		if jardim.barra(sala, q):
+		if jardim.barra(sala, q) or (sala == "colina" and jardim.corpo(px, py)):
 			return true
 	elif sala == "salao":
 		if na_escada(q) or (absf(q.x - 1160.0) < 44.0 and q.y > 400.0 and q.y < 470.0):
@@ -722,6 +722,7 @@ func poe(s: String) -> void:
 		_salas[n][0].visible = n == s
 		for o in _salas[n][1]:
 			o.visible = n == s
+	jardim.troca(s)
 	_luz.visible = s != ""
 	for n in jardim._lume:
 		jardim._lume[n].visible = false

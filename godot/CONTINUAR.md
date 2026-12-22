@@ -142,3 +142,9 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 
 ## 0.9.44 (código 53): pedras do jardim e da colina
 - As pedras pintadas no cenário também são peças na ordem do Jin (`j_p_*.png`, `Jardim._pedra`, `PEDRAS` e `PEDRA_COLINA`): ele passa por trás e bate nelas. Contornos em `tools/arte_jardim.py`.
+
+## 0.9.45 (código 54): Júpiter e o Lobo de Âmbar no alto da colina
+- Júpiter novo (Gemini, `tools/jupiter`; `tools/arte_jupiter.py` -> `assets/jup/jupiter.png`, 5 x 4 células de 306 px): `jupiter.gd` tem poses de fala, gesto, piscar e `cena` ("triste", "ajoelha", "aponta"). `TAM` = tamanho dele. A esquerda é espelhada. Vale para o Bosque também.
+- Lobo: contorno limpo quadro a quadro (`tools/restaura/folhas.py` e depois `patas.py`; o modelo realesr-animevideov3.pth é baixado do GitHub do Real-ESRGAN e fica fora do repositório).
+- Colina: `jardim.gd` (`troca`, `Topo`, `_personagens`): o Júpiter do Bosque é levado para lá e volta ao sair; o Lobo de lá é outra instância (`force = true`).
+- Conversa do livro: `TalkUi.JUP_COLINA`, uma vez (guardada em `torre._vista.colina_conversa`); depois, as conversas de sempre.

@@ -537,7 +537,7 @@ func _draw_ground() -> void:
 		var pts := PackedVector2Array()
 		for i in 49:
 			var a := TAU * i / 48.0
-			pts.append(Vector2(x + cos(a) * r, y - 4 + sin(a) * r * 0.42))
+			pts.append(Vector2(cos(a) * r, -4 + sin(a) * r * 0.42))
 		_ground.draw_polyline(pts, Color(214 / 255.0, 226 / 255.0, 1, (1 - t) * 0.55), 2.2 * (1 - t) + 0.6, true)
 
 

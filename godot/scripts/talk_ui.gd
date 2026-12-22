@@ -21,6 +21,25 @@ const JUP_INTRO := [
 	["Jin", "Se eu me esforçar, poderei ser tão forte quanto o senhor?"],
 	["J", "Se você se esforçar… poderá ser mais forte do que eu, Jin."],
 ]
+# no alto da colina, atrás da porta branca (texto do livro). Quem fala, a fala e a pose ou o acontecimento
+const JUP_COLINA := [
+	["J", "Você vê o reino de Gaia? Ele é governado por um tirano. Apenas alguém da linhagem real pode tirá-lo de lá, e você é esse alguém!", "gaia"],
+	["J", "Por isso te digo: você terá que treinar e se esforçar muito, para ter o poder necessário e estabelecer a verdadeira paz para o reino inteiro, tanto para os nobres quanto para os mais humildes."],
+	["", "Júpiter observa o reino ao longe. Seu sorriso desaparece aos poucos, como se carregasse séculos de arrependimentos.", "triste"],
+	["J", "Se você se esforçar… poderá ser mais forte do que eu, Jin."],
+	["Jin", "Mais forte… do que um mago imortal?"],
+	["J", "A imortalidade não é sinônimo de grandeza. Eu vivi dois mil anos… e falhei em proteger este reino.", "triste"],
+	["J", "Falhei com David. Falhei com a guarda. Falhei com você.", "triste"],
+	["Jin", "Então… por que me salvar? Por que o Mágica me trouxe até aqui?", "triste"],
+	["", "O vento sopra mais forte no topo da colina. As flores balançam, como se reagissem à pergunta.", "vento"],
+	["J", "Porque o sangue que corre em suas veias não pertence apenas a reis… Ele pertence ao mundo desconhecido.", "ajoelha"],
+	["J", "Há quatorze anos, quando o rei Saul fez seu pacto, o destino começou a se mover. No mesmo ano, um bebê com olhos de leão desapareceu… e foi escondido entre os esquecidos.", "ajoelha"],
+	["Jin", "Então… eu sou o príncipe perdido?", "ajoelha"],
+	["J", "Você é Jin, do vilarejo de Uz, mas também é o herdeiro de David. E será… se sobreviver… o primeiro herói a atravessar o mundo desconhecido e retornar vivo.", "ajoelha"],
+	["J", "O dragão vermelho falou a verdade: o fim já começou, e seu treinamento… começa agora.", "aponta"],
+	["Jin", "Então me ensine. Não vou fugir do meu destino.", "aponta"],
+	["", "O vento uiva. As flores brilham.", "brilha"],
+]
 const JUP_FERAL_INTRO := [
 	["J", "Você se levantou, Jin. Vi tudo: as orelhas, a juba, a cauda e as garras."],
 	["Jin", "Então… eu continuo sendo eu?"],
@@ -83,6 +102,8 @@ var used := {}
 var open := false
 var li := 0
 var script_lines: Array = []
+var evento := ""                 # o que acontece na fala atual (jardim.gd mexe no vento, nas nuvens e nas flores)
+var historia := false
 
 var _btn: Button
 var _box: PanelContainer
@@ -258,6 +279,12 @@ func context() -> Dictionary:
 		"bugs": ins != null and int(ins.shown) >= 2,
 		"portals": mon != null and mon.portals.size() > 0,
 		"water": false, "fungos": false, "slimes": false}
+	if _na_colina():                                    # lá em cima: Gaia à vista, os besouros nas flores e o Lobo por perto
+		c.hill = not c.feral
+		c.bugs = true
+		c.lobo = main.torre.interior.jardim.lobo.state != "absent"
+		c.fireflies = false
+		return c
 	var river = main.get("river") if main else null
 	if player and river:
 		var p := player.global_position
@@ -303,6 +330,11 @@ func build_script(c: Dictionary = {}) -> Array:
 	return S
 
 
+func _na_colina() -> bool:
+	var to = main.get("torre") if main else null
+	return to != null and to.ativo and to.interior.sala == "colina"
+
+
 func _player() -> Node2D:
 	var j := _jup()
 	return j.player if j else null
@@ -315,8 +347,10 @@ func _jup() -> Node:
 func start() -> void:
 	if open or _jup() == null:
 		return
-	script_lines = build_script()
-	talks += 1
+	historia = _na_colina() and not main.torre._vista.has("colina_conversa")
+	script_lines = JUP_COLINA if historia else build_script()
+	if not historia:
+		talks += 1
 	open = true
 	li = 0
 	_show()
@@ -327,6 +361,9 @@ func next_line() -> void:
 		return
 	li += 1
 	if li >= script_lines.size():
+		if historia:
+			main.torre._vista["colina_conversa"] = true
+			main.torre._grava()
 		close()
 		return
 	_show()
@@ -335,18 +372,25 @@ func next_line() -> void:
 func close() -> void:
 	open = false
 	var j := _jup()
+	evento = ""
 	if j:
 		j.speaking = false
+		j.cena = ""
+		j.olha = -1
 	_box.visible = false
 
 
 func _show() -> void:
 	var who: String = script_lines[li][0]
-	_name.text = "Júpiter" if who == "J" else "Jin"
+	_name.text = "Júpiter" if who == "J" else who
+	_name.visible = who != ""
+	evento = script_lines[li][2] if script_lines[li].size() > 2 else ""
 	_text.text = script_lines[li][1]
 	var j := _jup()
 	if j:
 		j.speaking = who == "J"
+		j.cena = evento if evento in ["triste", "ajoelha", "aponta"] else ""
+		j.olha = 7 if evento == "gaia" else -1
 	_box.visible = true
 	_btn.visible = false
 	_lay_box()

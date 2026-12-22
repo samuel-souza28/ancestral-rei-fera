@@ -79,31 +79,45 @@ func _corre() -> void:
 	await _foto("9_vista")
 	for d in [Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0), Vector2(0.5, 1)]:
 		await _empurra(d.normalized(), 3.0)
-		_ok(not it.blocked_at(jin.global_position.x, jin.global_position.y), "parou no lugar certo %s" % Interior.na_arte("colina", jin.global_position).round())
-	# pedras: por trás e contra cada lado
-	var lista := [["colina", Jardim.PEDRA_COLINA[0], 27.0, 70.0]]
-	for q in Jardim.PEDRAS:
-		if q[3] != "":
-			lista.append(["jardim", q[0], q[2], q[1]])
-	var i := 0
-	for q in lista:
-		if it.sala != q[0]:
-			it.poe(q[0])
-		var e := 90.0 / float(Interior.SALAS[q[0]][1])
-		var c: Vector2 = q[1]
-		for d in [[Vector2(0, -1), "tras"], [Vector2(0, 1), "frente"], [Vector2(-1, 0), "esq"], [Vector2(1, 0), "dir"]]:
-			var ini: Vector2 = c + d[0] * (Vector2(q[3], q[2]) + Vector2(e, e) * 0.45)
-			jin.global_position = _p(q[0], ini.x, ini.y)
-			if it.blocked_at(jin.global_position.x, jin.global_position.y):
-				continue
-			jin._cam.reset_smoothing()
-			await _empurra(-(d[0] as Vector2), 0.8)
-			var r: Vector2 = (Interior.na_arte(q[0], jin.global_position) - c) / Vector2(q[3], q[2])
-			_ok(r.length() > 0.98 and r.dot(d[0]) > 0.0, "pedra %d barra: %s" % [i, d[1]])
-			if i == 0 or d[1] == "tras":
-				await _dorme(0.6)
-				await _foto("p%d_%s" % [i, d[1]])
-		i += 1
+		_ok(not it.blocked_at(jin.global_position.x, jin.global_position.y), "parou no lugar certo %s lobo %s" % [Interior.na_arte("colina", jin.global_position).round(), Interior.na_arte("colina", Vector2(it.jardim.lobo.x, it.jardim.lobo.y)).round()])
+	# Júpiter, Lobo e a conversa do livro
+	await _dorme(2.0)
+	var jp: Jupiter = m.jupiter
+	var lb: Lobo = it.jardim.lobo
+	_ok(jp.position.distance_to(_p("colina", 1190, 746)) < 2.0, "Júpiter no alto da colina")
+	_ok(lb.visible and lb.state != "absent", "Lobo no alto da colina (%s)" % lb.state)
+	jin.global_position = _p("colina", 1290, 900)
+	jin._cam.reset_smoothing()
+	await _dorme(6.0)
+	await _foto("20_os_dois")
+	_ok(await _vai(_p("colina", 1290, 800)), "chegou perto do Júpiter")
+	await _dorme(0.6)
+	_ok(jp.near() and hud.talk._btn.visible, "botão de falar")
+	await _foto("21_botao")
+	for d in [Vector2(-1, -0.4), Vector2(0, -1)]:
+		await _empurra(d, 0.9)
+		_ok(jin.global_position.distance_to(jp.position) > 13.0, "não atravessa o Júpiter")
+	jin.global_position = _p("colina", 1300, 780)
+	hud.talk.start()
+	_ok(hud.talk.historia, "conversa do livro")
+	lb.x = jin.global_position.x + 40.0
+	lb.y = jin.global_position.y - 30.0
+	for i in hud.talk.script_lines.size():
+		if i == 5:
+			_ok(lb.x - jin.global_position.x > 150.0, "o Lobo deu espaço")
+		await _dorme(2.4 if i in [0, 8, 9, 13, 15] else 0.8)
+		if i in [0, 1, 2, 3, 9, 13, 15]:
+			await _foto("22_fala_%02d" % i)
+		hud.talk.next_line()
+	_ok(not hud.talk.open and to._vista.has("colina_conversa"), "a conversa terminou e foi guardada")
+	hud.talk.start()
+	_ok(hud.talk.open and not hud.talk.historia, "depois, as conversas de sempre")
+	hud.talk.close()
+	await _dorme(2.0)
+	jin.global_position = Vector2(lb.x - 130, lb.y - 6)
+	await _empurra(Vector2(1, 0), 1.2)
+	_ok(jin.global_position.x < lb.x - 20.0, "não atravessa o Lobo")
+	await _foto("23_lobo")
 	it.poe("colina")
 	m.solar.set_mode("night")
 	jin.global_position = _p("colina", 1290, 780)
@@ -127,6 +141,7 @@ func _corre() -> void:
 	_ok(await _espera("salao"), "voltou para o salão")
 	await _dorme(1.0)
 	await _foto("13_salao")
+	_ok(m.jupiter.position.x < 9000.0 and not it.jardim.lobo.visible, "Júpiter de volta ao Bosque")
 	_ok(it.sala == "salao" and not jin.special, "ficou no salão")
 	print("FIM jardim, erros: ", erros)
 	get_tree().quit(1 if erros else 0)

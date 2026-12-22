@@ -15,6 +15,41 @@ const GRAMA := [Vector2(118, 312), Vector2(205, 268), Vector2(292, 256), Vector2
 
 const CORES := [Color("#e8483c"), Color("#f38b2c"), Color("#f8cf3c"), Color("#4fd0a8"), Color("#6ab4f2"), Color("#3d66d8"), Color("#8f74e0")]
 
+const JUPITER := Vector2(1190, 746)           # os dois lugares no alto da colina (arte)
+const LOBO := Vector2(1600, 800)
+
+
+# o topo da colina com as mesmas perguntas que o Lobo faz para a colina do Bosque
+class Topo extends Node:
+	var jd: Jardim
+	var ox := 0.0
+	var oy := 0.0
+	var level := 1
+	var collide_level := 1
+
+	func mask_at(px: float, py: float) -> int:
+		return 1 if Interior._elipse(Interior.na_arte("colina", Vector2(px, py)), Vector2(1268, 806), 770.0, 180.0) else 0
+
+	func blocked_at(px: float, py: float) -> bool:
+		var q := Interior.na_arte("colina", Vector2(px, py))
+		if Interior._elipse(q, PEDRA_COLINA[0], 100.0, 44.0) or Interior._elipse(q, JUPITER, 72.0, 40.0):
+			return true
+		if Interior._elipse(q, Vector2(690, 890), 170.0, 60.0) or Interior._elipse(q, Vector2(1880, 890), 170.0, 60.0):          # canteiros
+			return true
+		var j: Vector2 = jd.it.player.global_position          # não pisa no Jin, mas pode sair de perto dele
+		var d := j.distance_to(Vector2(px, py))
+		return d < 62.0 and d < j.distance_to(Vector2(jd.lobo.x, jd.lobo.y)) - 61.0
+
+	func stairs_tier(_x: float, _y: float) -> int:
+		return -1
+
+
+var lobo: Lobo
+var _casa = null                              # onde o Júpiter estava no Bosque
+var _forca := 1.0
+var _aceso := 0.0
+var _fala := 0.0
+var _fim := false
 var it: Interior
 var arte: Dictionary
 var t := 0.0
@@ -41,6 +76,7 @@ func monta() -> void:
 	_mat_luz.shader = load("res://scripts/brisa_luz.gdshader")
 	_monta_jardim()
 	_monta_colina()
+	_monta_lobo()
 
 
 func _planta(s: String, lista: Array) -> void:
@@ -222,6 +258,98 @@ func _monta_colina() -> void:
 	it._pecas.colina.append({"pos": Interior.mundo("colina", PEDRA_COLINA[0]), "rx": PEDRA_COLINA[1] * Interior.EC - 7.0, "ry": PEDRA_COLINA[2] * Interior.EC - 3.0, "fala": "Uma pedra antiga, lisa de tanto servir de encosto. Alguém passou muito tempo aqui, olhando para o reino.", "nome": "pedra", "e": 1.0})
 
 
+func _monta_lobo() -> void:
+	var tp := Topo.new()
+	tp.jd = self
+	var h := Interior.mundo("colina", LOBO) - Lobo.HOME
+	tp.ox = h.x
+	tp.oy = h.y
+	add_child(tp)
+	lobo = Lobo.new()
+	lobo.name = "LoboDaColina"
+	lobo.player = it.player
+	lobo.hill = tp
+	lobo.solar = it.solar
+	lobo.night_lights = it.main.night_lights
+	lobo.main = it.main
+	lobo.force = true                         # aqui ele está sempre
+	lobo.on_toast = func(x): it.main.hud_node.toast(x, true)
+	it.ysort.add_child(lobo)
+
+
+# entrou ou saiu de uma sala: o Júpiter vai para o alto da colina e volta para o Bosque depois
+func troca(s: String) -> void:
+	var j: Jupiter = it.main.jupiter
+	if lobo:
+		lobo.visible = false
+	if j == null:
+		return
+	if s == "colina":
+		if _casa == null:
+			_casa = j.position
+		j.position = Interior.mundo("colina", JUPITER)
+	elif _casa != null:
+		j.position = _casa
+		_casa = null
+
+
+# o Jin não atravessa o Júpiter nem o Lobo (mas nunca fica preso se o Lobo parar em cima dele)
+func corpo(px: float, py: float) -> bool:
+	var p := it.player.global_position
+	if lobo and lobo.visible and lobo.alpha > 0.6:
+		var c := Vector2(lobo.x, lobo.y - 8.0)
+		var r := Vector2(50.0, 20.0) if lobo.shown_dir % 4 == 0 else Vector2(98.0, 22.0)
+		var d := ((Vector2(px, py) - c) / r).length()
+		if d < 1.0 and d < ((p - c) / r).length():
+			return true
+	return false
+
+
+func _personagens(q: Vector2, dt: float, view: Rect2) -> void:
+	var j: Jupiter = it.main.jupiter
+	var alvo := Interior.mundo("colina", JUPITER)
+	if j and j.position != alvo:              # um jogo salvo aqui pode ter recolocado o Júpiter no Bosque
+		_casa = j.position
+		j.position = alvo
+	if j:
+		j.update()
+	if lobo.state != "absent" or q.y < 1010.0:
+		lobo.update(dt, view)
+	var talk = it.main.hud_node.talk
+	var ev: String = talk.evento if talk and talk.open and talk.historia else ""
+	var li: int = talk.li if talk and talk.open and talk.historia else -1
+	var ventania := li >= 8
+	if li >= 0 and li != _li:                 # o Jin olha para quem fala (ou para onde o mago aponta)
+		var pj := it.player.global_position
+		if not it.player.moving:
+			it.player.dir = 7 if ev == "gaia" else (0 if ev == "aponta" else Jupiter.dir_to(alvo.x - pj.x, alvo.y - pj.y))
+			it.player._request_idle(it.player.dir)
+		if li == 0:                           # o Lobo dá espaço aos dois
+			lobo.greeting = false
+			lobo.greet_at = lobo.clock
+			lobo.walk_to(lobo.home().x + 20.0, lobo.home().y)
+	_li = li
+	_forca = lerpf(_forca, 2.3 if ventania else 1.0, 1.0 - exp(-dt * 1.2))
+	_mat.set_shader_parameter("forca", _forca)
+	_mat_luz.set_shader_parameter("forca", _forca)
+	_petalas.colina.speed_scale = _forca
+	_aceso = move_toward(_aceso, 1.0 if ev == "brilha" else 0.0, dt / (1.0 if ev == "brilha" else 3.0))
+	for f in _escuras:                        # as nuvens do norte escurecem
+		f.modulate.a = lerpf(f.modulate.a, 0.95 if li >= 13 else 0.62, 1.0 - exp(-dt * 0.9))
+	if ventania and GameAudio.current and t > _sopro:
+		_sopro = t + 2.2
+		GameAudio.current.hit(2.4, 0.05, 420.0, 900.0, 0.8, "bandpass")
+	if ev == "brilha" and not _fim:
+		_fim = true
+		lobo.howl()
+	elif ev != "brilha":
+		_fim = false
+
+
+var _sopro := 0.0
+var _li := -1
+
+
 func contorno(x: float) -> float:
 	var c: Array = arte.j_colina.contorno
 	return float(c[clampi(int(x / 16.0), 0, c.size() - 1)])
@@ -367,6 +495,9 @@ func update(view: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	var s := it.sala
 	var p := it.player.global_position
 	var n := float(it.solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
+	if s == "colina":
+		_personagens(q, dt, view)
+		n = maxf(n, _aceso * 0.8)
 	_mat.set_shader_parameter("jin", p)
 	_mat_luz.set_shader_parameter("jin", p)
 	_mat_luz.set_shader_parameter("noite", n)
@@ -400,7 +531,9 @@ func update(view: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	else:
 		# lá no alto a câmera sobe e mostra Gaia
 		_olha = lerpf(_olha, 1.0 - smoothstep(1000.0, 1130.0, q.y), 1.0 - exp(-dt * 1.6))
-		it.player.cam_extra = Vector2(0, -128.0 * _olha)
+		var talk = it.main.hud_node.talk         # na conversa a câmera desce: os dois aparecem acima da caixa de texto
+		_fala = lerpf(_fala, 1.0 if talk and talk.open else 0.0, 1.0 - exp(-dt * 2.4))
+		it.player.cam_extra = Vector2(0, lerpf(-128.0 * _olha, 2.0, _fala))
 		for i in _escuras.size():
 			var f: Sprite2D = _escuras[i]
 			var larg := f.texture.get_width() * f.scale.x
