@@ -57,10 +57,13 @@ static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_FILE)
 
 
+const MAPA := 19               # muda quando as montanhas mudam de forma
+
+
 static func save_game(x: float, y: float, dir: int) -> void:
 	var f := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"x": roundi(x), "y": roundi(y), "dir": dir}))
+		f.store_string(JSON.stringify({"x": roundi(x), "y": roundi(y), "dir": dir, "mapa": MAPA}))
 
 
 static func load_game() -> Dictionary:

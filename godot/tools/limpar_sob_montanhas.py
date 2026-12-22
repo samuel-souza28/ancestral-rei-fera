@@ -17,7 +17,7 @@ import sys
 import numpy as np
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NOVAS = ("norte", "leste")
+NOVAS = ("norte", "nordeste", "leste", "cinza", "corredor")
 
 
 def carrega_montanhas():

@@ -13,18 +13,37 @@ var casos: Array = []
 
 func _ready() -> void:
 	casos = [
-		["n1_sobe_escada", Vector2(970, 640), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 1 and p.y < 420 else "não subiu a escada"],
-		["n2_paredao", Vector2(1300, 380), 1, Vector2(0, -1), 3.0, func(p, L): return "" if L == 1 and p.y > 200 else "atravessou o paredão do patamar 2"],
-		["n3_desce_escada", Vector2(2634, 400), 1, Vector2(0, 1), 3.0, func(p, L): return "" if L == 0 and p.y > 600 else "não desceu a escada"],
-		["n4_parede_chao", Vector2(1800, 700), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 0 and p.y > 560 else "entrou na parede do patamar 1"],
-		["n5_patamar_anda", Vector2(1300, 380), 1, Vector2(1, 0), 4.0, func(p, L): return "" if L == 1 and p.x > 1700 else "não andou no patamar 1"],
-		["l1_passagem", Vector2(7700, 2950), 0, Vector2(1, 0), 9.0, func(p, L): return "" if L == 0 and p.x > 9000 else "não atravessou a passagem leste"],
-		["l2_bloqueado", Vector2(7760, 2000), 0, Vector2(1, 0), 3.0, func(p, L): return "" if p.x < 7860 else "atravessou a cordilheira leste fora da passagem"],
-		["l3_escada", Vector2(8298, 2830), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 1 and p.y < 2600 else "não subiu a escada da passagem"],
-		["c1_corredor_escada", Vector2(12812, 3800), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 1 and p.y < 3560 else "não subiu a escada da montanha do corredor"],
-		["c2_corredor_parede", Vector2(12500, 3900), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 0 and p.y > 3660 else "entrou na parede da montanha do corredor"],
-		["l4_volta", Vector2(9050, 2950), 0, Vector2(-1, 0), 9.0, func(p, L): return "" if L == 0 and p.x < 7800 else "não voltou pela passagem"],
+		["passagem", Vector2(7650, 2960), 0, Vector2(1, 0), 11.0, func(p, L): return "" if L == 0 and p.x > 9000 else "não atravessou a passagem leste"],
+		["volta", Vector2(9100, 2960), 0, Vector2(-1, 0), 11.0, func(p, L): return "" if L == 0 and p.x < 7800 else "não voltou pela passagem"],
+		["bloqueado", Vector2(7700, 2000), 0, Vector2(1, 0), 4.0, func(p, L): return "" if L == 0 and p.x < 8250 else "atravessou a cordilheira leste"],
+		["parede", Vector2(3000, 700), 0, Vector2(0, -1), 3.0, func(p, L): return "" if L == 0 and p.y > 480 else "entrou na parede"],
 	]
+
+
+# todas as escadas de todas as montanhas, achadas no mapa de níveis: subir e depois descer
+func _escadas(mt) -> void:
+	for m in mt.list:
+		for i in m.stairs.size():
+			var y0 := 100000
+			var y1 := -1
+			var lin := {}
+			for y in m.h:
+				var ini: int = m.lv.find(20 + i, y * m.w)
+				if ini < 0 or ini >= (y + 1) * m.w:
+					continue
+				var n := 0
+				while m.lv[ini + n] == 20 + i:
+					n += 1
+				lin[y] = ini % int(m.w) + n / 2.0
+				y0 = mini(y0, y)
+				y1 = maxi(y1, y)
+			var s: Dictionary = m.stairs[i]
+			var pe := Vector2(m.x + lin[y1 - 4] * m.s, m.y + (y1 + 5) * m.s)
+			var tp := Vector2(m.x + lin[y0 + 4] * m.s, m.y + (y0 - 5) * m.s)
+			var a := int(s.a)
+			var b := int(s.b)
+			casos.append(["%s_e%d_sobe" % [m.name, i], pe, a, Vector2(0, -1), 3.2, func(p, L): return "" if L == b else "não subiu (nível %d)" % L])
+			casos.append(["%s_e%d_desce" % [m.name, i], tp, b, Vector2(0, 1), 3.2, func(p, L): return "" if L == a else "não desceu (nível %d)" % L])
 
 
 func _shot(nome: String) -> void:
@@ -41,6 +60,7 @@ func _process(dt: float) -> void:
 	if k < 0:
 		if t < 3.0:
 			return
+		_escadas(mt)
 		k = 0
 		fase = 0
 	if k >= casos.size():

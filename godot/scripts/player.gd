@@ -185,6 +185,7 @@ func _physics_process(dt: float) -> void:
 		hill.collide_level = 1
 	if mountains:
 		mountains.level_update()
+		_cam.limit_top = int(Mountains.limite_topo(global_position.x))
 	# empurrão do golpe (trainUpdate da v508): anda com a colisão do nível em que está e freia 6/s
 	if knock != null:
 		knock.t -= dt
@@ -304,7 +305,7 @@ func _depenetrate() -> bool:
 
 # ---------- movePlayer__ da v508: passos de até 2 px, um eixo de cada vez, desvios de 20/40/60 graus ----------
 func _feet_within(px: float, py: float) -> bool:
-	return px - FOOT_W / 2.0 >= 0.0 and px + FOOT_W / 2.0 <= world_size.x and py - FOOT_H >= 0.0 and py <= world_size.y
+	return px - FOOT_W / 2.0 >= 0.0 and px + FOOT_W / 2.0 <= world_size.x and py - FOOT_H >= (Mountains.TOPO if mountains else 0.0) and py <= world_size.y
 
 
 # ball: a bola de fogo voa por cima do rio e das montanhas (fireBlocked: mtnSkip e sem RIVER_COLLIDER)

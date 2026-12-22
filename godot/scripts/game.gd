@@ -135,6 +135,9 @@ func _on_start(fresh: bool) -> void:
 		var d := GameSettings.load_game()   # restoreGameState
 		if d.has("x") and d.has("y"):
 			p.position = Vector2(float(d.x), float(d.y))
+			# jogo salvo antes dos paredões da 0.9.19 num lugar que virou montanha: volta ao começo do Bosque
+			if int(d.get("mapa", 0)) < GameSettings.MAPA and main.mountains and main.mountains.code(p.position.x, p.position.y) != 0:
+				p.position = Vector2(1500, 1150)
 			if d.has("dir"):
 				p.set("dir", int(d.dir))
 	_playing = false

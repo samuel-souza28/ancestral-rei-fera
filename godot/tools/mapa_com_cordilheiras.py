@@ -14,7 +14,7 @@ from PIL import Image
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP_W, MAP_H = 7835, 4600
-NOMES = ("norte", "leste")
+NOMES = ("norte", "nordeste", "leste")
 
 
 def main():

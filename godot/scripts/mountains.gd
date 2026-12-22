@@ -1,12 +1,14 @@
 class_name Mountains
 extends Node
-# Montanhas da v496/v508 (MTN_DATA, pack LPC Mountains 2, peças de 32 px ampliadas x2): pedra cinza, e as
-# cordilheiras norte e leste e a montanha do corredor (forma da antiga marrom) feitas com as peças dela
-# (tools/gerar_cordilheira.py),
-# 3 patamares e uma escada por patamar. Mapa de níveis por pixel nativo: 0 chão; 1..3 topo; 11..13 parede (sólida);
-# 20+i escada i (liga a -> b). O Jin só pisa o topo do próprio nível e as escadas dele; bichos usam o nível 0
-# (a montanha inteira é sólida para eles). Com o Jin atrás de um pedaço mais alto, a pedra é redesenhada por cima dele.
+# Paredões esculpidos por tools/gerar_paredoes.py: cordilheira (norte, nordeste e leste, uma peça cortada em
+# três imagens), montanha cinza e montanha do corredor. Mapa de níveis por ponto (2 px do mundo): 0 chão;
+# 1..9 topo do patamar; 11..19 parede (sólida); 20+i escada i (liga a -> b, pode ser diagonal). O Jin só pisa o
+# topo do próprio nível e as escadas dele; bichos usam o nível 0 (a montanha inteira é sólida para eles). Com o
+# Jin atrás de um pedaço mais alto, a pedra é redesenhada por cima dele.
 
+const TOPO := -960.0             # a cordilheira norte sobe até aqui, acima do antigo limite do mapa
+const TOPO_X0 := 7900.0          # a partir daqui a câmera volta aos poucos ao limite antigo (y = 0)
+const TOPO_X1 := 8450.0
 const FOOT_W := 14.0
 const FOOT_H := 6.0
 
@@ -61,6 +63,11 @@ func code_in(m, px: float, py: float) -> int:
 	var x := int(floor((px - m.x) / m.s))
 	var y := int(floor((py - m.y) / m.s))
 	if x < 0 or y < 0 or x >= m.w or y >= m.h:
+		# emenda entre as imagens da cordilheira: o ponto pode cair na peça vizinha
+		for o in list:
+			if o != m and px >= o.x and px < o.x + o.w * o.s and py >= o.y and py < o.y + o.h * o.s:
+				var c: int = o.lv[int((py - o.y) / o.s) * o.w + int((px - o.x) / o.s)]
+				return c if c < 20 else 19
 		return 0
 	return m.lv[y * m.w + x]
 
@@ -70,7 +77,7 @@ func code(px: float, py: float) -> int:
 
 
 static func level_of(c: int, last: int) -> int:
-	if c >= 1 and c <= 3:
+	if c >= 1 and c <= 9:
 		return c
 	return 0 if c == 0 else last
 
@@ -85,7 +92,7 @@ static func _passable(m: Dictionary, c: int, L: int, cur: int) -> bool:
 		return c == int(s.b) or c == int(s.a)
 	if c == 0:
 		return L == 0
-	if c <= 3:
+	if c <= 9:
 		return c == L
 	if c >= 20:
 		var s2: Dictionary = m.stairs[c - 20]
@@ -109,6 +116,10 @@ func blocked_at(px: float, py: float) -> bool:
 		if not _passable(m, code_in(m, px + o.x, py + o.y), L, cur):
 			return true
 	return false
+
+
+static func limite_topo(x: float) -> float:
+	return TOPO * (1.0 - smoothstep(TOPO_X0, TOPO_X1, x))
 
 
 func level_update() -> void:
@@ -159,7 +170,7 @@ func _build_ov() -> void:
 			continue
 		var c := code_in(m, p.x, p.y)
 		var L: int = int(m.stairs[c - 20].b) if c >= 20 else level_of(c, level)
-		if L >= 3:
+		if L >= m.segs.size():
 			continue
 		var fy: float = (p.y - m.y) / s + 1.0
 		var c0 := maxi(0, int(floor((wx0 - m.x) / s)))

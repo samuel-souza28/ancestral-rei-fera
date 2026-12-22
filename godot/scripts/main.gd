@@ -1265,7 +1265,7 @@ func _make_tree(t: Dictionary) -> Node2D:
 # ---------- bordas do mapa ----------
 func _make_borders() -> void:
 	var body := StaticBody2D.new()
-	for rect in [Rect2(-100, -100, WORLD_W + 200, 100), Rect2(-100, WORLD_H, WORLD_W + 200, 100), Rect2(-100, -100, 100, WORLD_H + 200), Rect2(WORLD_W, -100, 100, WORLD_H + 200)]:
+	for rect in [Rect2(-100, Mountains.TOPO - 100, WORLD_W + 200, 100), Rect2(-100, WORLD_H, WORLD_W + 200, 100), Rect2(-100, -100, 100, WORLD_H + 200), Rect2(WORLD_W, -100, 100, WORLD_H + 200)]:
 		var cs := CollisionShape2D.new()
 		var sh := RectangleShape2D.new()
 		sh.size = rect.size
