@@ -76,6 +76,31 @@ func _corre() -> void:
 		if e[2].ends_with("oeste") or e[2].ends_with("leste"):
 			await get_tree().create_timer(1.0).timeout
 			await _foto("05_" + e[2].replace(" ", "_"))
+	var n := 2
+	for f in [[Vector2(2888, 790), Vector2(2900, 940), Vector2(2925, 1095)], [Vector2(5165, 1772), Vector2(5300, 1700), Vector2(5440, 1630)], [Vector2(6220, 1930), Vector2(6310, 2050), Vector2(6400, 2170)]]:
+		jin.global_position = f[0]
+		await get_tree().create_timer(1.5).timeout
+		_ok(await _vai(f[1]), "passagem %d: meio" % n)
+		_ok(m.river.foot_zone(jin.global_position.x, jin.global_position.y) == 3, "passagem %d: pé na água" % n)
+		await _foto("12_passagem_%d" % n)
+		_ok(await _vai(f[2]), "passagem %d: atravessou" % n)
+		_ok(await _vai(f[0], 14.0), "passagem %d: voltou" % n)
+		n += 1
+	for e in [[Vector2(3440, 740), Vector2(0, 1), "barranco B"], [Vector2(4700, 1030), Vector2(0, 1), "barranco C"], [Vector2(6960, 1200), Vector2(1, .4), "lagoa oeste"], [Vector2(3850, 1330), Vector2(-.3, 1), "barranco B2"], [Vector2(7780, 1000), Vector2(-1, 0), "lagoa leste"]]:
+		var q: Vector2 = await _empurra(e[0], e[1].normalized(), 3.0)
+		var z: int = m.river.zone_at(q.x, q.y)
+		_ok(z >= 4 and z <= 7, "%s segura o Jin (%s, zona %d)" % [e[2], q.round(), z])
+	jin.global_position = Vector2(7800, 640)
+	await get_tree().create_timer(1.5).timeout
+	_ok(await _vai(Vector2(7775, 640)), "prainha da lagoa: entra no raso")
+	await _foto("13_prainha")
+	hud.stick_vector = Vector2(-1, 0)
+	await get_tree().create_timer(4.0).timeout
+	hud.stick_vector = Vector2.ZERO
+	_ok(jin.global_position.x > 7600, "o fundo da lagoa segura (%s)" % jin.global_position.round())
+	jin.global_position = Vector2(5800, 2720)
+	await get_tree().create_timer(1.5).timeout
+	await _foto("14_arvore_gigante")
 	jin.global_position = Vector2(1486, 1040)
 	m.mountains.level = 0
 	_ok(await _vai(Vector2(1484, 935)), "sobe a rampa")

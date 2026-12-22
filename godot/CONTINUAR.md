@@ -1,6 +1,6 @@
 # Para continuar (passagem de trabalho, 21/12/2026, tarde)
 
-Versão atual: **0.9.29** (código 38) em `export_presets.cfg` e `project.godot`.
+Versão atual: **0.9.30** (código 39) em `export_presets.cfg` e `project.godot`.
 
 ## Torre Ancestral, 1ª etapa: teleporte e lado de fora (0.9.21, 22/12; falta o Samuel ver no celular)
 Lore: "Ancestral-Rei-Fera-Feito-no-Wattpad-Gaia-corrigido.docx" (Drive). A Torre Ancestral É a torre do Júpiter: pedra cinza,
@@ -24,14 +24,14 @@ janelas redondas, cúpula de vidro no topo (laboratório), nas montanhas do nort
 `--mapafoto=pasta` fotografa o mundo de cima e `python3 tools/montar_mapa_bosque.py pasta` monta `assets/hud/worldmap.png`
 (x 0..9300, y -960..4600 = `HudTop.MAPA`). Refazer sempre que o Bosque mudar. `mapa_com_cordilheiras.py` ficou só para consulta.
 
-## Rio e relevo novos do Bosque: AMOSTRA (0.9.28 e 0.9.29)
-Trecho perto de onde o Jin nasce (x 480 a 2120): barrancos, passagem rasa em (1512, 1480), elevação com rampa em (1482, 930), trilha, ondulações.
-Aprovados: rio, água, pedras, profundidade da margem e o conceito do morrinho. Na 0.9.29 refeitos a pedido: grama das bordas (mesma fórmula de tufos do `ground_paint.gdshader`, nunca fios grandes), encosta mais alta que abre para os lados, escada de lajes das montanhas (`Pintor._escada`).
-Esperando ele aprovar esses três; depois levar ao Bosque inteiro e refazer o mapa do medalhão.
-- `tools/rio/forma.py campos` (onde nasce grama) -> `--groundtest=/x/algo_rio` (o nome da pasta termina em "rio") -> `tools/rio/pintar.py /x/algo_rio`. Sempre parte de `tools/rio/originais`.
+## Rio, lagoa e relevo novos do Bosque (aprovados na 0.9.29; rio inteiro na 0.9.30)
+Quatro passagens rasas: (1512, 1480), (2900, 940), (5300, 1700), (6310, 2050). Prainhas na lagoa e em frente à árvore gigante.
+Morrinho com escada em (1482, 930): pedras e degraus marrom acinzentados (`tinge`), grama das bordas com a mesma fórmula de tufos do chão, capim alto na frente (`capim`).
+**Próximo passo combinado: criar os próximos morrinhos** (a encosta e a escada estão em `pintar.py`; `Forma` só faz um hoje).
+- O rio é feito em 4 janelas (`JANELA=A..D`), sempre a partir de `tools/rio/originais`: `forma.py campos` -> `--groundtest=/x/algo_rio` (pasta termina em "rio") -> `pintar.py /x/algo_rio` -> `juntar.py`.
 - A arte do chão (`assets/rio/chao_*`) entra na pintura do bloco (`ground_baker.gd`), sem custo por quadro. Água: `rio_agua.gdshader` + `data/rio/agua_*.bin`.
 - Zona 8 = barranco (não passa, não é água). Elevação = `data/outeiro.json` + `mtn_outeiro.bin` (só níveis).
-- Testes: `--riotest=pasta` (o Jin anda de verdade), `--trechofoto=pasta`.
+- Testes: `--riotest=pasta` (o Jin anda de verdade), `--trechofoto=pasta`. Mapa do medalhão: `--mapafoto` + `montar_mapa_bosque.py`.
 
 ## Arco de habilidades só com inimigo por perto (0.9.27)
 `skill_bar.gd`: aparece a 430 px de um monstro, no treino do Lobo ou com a onça atrás do Jin; some 2 s depois. Teste: `--arcotest=pasta`.

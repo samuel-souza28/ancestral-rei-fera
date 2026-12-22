@@ -9,7 +9,6 @@ uniform sampler2D ruido : filter_linear, repeat_enable;
 uniform vec2 origem;
 uniform float relogio = 0.0;
 uniform float noite = 0.0;
-uniform vec4 faixa = vec4(250.0, 480.0, 2120.0, 2400.0);       // onde se funde ao rio antigo
 varying vec2 p;
 
 void vertex() { p = VERTEX; }
@@ -20,7 +19,7 @@ void fragment() {
 	vec4 r = texture(rio, (p / 8.0 + 0.5) / 65.0);
 	vec2 w = origem + p;
 	float s = r.x * 512.0, c = r.y * 512.0;
-	float prof = r.z, rap = r.w;
+	float prof = r.z, rap = max(r.w, 0.0), calma = max(-r.w, 0.0);   // lagoa: superfície quieta
 	float t = relogio;
 
 	// correnteza: dois ruídos alongados que descem o rio em velocidades diferentes
@@ -47,7 +46,7 @@ void fragment() {
 
 	// fios de luz na superfície, no sentido da água
 	float fio = smoothstep(0.66, 0.78, n2.r * 0.5 + n1.b * 0.5) * smoothstep(0.30, 0.62, n1.r);
-	col = mix(col, vec3(0.52, 0.78, 0.80), fio * (0.20 + 0.18 * rap) * smoothstep(3.0, 12.0, sd));
+	col = mix(col, vec3(0.52, 0.78, 0.80), fio * (0.20 + 0.18 * rap) * (1.0 - 0.78 * calma) * smoothstep(3.0, 12.0, sd));
 	// corredeira na passagem
 	float cor = smoothstep(0.60, 0.72, n2.b * 0.6 + n2.r * 0.4) * rap;
 	col = mix(col, vec3(0.86, 0.95, 0.93), cor * 0.42);
@@ -62,6 +61,5 @@ void fragment() {
 	col = mix(col, vec3(0.70, 0.88, 0.88), esp2 * 0.36 * da);
 
 	col = mix(col, col * vec3(0.55, 0.55, 0.62), min(0.68, noite * 0.62));
-	float dentro = smoothstep(faixa.x, faixa.y, w.x) * (1.0 - smoothstep(faixa.z, faixa.w, w.x));
-	COLOR = vec4(col, smoothstep(-0.7, 0.9, sd) * dentro);
+	COLOR = vec4(col, smoothstep(-0.7, 0.9, sd));
 }

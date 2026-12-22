@@ -139,7 +139,7 @@ func _on_start(fresh: bool) -> void:
 			if int(d.get("mapa", 0)) < 20 and main.mountains and main.mountains.code(p.position.x, p.position.y) != 0:
 				p.position = Vector2(1500, 1150)
 			# 0.9.28: barrancos do rio e a elevação perto do começo
-			elif int(d.get("mapa", 0)) < 21 and main.mountains:
+			elif int(d.get("mapa", 0)) < 22 and main.mountains:
 				var mt = main.mountains.mtn_at(p.position.x, p.position.y)
 				if main.river.feet_blocked(p.position.x, p.position.y) or (mt != null and mt.name == "outeiro" and main.mountains.code(p.position.x, p.position.y) != 0):
 					p.position = Vector2(1500, 1150)

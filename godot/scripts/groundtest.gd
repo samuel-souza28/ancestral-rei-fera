@@ -15,9 +15,10 @@ func _ready() -> void:
 	var ks: Array = [Vector2i(1024, 1024), Vector2i(1536, 1024), Vector2i(0, 0), Vector2i(2560, 1536), Vector2i(1024, 2048), Vector2i(5120, 3072), Vector2i(3072, 512)]
 	if out_dir.ends_with("rio"):   # chão da janela do rio novo (tools/rio/forma.py)
 		ks = []
-		for y in [512, 1024, 1536]:
-			for x in [0, 512, 1024, 1536, 2048]:
-				ks.append(Vector2i(x, y))
+		for y in range(0, 3072, 512):
+			for x in range(0, 8192, 512):
+				if (x < 4608 and y >= 512 and y < 2048) or (x >= 4096 and x < 7168 and y >= 1024) or (x >= 6144 and y < 2560):
+					ks.append(Vector2i(x, y))
 	for k in ks:
 		var t0 := Time.get_ticks_msec()
 		var img: Image = await b.bake_now(k)

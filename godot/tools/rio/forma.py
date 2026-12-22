@@ -11,14 +11,24 @@ from scipy.ndimage import distance_transform_edt as edt, gaussian_filter1d
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ORIG = f"{RAIZ}/tools/rio/originais"
-X0, Y0, W, H = 0, 512, 2560, 1536              # janela no mundo
-OESTE, LESTE = (250, 480), (2120, 2400)        # onde o rio novo se funde ao antigo
+# o rio é feito em quatro janelas (falta memória para uma só); a variável JANELA escolhe. x0, y0, largura, altura, e as emendas.
+JANELAS = {"A": (0, 512, 2560, 1536, None, 2300), "B": (2048, 512, 2560, 1536, 2300, 4350),
+           "C": (4096, 1024, 3072, 2048, 4350, 6700), "D": (6144, 0, 2048, 2560, 6700, None)}
+JAN = os.environ.get("JANELA", "A")
+X0, Y0, W, H, EM0, EM1 = JANELAS[JAN]
+SEMJ = {"A": 0, "B": 10000, "C": 20000, "D": 30000}[JAN]
 ALTO = 34.                                     # altura do barranco do rio
 PASSAGEM = np.array([[1478, 1350], [1512, 1480], [1560, 1610]], np.float32)
+PASSAGENS = [PASSAGEM] + [np.array(p, np.float32) for p in (
+    [[2885, 780], [2900, 940], [2925, 1100]], [[5160, 1775], [5300, 1700], [5450, 1625]], [[6215, 1925], [6310, 2050], [6405, 2175]])]
+PRAIAS = [(5790, 2690, 230), (7130, 1790, 210), (7790, 620, 230)]      # margem baixa sem atravessar: árvore gigante e lagoa
 ELEV_H = 66                                    # altura da elevação
 RAMPA = (1482, 37)                             # centro x e meia largura
 TRILHAS = [[[1255, 812], [1340, 850], [1440, 868], [1482, 900], [1482, 1010], [1496, 1120], [1500, 1220], [1480, 1300], [1486, 1385]],
-           [[1556, 1580], [1580, 1660], [1570, 1750], [1610, 1850], [1600, 1960]]]
+           [[1556, 1580], [1580, 1660], [1570, 1750], [1610, 1850], [1600, 1960]],
+           [[2888, 800], [2870, 730], [2890, 660], [2870, 600]], [[2925, 1080], [2935, 1160], [2915, 1240], [2930, 1330]],
+           [[5180, 1765], [5110, 1800], [5030, 1800], [4950, 1830]], [[5430, 1635], [5500, 1600], [5570, 1605], [5640, 1570]],
+           [[6225, 1940], [6190, 1880], [6140, 1990 - 120], [6090, 1960 - 60]], [[6395, 2160], [6440, 2230], [6430, 2310], [6470, 2390]]]
 
 
 def liso(a, b, x):
@@ -27,7 +37,7 @@ def liso(a, b, x):
 
 
 def ruido(esc, sem, h=H, w=W, oit=3):
-    r = np.random.default_rng(sem)
+    r = np.random.default_rng(sem + SEMJ)
     out, amp, tot = np.zeros((h, w), np.float32), 1., 0.
     for o in range(oit):
         e = esc / 2 ** o
@@ -62,21 +72,39 @@ class Forma:
     def __init__(self):
         z = np.frombuffer(gzip.open(f"{ORIG}/river_zones.bin").read(), np.uint8).reshape(4600, 7835)
         self.zt = z
-        z = self.z = z[Y0:Y0 + H, X0:X0 + W]
+        zc = np.full((H, W), 7, np.uint8); q = z[Y0:Y0 + H, X0:X0 + W]; zc[:q.shape[0], :q.shape[1]] = q
+        z = self.z = zc
         yy, xx = np.mgrid[Y0:Y0 + H, X0:X0 + W].astype(np.float32)
         self.xx, self.yy = xx, yy
-        self.novo = liso(*OESTE, xx) * (1 - liso(*LESTE, xx))      # 1 = rio novo
+        self.novo = np.ones((H, W), np.float32)
+        self.J = np.ones((H, W), np.float32)                       # 0 na emenda: sem sorteio, as duas janelas concordam
+        for e in (EM0, EM1):
+            if e: self.J *= liso(50, 190, np.abs(xx - e))
+        self.lago = liso(6900, 7250, xx - .35 * (yy - 1200))        # 1 = lagoa
         # ---- margem
-        m = cv2.GaussianBlur((z <= 4).astype(np.float32), (0, 0), 5) > .5
+        m = (z <= 4).astype(np.float32)
+        kb = liso(6460, 6620, xx)                                    # a lagoa antiga tinha quinas: alisa mais
+        m = cv2.GaussianBlur(m, (0, 0), 5) * (1 - kb) + cv2.GaussianBlur(m, (0, 0), 12) * kb > .5
         sd = (edt(m) - edt(~m)).astype(np.float32)
-        self.f = 1 - liso(42, 150, dist_linha(PASSAGEM, xx, yy) + (ruido(60, 5) - .5) * 40)   # 1 = passagem rasa
-        ing = self.novo * (1 - self.f)
+        dp = np.min([dist_linha(p, xx, yy) for p in PASSAGENS], 0); self.dp = dp
+        self.f = 1 - liso(42, 150, dp + (ruido(60, 5) - .5) * 40)   # 1 = passagem rasa
+        self.b = self.f.copy()                                     # 1 = margem baixa (passagem ou praia)
+        for px, py, pr in PRAIAS:
+            self.b = np.maximum(self.b, 1 - liso(pr * .55, pr * 1.15, np.hypot(xx - px, yy - py) + (ruido(60, 6) - .5) * 50))
+        ing = self.J * (1 - self.b)
         sd = sd + (ruido(46, 11) - .5) * 26 * ing + (ruido(13, 12, oit=2) - .5) * 7 * ing
         self.agua0 = sd > 0
-        self.alt = (ALTO + (ruido(150, 13) - .5) * 16) * liso(.0, .75, 1 - self.f) * self.novo
+        self.alt = (ALTO + (ruido(150, 13) - .5) * 16 * self.J) * liso(.0, .75, 1 - self.b)
         self.v, self.vh, self.par = parede(~self.agua0, self.alt)
         self.agua = self.agua0 & ~self.par
         self.sd0 = sd
+        self.morro = JAN == "A"
+        zer = np.zeros((H, W), np.float32)
+        if not self.morro:
+            self.topo = self.epar = self.rampa = zer > 1
+            self.ev = zer + 999; self.eh = zer + 1; self.enx = self.elat = self.rk = self.ru = zer
+            self.ry0 = self.ry1 = 0
+            self._trilha(); return
         # ---- elevação
         ex, ey = 1290., 795.
         a = np.arctan2(yy - ey, xx - ex)
@@ -109,43 +137,52 @@ class Forma:
         larg = mw + 0 * k
         self.rampa = (np.abs(xx - cx - 6 * k) < larg) & (yy >= self.ry0) & (yy < self.ry1)
         self.rk, self.ru = k, (xx - cx - 6 * k) / larg
-        # ---- trilha
+        self._trilha()
+
+    def _trilha(self):
+        xx, yy = self.xx, self.yy
         t = np.full((H, W), 1e9, np.float32)
         for p in TRILHAS:
             t = np.minimum(t, dist_linha(p, xx, yy))
         self.tri = 1 - liso(12, 34, t + (ruido(34, 31) - .5) * 26)
 
-    # coordenadas do rio: s ao longo da corrente (cresce para onde a água vai: oeste), c de través
+    # coordenadas do rio inteiro: s ao longo da corrente (cresce para onde a água vai: oeste), c de través
     def eixo(self):
-        z0 = self.z <= 1
-        xs = np.arange(0, W, 8)
-        cy = np.array([np.where(z0[:, x])[0].mean() for x in xs])
-        p = np.stack([xs.astype(float), cy], 1)
-        for it in range(6):
+        if hasattr(self, "_eixo"):
+            return self._eixo
+        ag = cv2.resize((self.zt <= 4).astype(np.uint8), None, fx=.25, fy=.25, interpolation=cv2.INTER_NEAREST) > 0
+        xs = np.arange(0, 6640, 16)
+        p = [(x, np.where(ag[:, x // 4])[0].mean() * 4) for x in xs]
+        p += [(6800, 1650), (6980, 1520), (7140, 1390), (7290, 1240), (7390, 1080), (7450, 900), (7480, 720), (7490, 560), (7492, 430)]
+        p = np.array(p, float)
+        for it in range(7):
             d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
-            u = np.arange(0, d[-1], 8.)
+            u = np.arange(0, d[-1], 16.)
             p = np.stack([np.interp(u, d, p[:, i]) for i in (0, 1)], 1)
-            p = np.stack([gaussian_filter1d(p[:, i], 5, mode='nearest') for i in (0, 1)], 1)
-            if it < 5:
+            p = np.stack([gaussian_filter1d(p[:, i], 4, mode='nearest') for i in (0, 1)], 1)
+            if it < 6:
                 tg = np.gradient(p, axis=0); tg /= np.hypot(*tg.T)[:, None]
                 nn = np.stack([-tg[:, 1], tg[:, 0]], 1)
-                off = np.arange(-160, 161, 2.)
-                q = p[:, None] + nn[:, None] * off[None, :, None]
-                ins = z0[np.clip(q[..., 1].astype(int), 0, H - 1), np.clip(q[..., 0].astype(int), 0, W - 1)]
-                ins &= np.abs(off)[None] < 120
-                sh = (ins * off).sum(1) / np.maximum(ins.sum(1), 1)
-                p = p + nn * sh[:, None] * .7
-        # prolonga em linha reta além da janela
-        t0, t1 = p[0] - p[6], p[-1] - p[-7]
+                for i in np.where(p[:, 0] < 6640)[0]:
+                    lim = []
+                    for sg in (-1, 1):
+                        o = 0
+                        while o < 180:
+                            q = p[i] + nn[i] * sg * (o + 4)
+                            if not ag[min(int(max(q[1], 0) / 4), ag.shape[0] - 1), min(int(max(q[0], 0) / 4), ag.shape[1] - 1)]: break
+                            o += 4
+                        lim.append(o)
+                    p[i] += nn[i] * (lim[1] - lim[0]) / 2 * .6
+        t0, t1 = p[0] - p[4], p[-1] - p[-5]
         t0, t1 = t0 / np.hypot(*t0), t1 / np.hypot(*t1)
-        p = np.r_[[p[0] + t0 * k for k in range(320, 0, -8)], p, [p[-1] + t1 * k for k in range(8, 321, 8)]]
-        return p
+        self._eixo = np.r_[[p[0] + t0 * k for k in range(320, 0, -16)], p, [p[-1] + t1 * k for k in range(16, 321, 16)]]
+        return self._eixo
 
     def coords(self, xs, ys):
         p = self.eixo()
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
         a, v = p[:-1], np.diff(p, axis=0)
-        P = np.stack([xs.ravel() - X0, ys.ravel() - Y0], 1).astype(np.float64)
+        P = np.stack([xs.ravel(), ys.ravel()], 1).astype(np.float64)
         s, c, best = (np.zeros(len(P)) for _ in range(3)); best[:] = 1e18
         for i in range(len(a)):
             t = np.clip(((P - a[i]) @ v[i]) / (v[i] @ v[i]), 0, 1)
@@ -173,28 +210,31 @@ def campos(F):
             am = lambda a: cv2.remap(a.astype(np.float32), MX, MY, cv2.INTER_LINEAR)
             o = f"{ORIG}/{cx}_{cy}.bin"
             R = np.fromfile(o, np.float32).reshape(136, 136) if os.path.exists(o) else np.zeros((136, 136), np.float32)
-            n, f = am(F.novo), am(F.f)
+            n, f = am(F.novo), am(F.b)
             R2 = R * (1 - n * (1 - f) * .86)
             R2 = np.maximum(R2, am(F.tri) * .95)
             if R2.max() > 0:
                 R2.astype(np.float32).tofile(f"{RAIZ}/data/river_fields/{cx}_{cy}.bin")
                 if (cx, cy) not in tem:
                     tem.add((cx, cy)); lst["chunks"].append([cx, cy])
+    # blocos do rio fora das janelas: a mesma regra, para não ficar corte reto entre um bloco e outro
+    if JAN == "D":
+        dentro = lambda x, y: any(a <= x < a + w and b <= y < b + h for a, b, w, h, _, _ in JANELAS.values())
+        for x, y in tem:
+            if not dentro(x, y) and os.path.exists(f"{ORIG}/{x}_{y}.bin"):
+                (np.fromfile(f"{ORIG}/{x}_{y}.bin", np.float32) * .14).astype(np.float32).tofile(f"{RAIZ}/data/river_fields/{x}_{y}.bin")
+                print("fora", x, y)
     json.dump(lst, open(lp, "w"))
 
 
 if __name__ == "__main__":
     F = Forma()
-    print("rampa", F.ry0, F.ry1)
     if "campos" in sys.argv:
         campos(F)
     v = np.zeros((H, W, 3), np.uint8); v[:] = (40, 90, 40)
     v[F.tri > .5] = (40, 60, 100)
     v[F.agua] = (150, 120, 60); v[F.agua & (F.f > .5)] = (200, 190, 120)
     v[F.par] = (30, 60, 110); v[F.topo] = (60, 140, 60); v[F.epar] = (30, 60, 110); v[F.rampa] = (90, 130, 170)
-    p = F.eixo(); cv2.polylines(v, [p.astype(np.int32)], False, (0, 0, 255), 3)
-    cv2.circle(v, (1500 - X0, 1150 - Y0), 12, (255, 255, 255), -1)
-    import json
-    for t in json.load(open(f"{RAIZ}/data/world.json"))["trees"]:
-        cv2.circle(v, (int(t["x"]) - X0, int(t["y"]) - Y0), 30, (0, 160, 255), 4)
-    cv2.imwrite("/home/claude/torre/forma.jpg", cv2.resize(v, None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA))
+    v[(F.b > .5) & ~F.agua] = (90, 150, 180)
+    cv2.polylines(v, [(F.eixo() - [X0, Y0]).astype(np.int32)], False, (0, 0, 255), 3)
+    cv2.imwrite(f"/home/claude/torre/forma_{JAN}.jpg", cv2.resize(v, None, fx=.4, fy=.4, interpolation=cv2.INTER_AREA))

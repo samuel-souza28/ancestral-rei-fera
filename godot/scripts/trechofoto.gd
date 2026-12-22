@@ -1,7 +1,7 @@
 extends Node
 # --trechofoto=pasta: fotos de perto (zoom 0,7 e 0,45) do trecho do rio onde o Jin nasce, sem interface. Pontos em PTS.
 var out := ""
-const PTS := [Vector2(700, 1200), Vector2(1400, 1400), Vector2(1900, 1050)]
+const PTS := [Vector2(700, 1200), Vector2(2300, 1000), Vector2(2950, 1050), Vector2(3800, 1500), Vector2(4400, 1350), Vector2(5300, 1750), Vector2(5790, 2550), Vector2(6400, 2050), Vector2(7100, 1500), Vector2(7450, 750)]
 var m: Node
 
 
@@ -28,7 +28,7 @@ func _corre() -> void:
 	m.atmosphere.visible = false
 	m.jupiter.visible = false
 	for p in PTS:
-		for z in [0.4, 0.7]:
+		for z in [0.4]:
 			m.set_zoom(z)
 			jin.global_position = Vector2(p.x, p.y)
 			var t0 := Time.get_ticks_msec()

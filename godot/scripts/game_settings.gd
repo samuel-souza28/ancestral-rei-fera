@@ -57,7 +57,7 @@ static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_FILE)
 
 
-const MAPA := 21               # muda quando as montanhas mudam de forma
+const MAPA := 22               # muda quando as montanhas mudam de forma
 
 
 static func save_game(x: float, y: float, dir: int) -> void:

@@ -137,7 +137,15 @@ def gramado(T, onde, dens, r, claro=0, tap=None):
         tufo(T, int(x), int(y), r, claro=claro)
 
 
+PAL_CINZA = P.PAL.copy()
+def tinge(k):
+    """pedras do morrinho: marrom acinzentado, como pedra suja de terra (k = 0 volta ao cinza)"""
+    l = PAL_CINZA.mean(1, keepdims=True)
+    P.PAL = (PAL_CINZA * (1 - k) + l * np.float32([[1.17, .95, .76]]) * .93 * k).astype(np.float32)
+
+
 def encosta(T, F):
+    tinge(.9)
     xx, v, h, par = F.xx, F.ev, F.eh, F.epar
     t = v / h; nx = F.enx
     wx = xx + (ruido(24, 400) - .5) * 14
@@ -168,7 +176,8 @@ def encosta(T, F):
     semeia(.36, .74, 26, 5, 10, 1.05)
     for x, y, k in sorted(L, key=lambda q: q[1]):
         so = np.clip(F.enx[int(y), int(x)], -.8, 1)
-        P.bloco(T, P.torto(x, y, k * r.uniform(1., 1.25), k * r.uniform(.78, .98), r), .54 - .10 * so + r.normal(0, .05), int(r.integers(1e9)), topo=.42, musgo=r.uniform(.05, .6), corte=cor0)
+        P.bloco(T, P.torto(x, y, k * r.uniform(1., 1.25), k * r.uniform(.78, .98), r), .54 - .10 * so + r.normal(0, .05), int(r.integers(1e9)), topo=.42, musgo=r.uniform(.0, .5), corte=cor0)
+    tinge(0)
 
 
 def pedras(T, lista, r, molhado=None):
@@ -239,6 +248,15 @@ def rt2(S, e, s):
     return out
 
 
+def sombra_morro(T, F, pe, dt):
+    lanca = np.zeros((H, W), np.float32)
+    for q in range(0, 30, 2):                                       # sombra lançada para baixo e à direita
+        lanca = np.maximum(lanca, np.roll(np.roll(F.epar.astype(np.float32), q, 0), q // 2, 1) * (1 - q / 34))
+    T.cobre(cv2.GaussianBlur(lanca, (0, 0), 3) * .62 * (~pe), np.float32([5, 8, 6]))
+    T.cobre((1 - liso(0, 13, edt(~F.topo).astype(np.float32))) * .55 * (~pe), np.float32([5, 10, 5]))    # atrás do morrinho
+    T.cobre((1 - liso(6, 60, dt)) * F.topo * .13, np.float32([150, 205, 70]))
+
+
 def limpa(F, solido):
     """tira plantas e capim que ficariam em cima da parede, da água, da rampa ou da trilha"""
     ruim = F.par | F.epar | F.rampa | (F.agua & (F.novo > .3)) | (F.tri > .5)
@@ -255,9 +273,11 @@ def limpa(F, solido):
 def main(pasta):
     os.makedirs(f"{RAIZ}/assets/rio", exist_ok=True); os.makedirs(f"{RAIZ}/data/rio", exist_ok=True)
     F = Forma(); xx, yy = F.xx, F.yy
-    chao = np.vstack([np.hstack([cv2.imread(f"{pasta}/ground_{x}_{y}.png") for x in range(X0, X0 + W, 512)]) for y in range(Y0, Y0 + H, 512)])[..., ::-1].astype(np.float32)
+    vz = np.zeros((512, 512, 3), np.uint8)
+    le = lambda q: cv2.imread(q) if os.path.exists(q) else vz
+    chao = np.vstack([np.hstack([le(f"{pasta}/ground_{x}_{y}.png") for x in range(X0, X0 + W, 512)]) for y in range(Y0, Y0 + H, 512)])[..., ::-1].astype(np.float32)
     gf = liso(.1, .55, cv2.blur((chao[..., 1] > chao[..., 0] * 1.15).astype(np.float32), (25, 25)))
-    r = np.random.default_rng(4)
+    r = np.random.default_rng(4 + SEMJ)
     T = Tela()
     # ---------- luz do relevo: ondulações suaves
     hh = (ruido(330, 51, oit=2) - .5) * 100 + (ruido(120, 52, oit=1) - .5) * 14
@@ -266,34 +286,30 @@ def main(pasta):
     gx, gy = np.gradient(hh, axis=1), np.gradient(hh, axis=0)
     luz = gx * .55 + gy * .85                                       # sobe para baixo-direita = virado para a luz
     bx = liso(0, 160, xx - X0) * (1 - liso(W - 200, W - 20, xx - X0)) * liso(0, 110, yy - Y0) * (1 - liso(H - 130, H - 10, yy - Y0))
-    luz = luz / np.std(luz) * bx
+    if not F.morro: bx = 1 - liso(90, 280, edt(~F.agua).astype(np.float32))        # fora da amostra: só perto do rio
+    luz = luz / np.std(luz) * bx * F.J
     esc = np.clip(-luz, 0, 2.2) / 2.2 * .42; cla = np.clip(luz, 0, 2.2) / 2.2 * .17
     T.rgb[:] = np.where((luz < 0)[..., None], np.float32([4, 14, 8]), np.float32([196, 214, 92]))
     T.a[:] = np.where(luz < 0, esc, cla)
     # sombra no chão ao pé da elevação e claridade no alto dela
     pe = F.epar | F.topo | F.rampa
-    d = edt(~pe).astype(np.float32)
-    lanca = np.zeros((H, W), np.float32)
-    for q in range(0, 30, 2):                                       # sombra lançada para baixo e à direita
-        lanca = np.maximum(lanca, np.roll(np.roll(F.epar.astype(np.float32), q, 0), q // 2, 1) * (1 - q / 34))
-    T.cobre(cv2.GaussianBlur(lanca, (0, 0), 3) * .62 * (~pe), np.float32([5, 8, 6]))
-    T.cobre((1 - liso(0, 13, edt(~F.topo).astype(np.float32))) * .55 * (~pe), np.float32([5, 10, 5]))    # atrás do morrinho
     dt = edt(F.topo).astype(np.float32)
-    T.cobre((1 - liso(6, 60, dt)) * F.topo * .13, np.float32([150, 205, 70]))
+    if F.morro:
+     sombra_morro(T, F, pe, dt)
     # trilha: pisada mais clara no meio
     tr = F.tri * (~F.agua)
     T.cobre(tr * .34 * (.6 + .8 * (ruido(30, 61) - .2)), np.float32([150, 98, 60]))
     # ---------- praia da passagem
     sdw = (edt(~F.agua) - 0).astype(np.float32)
-    praia = F.f * F.novo * (~F.agua) * (1 - liso(22, 66, sdw + (ruido(28, 62) - .5) * 34))
+    praia = F.b * F.novo * (~F.agua) * (1 - liso(22, 66, sdw + (ruido(28, 62) - .5) * 34))
     ar = ruido(12, 63, oit=3)
     T.cobre(praia * .95, np.float32([150, 124, 86])[None, None] * (.72 + .5 * ar[..., None]))
-    T.cobre((1 - liso(0, 13, sdw + (ruido(20, 64) - .5) * 9)) * F.f * F.novo * (~F.agua) * .62, np.float32([66, 54, 40]))
+    T.cobre((1 - liso(0, 13, sdw + (ruido(20, 64) - .5) * 9)) * F.b * F.novo * (~F.agua) * .62, np.float32([66, 54, 40]))
     # ---------- barrancos
-    encosta(T, F)
+    if F.morro: encosta(T, F)
     pinta_parede(T, F, F.par, F.v, F.vh, 200, gf, True)
     # beirada sul do rio e norte da elevação: aro de terra fino
-    ing = F.novo * liso(.15, .6, 1 - F.f)
+    ing = F.novo * liso(.15, .6, 1 - F.b)
     ds = edt(~F.agua0).astype(np.float32)
     sul = (~F.agua0) & (np.roll(F.agua0, 9, 0) | np.roll(F.agua0, 6, 0) | np.roll(F.agua0, 3, 0) | np.roll(F.agua0, 9, 1) | np.roll(F.agua0, -9, 1)) & (F.v > 3)
     aro = sul * (1 - liso(3, 8, ds)) * ing
@@ -306,29 +322,35 @@ def main(pasta):
     y0e, y1e = F.ry0 - Y0, F.ry1 - Y0
     esc_ = {"yr": y0e / 2, "H": (y1e - y0e) / 2, "xt": (RAMPA[0] - X0 - 1) / 2, "xb": (RAMPA[0] - X0 + 7) / 2, "m": RAMPA[1] / 2}
     E_ = Tela()
-    pt._escada(E_, esc_, 1, 0.)
-    T.cobre(E_.a, E_.rgb)
+    if F.morro:
+        tinge(.9); pt._escada(E_, esc_, 1, 0.); tinge(0)
+        suja = liso(.45, .8, ruido(22, 340)) * .34 + .10                    # terra assentada nas lajes
+        E_.rgb = E_.rgb * (1 - suja[..., None]) + np.float32([96, 62, 40]) * (.35 + E_.rgb.mean(2, keepdims=True) / 150) * suja[..., None]
+        T.cobre(E_.a, E_.rgb)
     # ---------- pedras soltas: pé da elevação, margens e passagem
-    L = []
-    ys, xs = np.where(F.epar & (np.abs(F.ev - F.eh) < 1.2) & ~F.rampa)
-    sel = F.elat[ys, xs] < .86; ys, xs = ys[sel], xs[sel]
-    for i in r.choice(len(ys), 22, replace=False):
+    if F.morro:
+     tinge(.9)
+     L = []
+     ys, xs = np.where(F.epar & (np.abs(F.ev - F.eh) < 1.2) & ~F.rampa)
+     sel = F.elat[ys, xs] < .86; ys, xs = ys[sel], xs[sel]
+     for i in r.choice(len(ys), 22, replace=False):
         if abs(xs[i] + X0 - RAMPA[0]) > 80:
             L.append((xs[i] + r.normal(0, 4), ys[i] + r.uniform(0, 7), r.uniform(.3, .85)))
-    pedras(T, L, r)
+     pedras(T, L, r); tinge(0)
     rio = []
-    cand = np.argwhere(F.agua & (F.f > .15) & (F.f < .93) & (dist_linha(PASSAGEM, xx, yy) > 48))
-    r2 = np.random.default_rng(19)
+    cand = np.argwhere(F.agua & (F.f > .15) & (F.f < .93) & (F.dp > 48) & (F.J > .9))
+    r2 = np.random.default_rng(19 + SEMJ)
+    npas = sum(X0 <= p[1][0] < X0 + W and Y0 <= p[1][1] < Y0 + H and (EM0 or 0) <= p[1][0] < (EM1 or 9e9) for p in PASSAGENS); base = 17 * npas
     for i in r2.permutation(len(cand)):
         y, x = cand[i]; k = r2.uniform(.55, 1.5)
         if all(np.hypot(x - a, (y - b) * 1.3) > 24 * (k + c) for a, b, c in rio):
             rio.append((float(x), float(y), k))
-        if len(rio) >= 17:
+        if len(rio) >= 17 * npas:
             break
-    cand = np.argwhere(F.agua & (F.f < .1) & (F.sd0 < 52) & (F.novo > .9) & (F.v < 60) & (F.v > F.vh))
+    cand = np.argwhere(F.agua & (F.b < .1) & (F.sd0 < 52) & (F.J > .9) & (F.v < 60) & (F.v > F.vh))
     for i in r2.permutation(len(cand))[:400]:                        # pedras na água ao pé do barranco
         y, x = cand[i]; k = r2.uniform(.45, 1.2)
-        if len(rio) < 45 and all(np.hypot(x - a, (y - b)) > 46 + 20 * k for a, b, c in rio):
+        if len(rio) < base + 30 and all(np.hypot(x - a, (y - b)) > 46 + 20 * k for a, b, c in rio):
             rio.append((float(x), float(y), k))
     TP = Tela(); solido = np.zeros((H, W), np.uint8)
     for x, y, k in rio:
@@ -338,7 +360,7 @@ def main(pasta):
     # seixos na praia: tons de areia e barro, mais juntos perto da água
     cp = np.argwhere((praia > .2) & (r.random((H, W)) < np.exp(-sdw / 17)))
     velha = P.PAL.copy(); lum = velha.mean(1, keepdims=True)
-    for i in range(330):
+    for i in range(330 if JAN == "A" else 620):
         y, x = cp[r.integers(len(cp))]
         P.PAL = np.clip(lum * np.float32([[1.12, .98, .80], [1.0, .97, .92], [1.16, .92, .72]][r.integers(3)]) * .95, 0, 255).astype(np.float32)
         P.bloco(T, P.torto(float(x), float(y), 2.4 + r.exponential(1.5), 1.8 + r.exponential(1.), r, n=7), r.uniform(.45, .72), int(r.integers(1e9)))
@@ -347,18 +369,20 @@ def main(pasta):
     tap = tapete()
     nov = F.novo > .5
     tronco = np.hypot((xx - 1185) / 120, (yy - 742) / 40) < 1 + (ruido(16, 310) - .5) * .5
-    # topo do morrinho todo gramado (menos a trilha e o pé da árvore)
-    falta = F.topo & (gf < .8) & (F.tri < .3) & ~tronco & (r.random((H, W)) < 1.4 - gf)
-    gramado(T, falta & ~F.rampa, 1.0, r, tap=tap)
-    # beirada: o próprio gramado dobra por cima da terra, com barra irregular
     esc2 = cv2.dilate((E_.a > .5).astype(np.uint8), np.ones((3, 3))) > 0
-    barra = 3 + 13 * liso(.25, .8, ruido(17, 320, oit=2)) + 4 * r.random((1, W)).astype(np.float32)
-    barra = barra + 34 * liso(.80, .99, F.elat) * (.6 + .8 * ruido(14, 321, oit=2))        # nas laterais a grama desce mais
-    dobra = F.epar & (F.ev < barra) & ~F.rampa & ~esc2
-    T.cobre((F.epar & (F.ev < barra + 2.5) & ~F.rampa & ~esc2).astype(np.float32) * .85, np.float32([8, 20, 7]))
-    faixa = F.topo & (dt < 9) & ~F.rampa & ~esc2 & (F.tri < .5)
-    gramado(T, dobra, 1.5, r, tap=tap)
-    gramado(T, faixa & (~tronco), 1.0, r, claro=1)
+    if F.morro:
+        # topo do morrinho todo gramado (menos a trilha e o pé da árvore)
+        falta = F.topo & (gf < .8) & (F.tri < .3) & ~tronco & (r.random((H, W)) < 1.4 - gf)
+        gramado(T, falta & ~F.rampa, 1.0, r, tap=tap)
+        # beirada: o próprio gramado dobra por cima da terra, com barra irregular
+        esc2 = cv2.dilate((E_.a > .5).astype(np.uint8), np.ones((3, 3))) > 0
+        barra = 3 + 13 * liso(.25, .8, ruido(17, 320, oit=2)) + 4 * r.random((1, W)).astype(np.float32)
+        barra = barra + 34 * liso(.80, .99, F.elat) * (.6 + .8 * ruido(14, 321, oit=2))        # nas laterais a grama desce mais
+        dobra = F.epar & (F.ev < barra) & ~F.rampa & ~esc2
+        T.cobre((F.epar & (F.ev < barra + 2.5) & ~F.rampa & ~esc2).astype(np.float32) * .85, np.float32([8, 20, 7]))
+        faixa = F.topo & (dt < 9) & ~F.rampa & ~esc2 & (F.tri < .5)
+        gramado(T, dobra, 1.5, r, tap=tap)
+        gramado(T, faixa & (~tronco), 1.0, r, claro=1)
     # rio: mesma dobra, só onde o chão é gramado; na terra, tufos soltos
     barra2 = (2 + 9 * liso(.25, .8, ruido(15, 330, oit=2)) + 3 * r.random((1, W)).astype(np.float32)) * liso(.35, .7, gf)
     d2 = F.par & (F.v < barra2) & nov
@@ -368,13 +392,14 @@ def main(pasta):
     gramado(T, perto & (gf > .45), 1.1, r)
     gramado(T, perto & (gf <= .45) & (ruido(30, 331, oit=2) > .55), .55, r)
     # pé do morrinho: tufos do chão subindo na frente das pedras
-    pebase = (~F.topo) & (~F.epar) & (cv2.dilate(F.epar.astype(np.uint8), np.ones((9, 9))) > 0) & ~esc2 & ~F.rampa
-    gramado(T, pebase & (gf > .3) & (ruido(26, 332, oit=2) > .42), 1.2, r)
-    e8 = E_.a > .5
-    assenta = (cv2.dilate(e8.astype(np.uint8), np.ones((9, 13))) > 0) & (~cv2.erode(e8.astype(np.uint8), np.ones((3, 3))).astype(bool)) & (yy > F.ry1 - 34) & (np.abs(xx - RAMPA[0] - 6) > 24)
-    gramado(T, assenta & (F.tri < .4), 1.1, r)
+    if F.morro:
+     pebase = (~F.topo) & (~F.epar) & (cv2.dilate(F.epar.astype(np.uint8), np.ones((9, 9))) > 0) & ~esc2 & ~F.rampa
+     gramado(T, pebase & (gf > .3) & (ruido(26, 332, oit=2) > .42), 1.2, r)
+     e8 = E_.a > .5
+     assenta = (cv2.dilate(e8.astype(np.uint8), np.ones((9, 13))) > 0) & (~cv2.erode(e8.astype(np.uint8), np.ones((3, 3))).astype(bool)) & (yy > F.ry1 - 34) & (np.abs(xx - RAMPA[0] - 6) > 24)
+     gramado(T, assenta & (F.tri < .4), 1.1, r)
     # ---------- folhas de âmbar caídas
-    for x, y, n, sx, sy in ((1185, 760, 90, 120, 50), (1206, 1800, 0, 0, 0), (1440, 1010, 26, 60, 30), (1580, 1690, 46, 70, 60), (1945, 1470, 40, 110, 50)):
+    for x, y, n, sx, sy in ((1185, 760, 90, 120, 50), (1206, 1800, 0, 0, 0), (1440, 1010, 26, 60, 30), (1580, 1690, 46, 70, 60), (1945, 1470, 40, 110, 50)) if F.morro else ():
         for i in range(n):
             px, py = x - X0 + r.normal(0, sx / 2), y - Y0 + r.normal(0, sy / 2)
             if not (0 < px < W and 0 < py < H) or F.agua0[int(py), int(px)] or F.epar[int(py), int(px)] or E_.a[int(py), int(px)] > .2:
@@ -384,46 +409,31 @@ def main(pasta):
             for off, co in ((1.2, [40, 20, 6]), (0, [[232, 150, 24], [248, 192, 52], [196, 104, 18]][r.integers(3)])):
                 q = T.recorte(pts + [off * .5, off])
                 if q: T.mistura(q[0], q[2][q[1]], np.broadcast_to(np.float32(co), q[2][q[1]].shape + (3,)))
-    # ---------- some nas bordas da janela e grava
+    # ---------- entrega da janela (juntar.py corta nas emendas)
     img = np.dstack([np.clip(T.rgb, 0, 255), np.clip(T.a, 0, 1) * 255]).astype(np.uint8)
-    import glob
-    for f in glob.glob(f"{RAIZ}/assets/rio/chao_*.png"): os.remove(f)
-    blocos = []; agua = []
-    sd = np.where(F.agua & (solido < 128), edt(F.agua & (solido < 128)) - .5, .5 - edt(~(F.agua & (solido < 128)))).astype(np.float32)
-    # além da janela a água termina onde o mapa antigo diz
-    prof = liso(-4, 84, F.sd0) * (1 - .80 * F.f)
-    prof = np.maximum(prof, .30 * (1 - F.f) * F.novo)
-    prof = np.clip(prof + (ruido(70, 91) - .5) * .22, 0.03, 1)
+    livre = F.agua & (solido < 128)
+    sd = np.where(livre, edt(livre) - .5, .5 - edt(~livre)).astype(np.float32)
+    prof = liso(-4, 84 + 110 * F.lago, F.sd0) * (1 - .80 * F.f)
+    prof = np.maximum(prof, .30 * (1 - F.b))
+    prof = np.clip(prof + (ruido(70, 91) - .5) * .22 * F.J, 0.03, 1)
     prof = cv2.GaussianBlur(prof, (0, 0), 6)
-    corre = cv2.GaussianBlur(np.maximum(F.f, 0), (0, 0), 10)
-    gp = lambda a, X, Y: cv2.remap(a.astype(np.float32), (X - X0).astype(np.float32), (Y - Y0).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    for cy in range(Y0, Y0 + H, 512):
-        for cx in range(X0, X0 + W, 512):
-            sl = (slice(cy - Y0, cy - Y0 + 512), slice(cx - X0, cx - X0 + 512))
-            if img[sl][..., 3].max() > 2:
-                cv2.imwrite(f"{RAIZ}/assets/rio/chao_{cx}_{cy}.png", cv2.cvtColor(img[sl], cv2.COLOR_RGBA2BGRA)); blocos.append([cx, cy])
-            if F.agua[sl].any():
-                X, Y = np.meshgrid(cx + np.arange(257) * 2., cy + np.arange(257) * 2.)
-                q = np.clip(gp(sd, X, Y) * 2.6 + 128, 0, 255).round().astype(np.uint8)
-                X, Y = np.meshgrid(cx + np.arange(65) * 8., cy + np.arange(65) * 8.)
-                s, c = F.coords(X, Y)
-                s0 = np.floor(s[32, 32] / 2048) * 2048
-                low = np.dstack([(s - s0) / 512, c / 512, gp(prof, X, Y), gp(corre, X, Y)]).astype(np.float16)
-                open(f"{RAIZ}/data/rio/agua_{cx}_{cy}.bin", "wb").write(q.tobytes() + low.tobytes()); agua.append([cx, cy])
+    corre = cv2.GaussianBlur(np.where(F.f > .02, F.f, -F.lago), (0, 0), 10)
     # ---------- zonas: 8 = barranco (não passa, mas não é água)
-    z = F.zt.copy(); jz = z[Y0:Y0 + H, X0:X0 + W]; o = jz.copy()
+    o = F.z
     larga = F.novo > .02
     n = o.copy()
-    n[larga & (o <= 4) & ~F.agua] = 5
+    n[(o <= 4) & ~F.agua] = 5
     ag = larga & F.agua
     n[ag] = np.where(F.sd0[ag] < 36, 3, np.where(F.sd0[ag] < 62, 2, np.minimum(o[ag], 1)))
     n[ag & (F.f > .5)] = 3
-    alto = F.novo * (1 - F.f) > .22
+    alto = (1 - F.b) > .22
     lip = (F.par & (F.vh > 5)) | (alto & ~F.agua0 & (ds < 11))
     n[lip] = 8
     n[(solido > 100) & larga] = 8
-    jz[:] = n
-    open(f"{RAIZ}/data/river_zones.bin", "wb").write(gzip.compress(z.tobytes(), 9, mtime=0))
+    np.savez(f"/tmp/rio_{JAN}.npz", img=img, sd=np.clip(sd, -60, 60).astype(np.float16), prof=prof.astype(np.float16), corre=corre.astype(np.float16), zona=n, agua=livre)
+    limpa(F, solido)
+    if not F.morro:
+        return
     # ---------- nível da elevação (pontos de 2 px)
     x0, x1, y0, y1 = 960, 1640, 620, 1060
     c = lambda a: a[y0 - Y0:y1 - Y0:2, x0 - X0:x1 - X0:2]
@@ -437,13 +447,24 @@ def main(pasta):
     lv[c(cor)] = 20
     open(f"{RAIZ}/data/mtn_outeiro.bin", "wb").write(gzip.compress(lv.tobytes(), 9, mtime=0))
     json.dump([{"name": "outeiro", "x": x0, "y": y0, "s": 2, "w": lv.shape[1], "h": lv.shape[0], "stairs": [{"a": 0, "b": 1, "ax": -.05, "ay": -.9987}], "segs": []}], open(f"{RAIZ}/data/outeiro.json", "w"))
-    json.dump({"chao": blocos, "agua": agua, "inteiro": [[a, b] for a, b in agua if a >= OESTE[1] and a + 512 <= LESTE[0]], "oeste": OESTE, "leste": LESTE}, open(f"{RAIZ}/data/rio/rio.json", "w"))
-    limpa(F, solido)
+    capim(F)
     fundo()
-    v = chao * (1 - T.a[..., None]) + T.rgb * T.a[..., None]
-    v = v.copy()
-    v[F.agua & (solido < 128)] = v[F.agua & (solido < 128)] * .0 + [60, 110, 120]
-    cv2.imwrite("/home/claude/torre/pint.png", np.clip(v, 0, 255).astype(np.uint8)[..., ::-1])
+
+
+def capim(F):
+    """moitas de capim alto na frente do morrinho (sempre a partir do original)"""
+    p = f"{RAIZ}/data/tallgrass.json"; d = json.load(open(p)); d["tufts"] = [q for q in d["tufts"] if len(q) < 5]
+    r = np.random.default_rng(88); novos = []
+    for cx, cy, rx, ry, n in ((1112, 990, 58, 24, 36), (1205, 1016, 26, 15, 12), (1322, 1014, 50, 21, 28), (1400, 1004, 16, 9, 6), (1594, 972, 32, 22, 19)):
+        k = 0
+        while k < n:
+            a, q = r.uniform(0, 6.283), r.random() ** .5
+            x, y = int(cx + rx * q * np.cos(a)), int(cy + ry * q * np.sin(a))
+            if not (F.epar | F.rampa)[y - Y0, x - X0] and F.tri[y - Y0, x - X0] < .3 and abs(x - RAMPA[0]) > 62:
+                novos.append([x, y, int(r.integers(0, 7)), round(float(r.uniform(0, 6.28)), 4), 1])
+            k += 1
+    d["tufts"] = sorted(d["tufts"] + novos, key=lambda q: q[1])
+    json.dump(d, open(p, "w"), separators=(",", ":"))
 
 
 main(sys.argv[1])
