@@ -516,6 +516,8 @@ func _ready() -> void:
 			var pq: Node = load("res://scripts/picotest.gd").new()
 			pq.out = a.substr(11)
 			add_child(pq)
+		elif a == "--musicatest":
+			add_child(load("res://scripts/musicatest.gd").new())
 		elif a.begins_with("--arcotest="):
 			var at: Node = load("res://scripts/arcotest.gd").new()
 			at.out = a.substr(11)
@@ -972,9 +974,12 @@ func _stream_ground(view: Rect2) -> void:
 
 # progresso do chão em volta da câmera (barra "Preparando o mundo")
 func ground_progress() -> float:
-	if baker == null or (torre and torre.ativo):
+	if baker == null:
 		return 1.0
 	var view := _view_rect()
+	var mt := mountains.progresso(view) if mountains else 1.0
+	if torre and torre.ativo:
+		return mt
 	var x0 := maxi(0, int(floor(view.position.x / GCHUNK)))
 	var x1 := int(floor(minf(WORLD_W - 1, view.end.x) / GCHUNK))
 	var y0 := maxi(0, int(floor(view.position.y / GCHUNK)))
@@ -986,7 +991,7 @@ func ground_progress() -> float:
 			n += 1
 			if _ground_spr.has(Vector2i(cx * GCHUNK, cy * GCHUNK)):
 				ok += 1
-	return float(ok) / maxf(1.0, float(n))
+	return minf(mt, float(ok) / maxf(1.0, float(n)))
 
 
 func set_zoom(z: float) -> void:

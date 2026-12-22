@@ -129,9 +129,34 @@ func _world_on(on: bool) -> void:
 		h.visible = on and _playing
 
 
+# Carregamento por etapas: cada uma aparece na tela ANTES de rodar (se o aparelho parar numa delas, o nome fica à vista) e fica
+# anotada em user://carga.txt. Se o carregamento anterior não chegou ao fim, o jogo abre no começo do Bosque, um lugar seguro.
+const CARGA := "user://carga.txt"
+var _etapa_txt := ""
+var _iniciando := false
+
+
+func _etapa(t: String) -> void:
+	_etapa_txt = t
+	var f := FileAccess.open(CARGA, FileAccess.WRITE)
+	if f:
+		f.store_string(t)
+		f.close()
+	menus.set_loading(0.0, "Preparando o mundo · " + t)
+	for i in 2:
+		await get_tree().process_frame
+
+
 func _on_start(fresh: bool) -> void:
+	if _iniciando or _loading:
+		return
+	_iniciando = true
+	var parou := FileAccess.get_file_as_string(CARGA).strip_edges() if FileAccess.file_exists(CARGA) else ""
+	await _etapa("jogo salvo")
 	var p := _player()
-	if p and not fresh:
+	if p and not fresh and parou != "":
+		p.position = Vector2(1500, 1150)
+	elif p and not fresh:
 		var d := GameSettings.load_game()   # restoreGameState
 		if d.has("x") and d.has("y"):
 			p.position = Vector2(float(d.x), float(d.y))
@@ -145,13 +170,37 @@ func _on_start(fresh: bool) -> void:
 					p.position = Vector2(1500, 1150)
 			if d.has("dir"):
 				p.set("dir", int(d.dir))
+	# as luzes e águas, uma por quadro, antes de ligar o mundo
+	var sh := Prewarm.TODOS
+	for i in sh.size():
+		if i % 4 == 0:
+			await _etapa("luzes %d de %d" % [i + 1, sh.size()])
+		var c := ColorRect.new()
+		c.size = Vector2(1, 1)
+		c.color = Color(1, 1, 1, 0.01)
+		var mt := ShaderMaterial.new()
+		mt.shader = load("res://scripts/%s.gdshader" % sh[i])
+		c.material = mt
+		world_vp.add_child(c)
+		world_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await get_tree().process_frame
+		c.queue_free()
+	await _etapa("região")
 	if main.torre:
 		main.torre.sincroniza()
 	_playing = false
+	await _etapa("ligando")
 	_world_on(true)
 	_apply("debug")
 	_loading = true
+	_iniciando = false
 	_load_t = 0.0
+	_load_real = Time.get_ticks_msec()
+	_parou = parou
+
+
+var _parou := ""
+var _load_real := 0
 
 
 func _on_back_to_menu() -> void:
@@ -283,17 +332,23 @@ func _process(dt: float) -> void:
 	if _loading:
 		_load_t += dt
 		var gp: float = main.ground_progress()
-		menus.set_loading(minf(gp, _load_t / 0.8))
-		if (gp >= 1.0 and _load_t > 0.9) or _load_t > 15.0:
+		var real := (Time.get_ticks_msec() - _load_real) / 1000.0
+		menus.set_loading(minf(gp, _load_t / 0.8), "" if real < 6.0 else "Preparando o mundo · chão %d%% (%d s)" % [int(gp * 100.0), int(real)])
+		if (gp >= 1.0 and _load_t > 0.9) or _load_t > 15.0 or real > 15.0:
 			_loading = false
 			_playing = true
 			if audio:
 				audio.on_game_start()
 			menus.set_loading(1.0)
 			menus.hide_loading()
+			if FileAccess.file_exists(CARGA):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(CARGA))
 			var h := _hud()
 			if h:
 				h.visible = true
+				if _parou != "":
+					h.toast("O último carregamento parou em \"%s\". Você voltou ao começo do Bosque." % _parou, true)
+					_parou = ""
 	if _playing and menus:
 		_save_t += dt
 		if _save_t >= 4.0:   # setInterval(saveGameState, 4000)

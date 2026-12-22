@@ -11,6 +11,7 @@ const SND_MENU := ["journeyA", "journeyB"]
 const SND_FOREST := ["autumnA", "autumnB"]
 const SND_NIGHT_MUS := ["nightA", "nightB"]
 const SND_RAIN_MUS := ["rainA", "rainB"]
+const SND_TORRE := ["torreA", "torreB"]    # Luminous Exploration (takes A e B), do Samuel: só no pico da Torre
 const SND_COMBAT_MUS := ["combatA", "combatB"]
 const SND_GAP := 3.0
 const MUSIC_VOL := 0.6
@@ -25,6 +26,7 @@ var _seq = null                  # {keys, i, stopped, timer, cur, playing, gap}
 var _mood := "forest"
 var fight_check: Callable          # treino com o Lobo (e o Besouro): trilha de combate
 var _mus_night := false
+var _torre_i := 0
 var _noise := PackedFloat32Array()
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_i := 0
@@ -602,7 +604,12 @@ func _frame(dt: float) -> void:
 			if mood == "combat":
 				mus_seq(SND_COMBAT_MUS, 0.0)
 			elif mood == "pico":
-				mus_seq(SND_MENU)
+				# cada visita começa pela outra faixa; as duas se revezam enquanto ele estiver lá
+				var l := SND_TORRE.duplicate()
+				if _torre_i % 2 == 1:
+					l.reverse()
+				_torre_i += 1
+				mus_seq(l, 1.0)
 			elif mood == "rain":
 				mus_seq(SND_RAIN_MUS, 0.5)
 			else:

@@ -82,10 +82,13 @@ func _blocos(view: Rect2) -> void:
 			if not _pedidos.has(k):
 				_pedidos[k] = true
 				ResourceLoader.load_threaded_request(_caminho(k))
-			if visivel or (novos < 1 and ResourceLoader.load_threaded_get_status(_caminho(k)) == ResourceLoader.THREAD_LOAD_LOADED):
+			var st := ResourceLoader.load_threaded_get_status(_caminho(k))
+			if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:      # nunca espera parado: entra quando chegar
+				continue
+			if visivel or novos < 1:
 				novos += 1
 				_pedidos.erase(k)
-				_poe_bloco(k, ResourceLoader.load_threaded_get(_caminho(k)))
+				_poe_bloco(k, ResourceLoader.load_threaded_get(_caminho(k)) if st == ResourceLoader.THREAD_LOAD_LOADED else load(_caminho(k)))
 	var fica := view.grow(1500.0)
 	for k in _pedidos.keys():
 		if not fica.has_point(Vector2(k) + Vector2(BLOCO, BLOCO) / 2.0) and ResourceLoader.load_threaded_get_status(_caminho(k)) == ResourceLoader.THREAD_LOAD_LOADED:
@@ -101,6 +104,19 @@ func _blocos(view: Rect2) -> void:
 		var on := r.intersects(view.grow(20.0))
 		_bl[k].ground.visible = on
 		_bl[k].over.visible = on and level <= 0
+
+
+# parte dos paredões visíveis que já entrou (para a tela de carregamento e a passagem da Torre)
+func progresso(view: Rect2) -> float:
+	var n := 0
+	var ok := 0
+	for cy in range(int(floor(view.position.y / BLOCO)), int(floor(view.end.y / BLOCO)) + 1):
+		for cx in range(int(floor(view.position.x / BLOCO)), int(floor(view.end.x / BLOCO)) + 1):
+			var k := Vector2i(cx * BLOCO, cy * BLOCO)
+			if _arte.has(k):
+				n += 1
+				ok += 1 if _bl.has(k) else 0
+	return float(ok) / n if n > 0 else 1.0
 
 
 func mtn_at(px: float, py: float, mg: float = 0.0):

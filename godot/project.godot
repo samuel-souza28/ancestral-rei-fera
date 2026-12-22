@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Ancestral Rei Fera - Godot"
 config/description="Protótipo: Jin andando no Bosque de Âmbar, para medir o desempenho no celular."
-config/version="0.9.31"
+config/version="0.9.33"
 run/main_scene="res://game.tscn"
 config/icon="res://icon.png"
 config/features=PackedStringArray("4.8", "GL Compatibility")

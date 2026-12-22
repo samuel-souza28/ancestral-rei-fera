@@ -106,8 +106,8 @@ func request(key: Vector2i) -> void:
 	if _queued.has(key) or _slots.has(key):
 		return
 	_queued[key] = true
-	if _relevo.has(key) and not sem_relevo:
-		ResourceLoader.load_threaded_request(_relevo[key])
+	if _relevo.has(key) and not sem_relevo and not _rel_ped.has(key):
+		_rel_ped[key] = ResourceLoader.load_threaded_request(_relevo[key]) == OK
 	_queue.append(key)
 
 
@@ -179,6 +179,22 @@ func _slot() -> Dictionary:
 	return {vp = vp, mat = m, rel = s}
 
 
+# imagem do relevo do bloco: null enquanto carrega (o bloco espera a vez, o jogo não para)
+var _rel_ped := {}              # Vector2i -> pedido feito
+func _rel_pronto(key: Vector2i) -> bool:
+	return sem_relevo or not _relevo.has(key) or not _rel_ped.get(key, false) or ResourceLoader.load_threaded_get_status(_relevo[key]) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
+func _rel_pega(key: Vector2i) -> Texture2D:
+	if sem_relevo or not _relevo.has(key):
+		return null
+	var pediu: bool = _rel_ped.get(key, false)
+	_rel_ped.erase(key)
+	if pediu and ResourceLoader.load_threaded_get_status(_relevo[key]) == ResourceLoader.THREAD_LOAD_LOADED:
+		return ResourceLoader.load_threaded_get(_relevo[key])
+	return load(_relevo[key])
+
+
 var _has_trees := false
 var sem_relevo := false         # groundtest: só o chão, para pintar o relevo por cima
 
@@ -193,6 +209,8 @@ func _process(_dt: float) -> void:
 			_has_trees = _set_fields(_cur)
 			_stage = 1
 		1:
+			if not _rel_pronto(_cur):
+				return
 			var s := _slot()
 			var m: ShaderMaterial = s.mat
 			m.set_shader_parameter("chunk_origin", _cur)
@@ -202,7 +220,7 @@ func _process(_dt: float) -> void:
 			m.set_shader_parameter("f_nc", _field_vps[1].get_texture())
 			m.set_shader_parameter("f_lr", _field_vps[2].get_texture())
 			m.set_shader_parameter("has_trees", _has_trees)
-			s.rel.texture = load(_relevo[_cur]) if _relevo.has(_cur) and not sem_relevo else null
+			s.rel.texture = _rel_pega(_cur)
 			s.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 			_slots[_cur] = s
 			_stage = 2

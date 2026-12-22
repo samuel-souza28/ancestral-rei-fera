@@ -1,6 +1,6 @@
 # Para continuar (passagem de trabalho, 21/12/2026, tarde)
 
-Versão atual: **0.9.31** (código 40) em `export_presets.cfg` e `project.godot`.
+Versão atual: **0.9.33** (código 42) em `export_presets.cfg` e `project.godot`.
 
 ## Torre Ancestral, 1ª etapa: teleporte e lado de fora (0.9.21, 22/12; falta o Samuel ver no celular)
 Lore: "Ancestral-Rei-Fera-Feito-no-Wattpad-Gaia-corrigido.docx" (Drive). A Torre Ancestral É a torre do Júpiter: pedra cinza,
@@ -36,6 +36,13 @@ Morrinho com escada em (1482, 930): pedras e degraus marrom acinzentados (`tinge
 ## Pico da Torre: frases, apresentação e fogo (0.9.31)
 - `torre.gd`: `FRASES` do mirante, tiradas do livro do Samuel (dia, tarde, noite), a cada visita. Apresentação em toda chegada pelo portal; toque pula (`hud.toque_na_cena`: o mundo roda numa SubViewport que NÃO recebe toques).
 - Ignis: `fire.vazio` (bola some ao longe, sem marca), `pico_fundo.gdshader` (devolve a escuridão à paisagem) e `night_lights.pico` + `chao_pico.png` (luz do fogo só na pedra e no Jin). Teste: `--picotest=pasta`.
+
+- Música do pico (0.9.32): `torreA.mp3` e `torreB.mp3` (Luminous Exploration, do Samuel), `SND_TORRE` em `game_audio.gd`. Teste: `--musicatest`.
+
+## Carregamento (0.9.33)
+O Samuel relatou a 0.9.32 parada em "Preparando o mundo · 0%". NÃO reproduzido no computador (nem com o motor release, poucas threads ou jogo salvo em 8 lugares): causa não confirmada.
+Em 2026-12-22 ele respondeu "Ficou ótimo" à 0.9.33 (abriu). Causa original segue sem confirmação.
+Agora `game.gd` carrega por etapas visíveis e anota em `user://carga.txt`; `ground_baker.gd` e `mountains.gd` nunca bloqueiam esperando `load_threaded_get`.
 
 ## Arco de habilidades só com inimigo por perto (0.9.27)
 `skill_bar.gd`: aparece a 430 px de um monstro, no treino do Lobo ou com a onça atrás do Jin; some 2 s depois. Teste: `--arcotest=pasta`.
