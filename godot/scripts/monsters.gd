@@ -294,7 +294,7 @@ func try_spawn() -> Dictionary:
 		if x < 40 or y < 40 or x > W.x - 40 or y > W.y - 40:
 			continue
 		var zr: int = river.zone_at(x, y) if river else 7
-		if zr < 3:
+		if zr < 3 or zr == 8:
 			continue
 		if hill and hill.near(x, y):
 			continue

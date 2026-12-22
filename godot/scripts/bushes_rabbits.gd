@@ -77,12 +77,15 @@ func _hive_blocked(x: float, y: float) -> bool:
 	return false
 
 
+const ESCADA_LIVRE := Rect2(1410, 960, 150, 150)   # subida do morrinho: nada nasce na frente dos degraus
 func _grilo_spot_ok(x: float, y: float) -> bool:
 	if x < 24 or y < 24 or x > MAP_W - 24 or y > MAP_H - 24:
 		return false
-	if river and river.zone_at(x, y) < 7:
+	if river and river.zone_at(x, y) != 7:
 		return false
 	if hill and hill.near(x, y):
+		return false
+	if ESCADA_LIVRE.has_point(Vector2(x, y)):
 		return false
 	if mountains and mountains.mtn_at(x, y, 16.0) != null:
 		for o in [Vector2(0, 0), Vector2(-14, 0), Vector2(14, 0), Vector2(0, -14), Vector2(0, 8)]:

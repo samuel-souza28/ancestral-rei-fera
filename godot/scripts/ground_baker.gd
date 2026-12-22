@@ -23,6 +23,7 @@ var _river_cache := {}
 var _stage := 0                # 0 livre, 1 campos pedidos, 2 pintura pedida
 var _cur := Vector2i.ZERO
 var _paint_shader: Shader
+var _relevo := {}               # blocos com barranco, elevação e luz do relevo (tools/rio): entram na mesma pintura
 
 
 func setup(world: Dictionary) -> void:
@@ -33,6 +34,8 @@ func setup(world: Dictionary) -> void:
 		var j: Dictionary = JSON.parse_string(f.get_as_text())
 		for c in j.chunks:
 			river_chunks[Vector2i(int(c[0]), int(c[1]))] = true
+	for c in JSON.parse_string(FileAccess.get_file_as_string("res://data/rio/rio.json")).chao:
+		_relevo[Vector2i(int(c[0]), int(c[1]))] = "res://assets/rio/chao_%d_%d.png" % [int(c[0]), int(c[1])]
 	var fs: Shader = load("res://scripts/ground_fields.gdshader")
 	for i in 3:
 		var vp := SubViewport.new()
@@ -103,6 +106,8 @@ func request(key: Vector2i) -> void:
 	if _queued.has(key) or _slots.has(key):
 		return
 	_queued[key] = true
+	if _relevo.has(key) and not sem_relevo:
+		ResourceLoader.load_threaded_request(_relevo[key])
 	_queue.append(key)
 
 
@@ -168,10 +173,14 @@ func _slot() -> Dictionary:
 	m.shader = _paint_shader
 	r.material = m
 	vp.add_child(r)
-	return {vp = vp, mat = m}
+	var s := Sprite2D.new()
+	s.centered = false
+	vp.add_child(s)
+	return {vp = vp, mat = m, rel = s}
 
 
 var _has_trees := false
+var sem_relevo := false         # groundtest: só o chão, para pintar o relevo por cima
 
 
 func _process(_dt: float) -> void:
@@ -193,6 +202,7 @@ func _process(_dt: float) -> void:
 			m.set_shader_parameter("f_nc", _field_vps[1].get_texture())
 			m.set_shader_parameter("f_lr", _field_vps[2].get_texture())
 			m.set_shader_parameter("has_trees", _has_trees)
+			s.rel.texture = load(_relevo[_cur]) if _relevo.has(_cur) and not sem_relevo else null
 			s.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 			_slots[_cur] = s
 			_stage = 2

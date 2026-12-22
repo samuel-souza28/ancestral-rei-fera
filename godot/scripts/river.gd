@@ -9,7 +9,7 @@ var water_fps := 6.0            # waterFrameRate(): Qualidade água baixa 3, alt
 const FOAM_PERIOD := 3.2        # RIVER_FOAM_PERIOD
 const RIVER_W := 7835
 const RIVER_H := 4600
-const WALK_FACTOR := [0.42, 0.42, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+const WALK_FACTOR := [0.42, 0.42, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.0]
 const FOOT_W := 14.0
 const FOOT_H := 6.0
 
@@ -24,6 +24,15 @@ var _bridge_ax := 0.5
 var _bridge_ay := -0.866
 var _clock := 0.0
 var anim := true               # Animação da água
+# rio novo (amostra, 0.9.28): margem alta, fundo e passagem rasa; feito por tools/rio
+var _novo := {}                 # Vector2i -> true (blocos com água nova)
+var _novo_nos := {}             # Vector2i -> {no, mat}
+var _novo_jan := Rect2i()       # blocos em que o desenho antigo não entra
+var _novo_mis := []             # x dos blocos de emenda
+var _fundo: Texture2D
+var _ruido: Texture2D
+var _sh_agua: Shader
+var _sh_funde: Shader
 
 
 func _ready() -> void:
@@ -39,6 +48,15 @@ func _ready() -> void:
 	_bridges = w.BRIDGES
 	_bridge_ax = w.BRIDGE_AX
 	_bridge_ay = w.BRIDGE_AY
+	var nj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rio/rio.json"))
+	for c in nj.agua:
+		_novo[Vector2i(int(c[0]), int(c[1]))] = true
+	_novo_jan = Rect2i(512, 512, 1536, 1536)
+	_novo_mis = [0, 2048]
+	_fundo = load("res://assets/rio/fundo.png")
+	_ruido = load("res://assets/rio/ruido.png")
+	_sh_agua = load("res://scripts/rio_agua.gdshader")
+	_sh_funde = load("res://scripts/rio_funde.gdshader")
 	# troncos caídos sobre a água (drawLogsFx): sombra escura deslocada (multiply 42%) e o tronco por cima
 	for g in _logs:
 		var tex: Texture2D = load("res://assets/river/log_%s.png" % g.img)
@@ -123,7 +141,8 @@ func _foot_points(px: float, py: float) -> Array:
 
 func feet_blocked(px: float, py: float) -> bool:
 	for p in _foot_points(px, py):
-		if foot_zone(p.x, p.y) <= 2:
+		var z := foot_zone(p.x, p.y)
+		if z <= 2 or z == 8:   # 8 = barranco da margem
 			return true
 	return false
 
@@ -157,16 +176,53 @@ func stream(view: Rect2) -> void:
 	for cy in range(y0, y1 + 1):
 		for cx in range(x0, x1 + 1):
 			var key := Vector2i(cx * CHUNK, cy * CHUNK)
-			if not _meta.has(key):
+			if _novo.has(key):
+				keep[key] = true
+				if not _novo_nos.has(key):
+					_poe_novo(key)
+			if not _meta.has(key) or _novo_jan.has_point(key):
 				continue
 			keep[key] = true
 			if not _nodes.has(key):
 				_start_chunk(key)
+	for key in _novo_nos.keys():
+		if not keep.has(key):
+			_novo_nos[key].no.queue_free()
+			_novo_nos.erase(key)
 	for key in _nodes.keys():
 		if not keep.has(key):
 			if is_instance_valid(_nodes[key].root):
 				_nodes[key].root.queue_free()
 			_nodes.erase(key)
+
+
+func _poe_novo(key: Vector2i) -> void:
+	var b := FileAccess.get_file_as_bytes("res://data/rio/agua_%d_%d.bin" % [key.x, key.y])
+	var a := Image.create_from_data(257, 257, false, Image.FORMAT_L8, b.slice(0, 257 * 257))
+	var l := Image.create_from_data(65, 65, false, Image.FORMAT_RGBAH, b.slice(257 * 257))
+	var m := ShaderMaterial.new()
+	m.shader = _sh_agua
+	m.set_shader_parameter("contorno", ImageTexture.create_from_image(a))
+	m.set_shader_parameter("rio", ImageTexture.create_from_image(l))
+	m.set_shader_parameter("fundo", _fundo)
+	m.set_shader_parameter("ruido", _ruido)
+	m.set_shader_parameter("origem", Vector2(key))
+	var r := ColorRect.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.position = Vector2(key)
+	r.size = Vector2(CHUNK, CHUNK)
+	r.z_index = -18
+	r.material = m
+	add_child(r)
+	_novo_nos[key] = {"no": r, "mat": m}
+
+
+func _funde(s: Sprite2D, key: Vector2i, agua: bool) -> void:
+	if _novo_mis.has(key.x) and key.y >= 512 and key.y < 2048:
+		var m := ShaderMaterial.new()
+		m.shader = _sh_funde
+		m.set_shader_parameter("agua", agua)
+		s.material = m
 
 
 func _start_chunk(key: Vector2i) -> void:
@@ -204,6 +260,7 @@ func _finish_chunk(key: Vector2i) -> bool:
 		b.texture = _tex(_path(key, "bank"))
 		b.centered = false
 		b.z_index = -19
+		_funde(b, key, false)
 		root.add_child(b)
 	var frames: Array[Texture2D] = []
 	for i in int(m.frames):
@@ -214,6 +271,7 @@ func _finish_chunk(key: Vector2i) -> bool:
 		wsp.texture = frames[0]
 		wsp.centered = false
 		wsp.z_index = -18
+		_funde(wsp, key, true)
 		root.add_child(wsp)
 		n.water = wsp
 	if m.foam != null:
@@ -226,6 +284,7 @@ func _finish_chunk(key: Vector2i) -> bool:
 			s.centered = false
 			s.position = Vector2(m.foam.x, m.foam.y)
 			s.z_index = -17
+			_funde(s, key, true)
 			root.add_child(s)
 			n[nm] = s
 	n.ready = true
@@ -242,6 +301,9 @@ func _tex(p: String) -> Texture2D:
 func _process(dt: float) -> void:
 	if anim:
 		_clock += dt
+	for key in _novo_nos:
+		_novo_nos[key].mat.set_shader_parameter("relogio", _clock)
+		_novo_nos[key].mat.set_shader_parameter("noite", night)
 	var frame := int(floor(_clock * water_fps)) % 4
 	var u := _clock / FOAM_PERIOD
 	for key in _nodes:
