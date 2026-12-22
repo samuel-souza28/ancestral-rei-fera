@@ -127,3 +127,8 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 
 ## 0.9.41 (código 50): o Jin fica por cima da luz do teleporte à noite
 - `portal.gdshader`: `cut` recorta a silhueta do Jin (mesmos `jin_cut*` das outras luzes) e `jin_luz` ilumina o corpo dele de baixo para cima; atrás das pedras altas o recorte desliga. O clarão em volta (`night_lights_draw`) também passa por trás dele. Teste: `--portaltest=pasta`.
+
+## 0.9.42 (código 51): luz do Ignis e das bolas de fogo
+- `fire_magic.gd`: `fagulha()` (chama na mão, ao segurar ou carregar o tiro), `luzes()` (até 5 clareiras no véu da noite: th3..th7 em `atmosphere.gdshader` e `pico_fundo.gdshader`) e `_draw_brilho()` (o fogo desenhado por cima da escuridão; atrás do Jin é recortado).
+- Apagar: segurar recolhe a esfera para a mão (`torch.volta`), ela para de girar, encolhe (`torch.s`) e apaga lá. Soltar antes: volta a girar.
+- Teste: `--ignistest=pasta`.

@@ -109,6 +109,11 @@ func _spr(tex: Texture2D, rect: Rect2, alpha: float, cut: bool, pe := -1.0) -> v
 	s.material = _mat_cut if cut else _mat_nocut
 
 
+# material das luzes, para quem desenha por conta própria (fogo do Jin); recorta: passa por trás do Jin
+func material_luz(recorta: bool) -> ShaderMaterial:
+	return _mat_cut if recorta else _mat_nocut
+
+
 # luz extra: textura inteira (add_light) ou um recorte dela (add_region), na mesma mistura das luzes do âmbar
 func add_light(tex: Texture2D, rect: Rect2, alpha: float, back := false) -> void:
 	if alpha <= 0.01:

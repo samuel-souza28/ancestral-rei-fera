@@ -30,6 +30,12 @@ uniform vec2 screen_pts = vec2(787.0, 384.0);
 uniform vec4 th0 = vec4(0.0);
 uniform vec4 th1 = vec4(0.0);
 uniform vec4 th2 = vec4(0.0);
+// fagulha na mão, bolas de fogo no ar e a explosão
+uniform vec4 th3 = vec4(0.0);
+uniform vec4 th4 = vec4(0.0);
+uniform vec4 th5 = vec4(0.0);
+uniform vec4 th6 = vec4(0.0);
+uniform vec4 th7 = vec4(0.0);
 
 float torch_hole(vec2 p, vec4 h) {
 	if (h.w <= 0.0 || h.z <= 0.0) return 0.0;
@@ -88,6 +94,7 @@ void fragment() {
 		// véu da noite e luz quente
 		float night_a = 0.80 * nightness;
 		night_a *= (1.0 - torch_hole(p, th0)) * (1.0 - torch_hole(p, th1)) * (1.0 - torch_hole(p, th2));
+		night_a *= (1.0 - torch_hole(p, th3)) * (1.0 - torch_hole(p, th4)) * (1.0 - torch_hole(p, th5)) * (1.0 - torch_hole(p, th6)) * (1.0 - torch_hole(p, th7));
 		if (night_a > 0.004) acc = over(acc, vec3(5, 12, 29) / 255.0, night_a);
 		if (warm > 0.004) acc = over(acc, vec3(255, 145, 55) / 255.0, min(0.22, warm * 1.55));
 		// luar: halo da lua no alto e a poça de luz em volta do Jin

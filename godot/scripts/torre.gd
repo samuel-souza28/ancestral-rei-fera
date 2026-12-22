@@ -359,7 +359,7 @@ func _move_fundo(view: Rect2) -> void:
 	_ceu.visible = hz > view.position.y
 	_veu.position = view.position - Vector2(8, 8)
 	_veu.size = view.size + Vector2(16, 16)
-	_veu.visible = main.fire != null and float(main.fire.torch.k) > 0.01 and Solar.lighting and float(solar.state.get("nightness", 0.0)) > 0.02
+	_veu.visible = main.fire != null and main.fire.tem_luz() and Solar.lighting and float(solar.state.get("nightness", 0.0)) > 0.02
 	for f in _fundo:
 		var s: Sprite2D = f[0]
 		var d: Array = f[2]

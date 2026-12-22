@@ -33,7 +33,8 @@ var feral := false
 var hit_monster: Callable           # monFireHit(b) -> bool
 var hit_lobo: Callable              # bola no Lobo de Âmbar (domo / treino) -> bool
 var on_wild: Callable               # chama descontrolada perto do Lobo
-var torch := {"on": false, "k": 0.0, "a": 0.0, "x": 0.0, "y": 0.0, "z": 0.0, "tx": 0.0, "ty": 0.0, "tz": 0.0}
+var torch := {"on": false, "k": 0.0, "a": 0.0, "x": 0.0, "y": 0.0, "z": 0.0, "tx": 0.0, "ty": 0.0, "tz": 0.0,
+	"q": 0.0, "s": 1.0, "volta": 0.0}      # q: caminho da mão até a volta; volta: recolhida para a mão ao apagar; s: tamanho enquanto se apaga
 var mag := {"down": false, "h": 0.0, "used": true, "rel": false, "snd": false}
 var _spr := {}
 var _back: Node2D
@@ -235,6 +236,10 @@ func torch_toggle() -> void:
 	var p := tip(false, true)
 	if not torch.on:
 		torch.on = true
+		torch.k = 0.6                 # já vem acesa da mão
+		torch.q = 0.0
+		torch.s = 1.0
+		torch.volta = 0.0
 		torch.tx = p.x
 		torch.ty = p.y
 		torch.tz = p.z
@@ -266,8 +271,11 @@ func _process(dt: float) -> void:
 				player.torch_hold = minf(1.0, (mag.h - MAG_POSE) / (TORCH_HOLD - MAG_POSE))
 				if not mag.snd:
 					mag.snd = true
-					_noise(0.28, 500, 1600, 2.5, 0.10)
-				if randf() < dt * (18.0 + 40.0 * player.torch_hold):
+					if torch.on:
+						_noise(0.45, 1500, 420, 2.0, 0.09)
+					else:
+						_noise(0.28, 500, 1600, 2.5, 0.10)
+				if not torch.on and randf() < dt * (18.0 + 40.0 * player.torch_hold):
 					var p := tip(false, true)
 					parts.append({"x": p.x + (randf() - 0.5) * 4, "y": p.y, "z": p.z + (randf() - 0.5) * 4, "vx": (randf() - 0.5) * 14, "vy": 0.0, "vz": 16 + randf() * 24, "life": 0.35, "age": 0.0, "col": "fire", "r": 1 + randf() * (1 + player.torch_hold)})
 			if mag.h >= TORCH_HOLD:
@@ -375,29 +383,162 @@ func _torch_update(dt: float) -> void:
 	if torch.on:
 		torch.k = minf(1.0, torch.k + dt * 2.2)
 	else:
-		torch.k = maxf(0.0, torch.k - dt * 3.0)
+		torch.k = maxf(0.0, torch.k - dt * 5.0)
 	if torch.k <= 0.0:
 		return
+	# apagando: segurar o botão recolhe a esfera para a mão, no mesmo lugar onde ela nasceu, e lá ela encolhe até apagar
+	var segura: float = player.torch_hold if torch.on else 0.0
+	if torch.on:
+		torch.volta = move_toward(float(torch.volta), 1.0 if segura > 0.0 else 0.0, dt / 0.55)
+		torch.s = lerpf(float(torch.s), 1.0 - 0.72 * smoothstep(0.30, 1.0, segura), 1.0 - exp(-dt * 9.0))
 	var fk := 1.25 if feral else 1.0
 	var R := 36.0 * fk
-	torch.a += dt * 2.4
+	if torch.on and torch.volta <= 0.0:
+		torch.a += dt * 2.4
 	var pp := player.global_position
 	var ox := pp.x + cos(torch.a) * R
 	var oy := pp.y + sin(torch.a) * R * 0.45
 	var oz: float = (72.0 if feral else 58.0) + sin(clock * 3.1) * 4.0 + player.jump_z
-	var e := minf(1.0, torch.k * 1.6) if torch.on else 1.0
-	var q := e * e * (3.0 - 2.0 * e)
-	torch.x = torch.tx + (ox - torch.tx) * q
-	torch.y = torch.ty + (oy - torch.ty) * q
-	torch.z = torch.tz + (oz - torch.tz) * q
-	if q >= 1.0:
-		torch.tx = ox
-		torch.ty = oy
-		torch.tz = oz
-	if randf() < dt * 26.0 * torch.k:
-		var tx := -sin(torch.a)
-		var ty := cos(torch.a) * 0.45
-		parts.append({"x": torch.x - tx * 4, "y": torch.y - ty * 4, "z": torch.z + (randf() - 0.5) * 4, "vx": -tx * 30 + (randf() - 0.5) * 10, "vy": -ty * 30, "vz": 10 + randf() * 16, "life": 0.28 + randf() * 0.15, "age": 0.0, "col": "smoke" if randf() < 0.1 else "fire", "r": 0.9 + randf() * 1.2})
+	if torch.on:
+		torch.q = minf(1.0, float(torch.q) + dt * 3.0)
+		var q := smoothstep(0.0, 1.0, float(torch.q))
+		torch.x = torch.tx + (ox - torch.tx) * q
+		torch.y = torch.ty + (oy - torch.ty) * q
+		torch.z = torch.tz + (oz - torch.tz) * q
+		if torch.volta > 0.0:
+			var m := tip(false, true)
+			var v := smoothstep(0.0, 1.0, float(torch.volta))
+			torch.x = lerpf(torch.x, m.x, v)
+			torch.y = lerpf(torch.y, m.y, v)
+			torch.z = lerpf(torch.z, m.z, v) + sin(v * PI) * 8.0
+	if randf() < dt * 26.0 * torch.k * torch.s:
+		var anda := 1.0 - float(torch.volta)
+		var tx := -sin(torch.a) * anda
+		var ty := cos(torch.a) * 0.45 * anda
+		parts.append({"x": torch.x - tx * 4, "y": torch.y - ty * 4, "z": torch.z + (randf() - 0.5) * 4, "vx": -tx * 30 + (randf() - 0.5) * 10, "vy": -ty * 30, "vz": 10 + randf() * 16, "life": 0.28 + randf() * 0.15, "age": 0.0, "col": "smoke" if randf() < 0.1 + 0.4 * segura else "fire", "r": (0.9 + randf() * 1.2) * float(torch.s)})
+
+
+# ---------- luz própria do fogo ----------
+func brilho() -> float:                 # Ignis aceso (0..1), já encolhendo quando está apagando
+	return float(torch.k) * float(torch.s)
+
+
+# fagulha que cresce na mão: segurando para acender ou carregando o tiro. {} quando não há
+func fagulha() -> Dictionary:
+	if player == null:
+		return {}
+	if player.torch_hold > 0.0 and not torch.on:
+		var p := tip(false, true)
+		var k: float = player.torch_hold
+		return {"p": p, "k": k, "r": 3.0 + k * 8.0}
+	if player.cast != null and player.cast.t >= 0.08 and player.cast.t < 0.34:
+		var cc: Dictionary = player.cast
+		var k := minf(1.0, (cc.t - 0.08) / 0.2)
+		return {"p": tip(cc.walk, cc.t < 0.28), "k": k * 0.7, "r": (3.0 + k * 7.0) * (1.4 if cc.wild else 1.0)}
+	return {}
+
+
+func tem_luz() -> bool:
+	return brilho() > 0.01 or not balls.is_empty() or not booms.is_empty() or not fagulha().is_empty()
+
+
+# clareiras na escuridão, além das três do Ignis: [ponto, raio, força]
+func luzes() -> Array:
+	var o: Array = []
+	var fl := 1.0 + 0.05 * sin(clock * 13.0) + 0.035 * sin(clock * 7.3)
+	var f := fagulha()
+	if not f.is_empty():
+		var p: Vector3 = f.p
+		var k: float = f.k
+		o.append([Vector2(p.x * 0.5 + player.global_position.x * 0.5, p.y - p.z * 0.62), (48.0 + 118.0 * k) * fl, 0.30 + 0.56 * k])
+	for i in range(booms.size() - 1, maxi(-1, booms.size() - 2), -1):
+		var b: Dictionary = booms[i]
+		if not b.soft:
+			var t: float = b.age / 0.6
+			o.append([Vector2(b.x, b.y - b.z * 0.5), (150.0 + 60.0 * t) * float(b.big), 0.92 * (1.0 - t) * (1.0 - t * 0.4)])
+	for i in range(balls.size() - 1, -1, -1):
+		if o.size() >= 5:
+			break
+		var b: Dictionary = balls[i]
+		o.append([Vector2(b.x, b.y - b.z * 0.55), (150.0 if b.wild else 122.0) * (1.25 if feral else 1.0) * fl, 0.84 * minf(1.0, float(b.age) / 0.08) * float(b.get("e", 1.0))])
+	return o
+
+
+# o fogo em si por cima da escuridão: na frente do Jin inteiro, atrás dele recortado pela silhueta
+var _lum: Array = []
+var penumbra := 0.0            # salão da Torre: escuro mesmo de dia (interior.gd)
+func liga_brilho(camada: Node, nl: NightLights) -> void:
+	for tras in [true, false]:
+		var n := Node2D.new()
+		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		n.material = nl.material_luz(tras)
+		n.draw.connect(_draw_brilho.bind(n, tras))
+		camada.add_child(n)
+		_lum.append(n)
+
+
+func _draw_brilho(n: Node2D, tras: bool) -> void:
+	var a: float = n.get_meta("n", 0.0)
+	if a <= 0.02 or player == null:
+		return
+	var py := player.global_position.y
+	var dele := func(y: float) -> bool: return (y < py) == tras
+	var g := spr("glow")
+	var co := spr("core")
+	var bola := func(x: float, y: float, rg: float, rc: float, f: float):
+		n.draw_texture_rect(g, Rect2(x - rg, y - rg, rg * 2, rg * 2), false, Color(1, 1, 1, minf(1.0, 0.85 * f * a)))
+		n.draw_texture_rect(co, Rect2(x - rc, y - rc, rc * 2, rc * 2), false, Color(1, 1, 1, minf(1.0, f * a)))
+	var f := fagulha()
+	if not f.is_empty() and dele.call(f.p.y):
+		var fl := 0.88 + 0.12 * sin(clock * 47.0) + 0.05 * sin(clock * 29.0)
+		var rr: float = f.r * fl
+		bola.call(f.p.x, f.p.y - f.p.z, rr * 2.2, rr * 0.82, 1.0)
+		for i in 4:                                 # raios curtos que tremem enquanto a chama cresce
+			var an := clock * (1.6 + i * 0.35) + i * 1.7
+			var d := Vector2(cos(an), sin(an)) * rr * (1.3 + 0.3 * sin(clock * 9.0 + i))
+			n.draw_texture_rect(g, Rect2(f.p.x + d.x - rr * 0.5, f.p.y - f.p.z + d.y - rr * 0.5, rr, rr), false, Color(1, 1, 1, 0.45 * a))
+	if torch.k > 0.01 and dele.call(torch.y):
+		var fl := 0.88 + 0.12 * sin(clock * 31.0) + 0.06 * sin(clock * 57.0)
+		var t := _tam_ignis() * fl
+		bola.call(torch.x, torch.y - torch.z, 17.0 * t, 6.4 * t, 1.0)
+	for p in parts:
+		if p.col == "smoke" or not dele.call(p.y):
+			continue
+		var t: float = p.age / p.life
+		var r: float = p.r * (1.6 - t) * 2.0
+		var nm: String = "moon" if p.col == "moon" else ("red" if p.col == "red" else ("core" if t < 0.4 else "glow"))
+		n.draw_texture_rect(spr(nm), Rect2(p.x - r, p.y - p.z - r, r * 2, r * 2), false, Color(1, 1, 1, (1.0 - t) * a))
+	for b in balls:
+		if not dele.call(b.y):
+			continue
+		var e: float = b.get("e", 1.0)
+		var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0) * e
+		var fl := 0.88 + 0.12 * sin(b.age * 38.0 + b.seed)
+		var d := Vector2(b.vx, b.vy).normalized()
+		for kk in range(5, 0, -1):                  # rastro
+			var rr := (12.0 - kk * 1.5) * sc * fl
+			var q := Vector2(b.x, b.y - b.z) - d * kk * 6.0 * sc
+			n.draw_texture_rect(g, Rect2(q.x - rr, q.y - rr, rr * 2, rr * 2), false, Color(1, 1, 1, (0.62 - kk * 0.09) * a))
+		bola.call(b.x, b.y - b.z, 21.0 * sc * fl, 7.0 * sc * fl, 1.0)
+		if Vfx.current:                             # o próprio desenho da bola, aceso
+			var m: Dictionary = Vfx.current.meta.fbFlight
+			var fr := int(floor(b.age * 1000.0 / m.ms)) % int(m.n)
+			var s := 1.5 * (1.3 if b.wild else 1.0) * (1.35 if feral else 1.0) * e
+			n.draw_set_transform(Vector2(b.x, roundf(b.y - b.z)), atan2(b.vy, b.vx))
+			n.draw_texture_rect_region(Vfx.current.tex("fbFlight"), Rect2(-m.px * s, -m.py * s, m.w * s, m.h * s), Rect2((fr % 8) * m.w, (fr / 8) * m.h, m.w, m.h), Color(1, 1, 1, a))
+			n.draw_set_transform(Vector2.ZERO)
+	for b in booms:
+		if not dele.call(b.y):
+			continue
+		var t: float = b.age / 0.6
+		var rr: float = ((14.0 + t * 40.0) if b.soft else (10.0 + t * 46.0)) * b.big
+		n.draw_texture_rect(spr("moon") if b.soft else g, Rect2(b.x - rr, b.y - b.z - rr, rr * 2, rr * 2), false, Color(1, 1, 1, (1.0 - t) * a))
+
+
+# recém-acesa sai da mão do tamanho da fagulha e assenta na volta; apagando, encolhe
+func _tam_ignis() -> float:
+	var t := (1.0 + 0.40 * (1.0 - smoothstep(0.0, 1.0, float(torch.q)))) if torch.on else float(torch.k)
+	return t * float(torch.s) * (1.2 if feral else 1.0)
 
 
 # nós na fila de profundidade: atrás do Jin (y menor), na frente e uma bola por nó
@@ -490,7 +631,7 @@ func _draw_fx(c: Node2D, back: bool, additive: bool) -> void:
 	var sel := func(y: float) -> bool: return (y < py) if back else (y >= py)
 	# chama na ponta do graveto (carga e pose de tocha)
 	if additive:
-		if player.torch_hold > 0.0:
+		if player.torch_hold > 0.0 and not torch.on:
 			var p := tip(false, true)
 			if sel.call(p.y):
 				var k: float = player.torch_hold
@@ -506,9 +647,9 @@ func _draw_fx(c: Node2D, back: bool, additive: bool) -> void:
 				var r := (3.0 + k * 7.0) * (1.4 if cc.wild else 1.0) * fl
 				_glow(c, p.x - o.x, p.y - o.y - p.z, r, 0.85)
 		if torch.k > 0.01 and sel.call(torch.y):
-			var k: float = torch.k
+			var k := _tam_ignis()
 			var fl := 0.86 + 0.14 * sin(clock * 31.0) + 0.06 * sin(clock * 57.0)
-			var fk := 1.2 if feral else 1.0
+			var fk := 1.0
 			var x: float = torch.x - o.x
 			var sy: float = torch.y - o.y - torch.z
 			var R := 15.0 * k * fl * fk
@@ -574,13 +715,15 @@ func _draw_scorch() -> void:
 
 # ---------- luz do fogo (drawFireLights) e o Ignis depois da escuridão (drawIgnisGlow) ----------
 func night_lights_draw(nl: NightLights, night: float, _clk: float) -> void:
-	if balls.is_empty() and booms.is_empty() and float(torch.k) <= 0.01:
+	var esc := maxf(night, penumbra) if Solar.lighting else 0.0
+	for n in _lum:
+		n.set_meta("n", esc)
+		n.queue_redraw()
+	if not tem_luz():
 		return
 	var g := spr("glow")
 	var mo := spr("moon")
-	var co := spr("core")
 	var py := player.global_position.y
-	var px := player.global_position.x
 	var L := func(im: Texture2D, x: float, y: float, r: float, a: float, ig: bool, ground: bool, back := false):
 		var aa := minf(1.0, a * ((0.45 + 0.55 * night) if ig else (0.25 + 0.75 * night)))
 		var lh := 0.45 if ground else 0.8
@@ -591,23 +734,20 @@ func night_lights_draw(nl: NightLights, night: float, _clk: float) -> void:
 		var bk: bool = b.y < py
 		L.call(g, b.x, sy, (120.0 if b.wild else 85.0) * fl, 0.9, true, false, bk)
 		L.call(g, b.x, b.y, (96.0 if b.wild else 74.0) * fl, 0.8, true, true, bk)
-		if night > 0.02 and Solar.lighting and not (bk and absf(b.x - px) < 50.0 and py - b.y < 40.0):   # drawIgnisGlow: noite 0 com a Luz desligada
-			var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0) * float(b.get("e", 1.0))
-			var c := 6.5 * sc * fl
-			nl.add_light(co, Rect2(b.x - c, sy - c, c * 2, c * 2), night)
-			var R := 16.0 * sc * fl
-			nl.add_light(g, Rect2(b.x - R, sy - R, R * 2, R * 2), 0.85 * night)
 	for b in booms:
 		var t: float = b.age / 0.6
 		L.call(mo if b.soft else g, b.x, b.y - b.z, (90.0 if b.soft else 150.0) * (1.0 - t * 0.6) * b.big, (1.0 - t) * (0.6 if b.soft else 1.0), false, false)
-	var k: float = torch.k
+	var k := brilho()
 	if k > 0.01:
 		var fl := 0.85 + 0.15 * sin(Time.get_ticks_msec() * 0.001 * 38.0)
 		var sy: float = torch.y - torch.z
 		var tb: bool = torch.y < py    # tocha na metade de trás da volta: a luz dela fica atrás do Jin
 		L.call(g, torch.x, sy, 90.0 * k * fl, 0.75, true, false, tb)
 		L.call(g, torch.x, torch.y, 70.0 * k * fl, 0.55, true, true, tb)
-		if night > 0.02 and Solar.lighting and not (tb and absf(torch.x - px) < 40.0):   # drawIgnisGlow: noite 0 com a Luz desligada
-			var c := 6.0 * k * (1.2 if feral else 1.0)
-			nl.add_light(co, Rect2(torch.x - c, sy - c, c * 2, c * 2), night)
-			nl.add_light(g, Rect2(torch.x - c * 2.6, sy - c * 2.6, c * 5.2, c * 5.2), 0.6 * night)
+	var fg := fagulha()
+	if not fg.is_empty():                       # a chama na mão clareia o Jin e o chão, cada vez mais
+		var kk: float = fg.k
+		var fl := 0.88 + 0.12 * sin(clock * 38.0)
+		var fb: bool = fg.p.y < py
+		L.call(g, fg.p.x, fg.p.y - fg.p.z, (26.0 + 70.0 * kk) * fl, 0.45 + 0.35 * kk, true, false, fb)
+		L.call(g, (fg.p.x + player.global_position.x) * 0.5, py - 6.0, (62.0 + 104.0 * kk) * fl, 0.10 + 0.34 * kk, true, true, true)

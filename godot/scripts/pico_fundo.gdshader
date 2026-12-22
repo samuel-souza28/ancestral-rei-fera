@@ -7,6 +7,11 @@ uniform float nightness = 0.0;
 uniform vec4 th0 = vec4(0.0);
 uniform vec4 th1 = vec4(0.0);
 uniform vec4 th2 = vec4(0.0);
+uniform vec4 th3 = vec4(0.0);
+uniform vec4 th4 = vec4(0.0);
+uniform vec4 th5 = vec4(0.0);
+uniform vec4 th6 = vec4(0.0);
+uniform vec4 th7 = vec4(0.0);
 
 float torch_hole(vec2 p, vec4 h) {
 	if (h.w <= 0.0 || h.z <= 0.0) return 0.0;
@@ -19,5 +24,6 @@ void fragment() {
 	vec2 p = SCREEN_UV * view_size;
 	float a = 0.80 * nightness;
 	float b = a * (1.0 - torch_hole(p, th0)) * (1.0 - torch_hole(p, th1)) * (1.0 - torch_hole(p, th2));
+	b *= (1.0 - torch_hole(p, th3)) * (1.0 - torch_hole(p, th4)) * (1.0 - torch_hole(p, th5)) * (1.0 - torch_hole(p, th6)) * (1.0 - torch_hole(p, th7));
 	COLOR = vec4(vec3(5.0, 12.0, 29.0) / 255.0, 1.0 - (1.0 - a) / (1.0 - b));
 }

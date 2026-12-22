@@ -351,6 +351,7 @@ func _ready() -> void:
 	night_lights.build_depth(_tree_nodes, giant)
 	vfx.attach_glow(gl)
 	night_lights.providers.append(fire)
+	fire.liga_brilho(_glow_layer, night_lights)
 	vfx.night_fn = func(): return clampf(float(solar.state.get("nightness", 0.0)), 0.0, 1.0) if (light and solar) else 0.0
 	feral.attach_glow(gl, vfx.night_fn)
 	lobo = Lobo.new()
@@ -512,6 +513,10 @@ func _ready() -> void:
 			var rq: Node = load("res://scripts/riotest.gd").new()
 			rq.out = a.substr(10)
 			add_child(rq)
+		elif a.begins_with("--ignistest="):
+			var ig: Node = load("res://scripts/ignistest.gd").new()
+			ig.out = a.substr(12)
+			add_child(ig)
 		elif a.begins_with("--portaltest="):
 			var pt: Node = load("res://scripts/portaltest.gd").new()
 			pt.out = a.substr(13)

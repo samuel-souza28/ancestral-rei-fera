@@ -688,6 +688,8 @@ func poe(s: String) -> void:
 	torre._cena(s)
 	if main.sky_fx and main.sky_fx.moon_layer:
 		main.sky_fx.moon_layer.visible = s != "salao"
+	if main.fire:
+		main.fire.penumbra = 0.55 if s == "salao" else 0.0
 	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else 0)
 	if GameAudio.current:
 		GameAudio.current.dentro = s

@@ -70,7 +70,7 @@ func _process(_dt: float) -> void:
 	_mat.set_shader_parameter("nightness", esc if lit else 0.0)
 	_torch_dark(vp)
 	if acima and veu_fundo:
-		for n in ["view_size", "nightness", "th0", "th1", "th2"]:
+		for n in ["view_size", "nightness", "th0", "th1", "th2", "th3", "th4", "th5", "th6", "th7"]:
 			veu_fundo.set_shader_parameter(n, _mat.get_shader_parameter(n))
 	_mat.set_shader_parameter("warm", s.warmOpacity if lit else 0.0)
 	_mat.set_shader_parameter("ambient", s.ambient if lit else 0.0)
@@ -127,7 +127,14 @@ func _sky_cover(screen: Vector2) -> void:
 
 # torchDark: buracos na escuridão em volta do Jin, à frente dele e em volta da chama do Ignis
 func _torch_dark(vp: Viewport) -> void:
-	var k: float = float(fire.torch.k) if fire else 0.0
+	var ls: Array = fire.luzes() if fire and player and Solar.lighting else []      # [ponto no mundo, raio, força]
+	for i in 5:
+		var h := Vector4.ZERO
+		if i < ls.size():
+			var q: Vector2 = vp.get_canvas_transform() * (ls[i][0] as Vector2) / cam_zoom
+			h = Vector4(q.x, q.y, ls[i][1], ls[i][2])
+		_mat.set_shader_parameter("th%d" % (i + 3), h)
+	var k: float = fire.brilho() if fire else 0.0
 	if k <= 0.01 or player == null or not Solar.lighting:
 		for n in ["th0", "th1", "th2"]:
 			_mat.set_shader_parameter(n, Vector4.ZERO)
