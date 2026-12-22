@@ -49,10 +49,30 @@ var _portais: Array = []            # {pos, onde, luz, feixe, po, k, carga, pron
 var _neve: Node2D
 var _flocos: Array = []
 var _fiapos: Array = []
+var _veu: ColorRect
+var _no_mirante := false
+var _frase := -1
+# o que o Jin diz cada vez que chega ao mirante: tirado do livro (Ancestral: Rei Fera), na cena em que Júpiter mostra Gaia ao Jin
+const FRASES := {
+	"dia": ["Jin – \"Que vista linda… então aquele é o reino de Gaia, bem ao longe.\"",
+		"Jin lembra das palavras de Júpiter: \"Você vê o reino Gaia? Ele é governado por um tirano, apenas alguém da linhagem real pode tirá-lo de lá.\"",
+		"Jin – \"As torres douradas do Reino Nobre… lindas daqui. Mas o Reino Inferior ficou no esquecimento.\"",
+		"Jin – \"Um dia vai haver a verdadeira paz para o reino inteiro, tanto para os nobres quanto para os mais humildes.\"",
+		"Jin – \"Rei David… foi este o reino que o senhor protegeu?\"",
+		"Jin – \"Uz fica longe, lá perto da grande muralha. Eu não me esqueci de vocês.\"",
+		"Jin – \"Não vou fugir do meu destino.\""],
+	"tarde": ["Jin – \"O sol se põe sobre as torres douradas do Reino Nobre… que vista linda.\"",
+		"Jin – \"Júpiter viveu dois mil anos vendo o sol se pôr sobre este reino.\"",
+		"Jin lembra das palavras de Júpiter: \"Se você se esforçar… poderá ser mais forte do que eu, Jin.\""],
+	"noite": ["Jin – \"Quantas luzes no Reino Nobre… e em Uz, será que ainda tem alguma acesa?\"",
+		"Jin – \"O reino dorme em silêncio. Eles nem sabem que o fim já começou.\"",
+		"Jin – \"O príncipe perdido… é estranho olhar para o castelo e pensar que sou eu.\""],
+}
 var _tela: CanvasLayer
 var _branco: ColorRect
 var _titulo: Label
 var _sub: Label
+var _dica: Label                    # "Toque para pular"
 var _viagem := {}                   # {t, fase, destino}
 var _cine := -1.0
 var _cam := Vector2.ZERO
@@ -94,6 +114,7 @@ func _ready() -> void:
 		_monta_portal(d[0], d[1], d[2])
 	_monta_objetos()
 	_monta_tela()
+	main.hud_node.toque_na_cena = _toque
 
 
 func _spr(nome: String, pai: Node, pos: Vector2, z := 0) -> Sprite2D:
@@ -154,6 +175,14 @@ func _monta_fundo() -> void:
 			p.z_index = -28
 			_raiz.add_child(p)
 		_fundo.append([s, p, c])
+	_veu = ColorRect.new()                            # tira da paisagem a luz do Ignis
+	_veu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_veu.z_index = -20
+	var mv := ShaderMaterial.new()
+	mv.shader = load("res://scripts/pico_fundo.gdshader")
+	_veu.material = mv
+	_raiz.add_child(_veu)
+	main.atmosphere.veu_fundo = mv
 	for i in 3:                                       # fiapos que passam na frente do pico
 		var f := _spr("fiapo_%d" % i, _raiz, Vector2.ZERO, 60)
 		f.modulate.a = 0.30
@@ -310,6 +339,9 @@ func _move_fundo(view: Rect2) -> void:
 	_ceu.position = Vector2(view.position.x - 20.0, hz - 2600.0)
 	_ceu.scale = Vector2((view.size.x + 40.0) / 4.0, 2620.0 / 512.0)
 	_ceu.visible = hz > view.position.y
+	_veu.position = view.position - Vector2(8, 8)
+	_veu.size = view.size + Vector2(16, 16)
+	_veu.visible = main.fire != null and float(main.fire.torch.k) > 0.01 and Solar.lighting and float(solar.state.get("nightness", 0.0)) > 0.02
 	for f in _fundo:
 		var s: Sprite2D = f[0]
 		var d: Array = f[2]
@@ -578,6 +610,8 @@ func _monta_tela() -> void:
 	_titulo.text = "Torre Ancestral"
 	_sub = _rotulo(fonte, 15, 0.42)
 	_sub.text = "3.401 metros acima do mar de Gaia"
+	_dica = _rotulo(fonte, 13, 0.89)
+	_dica.text = "Toque na tela para pular"
 
 
 func _rotulo(fonte: Font, tam: int, y: float) -> Label:
@@ -655,6 +689,8 @@ func _liga(sim: bool) -> void:
 	_neve.visible = sim
 	_estrelas.visible = false
 	main.troca_regiao(sim)
+	main.night_lights.pico(sim, AREA)
+	_no_mirante = false
 	_cam = Vector2.ZERO
 	player.cam_extra = Vector2.ZERO
 
@@ -682,14 +718,12 @@ func _anda_viagem(dt: float) -> void:
 				for b in _portais:
 					b.pronto = false                      # só volta a funcionar depois que o Jin sair do círculo
 					b.carga = 0.0
-				if pico and not _vista.has("chegada"):
-					_vista["chegada"] = true
-					_grava()
+				if pico:                                  # a apresentação passa em toda chegada; um toque pula
 					_cine = 0.0
+					_pulo = -1.0
+					_pedido = false
 					main.hud_node.visible = false
 					player.cam_extra = _cam_cine(0.0)
-				elif pico:
-					_mostra_nome()
 		1:
 			_branco.color.a = 1.0
 			if v > 0.25 and (main.ground_progress() >= 1.0 or v > 4.0):
@@ -711,8 +745,12 @@ func _grava() -> void:
 		f.store_string(JSON.stringify(_vista))
 
 
+var _tw: Tween
 func _mostra_nome() -> void:
+	if _tw:
+		_tw.kill()
 	var tw := create_tween()
+	_tw = tw
 	tw.tween_interval(0.8)
 	tw.tween_property(_titulo, "modulate:a", 1.0, 0.9)
 	tw.parallel().tween_property(_sub, "modulate:a", 1.0, 1.4)
@@ -721,7 +759,7 @@ func _mostra_nome() -> void:
 	tw.parallel().tween_property(_sub, "modulate:a", 0.0, 1.0)
 
 
-# primeira chegada: a câmera começa na cúpula e desce a Torre inteira até o Jin; um toque pula
+# chegada: a câmera começa na cúpula e desce a Torre inteira até o Jin; um toque pula
 const CINE := 9.0
 func _cam_cine(v: float) -> Vector2:
 	var k := smoothstep(1.6, CINE - 0.6, v)
@@ -729,9 +767,27 @@ func _cam_cine(v: float) -> Vector2:
 	return (alvo - player.global_position) * Vector2(1.0 - smoothstep(4.2, CINE - 0.6, v), 1.0 - k)
 
 
-func _unhandled_input(e: InputEvent) -> void:
-	if _cine > 1.0 and ((e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed)):
-		_cine = maxf(_cine, CINE - 1.2)
+# o mundo roda numa SubViewport que não recebe toques: quem avisa é a interface (hud.toque_na_cena)
+func _toque() -> bool:
+	if _cine < 0.0 or not _viagem.is_empty():
+		return false
+	_pedido = true
+	return true
+
+
+# o toque leva a câmera direto ao Jin, num deslize curto, e apaga o título
+const PULO := 0.55
+var _pedido := false
+var _pulo := -1.0
+var _pulo_de := Vector2.ZERO
+func _pula() -> void:
+	_pulo = 0.0
+	_pulo_de = player.cam_extra
+	if _tw:
+		_tw.kill()
+	_tw = create_tween()
+	for l in [_titulo, _sub, _dica]:
+		_tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35)
 
 
 # ---------------------------------------------------------------- quadro
@@ -781,9 +837,20 @@ func update(view: Rect2, dt: float) -> void:
 		var antes := _cine
 		_cine += dt
 		player.cam_extra = _cam_cine(_cine)
-		if antes < 1.0 and _cine >= 1.0:
+		if antes < 1.0 and _cine >= 1.0 and not _pedido:
 			_mostra_nome()
+		if _pedido and _pulo < 0.0 and _viagem.is_empty():
+			_pula()
+		if _pulo >= 0.0:
+			_pulo += dt
+			player.cam_extra = _pulo_de * (1.0 - smoothstep(0.0, PULO, _pulo))
+			if _pulo >= PULO:
+				_cine = CINE
+		else:
+			_dica.modulate.a = smoothstep(1.4, 2.2, _cine) * (1.0 - smoothstep(CINE - 1.6, CINE - 0.8, _cine)) * (0.62 + 0.14 * sin(t * 2.6))
 		if _cine >= CINE:
+			_dica.modulate.a = 0.0
+			_pulo = -1.0
 			_cine = -1.0
 			_cam = Vector2.ZERO
 			player.cam_extra = Vector2.ZERO
@@ -803,12 +870,40 @@ func _camera(q: Vector2, dt: float) -> void:
 		var w := 1.0 - smoothstep(1180.0, 1720.0, q.x)
 		alvo += Vector2(-250, -195) * w
 		alvo += Vector2(0, -105) * (1.0 - smoothstep(300.0, 620.0, absf(q.x - PE.x)))
-		if w > 0.9 and not _vista.has("mirante"):
-			_vista["mirante"] = true
-			_grava()
-			main.hud_node.toast("Lá embaixo, entre as nuvens, está o reino nobre de Gaia.")
+		if w > 0.65 and not _no_mirante:
+			_no_mirante = true
+			_fala_mirante()
+		elif w < 0.3:
+			_no_mirante = false
+	else:
+		_no_mirante = false
 	_cam = _cam.lerp(alvo, 1.0 - exp(-dt * 1.7))
 	player.cam_extra = _cam
+
+
+# na primeira vez, a apresentação do reino; depois, uma frase do Jin conforme a hora, sem repetir a anterior
+func _fala_mirante() -> void:
+	if not _vista.has("mirante"):
+		_vista["mirante"] = true
+		_grava()
+		main.hud_node.toast("Lá embaixo, entre as nuvens, está o reino nobre de Gaia.", true)
+		return
+	var hora := "dia"
+	if float(solar.state.get("nightness", 0.0)) > 0.55:
+		hora = "noite"
+	elif float(solar.state.get("warmOpacity", 0.0)) > 0.04 and float(solar.state.get("progress", 0.0)) > 0.5:
+		hora = "tarde"
+	var l: Array = FRASES[hora]
+	var i := randi() % l.size()
+	if hash(l[i]) == _frase:
+		i = (i + 1) % l.size()
+	_frase = hash(l[i])
+	main.hud_node.toast(l[i], true)
+
+
+# não há chão aqui: só a paisagem, muito abaixo
+func vazio(x: float, y: float) -> bool:
+	return ativo and main.mountains.code(x, y) == 0
 
 
 func _porta_dupla(p: Vector2, dt: float) -> void:
@@ -849,10 +944,12 @@ func night_lights_draw(nl: NightLights, night: float, clock: float) -> void:
 		i += 1
 	var cu: Array = arte.cupula
 	nl.add_light(_rad, Rect2(c.x + float(cu[0]) - 250, c.y + float(cu[1]) - 215, 500, 430), night * 0.42, true)
+	nl.so_chao = true
 	for f in _chamas:
 		var fl := 1.0 + 0.06 * sin(clock * 11.0 + f.x) + 0.05 * sin(clock * 7.1)
 		nl.add_light(_rad, Rect2(f.x - 170 * fl, f.y - 110 * fl, 340 * fl, 300 * fl), night * 0.62)
 		nl.add_light(_rad, Rect2(f.x - 34, f.y - 44, 68, 78), night * 0.75)
+	nl.so_chao = false
 	if _k_dupla > 0.0:
 		var o := _luz_dupla.position
 		nl.add_light(_rad, Rect2(o.x - 190, o.y - 170, 380, 300), night * 0.6 * _k_dupla)

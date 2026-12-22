@@ -359,7 +359,12 @@ func _stick_move(p: Vector2) -> void:
 	_place_nub()
 
 
+var toque_na_cena: Callable    # cenas sem interface (chegada à Torre): um toque em qualquer lugar pula
 func _input(event: InputEvent) -> void:
+	if not visible and toque_na_cena.is_valid() and event is InputEventScreenTouch and event.pressed and not (game and game.get("menus") and game.menus.panel_open()):
+		if toque_na_cena.call():
+			get_viewport().set_input_as_handled()
+			return
 	if not visible or (game and game.get("menus") and game.menus.panel_open()) or (top and top.map_open()) or (inv and inv.is_open()):
 		if event is InputEventScreenTouch and not event.pressed:
 			_release(event.index)
@@ -443,7 +448,7 @@ func _release(index: int) -> void:
 # loboToast: aviso no alto da tela por 5,2 s
 var _toast: Label
 var _toast_t := 0.0
-func toast(text: String) -> void:
+func toast(text: String, alto := false) -> void:   # alto: logo abaixo do medalhão, sem tapar o Jin
 	# #loboToast da v508: embaixo (bottom 22%), até min(560, 86vw), fundo azul-noite e borda dourada, 14 px
 	if _toast == null:
 		_toast = Label.new()
@@ -477,7 +482,7 @@ func toast(text: String) -> void:
 	_toast.custom_minimum_size = Vector2(w, th)
 	_toast.size = Vector2(w, th)
 	_toast_wh = Vector2(w, th)
-	_toast_y = vs.y * 0.78 - th
+	_toast_y = vs.y * 0.225 if alto else vs.y * 0.78 - th
 	_toast.position = Vector2((vs.x - w) / 2.0, _toast_y + 8.0)
 	_toast.visible = true
 	_toast.modulate.a = 0.0

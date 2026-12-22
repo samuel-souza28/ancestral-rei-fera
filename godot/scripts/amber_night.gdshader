@@ -9,6 +9,10 @@ global uniform sampler2D jin_cut_tex : filter_linear;
 // profundidade das árvores (amber_depth.gdshader): a luz some onde há uma árvore mais da frente
 global uniform sampler2D amber_depth_tex : filter_nearest;
 global uniform vec4 amber_depth_view;   // retângulo do mapa de profundidade no mundo (x, y, w, h)
+// pico da Torre: as luzes do fogo (b = 0 na cor do nó) só clareiam a pedra e o Jin, nunca a paisagem ao fundo
+uniform bool chao_on = false;
+uniform sampler2D chao_tex : filter_linear, repeat_disable;
+uniform vec4 chao_rect = vec4(0.0, 0.0, 1.0, 1.0);
 const float DEPTH_MAX = 8192.0;
 varying vec2 wpos;
 varying flat vec4 pc;
@@ -32,6 +36,15 @@ void fragment() {
 			vec2 uv = mix(jin_cut_uv.xy, jin_cut_uv.zw, q);
 			k = 1.0 - texture(jin_cut_tex, uv).a;
 		}
+	}
+	if (chao_on && pc.b < 0.5) {
+		vec2 q = (wpos - chao_rect.xy) / chao_rect.zw;
+		float m = smoothstep(0.35, 0.75, texture(chao_tex, q).r);
+		if (jin_cut.z > 0.0) {
+			vec2 j = (wpos - jin_cut.xy) / jin_cut.zw;
+			if (j.x >= 0.0 && j.y >= 0.0 && j.x <= 1.0 && j.y <= 1.0) m = max(m, texture(jin_cut_tex, mix(jin_cut_uv.xy, jin_cut_uv.zw, j)).a);
+		}
+		k *= m;
 	}
 	COLOR = vec4(c.rgb * c.a * k, 1.0);
 }

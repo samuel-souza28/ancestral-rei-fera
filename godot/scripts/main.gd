@@ -423,6 +423,7 @@ func _ready() -> void:
 	torre.solar = solar
 	add_child(torre)
 	player.torre = torre
+	fire.vazio = torre.vazio
 	night_lights.providers.append(torre)
 	_make_borders()
 	var pw := Prewarm.new()
@@ -511,6 +512,10 @@ func _ready() -> void:
 			var rq: Node = load("res://scripts/riotest.gd").new()
 			rq.out = a.substr(10)
 			add_child(rq)
+		elif a.begins_with("--picotest="):
+			var pq: Node = load("res://scripts/picotest.gd").new()
+			pq.out = a.substr(11)
+			add_child(pq)
 		elif a.begins_with("--arcotest="):
 			var at: Node = load("res://scripts/arcotest.gd").new()
 			at.out = a.substr(11)

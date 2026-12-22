@@ -27,6 +27,7 @@ var balls: Array = []
 var parts: Array = []
 var booms: Array = []
 var scorch: Array = []
+var vazio: Callable            # pico da Torre: não há chão neste ponto, só a paisagem ao longe
 var casts: Array = []
 var feral := false
 var hit_monster: Callable           # monFireHit(b) -> bool
@@ -200,7 +201,8 @@ func explode(b: Dictionary, soft: bool) -> void:
 	booms.append({"x": b.x, "y": b.y, "z": b.z, "age": 0.0, "big": 1.35 if b.wild else 1.0, "soft": soft})
 	if not soft:
 		burst(b.x, b.y, b.z, 26 if b.wild else 18, "fire", 120, 0.55, 40)
-		scorch.append({"x": b.x, "y": b.y, "age": 0.0})
+		if not _sem_chao(b.x, b.y):
+			scorch.append({"x": b.x, "y": b.y, "age": 0.0})
 		if scorch.size() > 8:
 			scorch.pop_front()
 		_noise(0.5, 900, 120, 0.9, 0.32, "lowpass")
@@ -208,6 +210,11 @@ func explode(b: Dictionary, soft: bool) -> void:
 			GameAudio.current.tone(110, 42, 0.3, 0.18)
 	else:
 		burst(b.x, b.y, b.z, 16, "moon", 70, 0.8, 25)
+
+
+# água e vazio não ficam queimados
+func _sem_chao(x: float, y: float) -> bool:
+	return (vazio.is_valid() and vazio.call(x, y)) or (player.river != null and player.river.zone_at(x, y) <= 3)
 
 
 func _ball_blocked(b: Dictionary) -> bool:
@@ -294,6 +301,20 @@ func _process(dt: float) -> void:
 		b.age += dt
 		var steps := maxi(1, int(ceil(Vector2(b.vx, b.vy).length() * dt / 5.0)))
 		var done := false
+		# passou da beira do pico: segue para longe, diminui e some, sem explodir nem marcar a paisagem
+		if b.has("fora") or (vazio.is_valid() and vazio.call(b.x, b.y)):
+			b.fora = float(b.get("fora", 0.0)) + dt
+			var lg := 1.0 / (1.0 + 2.6 * float(b.fora))
+			b.e = lg * (1.0 - smoothstep(0.8, 1.25, float(b.fora)))
+			b.x += b.vx * lg * dt
+			b.y += b.vy * lg * dt
+			b.z = maxf(0.0, b.z - 26.0 * b.fora * dt)
+			if b.fora >= 1.25:
+				balls.remove_at(i)
+			elif randf() < dt * 45.0 * lg:
+				parts.append({"x": b.x, "y": b.y, "z": b.z, "vx": (randf() - 0.5) * 8, "vy": 0.0, "vz": 4 + randf() * 8, "life": 0.3, "age": 0.0, "col": "fire", "r": 1.4 * float(b.e)})
+			i -= 1
+			continue
 		for s in steps:
 			var wob: float = sin(b.age * 22.0 + b.seed) * 28.0 if b.wild else 0.0
 			b.x += b.vx * dt / steps + (-b.vy / 300.0) * wob * dt / steps
@@ -423,6 +444,8 @@ func _draw_ball_shadow(n: Node2D, k: int) -> void:
 	if k >= balls.size():
 		return
 	var b: Dictionary = balls[k]
+	if b.has("fora"):
+		return
 	var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0)
 	n.draw_texture_rect(spr("scorch"), Rect2(-10 * sc, -4 * sc - BALL_SORT, 20 * sc, 8 * sc), false, Color(1, 1, 1, 0.22))
 
@@ -432,7 +455,7 @@ func _draw_ball(a: Node2D, k: int) -> void:
 		return
 	var b: Dictionary = balls[k]
 	var t: float = b.age
-	var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0)
+	var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0) * float(b.get("e", 1.0))
 	var fl := 0.85 + 0.15 * sin(t * 38.0 + b.seed) + 0.08 * sin(t * 71.0)
 	var sy: float = -b.z
 	var v := maxf(0.001, Vector2(b.vx, b.vy).length())
@@ -455,7 +478,7 @@ func _draw_ball_sprite(n: Node2D, k: int) -> void:
 	var b: Dictionary = balls[k]
 	var d: Dictionary = Vfx.current.meta.fbFlight
 	var f := int(floor(b.age * 1000.0 / d.ms)) % int(d.n)
-	var s := 1.5 * (1.3 if b.wild else 1.0) * (1.35 if feral else 1.0)
+	var s := 1.5 * (1.3 if b.wild else 1.0) * (1.35 if feral else 1.0) * float(b.get("e", 1.0))
 	n.draw_set_transform(Vector2(0, roundf(-b.z)), atan2(b.vy, b.vx))
 	n.draw_texture_rect_region(Vfx.current.tex("fbFlight"), Rect2(-d.px * s, -d.py * s, d.w * s, d.h * s), Rect2((f % 8) * d.w, (f / 8) * d.h, d.w, d.h))
 	n.draw_set_transform(Vector2.ZERO)
@@ -569,7 +592,7 @@ func night_lights_draw(nl: NightLights, night: float, _clk: float) -> void:
 		L.call(g, b.x, sy, (120.0 if b.wild else 85.0) * fl, 0.9, true, false, bk)
 		L.call(g, b.x, b.y, (96.0 if b.wild else 74.0) * fl, 0.8, true, true, bk)
 		if night > 0.02 and Solar.lighting and not (bk and absf(b.x - px) < 50.0 and py - b.y < 40.0):   # drawIgnisGlow: noite 0 com a Luz desligada
-			var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0)
+			var sc := (1.45 if b.wild else 1.0) * (1.35 if feral else 1.0) * float(b.get("e", 1.0))
 			var c := 6.5 * sc * fl
 			nl.add_light(co, Rect2(b.x - c, sy - c, c * 2, c * 2), night)
 			var R := 16.0 * sc * fl

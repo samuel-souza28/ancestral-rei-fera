@@ -31,6 +31,20 @@ var providers: Array = []     # quem acende luzes por cima da noite (Lobo de Âm
 var _t0 := Time.get_ticks_msec()
 
 
+var so_chao := false           # luzes largas pedidas agora valem só para o chão (pico da Torre)
+var _pico := false
+
+
+# liga a máscara do chão do pico: o fogo não clareia a paisagem lá embaixo
+func pico(sim: bool, area: Rect2) -> void:
+	_pico = sim
+	for m in [_mat_cut, _mat_nocut]:
+		m.set_shader_parameter("chao_on", sim)
+		if sim:
+			m.set_shader_parameter("chao_tex", load("res://assets/torre/chao_pico.png"))
+			m.set_shader_parameter("chao_rect", Vector4(area.position.x, area.position.y, area.size.x, area.size.y))
+
+
 func _ready() -> void:
 	var f := FileAccess.open("res://data/stardots.bin", FileAccess.READ)
 	var raw := f.get_buffer(f.get_length()).to_float32_array()
@@ -91,7 +105,7 @@ func _spr(tex: Texture2D, rect: Rect2, alpha: float, cut: bool, pe := -1.0) -> v
 	s.position = rect.position
 	s.scale = rect.size / Vector2(tex.get_size())
 	var e := _enc(pe)
-	s.modulate = Color(e.x, e.y, 1, clampf(alpha, 0.0, 1.0))
+	s.modulate = Color(e.x, e.y, 0.0 if (so_chao and rect.size.x > 72.0) else 1.0, clampf(alpha, 0.0, 1.0))
 	s.material = _mat_cut if cut else _mat_nocut
 
 
@@ -221,7 +235,9 @@ func update(v: Rect2) -> void:
 		_set_jin_cut()
 	for pv in providers:
 		if is_instance_valid(pv):
+			so_chao = _pico and not (pv is Torre)
 			pv.night_lights_draw(self, night, clock)
+			so_chao = false
 	for i in range(_used, _pool.size()):
 		_pool[i].visible = false
 	_stars.queue_redraw()

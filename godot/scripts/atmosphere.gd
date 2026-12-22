@@ -18,6 +18,7 @@ var _mat: ShaderMaterial
 
 var _vp: SubViewport
 var _view: TextureRect
+var veu_fundo: ShaderMaterial    # pico da Torre: véu que tira do fundo a luz do Ignis (torre.gd)
 const RES := 0.25            # a v508 desenha estas camadas em meia resolução; gradientes suaves aguentam 1/4
 
 
@@ -66,6 +67,9 @@ func _process(_dt: float) -> void:
 	var lit := Solar.lighting
 	_mat.set_shader_parameter("nightness", s.nightness if lit else 0.0)
 	_torch_dark(vp)
+	if acima and veu_fundo:
+		for n in ["view_size", "nightness", "th0", "th1", "th2"]:
+			veu_fundo.set_shader_parameter(n, _mat.get_shader_parameter(n))
 	_mat.set_shader_parameter("warm", s.warmOpacity if lit else 0.0)
 	_mat.set_shader_parameter("ambient", s.ambient if lit else 0.0)
 	_mat.set_shader_parameter("progress", s.progress)
