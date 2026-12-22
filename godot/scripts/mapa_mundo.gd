@@ -953,8 +953,9 @@ func _marcar_selecao(r: Dictionary) -> void:
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.custom_minimum_size.x = 120
 		_p_dados.add_child(v)
-	_b_entrar.disabled = not bool(r.visitavel)
-	_b_entrar.text = "Entrar" if r.visitavel else "Ainda fechada"
+	var aqui: bool = r.id == _regiao_jin().id
+	_b_entrar.disabled = not (bool(r.visitavel) and aqui)
+	_b_entrar.text = "Entrar" if (r.visitavel and aqui) else (("Pela porta branca") if r.visitavel else "Ainda fechada")
 	_b_marcar.text = "Desmarcar" if marcadas.has(r.id) else "Marcar"
 	_mostrar_painel(true)
 
@@ -1259,7 +1260,7 @@ func _entrar() -> void:
 	if sel.is_empty() or not sel.visitavel:
 		return
 	_som("tocar")
-	# o Jin já está no Bosque de Âmbar, a única região aberta por enquanto: volta para o jogo
+	# só dá para entrar na região em que o Jin já está: volta para o jogo
 	fechar(false)
 
 

@@ -415,6 +415,15 @@ func _ready() -> void:
 	tall_grass.ysort = _ysort
 	tall_grass.player = player
 	add_child(tall_grass)
+	torre = Torre.new()
+	torre.name = "Torre"
+	torre.main = self
+	torre.player = player
+	torre.ysort = _ysort
+	torre.solar = solar
+	add_child(torre)
+	player.torre = torre
+	night_lights.providers.append(torre)
 	_make_borders()
 	var pw := Prewarm.new()
 	pw.name = "Prewarm"
@@ -494,6 +503,14 @@ func _ready() -> void:
 			var bt: Node = load("res://scripts/bordatest.gd").new()
 			bt.out = a.substr(12)
 			add_child(bt)
+		elif a.begins_with("--mapafoto="):
+			var mf: Node = load("res://scripts/mapafoto.gd").new()
+			mf.out = a.substr(11)
+			add_child(mf)
+		elif a.begins_with("--torretest="):
+			var to: Node = load("res://scripts/torretest.gd").new()
+			to.out = a.substr(12)
+			add_child(to)
 		elif a.begins_with("--cordtest="):
 			var ct: Node = load("res://scripts/cordtest.gd").new()
 			ct.out = a.substr(11)
@@ -576,6 +593,11 @@ func _process(dt: float) -> void:
 	if prof_on: _mark(2)
 	var view := _view_rect()
 	if prof_on: _mark(3)
+	if torre:
+		torre.update(view, dt)
+		if torre.ativo:
+			_quadro_torre(_view_rect(), dt)
+			return
 	if tall_grass:
 		tall_grass.update(view, dt)
 	if prof_on: _mark(4)
@@ -692,6 +714,47 @@ func _process(dt: float) -> void:
 	if solar:
 		river.night = solar.state.get("nightness", 0.0)
 	if prof_on: _mark(35)
+
+
+# no pico da Torre só roda o que existe lá: luz, sombra do Jin, paredões, magia e o clima acima das nuvens
+func _quadro_torre(view: Rect2, dt: float) -> void:
+	if shadows:
+		shadows.clock = foliage_clock
+		shadows.update(view, dt)
+		_jin_shade()
+	mountains.update(view)
+	if feral:
+		feral.update(dt)
+		feral.update_beams()
+		fire.feral = feral.feral
+	atmosphere.view = view
+	weather_fx.update(view)
+	sky_fx.update(view, dt)
+	night_lights.update(view)
+
+
+# o Jin passou do Bosque para o pico da Torre (ou voltou)
+func troca_regiao(pico: bool) -> void:
+	var jin = shadows.player
+	jin.poe_area(Torre.AREA if pico else null)
+	mountains.level = 0
+	mountains.level_update()
+	if hill:
+		hill.level = -1
+	visible_trees.clear()
+	weather_fx.seco = pico
+	atmosphere.acima = pico
+	sky_fx.visible = not pico
+	for n in [reflections, dapples, small, insects, critters, squirrels, flyers, ducks, river_life, wolves, onca, monsters, boss]:
+		if n:
+			n.process_mode = Node.PROCESS_MODE_DISABLED if pico else Node.PROCESS_MODE_INHERIT
+	if _firefly_glow:
+		_firefly_glow.visible = light and not pico
+	if GameAudio.current:
+		GameAudio.current.no_pico = pico
+	var topo = hud_node.get("top") if hud_node else null
+	if topo and topo.get("_mundo"):
+		topo._mundo.regiao_do_jin = "R054" if pico else ""
 
 
 # perfil por trecho do _process (só em teste): tempo em microssegundos de cada bloco no quadro atual
@@ -892,7 +955,7 @@ func _stream_ground(view: Rect2) -> void:
 
 # progresso do chão em volta da câmera (barra "Preparando o mundo")
 func ground_progress() -> float:
-	if baker == null:
+	if baker == null or (torre and torre.ativo):
 		return 1.0
 	var view := _view_rect()
 	var x0 := maxi(0, int(floor(view.position.x / GCHUNK)))
@@ -1030,6 +1093,9 @@ func _setup_plants() -> void:
 	var plants: Array = world.plants
 	for i in plants.size():
 		var p: Array = plants[i]
+		var dp := (Vector2(p[0], p[1]) - Torre.PORTAL_BOSQUE) / Vector2(128, 78)
+		if dp.length_squared() < 1.0:       # nada nasce dentro do círculo do teleporte
+			continue
 		var key := Vector2i(int(floor(p[0] / PCHUNK)), int(floor(p[1] / PCHUNK)))
 		if not _plant_index.has(key):
 			_plant_index[key] = []
@@ -1121,6 +1187,7 @@ var train: LoboTrain
 var onca: Onca
 var boss: Besouro
 var weather: Weather
+var torre: Torre
 var weather_fx: WeatherFx
 var giant: GiantTree
 var runes: RuneStones

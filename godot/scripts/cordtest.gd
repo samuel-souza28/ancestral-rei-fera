@@ -23,6 +23,8 @@ func _ready() -> void:
 # todas as escadas de todas as montanhas, achadas no mapa de níveis: subir e depois descer
 func _escadas(mt) -> void:
 	for m in mt.list:
+		if m.name == "torre":      # o pico tem o próprio teste (--torretest)
+			continue
 		for i in m.stairs.size():
 			var y0 := 100000
 			var y1 := -1

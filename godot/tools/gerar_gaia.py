@@ -39,7 +39,7 @@ LUGARES = [
      "assentamento": {"nome": "Reino Nobre", "tipo": "Capital"}},
     {"id": "bosque_de_ambar", "nome": "Bosque de Âmbar", "xy": (1000, 300), "bioma": "bosque_ambar",
      "fixa": True, "poi": [{"tipo": "teleporte", "nome": "Teleporte da Torre Ancestral",
-                            "onde": "alto da colina", "leva_a": "torre_ancestral"}]},
+                            "onde": "recanto entre os paredões do norte", "leva_a": "torre_ancestral"}]},
     {"id": "torre_ancestral", "nome": "Torre Ancestral", "xy": (1262, 110), "bioma": "montanhas",
      "fixa": True, "poi": [{"tipo": "torre", "nome": "Torre Ancestral", "acesso": "teleporte do Bosque de Âmbar"}]},
     {"id": "catarata_de_cristal", "nome": "Catarata de Cristal", "xy": (1150, 480), "bioma": "montanhas",
@@ -305,6 +305,8 @@ def gerar():
             reg["pontos_de_interesse"] += L.get("poi", [])
         if reg["fixa"] == "bosque_de_ambar":
             reg.update(visitavel=True, conhecimento="EXPLORED")
+        if reg["fixa"] == "torre_ancestral":
+            reg.update(visitavel=True, conhecimento="DISCOVERED", mapa_px=[4096, 4096])
         regioes.append(reg)
 
     # O que o Jin já conhece no começo: vizinhas do Bosque, a Torre (pelo teleporte) e os lugares com nome

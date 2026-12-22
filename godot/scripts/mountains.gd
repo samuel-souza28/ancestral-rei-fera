@@ -21,12 +21,15 @@ var _ov_rects: Array = []        # [Rect2 destino (relativo ao Jin), Rect2 orige
 
 func _ready() -> void:
 	var data: Array = JSON.parse_string(FileAccess.open("res://data/mountains.json", FileAccess.READ).get_as_text())
+	data.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/torre_montanha.json")))   # pico da Torre
 	for d in data:
 		var f := FileAccess.open("res://data/mtn_%s.bin" % d.name, FileAccess.READ)
 		var m := {"name": d.name, "x": float(d.x), "y": float(d.y), "s": float(d.s), "w": int(d.w), "h": int(d.h),
 			"stairs": d.stairs, "segs": d.segs, "lv": f.get_buffer(f.get_length()).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)}
 		list.append(m)
 	for b in JSON.parse_string(FileAccess.open("res://data/mtn_blocos.json", FileAccess.READ).get_as_text()):
+		_arte[Vector2i(int(b[0]), int(b[1]))] = true
+	for b in JSON.parse_string(FileAccess.get_file_as_string("res://data/torre_blocos.json")):
 		_arte[Vector2i(int(b[0]), int(b[1]))] = true
 	_ov = Node2D.new()
 	_ov.name = "PedraDaMontanha"

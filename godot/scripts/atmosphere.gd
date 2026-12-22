@@ -11,6 +11,7 @@ var player: Node2D
 var fire: Node = null       # FireMagic (TORCH do Ignis)
 var feral: Node = null
 var cam_zoom := 0.7
+var acima := false          # acima das nuvens (pico da Torre): sem véu de céu coberto
 var _rect: ColorRect
 var _mat: ShaderMaterial
 
@@ -82,6 +83,8 @@ func _process(_dt: float) -> void:
 func _sky_cover(screen: Vector2) -> void:
 	var c: float = sky_fx.cover_shown if sky_fx and sky_fx.cover_shown >= 0.0 else clampf(float(solar.state.get("cloud", 0.0)), 0.0, 1.0)
 	var A := 0.32 * pow(c, 0.8)
+	if acima:
+		A = 0.0
 	_mat.set_shader_parameter("sky_alpha", A if A > 0.01 else 0.0)
 	if A <= 0.01:
 		return

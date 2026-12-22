@@ -140,6 +140,8 @@ func _on_start(fresh: bool) -> void:
 				p.position = Vector2(1500, 1150)
 			if d.has("dir"):
 				p.set("dir", int(d.dir))
+	if main.torre:
+		main.torre.sincroniza()
 	_playing = false
 	_world_on(true)
 	_apply("debug")

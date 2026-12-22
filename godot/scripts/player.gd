@@ -22,6 +22,9 @@ var mountains: Node = null   # montanha cinza e cordilheiras (níveis por pixel,
 var jupiter: Node = null      # mago Júpiter (raio 14)
 var trees: Array = []          # world.trees (polígonos de colisão da v508)
 var world_size := Vector2(44835, 4600)
+var area = null                 # Rect2 da região atual fora do Bosque (pico da Torre) ou null
+var torre: Node = null          # Torre: portas, objetos do pico
+var cam_extra := Vector2.ZERO   # desvio da câmera pedido pelo cenário (mirante, chegada na Torre)
 const FOOT_W := 14.0           # PLAYER_FOOT_W
 const FOOT_H := 6.0            # PLAYER_FOOT_H
 const DETOURS := [-20.0, 20.0, -40.0, 40.0, -60.0, 60.0]   # MOVE_DETOURS (graus)
@@ -142,6 +145,15 @@ func _input_vector() -> Vector2:
 	return v / n * mag
 
 
+# limites da câmera e do passo: o Bosque ou uma região própria
+func poe_area(r) -> void:
+	area = r
+	_cam.limit_left = 0 if r == null else int(r.position.x) - 100000
+	_cam.limit_top = 0 if r == null else -100000
+	_cam.limit_right = int(map_size.x) if r == null else int(r.end.x) + 100000
+	_cam.limit_bottom = int(map_size.y) if r == null else 100000
+
+
 func _direction_index(v: Vector2) -> int:
 	var angle := atan2(v.x, -v.y)
 	var sector := PI / 4.0
@@ -185,7 +197,9 @@ func _physics_process(dt: float) -> void:
 		hill.collide_level = 1
 	if mountains:
 		mountains.level_update()
-		_cam.limit_top = int(Mountains.limite_topo(global_position.x))
+		if area == null:
+			# o desvio de 8% da câmera entra depois do limite: soma aqui, senão sobra uma faixa vazia no topo
+			_cam.limit_top = int(Mountains.limite_topo(global_position.x) + 0.08 * get_viewport_rect().size.y / _cam.zoom.y)
 	# empurrão do golpe (trainUpdate da v508): anda com a colisão do nível em que está e freia 6/s
 	if knock != null:
 		knock.t -= dt
@@ -305,11 +319,15 @@ func _depenetrate() -> bool:
 
 # ---------- movePlayer__ da v508: passos de até 2 px, um eixo de cada vez, desvios de 20/40/60 graus ----------
 func _feet_within(px: float, py: float) -> bool:
+	if area != null:
+		return area.has_point(Vector2(px, py))
 	return px - FOOT_W / 2.0 >= 0.0 and px + FOOT_W / 2.0 <= world_size.x and py - FOOT_H >= (Mountains.TOPO if mountains else 0.0) and py <= world_size.y
 
 
 # ball: a bola de fogo voa por cima do rio e das montanhas (fireBlocked: mtnSkip e sem RIVER_COLLIDER)
 func _blocked(px: float, py: float, ball := false) -> bool:
+	if torre and torre.blocked_at(px, py):
+		return true
 	if runes and runes.blocked_at(px, py):
 		return true
 	if hill and hill.blocked_at(px, py):
@@ -406,7 +424,7 @@ func _move(dx: float, dy: float) -> bool:
 func _process(_dt: float) -> void:
 	# câmera: o Jin fica a 58% da altura da tela, como na v508
 	var vh := get_viewport_rect().size.y / _cam.zoom.y
-	_cam.offset = Vector2(0, -0.08 * vh)
+	_cam.offset = Vector2(0, -0.08 * vh) + cam_extra
 	if shake > 0.0:   # trainShakeOffset
 		var a := shake * 10.0
 		_cam.offset += Vector2((randf() - 0.5) * a, (randf() - 0.5) * a)

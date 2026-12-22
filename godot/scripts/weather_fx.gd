@@ -29,6 +29,7 @@ var _rain_tex: Texture2D
 var _raio: Texture2D
 var _moon: Texture2D
 var _drops: Array = []
+var seco := false               # acima das nuvens (pico da Torre): não chove
 var _tier := ""
 var _t0 := Time.get_ticks_msec()
 var _light: Node2D
@@ -72,7 +73,7 @@ func clock() -> float:
 
 # weatherRainTier
 func rain_tier() -> String:
-	if solar == null:
+	if solar == null or seco:
 		return ""
 	var code := solar.weather_code
 	if code in STORM_CODES:

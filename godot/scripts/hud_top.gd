@@ -10,8 +10,7 @@ const ARC0 := {
 	"hp": {"w": 107, "h": 240, "cx": 146.42778500412774, "cy": 112.92269474486602, "ang": [2.235853084738519, 3.873080600106487], "rc": [102.76873022960078, 111.69535275244544]},
 	"mp": {"w": 108, "h": 240, "cx": -39.65896791915684, "cy": 112.26071143887472, "ang": [-0.7208152820173782, 0.89539599186534], "rc": [103.85112493821468, 112.72780849568768]}}
 const K := 3.0
-const MAP_W := 7835.0
-const MAP_H := 4600.0
+const MAPA := Rect2(0, -960, 9300, 5560)      # o Bosque inteiro, com os paredões do norte e do leste (tools/montar_mapa_bosque.py)
 
 var ARC: Dictionary = ARC0.duplicate(true)
 var solar: Solar
@@ -530,10 +529,10 @@ func _layout_map(vs: Vector2) -> void:
 	var iw := inner * 0.46
 	var mw := inner - iw - 12.0
 	var max_h := vs.y - 24.0
-	var mh := mw * MAP_H / MAP_W
+	var mh := mw * MAPA.size.y / MAPA.size.x
 	if mh > max_h - 24.0:
 		mh = max_h - 24.0
-		mw = mh * MAP_W / MAP_H
+		mw = mh * MAPA.size.x / MAPA.size.y
 	_info.custom_minimum_size = Vector2(iw, 0)
 	_info.size = Vector2(iw, 0)
 	_info.reset_size()
@@ -579,6 +578,8 @@ func _place_map() -> void:
 		for q in main.squirrels.list:
 			if int(q.get("state", -1)) >= 0:
 				_dot_list.append([q.x, q.y, "ani"])
+	if main.get("torre") and not main.torre.ativo:
+		_dot_list.append([Torre.PORTAL_BOSQUE.x, Torre.PORTAL_BOSQUE.y, "portal"])
 	if jin:
 		_dot_list.append([jin.global_position.x, jin.global_position.y, "jin"])
 	_dots.queue_redraw()
@@ -598,14 +599,18 @@ func _draw_dots() -> void:
 	for d in _dot_list:
 		var x: float = d[0]
 		var y: float = d[1]
-		if x < 0 or y < 0 or x > MAP_W or y > MAP_H:
+		if not MAPA.has_point(Vector2(x, y)):
 			continue
-		var p := Vector2(x / MAP_W * s.x, y / MAP_H * s.y)
+		var p := (Vector2(x, y) - MAPA.position) / MAPA.size * s
 		match d[2]:
 			"jin":
 				_dots.draw_circle(p, 6.0 + 4.0, Color(1, 59 / 255.0, 48 / 255.0, 0.35))
 				_dots.draw_circle(p, 8.0, Color.WHITE)
 				_dots.draw_circle(p, 6.0, Color("#ff3b30"))
+			"portal":
+				_dots.draw_circle(p, 6.5, Color("#0b1d33"))
+				_dots.draw_arc(p, 4.6, 0.0, TAU, 24, Color("#9fe0ff"), 1.8, true)
+				_dots.draw_circle(p, 1.7, Color("#fff3cf"))
 			"npc":
 				_dots.draw_circle(p, 6.0, Color("#0b1d33"))
 				_dots.draw_circle(p, 4.0, Color("#6fb6ff"))

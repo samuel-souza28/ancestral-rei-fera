@@ -30,6 +30,9 @@ var _pool: Array[AudioStreamPlayer] = []
 var _pool_i := 0
 var _water: AudioStreamPlayer
 var _water_v := 0.0
+var no_pico := false             # pico da Torre: vento no lugar dos bichos e do rio
+var _vento: AudioStreamPlayer
+var _vento_v := 0.0
 var _sfx_bus := -1
 var _music_bus := -1
 var _clock := 0.0
@@ -86,6 +89,10 @@ func _ready() -> void:
 	_water.stream = _wav(w, true)
 	_water.volume_db = -80.0
 	add_child(_water)
+	_vento = AudioStreamPlayer.new()
+	_vento.bus = "SFX"
+	_vento.volume_db = -80.0
+	add_child(_vento)
 	_load_files.call_deferred()
 	_howl_task = WorkerThreadPool.add_task(_howl_build.bind(_howl_data), false, "uivo")
 
@@ -199,6 +206,8 @@ func on_game_start() -> void:
 
 func on_back_to_menu() -> void:
 	ingame = false
+	_vento.stop()
+	_vento_v = 0.0
 	_water_v = 0.0
 	_water.stop()
 	start_menu()
@@ -566,7 +575,10 @@ func _frame(dt: float) -> void:
 		var stride := 46.0 if player.running else 30.0
 		if _step >= stride:
 			_step = 0.0
-			hit(0.07, 0.07 if player.running else 0.045, randf_range(300, 500), 140, 1.0, "lowpass")
+			if no_pico and main.mountains.level == 3:
+				hit(0.09, 0.05 if player.running else 0.034, 1900, 900, 1.1, "bandpass")      # neve
+			else:
+				hit(0.07, 0.07 if player.running else 0.045, randf_range(300, 500), 140, 1.0, "lowpass")
 		if now >= _next_rustle:
 			for t in main.visible_trees:
 				if Vector2(float(t.x) - player.position.x, float(t.y) - player.position.y).length_squared() < 70.0 * 70.0:
@@ -584,15 +596,34 @@ func _frame(dt: float) -> void:
 		_mus_night = _night >= 0.35 if _mus_night else _night > 0.6
 		var rain: bool = (solar.weather_code >= 51 and solar.weather_code <= 99) or solar.precip >= 0.2
 		var fight: bool = fight_check.is_valid() and bool(fight_check.call())
-		var mood := "combat" if fight else ("rain" if rain else ("night" if _mus_night else "forest"))
+		var mood := "combat" if fight else "pico" if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
 		if mood != _mood:
 			_mood = mood
 			if mood == "combat":
 				mus_seq(SND_COMBAT_MUS, 0.0)
+			elif mood == "pico":
+				mus_seq(SND_MENU)
 			elif mood == "rain":
 				mus_seq(SND_RAIN_MUS, 0.5)
 			else:
 				mus_seq(SND_NIGHT_MUS if mood == "night" else SND_FOREST)
+	# vento do pico: sopra em rajadas, mais forte perto da Torre
+	if no_pico and _vento.stream == null:
+		_vento.stream = _wav(_filter_loop(420.0, 3.0), true)
+	var raj := 0.55 + 0.30 * sin(now * 0.31) + 0.15 * sin(now * 0.83 + 1.0)
+	var alt := clampf(1.0 - (player.position.y - 2300.0) / 1600.0, 0.45, 1.0)
+	_vento_v += ((0.11 * raj * alt if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
+	if _vento.stream:
+		if _vento_v > 0.001 and not _vento.playing:
+			_vento.play()
+		elif _vento_v <= 0.001 and _vento.playing and not no_pico:
+			_vento.stop()
+		_vento.volume_db = linear_to_db(maxf(_vento_v, 0.00001))
+		_vento.pitch_scale = 0.9 + 0.22 * raj
+	if no_pico:
+		_water_v = 0.0
+		_water.volume_db = -80.0
+		return
 	# água: volume pela proximidade do rio
 	var z: int = main.river.zone_at(player.position.x, player.position.y) if main.river else 99
 	var near := 1.0 if z <= 4 else (0.6 if z == 5 else (0.25 if z == 6 else 0.0))
@@ -614,7 +645,9 @@ func _notification(what: int) -> void:
 		for t in _tracks.values():
 			t.p.stream_paused = true
 		_water.stream_paused = true
+		_vento.stream_paused = true
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		for t in _tracks.values():
 			t.p.stream_paused = false
 		_water.stream_paused = false
+		_vento.stream_paused = false

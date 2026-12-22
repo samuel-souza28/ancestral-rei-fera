@@ -76,3 +76,5 @@ static func load_game() -> Dictionary:
 static func clear_game() -> void:
 	if FileAccess.file_exists(SAVE_FILE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+	if FileAccess.file_exists("user://torre.json"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://torre.json"))
