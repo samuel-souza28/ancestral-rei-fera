@@ -18,6 +18,13 @@ var _cd := {}
 var _ring := {}                 # k -> {p, tp, on, f0}
 var _press := ""
 var _clock := 0.0
+# o arco só aparece com inimigo por perto (pedido do Samuel, 0.9.27); os botões ao lado não mudam de lugar
+const PERTO := 430.0            # aparece quando um inimigo chega a esta distância do Jin (px do mundo)
+const LONGE := 540.0            # e só some quando o último passa desta
+const ESPERA := 2.0             # segundos sem perigo antes de sumir
+var presenca := 0.0             # 0 escondido .. 1 inteiro na tela
+var _segura := 0.0
+var _era_feral := true
 
 
 func _ready() -> void:
@@ -32,6 +39,45 @@ func _ready() -> void:
 
 func shown() -> bool:
 	return feral != null and feral.feral
+
+
+# dá para tocar nele?
+func ativo() -> bool:
+	return shown() and presenca > 0.5
+
+
+func _perigo(raio: float) -> bool:
+	var train = player.train
+	if train != null and train.state in ["fight", "final"]:
+		return true
+	var p := player.global_position
+	if feral.monsters:
+		for m in feral.monsters.list:
+			if not m.dead and not m.lieDay and float(m.fade) > 0.3 and p.distance_squared_to(Vector2(m.x, m.y)) < raio * raio:
+				return true
+	var onca = feral.monsters.onca if feral.monsters else null
+	if onca:                        # as onças são pacíficas: só contam quando estão atrás do Jin
+		for o in onca.list:
+			if is_same(o.tgt, player) and p.distance_squared_to(Vector2(o.x, o.y)) < raio * raio:
+				return true
+	return false
+
+
+func _atualiza_presenca(dt: float) -> void:
+	if shown() and not _era_feral:   # o sangue feral acabou de despertar: mostra o arco novo por um tempo
+		_segura = 8.0
+	_era_feral = shown()
+	if not shown():
+		presenca = 0.0
+		_segura = 0.0
+		return
+	if _perigo(PERTO if _segura <= 0.0 else LONGE):
+		_segura = maxf(_segura, ESPERA)
+	elif player.skill != null:       # termina o golpe antes de esconder
+		_segura = maxf(_segura, 0.4)
+	else:
+		_segura = maxf(0.0, _segura - dt)
+	presenca = move_toward(presenca, 1.0 if _segura > 0.0 else 0.0, dt / (0.22 if _segura > 0.0 else 0.45))
 
 
 func _xf() -> Transform2D:
@@ -49,7 +95,7 @@ func _btn_size(k: String) -> float:
 
 
 func hit(p: Vector2) -> String:
-	if not shown():
+	if not ativo():
 		return ""
 	for k in Feral.ORDER:
 		if _btn_center(k).distance_to(p) <= _btn_size(k) * 0.5 + 4.0:
@@ -63,10 +109,13 @@ func press(k: String, on: bool) -> void:
 
 func _process(dt: float) -> void:
 	_clock += dt
-	if not shown():
-		visible = false
+	_atualiza_presenca(dt)
+	visible = presenca > 0.0
+	if not visible:
 		return
-	visible = true
+	var e := smoothstep(0.0, 1.0, presenca)
+	modulate.a = e
+	position = Vector2(26.0, 18.0) * (1.0 - e)      # entra deslizando do canto
 	for k in Feral.ORDER:
 		var q := feral.cd_frac(k)
 		var st: Dictionary = _ring[k]

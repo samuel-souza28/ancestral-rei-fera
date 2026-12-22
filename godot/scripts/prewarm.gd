@@ -6,7 +6,7 @@ class_name Prewarm
 extends Node2D
 
 const SHADERS := ["amber_glow", "amber_night", "bush", "fruitleaf", "giant_sway", "jin_shade", "multiply", "plant",
-	"shadow_mask", "tallgrass", "tree_plain", "tree_sway", "tree_solid", "tree_amber_hole", "amber_depth", "wade", "water_reflect", "wet_row", "pano", "portal"]
+	"shadow_mask", "tallgrass", "tree_plain", "tree_sway", "tree_solid", "tree_amber_hole", "amber_depth", "wade", "water_reflect", "wet_row", "pano", "portal", "reino", "castelo"]
 var target: Node2D
 var _frames := 0
 

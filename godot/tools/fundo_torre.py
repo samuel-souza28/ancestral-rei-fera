@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Fundo do pico da Torre: bancos de nuvens (mar de nuvens), serras ao longe, planície de Gaia vista do mirante e fiapos
-de névoa. Tudo emenda na horizontal. A planície (terra.png) é provisória: vai dar lugar às folhas do reino nobre.
+"""Fundo do pico da Torre: bancos de nuvens (mar de nuvens), serras ao longe e fiapos de névoa.
+Tudo emenda na horizontal. A paisagem do reino nobre vem de arte_reino.py.
 Uso: python3 tools/fundo_torre.py"""
 import os
 import cv2
@@ -123,52 +123,6 @@ def serras():
     grava("serras", cor, a)
 
 
-def terra():
-    """planície de Gaia ao longe: faixas de campo, mata e um rio, tudo azulado pela distância"""
-    r = np.random.default_rng(77)
-    h = 420
-    x = np.arange(L, dtype=np.float32)[None]
-    yy = np.arange(h, dtype=np.float32)[:, None]
-    t = yy / h
-    cor = np.zeros((h, L, 3), np.float32) + np.array([168, 196, 214])
-    n = 16
-    for i in range(n):
-        f = (i / n) ** 1.7
-        y0 = 6 + f * h * .96
-        o = onda(x[0], r, (1, 2, 3, 5, 8, 13), .6)[None] * (2 + 13 * f)
-        m = liso(-1, 1, yy - y0 - o)[..., None]
-        campo = np.array([[150, 186, 150], [138, 176, 132], [172, 190, 138], [122, 164, 130]][i % 4], np.float32)
-        ar = np.array([176, 202, 226], np.float32)
-        c = campo * (.35 + .55 * f) + ar * (.65 - .55 * f)
-        d = yy - y0 - o
-        c = c[None, None] * (1 + .05 * np.exp(-np.maximum(d, 0) / (2 + 6 * f)))[..., None]
-        cor = cor * (1 - m) + c * m
-        # bosques na linha do campo
-        for _ in range(int(60 - 20 * f)):
-            cx, R = r.uniform(0, L), r.uniform(1.6, 3.2) * (1 + 3.4 * f)
-            g = int(r.integers(3, 9))
-            for _ in range(g):
-                ax = (cx + r.normal(0, R * 2.2)) % L
-                ay = y0 + o[0, int(ax) % L] + r.uniform(0, 3 + 9 * f)
-                mk = np.clip(1.2 - np.hypot(((np.arange(int(ax - 2 * R) - 1, int(ax + 2 * R) + 2) - ax) / R)[None], (np.arange(int(ay - 2 * R) - 1, int(ay + 2 * R) + 2)[:, None] - ay) / (R * .8)), 0, 1) > .2
-                ys, xs = np.where(mk)
-                ys, xs = ys + int(ay - 2 * R) - 1, (xs + int(ax - 2 * R) - 1) % L
-                k = (ys >= 0) & (ys < h)
-                ys, xs = ys[k], xs[k]
-                cl = np.where((ys < ay - R * .15)[:, None], np.array([104, 150, 118]), np.array([78, 122, 108]))
-                cor[ys, xs] = cl * (.40 + .5 * f) + ar * (.60 - .5 * f)
-    # rio que serpenteia até o horizonte
-    for y in range(8, h):
-        f = y / h
-        cx = 820 + 210 * np.sin(f * 5.2 + .6) * (.25 + f) + 60 * np.sin(f * 13)
-        l = .8 + 15 * f ** 1.6
-        xs = np.arange(int(cx - l) - 1, int(cx + l) + 2)
-        w = np.clip(l - np.abs(xs - cx), 0, 1)[:, None]
-        cor[y, xs % L] = cor[y, xs % L] * (1 - w) + (np.array([206, 226, 242]) - 26 * f) * w
-    cor = cv2.GaussianBlur(cor, (0, 0), .6)
-    grava("terra", cor, np.broadcast_to(liso(0, 10, yy), (h, L)))
-
-
 def fiapos():
     for i in range(3):
         r = np.random.default_rng(200 + i)
@@ -190,5 +144,4 @@ if __name__ == "__main__":
     banco("nuvens_2", 860, 40, 130, 96, 13)
     banco("nuvens_leste", 420, 24, 50, 30, 21, .10, 380.)
     serras()
-    terra()
     fiapos()

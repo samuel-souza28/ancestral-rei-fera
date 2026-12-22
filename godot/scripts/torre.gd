@@ -20,10 +20,10 @@ const BRASEIROS := [Vector2(2425, 2168), Vector2(2695, 2168), Vector2(1335, 1850
 # camadas do fundo: [textura, y do topo, quanto anda com a câmera em x, em y, escala, deriva px/s, desvio x, cor embaixo]
 const CAMADAS := [
 	["serras", HORIZONTE - 172.0, 0.94, 0.74, 1.0, 0.0, 300.0, ""],
-	["terra", HORIZONTE, 0.90, 0.74, 1.0, 0.0, 0.0, ""],
+	["reino", HORIZONTE, 0.90, 0.74, 1.0, 0.0, 78.0, ""],
 	["nuvens_leste", 1412.0, 0.84, 0.74, 1.0, 0.0, 0.0, "fixa"],
-	["nuvens_0", 1590.0, 0.80, 0.78, 1.0, 2.5, 700.0, "a4b5dc"],
-	["nuvens_1", 1800.0, 0.66, 0.84, 1.0, 5.0, 200.0, "a4b5dc"],
+	["nuvens_0", 1700.0, 0.80, 0.78, 1.0, 2.5, 700.0, "a4b5dc"],
+	["nuvens_1", 1850.0, 0.66, 0.84, 1.0, 5.0, 200.0, "a4b5dc"],
 	["nuvens_2", 2120.0, 0.50, 0.90, 1.0, 8.0, 1100.0, "a4b5dc"],
 	["nuvens_1", 2620.0, 0.34, 0.95, 1.35, 11.0, 900.0, "a4b5dc"],
 	["nuvens_2", 3120.0, 0.18, 0.98, 1.3, 15.0, 300.0, "a4b5dc"],
@@ -63,6 +63,16 @@ var _clara: Texture2D               # luz do teleporte
 var _floco: Texture2D
 var _solidos: Array = []            # [centro, rx, ry]
 var _chamas: Array = []
+# reino nobre no horizonte: castelo (dia e noite), moinhos, luzes das janelas e pássaros, presos à camada da paisagem
+var reino: Dictionary
+var _reino: Node2D
+var _castelo_noite: Sprite2D
+var _pas: Array = []
+var _luzes: Node2D
+var _aves: Node2D
+var _mat_reino: ShaderMaterial
+var _mat_castelo: ShaderMaterial
+var _janelas: Texture2D              # as janelas acesas do castelo, recortadas da versão noturna
 
 
 func _ready() -> void:
@@ -133,6 +143,8 @@ func _monta_fundo() -> void:
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		s.region_enabled = true
 		s.scale = Vector2(c[4], c[4])
+		if c[0] == "reino":
+			_monta_reino(s)
 		var p: Polygon2D = null
 		if c[7] == "fixa":
 			s.region_enabled = false
@@ -163,6 +175,133 @@ func _monta_fundo() -> void:
 		_estr.append([r.randf(), r.randf_range(0.0, 1.0), r.randf_range(0.8, 2.1), r.randf() * TAU, r.randf_range(0.5, 2.0)])
 
 
+func _monta_reino(fundo: Sprite2D) -> void:
+	reino = JSON.parse_string(FileAccess.get_file_as_string("res://data/reino.json"))
+	fundo.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
+	_mat_reino = ShaderMaterial.new()
+	_mat_reino.shader = load("res://scripts/reino.gdshader")
+	_mat_reino.set_shader_parameter("agua", load("res://assets/torre/reino_agua.png"))
+	fundo.material = _mat_reino
+	_reino = Node2D.new()
+	_reino.z_index = -28
+	_raiz.add_child(_reino)
+	var pc := Vector2(reino.castelo[0], reino.castelo[1])
+	_mat_castelo = ShaderMaterial.new()
+	_mat_castelo.shader = load("res://scripts/castelo.gdshader")
+	for nm in ["castelo", "castelo_noite"]:       # 2 pontos por px do mundo
+		_castelo_noite = _spr(nm, _reino, pc)
+		_castelo_noite.scale = Vector2(0.5, 0.5)
+		_castelo_noite.material = _mat_castelo
+	_janelas = load("res://assets/torre/castelo_janelas.png")
+	for m in reino.moinhos:
+		var e: float = float(m[2]) * 0.5
+		var canto := Vector2(m[0], m[1]) - Vector2(reino.pe[0], reino.pe[1]) * e
+		var b := _spr("moinho", _reino, canto)
+		b.scale = Vector2(e, e)
+		var eixo := Node2D.new()                  # as pás giram num plano virado um pouco para o lado
+		eixo.position = canto + Vector2(reino.eixo[0], reino.eixo[1]) * e
+		eixo.scale = Vector2(0.84, 1.0) * e
+		_reino.add_child(eixo)
+		var p := _spr("pas", eixo, Vector2.ZERO)
+		p.centered = true
+		_pas.append(p)
+	_aves = Node2D.new()
+	_aves.draw.connect(_desenha_aves)
+	_reino.add_child(_aves)
+	_luzes = Node2D.new()                         # por cima da escuridão da noite
+	_soma(_luzes)
+	_luzes.visible = false
+	_luzes.draw.connect(_desenha_luzes)
+	main._glow_layer.add_child(_luzes)
+
+
+func _move_reino(view: Rect2) -> void:
+	var vis := Rect2(_reino.position, Vector2(reino.w, 420)).intersects(view)
+	_reino.visible = vis
+	var noite := float(solar.state.get("nightness", 0.0))
+	_luzes.visible = vis and Solar.lighting and noite > 0.05
+	if not vis:
+		return
+	_mat_reino.set_shader_parameter("sol", 1.0 - 0.75 * noite)
+	_mat_castelo.set_shader_parameter("vento", clampf(solar.wind_speed / 30.0, 0.15, 1.0))
+	_castelo_noite.modulate.a = 0.30 * smoothstep(0.1, 0.7, noite)      # a escuridão da noite já cobre a cena
+	var i := 0
+	for p in _pas:
+		p.rotation = -t * (0.55 + 0.012 * solar.wind_speed) - i * 0.7
+		i += 1
+	_aves.visible = noite < 0.5
+	if _aves.visible:
+		_aves.queue_redraw()
+	if _luzes.visible:
+		_luzes.position = _reino.position
+		_luzes.set_meta("v", view)
+		_luzes.set_meta("n", noite)
+		_luzes.queue_redraw()
+
+
+# bandos pequenos ao longe, batendo as asas
+func _desenha_aves() -> void:
+	for g in 3:
+		var x := fposmod(t * (9.0 + 3.0 * g) + g * 620.0, 1700.0) - 120.0
+		var y := 40.0 + 52.0 * g + 10.0 * sin(t * 0.23 + g * 2.0)
+		for i in 5 + g:
+			var lado := (1 if i % 2 else -1) * float((i + 1) / 2)
+			var p := Vector2(x - absf(lado) * 9.0, y + lado * 5.0 + 1.5 * sin(t * 1.1 + i))
+			var asa := 2.0 + 1.6 * sin(t * 8.0 + i * 1.3 + g)
+			var tam := 3.0 + 0.7 * g
+			_aves.draw_polyline(PackedVector2Array([p + Vector2(-tam, -asa), p, p + Vector2(tam, -asa)]), Color(0.18, 0.22, 0.32, 0.75), 1.1, true)
+
+
+# a luz só aparece onde nada da frente a tapa: a Torre e as pedras do pico
+func _livre(w: Vector2, v: Rect2) -> bool:
+	if not v.has_point(w):
+		return false
+	var q := w - ORIGEM
+	if absf(q.x - PE.x) < (262.0 if q.y < 1500.0 else (300.0 if q.y < 1720.0 else 440.0)) and q.y > 280.0:
+		return false
+	return main.mountains.code(w.x, w.y) == 0
+
+
+# cada janela acende na sua hora ao anoitecer e tremula de leve, como vela
+func _acesa(i: int, n: float) -> float:
+	return smoothstep(0.1, 0.5, n * 1.3 - fmod(i * 0.618, 1.0) * 0.55) * (0.88 + 0.12 * sin(t * (0.8 + fmod(i * 0.37, 1.0) * 1.8) + i))
+
+
+func _desenha_luzes() -> void:
+	var v: Rect2 = _luzes.get_meta("v")
+	var n: float = _luzes.get_meta("n")
+	var o := _reino.position
+	var i := 0
+	var pc := Vector2(reino.castelo[0], reino.castelo[1])
+	var kc: float = reino.kc
+	var kf: float = reino.folha
+	for j in reino.janelas:                       # castelo: cada janela com a forma dela
+		i += 1
+		var r := Rect2(j[0], j[1], j[2], j[3])
+		var p := pc + r.get_center() * kc
+		if not _livre(o + p, v):
+			continue
+		var b := _acesa(i, n)
+		var s := maxf(r.size.x, r.size.y) * kc * 2.6 + 3.0
+		_luzes.draw_texture_rect(_rad, Rect2(p - Vector2(s, s), Vector2(s, s) * 2.0), false, Color(1, 1, 1, 0.26 * b))
+		_luzes.draw_texture_rect_region(_janelas, Rect2(pc + r.position * kc, r.size * kc), Rect2(r.position * kf, r.size * kf), Color(1, 1, 1, b))
+	for l in reino.luzes:                         # casas: um retângulo pequeno na janela de cada fachada
+		i += 1
+		var p := Vector2(l[0], l[1])
+		if p.y > 335.0 or not _livre(o + p, v):   # abaixo disso as casas ficam debaixo das nuvens
+			continue
+		var b := _acesa(i, n)
+		var s: float = l[2]
+		_luzes.draw_texture_rect(_rad, Rect2(p - Vector2(s, s) * 3.0, Vector2(s, s) * 6.0), false, Color(1, 1, 1, 0.22 * b))
+		var q := fmod(i * 0.754, 1.0)
+		_luzes.draw_rect(Rect2(p - Vector2(s * 0.5, s * 0.7), Vector2(s, s * 1.4)), Color(1.0, 0.56 + 0.14 * q, 0.18 + 0.14 * q, b * 0.92))
+	# clarão do castelo e da cidade no ar da noite
+	var c := o + Vector2(500, 190) - ORIGEM
+	if absf(c.x - PE.x) > 560.0:
+		_luzes.draw_texture_rect(_rad, Rect2(250, 95, 500, 215), false, Color(1, 0.9, 0.8, 0.13 * n))
+		_luzes.draw_texture_rect(_rad, Rect2(410, 45, 190, 170), false, Color(1, 0.9, 0.8, 0.15 * n))
+
+
 func _move_fundo(view: Rect2) -> void:
 	var c := view.get_center()
 	var cy := c.y - ORIGEM.y
@@ -186,6 +325,11 @@ func _move_fundo(view: Rect2) -> void:
 			if d[7] == "fixa":                            # nuvens só do lado leste: abrem a vista do reino a oeste
 				s.position.x = c.x + 40.0 - fora
 				continue
+			if d[0] == "reino":                           # espelhada nas pontas; as peças acompanham
+				var lg := float(s.texture.get_width())
+				s.region_rect = Rect2(fposmod(fora, lg * 2.0), 0, view.size.x + 16.0, 476)          # daí para baixo as nuvens cobrem
+				_reino.position = Vector2(view.position.x - 8.0 - fora, y)
+				continue
 			s.region_rect = Rect2(fposmod(fora, s.texture.get_width() * k) / k, 2, (view.size.x + 16.0) / k, h - 3)
 		if f[1]:
 			var p: Polygon2D = f[1]
@@ -203,6 +347,7 @@ func _move_fundo(view: Rect2) -> void:
 			s.position = Vector2(view.position.x + x, base.y + (cy - VISTA) * 0.74 + ORIGEM.y)
 		else:
 			s.position = Vector2(view.position.x + x, base.y + ORIGEM.y)
+	_move_reino(view)
 	_estrelas.visible = Solar.lighting and float(solar.state.get("starVisibility", 0.0)) > 0.02 and hz > view.position.y
 	if _estrelas.visible:
 		_estrelas.position = view.position
@@ -661,7 +806,7 @@ func _camera(q: Vector2, dt: float) -> void:
 		if w > 0.9 and not _vista.has("mirante"):
 			_vista["mirante"] = true
 			_grava()
-			main.hud_node.toast("Lá embaixo, entre as nuvens, se estende o reino de Gaia.")
+			main.hud_node.toast("Lá embaixo, entre as nuvens, está o reino nobre de Gaia.")
 	_cam = _cam.lerp(alvo, 1.0 - exp(-dt * 1.7))
 	player.cam_extra = _cam
 

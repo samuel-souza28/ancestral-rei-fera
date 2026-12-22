@@ -1,6 +1,6 @@
 # Para continuar (passagem de trabalho, 21/12/2026, tarde)
 
-Versão atual: **0.9.24** (código 33) em `export_presets.cfg` e `project.godot`.
+Versão atual: **0.9.27** (código 36) em `export_presets.cfg` e `project.godot`.
 
 ## Torre Ancestral, 1ª etapa: teleporte e lado de fora (0.9.21, 22/12; falta o Samuel ver no celular)
 Lore: "Ancestral-Rei-Fera-Feito-no-Wattpad-Gaia-corrigido.docx" (Drive). A Torre Ancestral É a torre do Júpiter: pedra cinza,
@@ -10,7 +10,10 @@ janelas redondas, cúpula de vidro no topo (laboratório), nas montanhas do nort
 - Terreno: `tools/gerar_torre.py` (paredões + neve + pé nas nuvens) -> `data/torre_montanha.json`, `mtn_torre.bin`, `torre_blocos.json`.
 - Arte: `tools/arte_torre.py` (fontes do Gemini em `tools/torre/`: tira magenta e runas, separa a porta dupla e a porta branca),
   `tools/arte_portal.py` (círculo de pedras), `tools/fundo_torre.py` (nuvens, serras, planície). Dados em `data/torre_arte.json`.
-- Mirante a oeste/noroeste: `terra.png` é provisória; vem aí a folha do reino nobre com o castelo ao longe.
+- Mirante a oeste/noroeste (0.9.25): reino nobre do Gemini, `tools/arte_reino.py` (`tools/torre/reino*.jpg`) -> `reino.png`, `castelo*.png`, moinhos,
+  `data/reino.json` (luzes). Animações em `torre.gd: _monta_reino/_move_reino` e `reino.gdshader`.
+  0.9.26: rio recortado na margem com correnteza (`tools/agua_reino.py`), luzes nas janelas reais (castelo: `castelo_janelas.png`; casas: paredes
+  achadas na arte), bandeiras tremulando (`castelo.gdshader`).
 - Portal do Bosque em (7480, -724), 2º patamar da cordilheira norte: lugar escolhido pelo Samuel (a colina é do Júpiter e do Lobo). A arte é do Gemini (0.9.23, `tools/torre/portal.jpg`): só a versão apagada (0.9.24); a luz é toda criada: mapa `portal_luz.png` + `portal.gdshader`; `portal_atras.png` = pedras altas recortadas pelo contorno do piso (nunca cortar reto: aparecia uma linha).
 - **A porta branca fica DENTRO da Torre e leva ao jardim escondido** (correção do Samuel). `batente.png`, `porta_branca.png` (10
   quadros) e `flores.png` já estão prontos para essa etapa. Falta também refazer o medalhão da Torre no mapa (cúpula, sem olho).
@@ -20,6 +23,9 @@ janelas redondas, cúpula de vidro no topo (laboratório), nas montanhas do nort
 ## Mapa do medalhão com o Bosque inteiro (0.9.22)
 `--mapafoto=pasta` fotografa o mundo de cima e `python3 tools/montar_mapa_bosque.py pasta` monta `assets/hud/worldmap.png`
 (x 0..9300, y -960..4600 = `HudTop.MAPA`). Refazer sempre que o Bosque mudar. `mapa_com_cordilheiras.py` ficou só para consulta.
+
+## Arco de habilidades só com inimigo por perto (0.9.27)
+`skill_bar.gd`: aparece a 430 px de um monstro, no treino do Lobo ou com a onça atrás do Jin; some 2 s depois. Teste: `--arcotest=pasta`.
 
 ## Pronto e testado (APKs 0.9.10 a 0.9.18 já entregues)
 - **Mapa de Gaia** (`scripts/mapa_mundo.gd`, dados `data/gaia.json`): aberto pelo ícone de mapa-múndi

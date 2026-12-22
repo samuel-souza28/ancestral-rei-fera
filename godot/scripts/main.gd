@@ -503,6 +503,10 @@ func _ready() -> void:
 			var bt: Node = load("res://scripts/bordatest.gd").new()
 			bt.out = a.substr(12)
 			add_child(bt)
+		elif a.begins_with("--arcotest="):
+			var at: Node = load("res://scripts/arcotest.gd").new()
+			at.out = a.substr(11)
+			add_child(at)
 		elif a.begins_with("--mapafoto="):
 			var mf: Node = load("res://scripts/mapafoto.gd").new()
 			mf.out = a.substr(11)

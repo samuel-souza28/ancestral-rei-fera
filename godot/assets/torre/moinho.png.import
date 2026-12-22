@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gdmde3cvab2b"
-path="res://.godot/imported/terra.png-e4dd01d45bda197eccfec88342461a82.ctex"
+uid="uid://dg2wctrfwj8ky"
+path="res://.godot/imported/moinho.png-c95b2078c8547ebd641e3b5a9f295a66.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/torre/terra.png"
-dest_files=["res://.godot/imported/terra.png-e4dd01d45bda197eccfec88342461a82.ctex"]
+source_file="res://assets/torre/moinho.png"
+dest_files=["res://.godot/imported/moinho.png-c95b2078c8547ebd641e3b5a9f295a66.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

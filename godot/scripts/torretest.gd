@@ -119,12 +119,22 @@ func _corre() -> void:
 	await _vai(Vector2(1300, 1790), 9.0)
 	await _vai(Vector2(1120, 1720), 6.0)
 	await _espera(3.0)
+	var sb: SkillBar = hud.skills
+	sb.feral.feral = true
+	sb._era_feral = true
+	await get_tree().create_timer(1.0).timeout
+	print("arco no mirante: ", "ERRO visível" if sb.visible else "escondido, certo")
 	await _foto("09_mirante")
 	print("mirante ", jin.global_position - Torre.ORIGEM)
 	_quadros("pico")
+	hud.visible = false
+	for z in 4:
+		await _espera(0.35)
+		await _foto("09_reino_%d" % z)
+	hud.visible = true
 	for md in ["sunset", "night"]:
 		m.solar.set_mode(md)
-		await _espera(2.0)
+		await _espera(4.0)
 		await _foto("10_mirante_" + md)
 	jin.global_position = Torre.ORIGEM + Vector2(2560, 2200)
 	await _espera(2.5)
