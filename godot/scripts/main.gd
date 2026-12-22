@@ -512,6 +512,18 @@ func _ready() -> void:
 			var rq: Node = load("res://scripts/riotest.gd").new()
 			rq.out = a.substr(10)
 			add_child(rq)
+		elif a.begins_with("--portaltest="):
+			var pt: Node = load("res://scripts/portaltest.gd").new()
+			pt.out = a.substr(13)
+			add_child(pt)
+		elif a.begins_with("--portatest="):
+			var po: Node = load("res://scripts/portatest.gd").new()
+			po.out = a.substr(12)
+			add_child(po)
+		elif a.begins_with("--interiortest="):
+			var it: Node = load("res://scripts/interiortest.gd").new()
+			it.out = a.substr(15)
+			add_child(it)
 		elif a.begins_with("--picotest="):
 			var pq: Node = load("res://scripts/picotest.gd").new()
 			pq.out = a.substr(11)

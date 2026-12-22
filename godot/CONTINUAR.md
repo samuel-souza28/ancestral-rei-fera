@@ -89,3 +89,41 @@ do projeto do Claude (pasta `ancestral/godot/assinatura`); nunca colocar no repo
 senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também pede nas configurações do editor
 `export/android/java_sdk_path` (o JDK 21 do sistema serve) e uma keystore de depuração qualquer
 (`export/android/debug_keystore`, só para passar na checagem). A 0.9.16, a 0.9.17 e a 0.9.18 têm o mesmo certificado da 0.9.9.
+
+## 0.9.34 (código 43): interior da Torre Ancestral
+- `scripts/interior.gd` (classe Interior, filha de `torre.gd`): salão em x=60000 e laboratório em x=64000; `torre.ativo` continua verdadeiro. Posições, colisões e falas nas tabelas `DO_SALAO` e `DO_LAB` (px da arte do Gemini).
+- Entra empurrando para cima na porta dupla aberta; sai pela abertura do sul; escada <-> alçapão. Salvar dentro funciona (`Interior.sala_em`).
+- Estante do nicho desliza ao ser empurrada (guardado em `user://torre.json`) e mostra a porta branca com rubi. **Falta: a porta leva ao jardim escondido.**
+- Coruja de quatro asas (corpo, asas e olhos separados), criatura de musgo que pisca, livros que voam (`livro_voador.png`, 6 poses x 3 cores), lustres, caldeirão, poções, cristal, livro que vira páginas. Estantes vazias prontas para receber livros encontrados.
+- Luz: `atmosphere.dentro` (1 salão, 2 laboratório). A paisagem da cúpula é a do pico, deslocada por `torre._desloc`.
+- Arte: `tools/arte_interior.py` (originais em `tools/torre/interior`; Gaia no lugar da Terra no globo e no mapa).
+- Teste: `--interiortest=pasta`.
+
+## 0.9.35 (código 44): ajustes do laboratório pedidos pelo Samuel
+- Alçapão refeito dentro do piso (`tools/arte_interior.py`, `alcapao`): entra pelo lado do meio da sala, borda de fora fechada; as outras três bordas são sólidas.
+- Mesa menor (0,56) e centralizada no círculo de pedra.
+- `tools/arte_torre_abaixo.py` (rodar DEPOIS de arte_interior.py): terraço com neve, guarda-corpo, laje, apoios, parede em fileiras e janelas de bronze em camadas de profundidade, nas proporções da arte da Torre. Sprite `torre_abaixo.png` embaixo do piso; perto da beirada da frente a câmera desce.
+- Guarda-corpo traçado por cima do sprite da Torre: 7 postes na volta inteira, 8 balaústres por vão, corrimão em peça única e o topo do poste por cima dele. Não voltar a desenhar o corrimão em pedaços.
+
+## 0.9.36 (código 45): postes do guarda-corpo encaixados
+- `bloco()` em `tools/arte_torre_abaixo.py`: cada poste é um bloco preso ao círculo (raio, ângulo), gira com a curva e abraça o corrimão. Não posicionar poste por desenho plano.
+
+## 0.9.37 (código 46): corrimão entra na face do bloco
+- `guarda_corpo()`: desenho de trás para a frente (poste, trecho, neve, poste...). O trecho mais perto da câmera sai por cima da face do bloco, com o perfil do encaixe marcado. Pedido do Samuel com linhas pretas; aprovar antes de mexer.
+- Luz e cores medidas no sprite: tabela `LUZ_F`/`LUZ_G` (esquerda quente e clara, direita escura e azulada). Toda peça nova da Torre deve usar `ganho(f)`/`luz(f)`.
+
+## 0.9.38 (código 47): contorno à mão, igual ao sprite, e apoios na curva
+- `traco_mao()`: linha escura só na silhueta de cada peça, com grossura variável e borda macia; arestas internas são luz + fio castanho; neve sem contorno.
+- `desenha_apoio(f, k)`: apoio construído no cilindro; a base acompanha a curva.
+
+## 0.9.39 (código 48): porta com profundidade, corrente do lustre e escada de pedra na cúpula
+- `tools/arte_porta.py` (rodar depois de arte_torre.py e arte_interior.py): `porta_folhas.png` (grossura da parede, soleira e folhas; o vão é transparente), `porta_dentro.png` (o salão real, com paralaxe em `torre.gd`), `porta_brilho.png` e `porta_luz.png` (à noite: somam por cima da escuridão, por trás do Jin). `porta_dupla.png` não é mais usada.
+- O Jin entra sozinho quando a porta termina de abrir (`_entrando`, `player.guia`); `_pronta` evita entrar de novo logo depois de sair; puxar o direcional para trás desiste.
+- Corrente: elos do próprio lustre (`corrente.png`, `lustre_corpo.png`); na cúpula termina no florão de bronze (`APICE`).
+- Alçapão: pedra nas cores medidas na escada do salão (`CIMA`, `ESP`).
+
+## 0.9.40 (código 49): alçapão montado com os degraus do sprite do salão
+- `alcapao()` em `tools/arte_interior.py` recorta pisos, espelhos e parede de `salao.jpg` (tabela `DEG`) e encaixa na perspectiva; o traço original vem junto. O degrau vai inteiro até a parede (linha preta do Samuel). `tools/traco.py` guarda o traço à mão.
+
+## 0.9.41 (código 50): o Jin fica por cima da luz do teleporte à noite
+- `portal.gdshader`: `cut` recorta a silhueta do Jin (mesmos `jin_cut*` das outras luzes) e `jin_luz` ilumina o corpo dele de baixo para cima; atrás das pedras altas o recorte desliga. O clarão em volta (`night_lights_draw`) também passa por trás dele. Teste: `--portaltest=pasta`.

@@ -12,6 +12,7 @@ var fire: Node = null       # FireMagic (TORCH do Ignis)
 var feral: Node = null
 var cam_zoom := 0.7
 var acima := false          # acima das nuvens (pico da Torre): sem véu de céu coberto
+var dentro := 0             # 1: salão da Torre (penumbra fixa, sem céu); 2: laboratório sob a cúpula
 var _rect: ColorRect
 var _mat: ShaderMaterial
 
@@ -65,7 +66,8 @@ func _process(_dt: float) -> void:
 		_mat.set_shader_parameter("player_pos", sp / cam_zoom)
 	# drawAtmosphere da v510 só desenha com a Luz ligada; o céu coberto (drawSkyCover) continua
 	var lit := Solar.lighting
-	_mat.set_shader_parameter("nightness", s.nightness if lit else 0.0)
+	var esc: float = minf(s.nightness, 0.60) if dentro == 2 else (0.42 if dentro == 1 else s.nightness)     # nas salas da Torre há velas
+	_mat.set_shader_parameter("nightness", esc if lit else 0.0)
 	_torch_dark(vp)
 	if acima and veu_fundo:
 		for n in ["view_size", "nightness", "th0", "th1", "th2"]:
@@ -78,6 +80,10 @@ func _process(_dt: float) -> void:
 	_mat.set_shader_parameter("night_progress", s.nightProgress)
 	_mat.set_shader_parameter("cloud", s.cloud)
 	_sky_cover(screen)
+	if dentro == 1:
+		for n in ["warm", "ambient", "moon_vis", "beam_op"]:
+			_mat.set_shader_parameter(n, 0.0)
+		return
 	# drawSunbeams: opacidade min(1, raios * (.42 + .58 * ambiente)); inclinação acompanha o sol
 	_mat.set_shader_parameter("beam_op", minf(1.0, s.sunbeamOpacity * (0.42 + 0.58 * s.ambient)) if lit else 0.0)
 	_mat.set_shader_parameter("beam_phase", -0.30 + s.progress * 0.60)

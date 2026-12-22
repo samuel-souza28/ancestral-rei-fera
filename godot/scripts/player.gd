@@ -132,7 +132,10 @@ func _ready() -> void:
 	_update_halo()
 
 
+var guia := Vector2.ZERO        # o cenário anda com o Jin (entrar na Torre)
 func _input_vector() -> Vector2:
+	if guia != Vector2.ZERO:
+		return guia
 	var v := Vector2.ZERO
 	if hud:
 		v = hud.stick_vector

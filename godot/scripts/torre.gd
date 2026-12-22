@@ -3,8 +3,7 @@ extends Node
 # Pico da Torre Ancestral: região própria, longe do Bosque no mesmo espaço (canto em ORIGEM). O chão vem do sistema dos
 # paredões (tools/gerar_torre.py); aqui ficam o céu e o mar de nuvens em camadas, a Torre com a porta dupla que abre para
 # dentro, os dois círculos de pedra do teleporte (recanto nos paredões do norte do Bosque e pico), o mirante, a neve e a chegada.
-# A porta branca e os canteiros (assets/torre: batente, porta_branca, flores) são da próxima etapa: a porta fica DENTRO da
-# Torre e leva ao jardim escondido.
+# O interior (salão e laboratório) está em interior.gd; a porta branca fica lá dentro e levará ao jardim escondido.
 
 const ORIGEM := Vector2(51200, 0)
 const AREA := Rect2(51200, 0, 4096, 4096)
@@ -37,11 +36,20 @@ var ativo := false                  # o Jin está no pico
 var arte: Dictionary
 var t := 0.0
 var _raiz: Node2D
+var interior: Interior
+var _so_pico: Array = []            # some dentro da Torre
+var _desloc := Vector2.ZERO          # a paisagem do pico emprestada para a cúpula do laboratório
 var _fundo: Array = []              # [Sprite2D, cor de baixo (Polygon2D ou null), dados]
 var _ceu: Sprite2D
 var _estrelas: Node2D
 var _estr: Array = []
 var _dupla: Sprite2D
+var _dentro: Sprite2D               # o salão visto pela porta: mexe um pouco com a câmera
+var _porta: Dictionary              # data/porta.json (tools/arte_porta.py)
+var _t_brilho: Texture2D
+var _t_luz: Texture2D
+var _pronta := false                # só entra sozinho depois de ter chegado de longe (senão sairia e entraria de novo)
+var _entrando := -1.0
 var _luz_dupla: Sprite2D
 var _k_dupla := 0.0
 var _alvo_dupla := false
@@ -77,7 +85,6 @@ var _viagem := {}                   # {t, fase, destino}
 var _cine := -1.0
 var _cam := Vector2.ZERO
 var _vista := {}
-var _aviso := -99.0
 var _rad: Texture2D                 # luz âmbar das janelas, da porta e do fogo
 var _clara: Texture2D               # luz do teleporte
 var _floco: Texture2D
@@ -114,6 +121,14 @@ func _ready() -> void:
 		_monta_portal(d[0], d[1], d[2])
 	_monta_objetos()
 	_monta_tela()
+	interior = Interior.new()
+	interior.name = "Interior"
+	interior.torre = self
+	interior.main = main
+	interior.player = player
+	interior.ysort = ysort
+	interior.solar = solar
+	add_child(interior)
 	main.hud_node.toque_na_cena = _toque
 
 
@@ -187,6 +202,7 @@ func _monta_fundo() -> void:
 		var f := _spr("fiapo_%d" % i, _raiz, Vector2.ZERO, 60)
 		f.modulate.a = 0.30
 		f.scale = Vector2(1.7, 1.5)
+		_so_pico.append(f)
 		_fiapos.append([f, Vector2(i * 900.0, 2560.0 + 330.0 * i), 26.0 + 9.0 * i, 0.0, 0.30])
 	for i in 4:                                       # névoa que corre por cima dos bancos de nuvem do pé da montanha, atrás do Jin
 		var f := _spr("fiapo_%d" % (i % 3), _raiz, Vector2.ZERO, -11)
@@ -262,7 +278,7 @@ func _move_reino(view: Rect2) -> void:
 	if _aves.visible:
 		_aves.queue_redraw()
 	if _luzes.visible:
-		_luzes.position = _reino.position
+		_luzes.position = _reino.position + _desloc
 		_luzes.set_meta("v", view)
 		_luzes.set_meta("n", noite)
 		_luzes.queue_redraw()
@@ -285,6 +301,8 @@ func _desenha_aves() -> void:
 func _livre(w: Vector2, v: Rect2) -> bool:
 	if not v.has_point(w):
 		return false
+	if interior.sala != "":
+		return not _tapa_lab(w + _desloc)
 	var q := w - ORIGEM
 	if absf(q.x - PE.x) < (262.0 if q.y < 1500.0 else (300.0 if q.y < 1720.0 else 440.0)) and q.y > 280.0:
 		return false
@@ -382,7 +400,7 @@ func _move_fundo(view: Rect2) -> void:
 	_move_reino(view)
 	_estrelas.visible = Solar.lighting and float(solar.state.get("starVisibility", 0.0)) > 0.02 and hz > view.position.y
 	if _estrelas.visible:
-		_estrelas.position = view.position
+		_estrelas.position = view.position + _desloc
 		_estrelas.set_meta("hz", hz)
 		_estrelas.set_meta("v", view)
 		_estrelas.queue_redraw()
@@ -397,7 +415,10 @@ func _desenha_estrelas() -> void:
 		if p.y < 0.0 or p.y > v.size.y:
 			continue
 		var w := p + v.position - ORIGEM
-		if absf(w.x - PE.x) < 440.0 and w.y > 280.0:      # atrás da Torre
+		if interior.sala != "":
+			if _tapa_lab(w + ORIGEM + _desloc):
+				continue
+		elif absf(w.x - PE.x) < 440.0 and w.y > 280.0:      # atrás da Torre
 			continue
 		var some := clampf((hz - 200.0 - (p.y + v.position.y)) / 200.0, 0.0, 1.0)
 		var b := a * some * (0.55 + 0.45 * sin(t * float(e[4]) + float(e[3])))
@@ -429,16 +450,28 @@ static func _quadro(s: Sprite2D, k: float) -> void:
 
 func _monta_torre() -> void:
 	var c := _canto()
-	_dupla = _folha("porta_dupla", _raiz, c + Vector2(arte.porta[0], arte.porta[1]), arte.porta, int(arte.quadros), -18)
-	_spr("torre", _raiz, c, -18)
+	_porta = JSON.parse_string(FileAccess.get_file_as_string("res://data/porta.json"))
+	_t_brilho = load("res://assets/torre/porta_brilho.png")
+	_t_luz = load("res://assets/torre/porta_luz.png")
+	var pp := c + Vector2(_porta.porta[0], _porta.porta[1])
+	_dentro = _spr("porta_dentro", _raiz, pp - Vector2(_porta.sobra[0], _porta.sobra[1]), -18)
+	_dentro.scale = Vector2(float(_porta.dentro[0]), float(_porta.dentro[1])) / _dentro.texture.get_size()
+	_dupla = _spr("porta_folhas", _raiz, pp, -18)
+	_dupla.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_dupla.region_enabled = true
+	_dupla.scale = Vector2(float(_porta.porta[2]) / float(_porta.folha[0]), float(_porta.porta[3]) / float(_porta.folha[1]))
+	_so_pico.append(_dentro)
+	_so_pico.append(_dupla)
+	_so_pico.append(_spr("torre", _raiz, c, -18))
 	_luz_dupla = Sprite2D.new()
-	_luz_dupla.texture = _rad
-	_luz_dupla.position = Vector2(c.x + float(arte.cx), c.y + float(arte.soleira) + 26.0)
-	_luz_dupla.scale = Vector2(2.1, 1.25)
+	_luz_dupla.texture = _t_luz
+	_luz_dupla.centered = false
+	_luz_dupla.position = c + Vector2(_porta.luz[0], _porta.luz[1])
 	_luz_dupla.z_index = -11
 	_luz_dupla.modulate.a = 0.0
 	_soma(_luz_dupla)
 	_raiz.add_child(_luz_dupla)
+	_so_pico.append(_luz_dupla)
 
 
 # ---------------------------------------------------------------- círculo do teleporte
@@ -578,6 +611,7 @@ func _objeto(nome: String, pos: Vector2, _fundo_px: float) -> Node2D:
 	som.scale = Vector2(l * (0.7 if nome == "estandarte" else 1.25) / 64.0, l * (0.22 if nome == "estandarte" else 0.42) / 64.0)
 	som.z_index = -11
 	_raiz.add_child(som)
+	_so_pico.append(som)
 	n.visible = false
 	_objs.append(n)
 	return n
@@ -659,6 +693,8 @@ func blocked_at(px: float, py: float) -> bool:
 			return true
 	if px < ORIGEM.x:
 		return false
+	if interior.sala != "":
+		return interior.blocked_at(px, py)
 	for s in _solidos:
 		var q := (Vector2(px, py) - (s[0] as Vector2)) / Vector2(float(s[1]) + 7.0, float(s[2]) + 3.0)
 		if q.length_squared() < 1.0:
@@ -676,13 +712,60 @@ func viaja(para_o_pico: bool) -> void:
 
 
 func sincroniza() -> void:
-	_liga(AREA.has_point(player.global_position))
+	var s := Interior.sala_em(player.global_position)
+	_liga(s != "" or AREA.has_point(player.global_position))
+	interior.poe(s)
+	_pronta = false
+
+
+# o que se vê do pico: tudo lá fora, só a paisagem na cúpula do laboratório, nada no salão
+func _cena(s: String) -> void:
+	_raiz.visible = ativo and s != "salao"
+	for n in _so_pico:
+		n.visible = s == ""
+	for n in _objs:
+		n.visible = ativo and s == ""
+	_neve.visible = ativo and s == ""
+	_estrelas.visible = false
+	_luzes.visible = false
+	_desloc = Interior.LAB - (ORIGEM + Vector2(427, 1570)) if s == "lab" else Vector2.ZERO
+	_raiz.position = _desloc
+	main.night_lights.pico(ativo and s == "", AREA)
+	_no_mirante = false
+	_cam = Vector2.ZERO
+	if s == "" and ativo:
+		player.poe_area(AREA)
+		main.mountains.level = 0
+		main.mountains.level_update()
+
+
+# dentro da cúpula: a mureta, o piso e o Jin tapam as luzes e estrelas lá de fora
+func _tapa_lab(w: Vector2) -> bool:
+	var j := w - player.global_position
+	if absf(j.x) < 26.0 and j.y < 4.0 and j.y > -108.0:
+		return true
+	var q := Interior.na_arte("lab", w)
+	var g := (q.x - 1288.5) / 1295.0             # terraço e guarda-corpo em volta
+	if absf(g) < 1.0 and q.y > 846.0 - 611.0 * sqrt(1.0 - g * g):
+		return true
+	var x := (q.x - 1288.0) / 1089.0
+	if absf(x) >= 1.0:
+		return false
+	var r := sqrt(1.0 - x * x)
+	return q.y > 850.0 - 567.0 * r
+
+
+func soleira() -> Vector2:
+	var c := _canto()
+	return Vector2(c.x + float(arte.cx), c.y + float(arte.soleira))
 
 
 func _liga(sim: bool) -> void:
 	if ativo == sim and _raiz.visible == sim:
 		return
 	ativo = sim
+	if not sim:
+		interior.poe("")
 	_raiz.visible = sim
 	for n in _objs:
 		n.visible = sim
@@ -746,7 +829,9 @@ func _grava() -> void:
 
 
 var _tw: Tween
-func _mostra_nome() -> void:
+func _mostra_nome(a := "Torre Ancestral", b := "3.401 metros acima do mar de Gaia") -> void:
+	_titulo.text = a
+	_sub.text = b
 	if _tw:
 		_tw.kill()
 	var tw := create_tween()
@@ -821,8 +906,9 @@ func update(view: Rect2, dt: float) -> void:
 			mt.set_shader_parameter("k", b.k)
 			mt.set_shader_parameter("carga", smoothstep(0.0, 1.0, b.carga))
 		var c: float = smoothstep(0.0, 1.0, b.carga)
-		var sobre := 1.0 - 0.5 * (1.0 - smoothstep(60.0, 100.0, q))      # mais fraca por cima do Jin
-		b.noite.material.set_shader_parameter("k", float(b.k) * esc * 0.85 * sobre)
+		b.noite.material.set_shader_parameter("cut", 1.0 if d.y > -50.0 else 0.0)      # atrás das pedras altas, quem tapa são elas
+		b.noite.material.set_shader_parameter("jin_luz", (1.0 - smoothstep(70.0, 175.0, q)) * (1.25 + 0.45 * c))
+		b.noite.material.set_shader_parameter("k", float(b.k) * esc * 0.85)
 		b.noite.material.set_shader_parameter("carga", c)
 		b.feixe.modulate.a = 0.80 * c
 		b.po.speed_scale = 0.6 + 1.6 * c
@@ -832,6 +918,12 @@ func update(view: Rect2, dt: float) -> void:
 	if not _viagem.is_empty():
 		_anda_viagem(dt)
 	if not ativo:
+		return
+	interior.update(view, dt)
+	p = player.global_position                # pode ter acabado de sair da Torre
+	if interior.sala != "":
+		if interior.sala == "lab":
+			_move_fundo(Rect2(view.position - _desloc, view.size))
 		return
 	if _cine >= 0.0:
 		var antes := _cine
@@ -903,7 +995,24 @@ func _fala_mirante() -> void:
 
 # não há chão aqui: só a paisagem, muito abaixo
 func vazio(x: float, y: float) -> bool:
-	return ativo and main.mountains.code(x, y) == 0
+	return ativo and interior.sala == "" and main.mountains.code(x, y) == 0
+
+
+func _solta_guia() -> void:
+	_entrando = -1.0
+	_pronta = false
+	player.guia = Vector2.ZERO
+
+
+# quadro da porta na folha (várias colunas)
+func _recorte(tam: Array) -> Rect2:
+	var q := roundi(smoothstep(0.0, 1.0, _k_dupla) * (int(_porta.quadros) - 1))
+	var col := int(_porta.colunas)
+	return Rect2((q % col) * float(tam[0]), (q / col) * float(tam[1]), tam[0], tam[1])
+
+
+func _tremor() -> float:
+	return sin(t * 8.0) * sin(t * 5.3)
 
 
 func _porta_dupla(p: Vector2, dt: float) -> void:
@@ -915,11 +1024,27 @@ func _porta_dupla(p: Vector2, dt: float) -> void:
 		_alvo_dupla = perto
 		_range(perto)
 	_k_dupla = move_toward(_k_dupla, 1.0 if perto else 0.0, dt / 0.95)
-	_quadro(_dupla, smoothstep(0.0, 1.0, _k_dupla))
-	_luz_dupla.modulate.a = _k_dupla * (0.30 + 0.03 * sin(t * 8.0) * sin(t * 5.3))
-	if _k_dupla > 0.95 and d.y < 14.0 and absf(d.x) < 60.0 and player.moving == false and main.hud_node.stick_vector.y < -0.4 and t - _aviso > 7.0:
-		_aviso = t
-		main.hud_node.toast("O interior da Torre Ancestral ainda está fechado.")
+	var noite := float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
+	_dupla.region_rect = _recorte(_porta.folha)
+	var pp := c + Vector2(_porta.porta[0], _porta.porta[1]) - Vector2(_porta.sobra[0], _porta.sobra[1])
+	_dentro.position = pp + Vector2(clampf(d.x * 0.06, -9.0, 9.0), clampf((d.y - 60.0) * 0.035, -5.0, 5.0)) * (1.0 - noite)
+	_luz_dupla.modulate.a = smoothstep(0.0, 1.0, _k_dupla) * (0.16 + 0.02 * _tremor()) * (1.0 - noite)
+	if not perto:
+		_pronta = true
+	# aberta por inteiro, o Jin entra andando sozinho; basta puxar o direcional para trás para desistir
+	if _entrando >= 0.0:
+		_entrando += dt
+		var fim: bool = d.y < 6.0 or _entrando > 1.5 or (_entrando > 0.25 and not player.moving)
+		player.guia = Vector2.ZERO if fim else Vector2(clampf(-d.x / 40.0, -0.6, 0.6), -1.0).normalized() * 0.8
+		if main.hud_node.stick_vector.y > 0.35:
+			_solta_guia()
+		elif fim:
+			_solta_guia()
+			interior.entra()
+	elif _pronta and _k_dupla >= 1.0 and absf(d.x) < 78.0 and d.y < 150.0 and not player.special and player.jump_z <= 0.0 and main.hud_node.stick_vector.y < 0.35:
+		_entrando = 0.0
+	if _k_dupla > 0.95 and (d.y < 14.0 or (d.y < 75.0 and not player.moving)) and absf(d.x) < 60.0 and main.hud_node.stick_vector.y < -0.4 and not player.special:
+		interior.entra()
 
 
 # ---------------------------------------------------------------- luz da noite (NightLights.providers)
@@ -930,8 +1055,8 @@ func night_lights_draw(nl: NightLights, night: float, clock: float) -> void:
 		if (b.onde == "pico") == ativo:
 			var o: Vector2 = b.pos + Vector2(0, -20)
 			var R := 170.0 + 90.0 * float(b.carga)
-			nl.add_light(_clara, Rect2(o.x - R, o.y - R * 0.75, R * 2, R * 1.5), night * (0.42 * float(b.k) + 0.35 * float(b.carga)))
-	if not ativo:
+			nl.add_light(_clara, Rect2(o.x - R, o.y - R * 0.75, R * 2, R * 1.5), night * (0.42 * float(b.k) + 0.35 * float(b.carga)), player.global_position.y > float(b.pos.y) - 50.0 * float(b.e))
+	if not ativo or interior.sala != "":
 		return
 	var c := _canto()
 	var i := 0
@@ -950,9 +1075,14 @@ func night_lights_draw(nl: NightLights, night: float, clock: float) -> void:
 		nl.add_light(_rad, Rect2(f.x - 170 * fl, f.y - 110 * fl, 340 * fl, 300 * fl), night * 0.62)
 		nl.add_light(_rad, Rect2(f.x - 34, f.y - 44, 68, 78), night * 0.75)
 	nl.so_chao = false
-	if _k_dupla > 0.0:
-		var o := _luz_dupla.position
-		nl.add_light(_rad, Rect2(o.x - 190, o.y - 170, 380, 300), night * 0.6 * _k_dupla)
+	if _k_dupla > 0.0:                        # o salão aceso: aparece no vão e clareia a pedra e os degraus, por trás do Jin
+		var k := smoothstep(0.0, 1.0, _k_dupla)
+		var f := 0.94 + 0.05 * _tremor()
+		nl.add_region(_t_brilho, _recorte(_porta.brilho), Rect2(c.x + float(_porta.porta[0]), c.y + float(_porta.porta[1]), _porta.porta[2], _porta.porta[3]), night * f, true)
+		nl.add_light(_t_luz, Rect2(c.x + float(_porta.luz[0]), c.y + float(_porta.luz[1]), _porta.luz[2], _porta.luz[3]), night * k * f * 0.95, true)
+		var j := player.global_position
+		var pj := 1.0 - smoothstep(20.0, 190.0, j.distance_to(soleira()))
+		nl.add_light(_rad, Rect2(j.x - 46, j.y - 104, 92, 118), night * k * pj * 0.42)
 
 
 # ---------------------------------------------------------------- som

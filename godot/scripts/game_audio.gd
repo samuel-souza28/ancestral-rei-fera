@@ -32,6 +32,7 @@ var _pool: Array[AudioStreamPlayer] = []
 var _pool_i := 0
 var _water: AudioStreamPlayer
 var _water_v := 0.0
+var dentro := ""                # sala do interior da Torre
 var no_pico := false             # pico da Torre: vento no lugar dos bichos e do rio
 var _vento: AudioStreamPlayer
 var _vento_v := 0.0
@@ -577,7 +578,11 @@ func _frame(dt: float) -> void:
 		var stride := 46.0 if player.running else 30.0
 		if _step >= stride:
 			_step = 0.0
-			if no_pico and main.mountains.level == 3:
+			if dentro == "salao":
+				hit(0.08, 0.085 if player.running else 0.055, randf_range(700, 950), 260, 1.0, "lowpass")      # pedra
+			elif dentro == "lab":
+				hit(0.10, 0.10 if player.running else 0.065, randf_range(230, 330), 95, 1.4, "lowpass")        # tábuas
+			elif no_pico and main.mountains.level == 3:
 				hit(0.09, 0.05 if player.running else 0.034, 1900, 900, 1.1, "bandpass")      # neve
 			else:
 				hit(0.07, 0.07 if player.running else 0.045, randf_range(300, 500), 140, 1.0, "lowpass")
@@ -619,7 +624,7 @@ func _frame(dt: float) -> void:
 		_vento.stream = _wav(_filter_loop(420.0, 3.0), true)
 	var raj := 0.55 + 0.30 * sin(now * 0.31) + 0.15 * sin(now * 0.83 + 1.0)
 	var alt := clampf(1.0 - (player.position.y - 2300.0) / 1600.0, 0.45, 1.0)
-	_vento_v += ((0.11 * raj * alt if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
+	_vento_v += ((0.11 * raj * alt * (1.0 if dentro == "" else (0.22 if dentro == "lab" else 0.0)) if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
 	if _vento.stream:
 		if _vento_v > 0.001 and not _vento.playing:
 			_vento.play()

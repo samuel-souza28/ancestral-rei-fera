@@ -6,6 +6,15 @@ uniform float carga = 0.0;      // 0..1 enquanto carrega o teleporte
 uniform float atras = 0.0;      // 1: só as pedras altas do fundo (ficam na ordem de desenho do Jin)
 uniform vec2 meio = vec2(269.2, 286.4);   // em pontos da textura
 
+// à noite esta luz é somada por cima da escuridão: a silhueta do Jin é recortada, para ele ficar em cima do círculo
+uniform float cut = 0.0;                  // 1: o Jin está na frente do círculo
+uniform float jin_luz = 0.0;              // quanto o clarão do chão ilumina o corpo dele (0 longe .. 1 no meio)
+global uniform vec4 jin_cut;              // retângulo do quadro do Jin no mundo (night_lights.gd)
+global uniform vec4 jin_cut_uv;
+global uniform sampler2D jin_cut_tex : filter_linear;
+varying vec2 wpos;
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+
 void fragment() {
 	vec4 m = texture(TEXTURE, UV);
 	float q = m.b * 1.6;
@@ -29,5 +38,15 @@ void fragment() {
 	if (atras > 0.5) {
 		ver = smoothstep(0.97, 1.03, q) * (1.0 - smoothstep(0.42, 0.50, UV.y));
 	}
-	COLOR = vec4(c * k * 1.25 * ver, 1.0);
+	vec3 cor = c * k * 1.25 * ver;
+	if (cut > 0.5 && jin_cut.z > 0.0) {
+		vec2 j = (wpos - jin_cut.xy) / jin_cut.zw;
+		if (j.x >= 0.0 && j.y >= 0.0 && j.x <= 1.0 && j.y <= 1.0) {
+			vec4 jt = texture(jin_cut_tex, mix(jin_cut_uv.xy, jin_cut_uv.zw, j));
+			float sobe = mix(0.34, 1.0, smoothstep(0.30, 0.95, j.y));       // vem do chão: mais forte nas botas
+			vec3 corpo = jt.rgb * vec3(0.50, 0.86, 1.25) * sobe * jin_luz * k * (0.92 + 0.08 * sin(t * 1.7));
+			cor = mix(cor, corpo, jt.a);
+		}
+	}
+	COLOR = vec4(cor, 1.0);
 }

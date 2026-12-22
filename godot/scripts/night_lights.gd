@@ -117,10 +117,10 @@ func add_light(tex: Texture2D, rect: Rect2, alpha: float, back := false) -> void
 	_pool[_used - 1].region_enabled = false
 
 
-func add_region(tex: Texture2D, src: Rect2, rect: Rect2, alpha: float) -> void:
+func add_region(tex: Texture2D, src: Rect2, rect: Rect2, alpha: float, back := false) -> void:
 	if alpha <= 0.01:
 		return
-	_spr(tex, rect, alpha, false)
+	_spr(tex, rect, alpha, back)
 	var s := _pool[_used - 1]
 	s.region_enabled = true
 	s.region_rect = src
