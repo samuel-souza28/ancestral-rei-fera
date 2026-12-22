@@ -720,7 +720,7 @@ func sincroniza() -> void:
 
 # o que se vê do pico: tudo lá fora, só a paisagem na cúpula do laboratório, nada no salão
 func _cena(s: String) -> void:
-	_raiz.visible = ativo and s != "salao"
+	_raiz.visible = ativo and s != "salao" and s != "jardim"
 	for n in _so_pico:
 		n.visible = s == ""
 	for n in _objs:
@@ -728,7 +728,7 @@ func _cena(s: String) -> void:
 	_neve.visible = ativo and s == ""
 	_estrelas.visible = false
 	_luzes.visible = false
-	_desloc = Interior.LAB - (ORIGEM + Vector2(427, 1570)) if s == "lab" else Vector2.ZERO
+	_desloc = Interior.LAB - (ORIGEM + Vector2(427, 1570)) if s == "lab" else (Interior.COLINA - (ORIGEM + Vector2(402, 1010)) if s == "colina" else Vector2.ZERO)
 	_raiz.position = _desloc
 	main.night_lights.pico(ativo and s == "", AREA)
 	_no_mirante = false
@@ -744,6 +744,9 @@ func _tapa_lab(w: Vector2) -> bool:
 	var j := w - player.global_position
 	if absf(j.x) < 26.0 and j.y < 4.0 and j.y > -108.0:
 		return true
+	if interior.sala == "colina":
+		var c := Interior.na_arte("colina", w)
+		return c.y > interior.jardim.contorno(c.x) - 6.0
 	var q := Interior.na_arte("lab", w)
 	var g := (q.x - 1288.5) / 1295.0             # terraço e guarda-corpo em volta
 	if absf(g) < 1.0 and q.y > 846.0 - 611.0 * sqrt(1.0 - g * g):
@@ -753,6 +756,11 @@ func _tapa_lab(w: Vector2) -> bool:
 		return false
 	var r := sqrt(1.0 - x * x)
 	return q.y > 850.0 - 567.0 * r
+
+
+# altura do horizonte da paisagem na tela (mundo), com ela emprestada para a colina
+func horizonte(view: Rect2) -> float:
+	return HORIZONTE + (view.get_center().y - _desloc.y - ORIGEM.y - VISTA) * 0.74 + ORIGEM.y + _desloc.y
 
 
 func soleira() -> Vector2:
@@ -922,7 +930,7 @@ func update(view: Rect2, dt: float) -> void:
 	interior.update(view, dt)
 	p = player.global_position                # pode ter acabado de sair da Torre
 	if interior.sala != "":
-		if interior.sala == "lab":
+		if interior.sala == "lab" or interior.sala == "colina":
 			_move_fundo(Rect2(view.position - _desloc, view.size))
 		return
 	if _cine >= 0.0:

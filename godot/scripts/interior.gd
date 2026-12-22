@@ -6,12 +6,19 @@ extends Node
 
 const SALAO := Vector2(60000, 0)
 const LAB := Vector2(64000, 0)
+const JARDIM := Vector2(68000, 0)             # atrás da porta branca: jardim.gd
+const COLINA := Vector2(72000, 0)
 const EH := 1.15
+const EJ := 1.25
+const EC := 0.62
 const EL := 0.60
 const EV := 0.62                              # lustre: px do mundo por px da peça
 const APICE := 22.0                          # altura do encontro dos arcos da cúpula, por dentro (mundo)
 const TAM_S := Vector2(1344, 756)
 const TAM_L := Vector2(2576, 1449)
+const TAM_J := Vector2(1344, 756)
+const TAM_C := Vector2(2576, 1449)
+const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C]}
 const ENTRADA := Vector2(672, 668)
 const TOPO := Vector2(940, 142)              # onde o Jin reaparece quando desce do laboratório
 const ALCAPAO := [Vector2(1672, 1082), Vector2(1872, 1000), Vector2(2095, 1130), Vector2(1893, 1215)]      # esquerda, cima, direita, baixo: entra pelo lado do meio da sala
@@ -49,11 +56,12 @@ var main: Node
 var player: Node2D
 var ysort: Node2D
 var solar: Solar
-var sala := ""                               # "", "salao" ou "lab"
+var sala := ""                               # "", "salao", "lab", "jardim" ou "colina"
+var jardim: Jardim
 var arte: Dictionary
 var t := 0.0
 var _salas := {}                             # nome: [Node2D do chão, nós na ordem do Jin]
-var _pecas := {"salao": [], "lab": []}       # {no, spr, pos, rx, ry, fala, nome, e}
+var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": []}       # {no, spr, pos, rx, ry, fala, nome, e}
 var _luz: Node2D                             # por cima da escuridão
 var _preto: ColorRect
 var _passa := {}                             # {t, fase, sala, pos, dir}
@@ -65,6 +73,7 @@ var _k_est := 0.0
 var _abre := false
 var _aviso := -99.0
 var _tempo_nicho := 0.0
+var _k_pb := 0.0                             # porta branca abrindo
 # coruja
 var _cor := {}
 var _musgo: Node2D
@@ -84,7 +93,8 @@ func _ready() -> void:
 	_t_corrente = _tex("corrente")
 	_d_corrente = JSON.parse_string(FileAccess.get_file_as_string("res://data/corrente.json"))
 	arte = JSON.parse_string(FileAccess.get_file_as_string("res://data/interior_arte.json"))
-	for n in ["salao", "lab"]:
+	var aj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/jardim_arte.json"))
+	for n in SALAS:
 		var r := Node2D.new()
 		r.name = n
 		r.visible = false
@@ -92,6 +102,12 @@ func _ready() -> void:
 		_salas[n] = [r, []]
 	_monta_salao()
 	_monta_lab()
+	jardim = Jardim.new()
+	jardim.name = "Jardim"
+	jardim.it = self
+	jardim.arte = aj
+	add_child(jardim)
+	jardim.monta()
 	_luz = Node2D.new()
 	Torre._soma(_luz)
 	_luz.visible = false
@@ -108,22 +124,22 @@ func _ready() -> void:
 
 
 static func area(s: String) -> Rect2:
-	return Rect2(SALAO, TAM_S * EH) if s == "salao" else Rect2(LAB, TAM_L * EL)
+	return Rect2(SALAS[s][0], SALAS[s][2] * SALAS[s][1])
 
 
 static func sala_em(p: Vector2) -> String:
-	for s in ["salao", "lab"]:
+	for s in SALAS:
 		if area(s).grow(20.0).has_point(p):
 			return s
 	return ""
 
 
 static func mundo(s: String, p: Vector2) -> Vector2:
-	return SALAO + p * EH if s == "salao" else LAB + p * EL
+	return SALAS[s][0] + p * SALAS[s][1]
 
 
 static func na_arte(s: String, p: Vector2) -> Vector2:
-	return (p - SALAO) / EH if s == "salao" else (p - LAB) / EL
+	return (p - SALAS[s][0]) / SALAS[s][1]
 
 
 func _tex(n: String) -> Texture2D:
@@ -596,10 +612,19 @@ static func na_escada(q: Vector2) -> bool:
 
 
 func blocked_at(px: float, py: float) -> bool:
-	if sala == "":
-		return false
+	return sala != "" and not _livre_em(sala, Vector2(px, py))
+
+
+func _livre_em(s: String, p: Vector2) -> bool:
+	return not _barra(s, p.x, p.y)
+
+
+func _barra(sala: String, px: float, py: float) -> bool:
 	var q := na_arte(sala, Vector2(px, py))
-	if sala == "salao":
+	if sala == "jardim" or sala == "colina":
+		if jardim.barra(sala, q):
+			return true
+	elif sala == "salao":
 		if na_escada(q) or (absf(q.x - 1160.0) < 44.0 and q.y > 400.0 and q.y < 470.0):
 			return false
 		if absf(q.x - 672.0) < 46.0 and q.y > 640.0 and q.y < 752.0:
@@ -626,11 +651,18 @@ func blocked_at(px: float, py: float) -> bool:
 
 
 # ---------------------------------------------------------------- entrar, sair e subir
-func vai(s: String, pos: Vector2, dir: int) -> void:
+# cor, ida e volta: a porta branca usa uma luz imensa, mais demorada
+func vai(s: String, pos: Vector2, dir: int, cor := Color(0.03, 0.025, 0.02), ida := 0.32, volta := 0.55) -> void:
 	if not _passa.is_empty():
 		return
 	player.special = true
-	_passa = {"t": 0.0, "fase": 0, "sala": s, "pos": pos, "dir": dir}
+	_passa = {"t": 0.0, "fase": 0, "sala": s, "pos": pos, "dir": dir, "ida": ida, "volta": volta}
+	_preto.color = Color(cor, 0.0)
+
+
+func passa_para(s: String) -> void:           # entre o jardim e a colina
+	var c := jardim.chega(s, sala)
+	vai(s, mundo(s, c[0]), c[1])
 
 
 func entra() -> void:
@@ -641,8 +673,9 @@ func _anda_passagem(dt: float) -> void:
 	_passa.t += dt
 	var v: float = _passa.t
 	if int(_passa.fase) == 0:
-		_preto.color.a = smoothstep(0.0, 0.32, v)
-		if v >= 0.36:
+		var ida: float = _passa.ida
+		_preto.color.a = smoothstep(0.0 if ida < 1.0 else ida * 0.38, ida, v)
+		if v >= ida + 0.04:
 			player.global_position = _passa.pos
 			player.dir = _passa.dir
 			player._request_idle(_passa.dir)
@@ -656,8 +689,9 @@ func _anda_passagem(dt: float) -> void:
 		if falta:
 			_passa.t = minf(v, 0.1)
 			return
-		_preto.color.a = 1.0 - smoothstep(0.12, 0.55, v)
-		if v >= 0.55:
+		var volta: float = _passa.volta
+		_preto.color.a = 1.0 - smoothstep(volta * 0.22, volta, v)
+		if v >= volta:
 			_preto.color.a = 0.0
 			_passa = {}
 			player.special = false
@@ -671,6 +705,10 @@ func _apresenta() -> void:
 	torre._grava()
 	if sala == "salao":
 		torre._mostra_nome("Salão da Torre", "Livros, mapas, instrumentos e criaturas estranhas")
+	elif sala == "jardim":
+		torre._mostra_nome("Jardim Escondido", "Flores com todas as cores do arco-íris")
+	elif sala == "colina":
+		torre._mostra_nome("A Colina", "De onde se vê Gaia, bem ao longe")
 	else:
 		torre._mostra_nome("Laboratório de Júpiter", "No alto da Torre, sob a cúpula de vidro")
 
@@ -685,6 +723,8 @@ func poe(s: String) -> void:
 		for o in _salas[n][1]:
 			o.visible = n == s
 	_luz.visible = s != ""
+	for n in jardim._lume:
+		jardim._lume[n].visible = false
 	torre._cena(s)
 	if main.sky_fx and main.sky_fx.moon_layer:
 		main.sky_fx.moon_layer.visible = s != "salao"
@@ -700,6 +740,10 @@ func poe(s: String) -> void:
 	var cam: Camera2D = player._cam
 	var sobe := 44.0                          # a câmera olha um pouco acima do Jin
 	var fo := Rect2(a.position + Vector2(-30, -60), a.size + Vector2(60, 90)) if s == "salao" else Rect2(a.position + Vector2(-90, -150), a.size + Vector2(180, 480))
+	if s == "jardim":
+		fo = Rect2(a.position + Vector2(0, -sobe), a.size)
+	elif s == "colina":
+		fo = Rect2(a.position + Vector2(0, -600.0 - sobe), a.size + Vector2(0, 600))
 	cam.limit_left = int(fo.position.x)
 	cam.limit_right = int(fo.end.x)
 	cam.limit_top = int(fo.position.y + sobe)
@@ -729,6 +773,8 @@ func update(view: Rect2, dt: float) -> void:
 			vai("", torre.soleira() + Vector2(0, 46), 4)
 		elif livre and q.y < 124.0 and na_escada(q):
 			vai("lab", mundo("lab", VOLTA_LAB), 7)
+	elif sala == "jardim" or sala == "colina":
+		jardim.update(view, q, livre, dt)
 	else:
 		_livro.queue_redraw()
 		_nuvem.region_rect = Rect2(t * 7.0, 2, 3400, 500)
@@ -763,7 +809,7 @@ func _examina(p: Vector2, dt: float) -> void:
 		_forca = 0.0
 		return
 	_forca += dt
-	if _forca > 0.45 and t - float(_ult_fala.get(alvo.fala, -99.0)) > 9.0:
+	if alvo.fala != "" and _forca > 0.45 and t - float(_ult_fala.get(alvo.fala, -99.0)) > 9.0:
 		_ult_fala[alvo.fala] = t
 		main.hud_node.toast(alvo.fala, true)
 
@@ -787,11 +833,18 @@ func _nicho(q: Vector2, dt: float) -> void:
 	_estante.visible = _k_est < 1.0
 	_porta.visible = _k_est > 0.0
 	_estante.material.set_shader_parameter("k", smoothstep(0.0, 1.0, _k_est))
-	if _k_est >= 1.0 and _tempo_nicho > 0.5 and t - _aviso > 8.0:
-		_aviso = t
-		main.hud_node.toast("A porta branca não se abre. O rubi brilha, como se esperasse a hora certa.", true)
-		if GameAudio.current:
-			GameAudio.current.tone(660.0, 990.0, 1.2, 0.03, "sine")
+	# a porta branca: abre e uma luz imensa toma conta do lugar
+	if _k_est >= 1.0 and _tempo_nicho > 0.3 and _passa.is_empty() and not player.special:
+		_tempo_nicho = 0.0
+		vai("jardim", mundo("jardim", jardim.chega("jardim", "salao")[0]), 4, Color(1, 0.99, 0.95), 2.0, 2.6)
+		var au := GameAudio.current
+		if au:
+			au.tone(330.0, 660.0, 1.9, 0.04, "sine")
+			au._later(0.25, func(): au.tone(495.0, 990.0, 1.8, 0.035, "sine"))
+			au._later(0.55, func(): au.tone(660.0, 1320.0, 1.7, 0.028, "sine"))
+	var saindo: bool = not _passa.is_empty() and _passa.sala == "jardim"
+	_k_pb = move_toward(_k_pb, 1.0 if saindo else 0.0, dt / (1.15 if saindo else 0.8))
+	_porta.region_rect.position.x = 88.0 * roundi(smoothstep(0.0, 1.0, _k_pb) * 9.0)
 
 
 # ---------------------------------------------------------------- luz própria das salas (soma, por cima da escuridão)
@@ -842,6 +895,12 @@ func _desenha_luz() -> void:
 			var f := 0.75 + 0.25 * sin(t * 1.8)
 			_brilho(flo, ch + Vector2(0, -80), 90, 130, Color(1, 0.93, 0.80, 0.16 * f * _k_est))
 			_brilho(flo, ch + Vector2(0, 26), 80, 30, Color(1, 0.93, 0.80, 0.24 * f * _k_est))
+			if _k_pb > 0.0:
+				var g := _k_pb * _k_pb
+				_brilho(flo, ch + Vector2(0, -80), 150 + 420 * g, 170 + 330 * g, Color(1, 0.97, 0.88, 0.75 * _k_pb))
+				_brilho(flo, ch + Vector2(0, 60), 120 + 300 * g, 60 + 160 * g, Color(1, 0.96, 0.86, 0.42 * _k_pb))
+	elif sala == "jardim" or sala == "colina":
+		jardim.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
 	else:
 		var noite := float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
 		var base := 0.35 + 0.65 * noite

@@ -624,7 +624,7 @@ func _frame(dt: float) -> void:
 		_vento.stream = _wav(_filter_loop(420.0, 3.0), true)
 	var raj := 0.55 + 0.30 * sin(now * 0.31) + 0.15 * sin(now * 0.83 + 1.0)
 	var alt := clampf(1.0 - (player.position.y - 2300.0) / 1600.0, 0.45, 1.0)
-	_vento_v += ((0.11 * raj * alt * (1.0 if dentro == "" else (0.22 if dentro == "lab" else 0.0)) if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
+	_vento_v += ((0.11 * raj * alt * (1.0 if dentro == "" else ({"lab": 0.22, "jardim": 0.30, "colina": 0.9}.get(dentro, 0.0))) if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
 	if _vento.stream:
 		if _vento_v > 0.001 and not _vento.playing:
 			_vento.play()

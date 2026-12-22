@@ -513,6 +513,10 @@ func _ready() -> void:
 			var rq: Node = load("res://scripts/riotest.gd").new()
 			rq.out = a.substr(10)
 			add_child(rq)
+		elif a.begins_with("--jardimtest="):
+			var jt: Node = load("res://scripts/jardimtest.gd").new()
+			jt.out = a.substr(13)
+			add_child(jt)
 		elif a.begins_with("--ignistest="):
 			var ig: Node = load("res://scripts/ignistest.gd").new()
 			ig.out = a.substr(12)

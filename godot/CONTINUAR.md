@@ -132,3 +132,13 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `fire_magic.gd`: `fagulha()` (chama na mão, ao segurar ou carregar o tiro), `luzes()` (até 5 clareiras no véu da noite: th3..th7 em `atmosphere.gdshader` e `pico_fundo.gdshader`) e `_draw_brilho()` (o fogo desenhado por cima da escuridão; atrás do Jin é recortado).
 - Apagar: segurar recolhe a esfera para a mão (`torch.volta`), ela para de girar, encolhe (`torch.s`) e apaga lá. Soltar antes: volta a girar.
 - Teste: `--ignistest=pasta`.
+
+## 0.9.43 (código 52): o jardim escondido e a colina, atrás da porta branca
+- `jardim.gd` (salas "jardim" e "colina" do `Interior`; tabela `Interior.SALAS`). Arte do Gemini em `tools/torre/jardim`, peças e plantio em `tools/arte_jardim.py` -> `data/jardim_arte.json`.
+- A porta branca abre com a luz imensa (`_nicho`, `vai(..., cor, ida, volta)`). Flores: `brisa.gdshader` (vento e Jin) e `brisa_luz.gdshader` (pétalas acesas à noite). Água: `agua_viva.gdshader`.
+- Insetos: as mesmas folhas do Bosque (insectIris, insectDiamond). A colina usa a paisagem do pico deslocada (`torre._desloc`).
+- Falta: Júpiter e o Lobo de Âmbar Ancestral na colina (lugar livre no topo, perto de (1400, 760) na arte).
+- Teste: `--jardimtest=pasta`.
+
+## 0.9.44 (código 53): pedras do jardim e da colina
+- As pedras pintadas no cenário também são peças na ordem do Jin (`j_p_*.png`, `Jardim._pedra`, `PEDRAS` e `PEDRA_COLINA`): ele passa por trás e bate nelas. Contornos em `tools/arte_jardim.py`.
