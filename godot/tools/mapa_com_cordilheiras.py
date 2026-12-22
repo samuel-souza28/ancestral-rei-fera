@@ -22,22 +22,20 @@ def main():
     W, H = mapa.size
     k = W / MAP_W
     base = np.array(mapa)
-    for m in json.load(open(f"{RAIZ}/data/mountains.json")):
-        if m["name"] not in NOMES or m["x"] >= MAP_W:
+    q = 0
+    for bx, by in json.load(open(f"{RAIZ}/data/mtn_blocos.json")):
+        if bx >= MAP_W or by >= MAP_H or by + 512 <= 0:
             continue
-        pedra = Image.open(f"{RAIZ}/assets/mountains/{m['name']}.png").convert("RGBA")
-        lw, lh = round(m["w"] * m["s"] * k), round(m["h"] * m["s"] * k)
-        p = np.array(pedra.resize((lw, lh), Image.LANCZOS))
-        x0, y0 = round(m["x"] * k), round(m["y"] * k)
-        if x0 < 0 or y0 < 0:                      # parte acima ou à esquerda do mundo fica de fora
-            p = p[max(0, -y0):, max(0, -x0):]
-            x0, y0 = max(0, x0), max(0, y0)
-        x1, y1 = min(W, x0 + p.shape[1]), min(H, y0 + p.shape[0])
-        p = p[:y1 - y0, :x1 - x0]
-        sel = p[..., 3] >= 128
-        alvo = base[y0:y1, x0:x1]
-        alvo[sel] = np.concatenate([p[..., :3], np.full(p.shape[:2] + (1,), 255, np.uint8)], -1)[sel]
-        print(f"{m['name']}: {lw} x {lh} px em ({x0}, {y0}), {int(sel.sum())} pixels de pedra")
+        x0, y0 = round(bx * k), round(by * k)
+        x1, y1 = round((bx + 512) * k), round((by + 512) * k)
+        p = np.array(Image.open(f"{RAIZ}/assets/mountains/b_{bx}_{by}.png").convert("RGBA").resize((x1 - x0, y1 - y0), Image.LANCZOS))
+        p = p[max(0, -y0):H - y0, max(0, -x0):W - x0]
+        x0, y0 = max(0, x0), max(0, y0)
+        alvo = base[y0:y0 + p.shape[0], x0:x0 + p.shape[1]]
+        a = p[..., 3:].astype(np.float32) / 255
+        alvo[..., :3] = (p[..., :3] * a + alvo[..., :3] * (1 - a)).round().astype(np.uint8)
+        q += 1
+    print(q, "blocos no mapa da área")
     Image.fromarray(base).convert(mapa.mode if mapa.mode != "P" else "RGBA").save(f"{RAIZ}/assets/hud/worldmap.png")
 
 

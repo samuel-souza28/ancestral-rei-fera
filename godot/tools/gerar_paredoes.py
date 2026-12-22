@@ -67,9 +67,14 @@ def celulas(X, Y, dx, dy, sem, p=3):
     gx, gy = np.meshgrid(np.arange(x0, x1, dx), np.arange(y0, y1, dy))
     gx = gx + (np.arange(gx.shape[0]) % 2)[:, None] * dx * 0.5
     P = np.stack([(gx + r.uniform(-.42, .42, gx.shape) * dx).ravel() / dx, (gy + r.uniform(-.42, .42, gy.shape) * dy).ravel() / dy], 1)
-    d, i = cKDTree(P).query(np.stack([X / dx, Y / dy], 1), k=2, p=p, workers=-1)
+    celulas_arv = cKDTree(P)
+    celulas.P = _orig_celulas.P = celulas_arv
+    d, i = celulas_arv.query(np.stack([X / dx, Y / dy], 1), k=2, p=p, workers=-1)
     c = P[i[:, 0]]
     return i[:, 0], (d[:, 1] - d[:, 0]) * min(dx, dy), X / dx - c[:, 0], Y / dy - c[:, 1]
+
+
+_orig_celulas = celulas
 
 
 def rocha(xx, yy, sem):
@@ -106,7 +111,7 @@ class Macico:
         self.xx, self.yy = np.meshgrid(self.X, np.arange(h, dtype=np.float32) + y0)
         self.foot = {}
         self.abismo = np.zeros((h, w), bool)
-        self.escadas, self.cavernas, self.fendas = [], [], []
+        self.escadas, self.cavernas, self.fendas, self.lista_matacoes = [], [], [], []
         self.fora = 0
 
     def fecha(self, plantas):
@@ -198,16 +203,20 @@ class Macico:
                             alvo = int(round(r0 + (yr - r0) * t))
                             f[max(0, yr - 60):alvo + 1, q] = True
                             f[alvo + 1:yr + 61, q] = False
-            self.escadas.append({"k": k, "xt": x if d > 0 else x + run, "xb": x + run if d > 0 else x, "yr": yr, "H": H, "m": meia})
+            self.escadas.append({"k": k, "xt": x if d > 0 else x + run, "xb": x + run if d > 0 else x, "yr": yr, "H": H, "m": meia + 2, "onda": 4.5 if (x // 5) % 2 else -4.5})
             feitos.append(x)
             if len(feitos) >= quantas:
                 break
         if self.nome == 'cordilheira': print(f"  {self.nome}: patamar {k}: {len(feitos)} escada(s) de {len(cand)} lugares possíveis")
 
+    @staticmethod
+    def centro_escada(e, t):
+        t = np.clip(t, 0, 1)
+        return e["xt"] + (e["xb"] - e["xt"]) * t + e["onda"] * np.sin(2 * np.pi * t)
+
     def mascara_escada(self, e, folga=0):
         yy, xx = np.arange(self.h)[:, None], np.arange(self.w)[None]
-        t = np.clip((yy - e["yr"]) / e["H"], 0, 1)
-        c = e["xt"] + (e["xb"] - e["xt"]) * t
+        c = self.centro_escada(e, (yy - e["yr"]) / e["H"])
         return (np.abs(xx - c) <= e["m"] + folga) & (yy > e["yr"] - 3) & (yy <= e["yr"] + e["H"] + 3)
 
     def alcance(self, lv):
@@ -377,6 +386,8 @@ class Macico:
             y0 = col[-1] - H + 1
             comp, larg = H * r.uniform(.45, 1.0), r.uniform(3, 5 + H / 14)
             cx, dx = float(x), r.uniform(-.25, .25)
+            traco = []
+            self.fendas.append((k, traco))
             for i in range(int(comp)):
                 y = y0 + i
                 if y >= self.h:
@@ -384,6 +395,7 @@ class Macico:
                 dx = np.clip(dx + r.normal(0, .12), -.55, .55)
                 cx += dx
                 l = larg * (1 - i / comp) ** .7
+                traco.append((y, cx, l))
                 a0, b0 = int(round(cx - l / 2)), int(round(cx + l / 2))
                 for q in range(a0 - 1, b0 + 2):
                     if 0 <= q < self.w and wl[y, q]:
@@ -394,29 +406,60 @@ class Macico:
                         else:
                             rgb[y, q] = PAL[0] if a0 < q < b0 or l < 3 else PAL[1]
 
-    def _cavernas(self, rgb):
-        for (cx, k, larg, alt) in self.cavernas:
-            x = int(cx - self.x0)
-            wl, v, ult = self.parede(k)
-            col = np.where(wl[:, x])[0] if 0 <= x < self.w else []
-            if len(col) < self.H[k - 1] * .8:
-                continue
-            base = col[-1]
-            for y in range(base - alt - 5, base + 1):
-                for q in range(x - larg - 5, x + larg + 6):
-                    if not (0 <= y < self.h and 0 <= q < self.w) or not wl[y, q]:
+    def poe_cavernas(self, pedidos, dist=420):
+        """pedidos: [(patamar, quantas, faixa de x do mundo ou None, precisa dar para chegar)]"""
+        al = self.alcance(self.niveis())
+        lv = self.niveis()
+        for k, quantas, faixa, chega in pedidos:
+            H = self.H[k - 1]
+            alt = min(int(H * .76), 100)
+            larg = int(alt * .43)
+            f = self.foot[k]
+            cand = []
+            for x in range(larg + 30, self.w - larg - 30, 4):
+                if faixa and not faixa[0] <= x + self.x0 <= faixa[1]:
+                    continue
+                a, b = x - larg - 14, x + larg + 15
+                for y in np.where(f[:-1, x] & ~f[1:, x])[0]:
+                    y1 = max(0, y - 48)
+                    if y + H + 14 >= self.h or y < 20:
                         continue
-                    u, t = (q - x) / larg, (base - y) / alt
-                    u += .10 * np.sin(y * .5 + x) * (1 - t)
-                    e = abs(u) ** 2.4 + max(0, t) ** 2.6
-                    if e < 1:
-                        fundo = np.clip(1 - e, 0, 1)
-                        rgb[y, q] = PAL[1] * (1 - fundo) + np.array([9, 7, 15]) * fundo
-                        if e > .84 and u > 0:
-                            rgb[y, q] = PAL[3]
-                    elif e < 1.42:
-                        ang = np.arctan2(t, u) * 5.2
-                        rgb[y, q] = PAL[1] if abs((ang % 1) - .5) > .42 else PAL[7 if u < .2 else 5]
+                    jan = f[y1:y + 49, a:b]
+                    if not jan[0].all() or jan[-1].any():
+                        continue
+                    rim = jan.sum(0) - 1 + y1
+                    yr = int(np.median(rim))
+                    base = yr + H
+                    if not (lv[yr + 49:base - 49, a:b] == 10 + k).all() or not np.isin(lv[yr - 10:base + 10, a:b], (k, 10 + k, k - 1)).all():
+                        continue
+                    if (lv[base + 5:base + 13, x - larg:x + larg] != k - 1).mean() > .35:
+                        continue
+                    if chega and not al[base + 8:base + 14, x - 8:x + 8].any():
+                        continue
+                    if any(min(e["xt"], e["xb"]) - larg - 52 < x < max(e["xt"], e["xb"]) + larg + 52 and abs(e["yr"] - yr) < H for e in self.escadas):
+                        continue
+                    cand.append((int(np.ptp(rim)), x, yr))
+            n = 0
+            for var, x, yr in sorted(cand):
+                if n >= quantas or any(abs(x - c[0]) < dist for c in self.cavernas):
+                    continue
+                for q in range(x - larg - 50, x + larg + 51):       # nivela a borda em cima da boca
+                    if not 0 <= q < self.w:
+                        continue
+                    c = np.where(f[max(0, yr - 60):yr + 61, q])[0]
+                    if not len(c):
+                        continue
+                    r0 = max(0, yr - 60) + c[-1]
+                    t = np.clip((larg + 50 - abs(q - x)) / 36, 0, 1)
+                    alvo = int(round(r0 + (yr - r0) * t * t * (3 - 2 * t)))
+                    f[max(0, yr - 60):alvo + 1, q] = True
+                    f[alvo + 1:yr + 61, q] = False
+                self.cavernas.append((x, k, larg, alt, yr + H))
+                n += 1
+            print(f"  {self.nome}: {n} caverna(s) na parede {k} ({H * 2} px), boca de {alt * 2} px, {len(cand)} lugares")
+
+    def _cavernas(self, rgb):
+        pass
 
     def _abismos(self, rgb):
         m = self.abismo
@@ -465,6 +508,8 @@ class Macico:
         for e in self.escadas:
             x0, x1 = min(e["xt"], e["xb"]) - 40, max(e["xt"], e["xb"]) + 40
             esc[max(0, e["yr"] - 40):e["yr"] + e["H"] + 45, max(0, x0):x1] = True
+        for c in self.cavernas:
+            esc[max(0, c[4] - 30):c[4] + 30, max(0, c[0] - c[2] - 22):c[0] + c[2] + 22] = True
         for k in range(1, self.K + 1):
             wl, v, _ = self.parede(k)
             pe = wl & (v == self.H[k - 1])
@@ -483,13 +528,14 @@ class Macico:
                     continue
                 if lv[min(self.h - 1, cy + R + 1), xq] not in (k - 1,):
                     continue
+                self._k = k
                 self._matacao(rgb, a, xq, cy, R, r)
 
     def _matacao(self, rgb, a, cx, cy, R, r):
         n = int(r.integers(6, 9))
         ang = np.sort(r.uniform(0, 2 * np.pi, n) * .3 + np.arange(n) * 2 * np.pi / n * .95)
         pts = np.stack([cx + np.cos(ang) * R * r.uniform(.85, 1.15, n), cy + np.sin(ang) * R * .82 * r.uniform(.85, 1.1, n)], 1)
-        m = np.zeros((self.h, self.w), np.uint8)
+        self.lista_matacoes.append((self._k, pts, int(r.integers(1 << 30))))
         y0, x0 = max(0, cy - R - 3), max(0, cx - R - 3)
         sub = np.zeros((2 * R + 8, 2 * R + 8), np.uint8)
         cv2.fillPoly(sub, [np.round(pts - [x0, y0]).astype(np.int32)], 1)
@@ -563,7 +609,7 @@ class Macico:
 
     # ------------------------------------------------------------ saída
     def final(self):
-        img = self.pinta()
+        self.pecas = pintar_paredoes.pinta_tudo(self)
         lv = self.niveis()
         m = self.matacoes & (lv < 10)
         lv[m] = lv[m] + 10
@@ -574,7 +620,7 @@ class Macico:
         for k in range(1, self.K + 1):
             t = self.foot[k]
             print(f"  {self.nome}: patamar {k}: {100 * (al & t).sum() / max(1, t.sum()):.0f}% alcançável")
-        return img, lv
+        return lv
 
 
 def meta(nome, x, y, lv, escadas):
@@ -594,8 +640,21 @@ def meta(nome, x, y, lv, escadas):
     return {"name": nome, "x": x * 2, "y": y * 2, "s": 2, "w": W, "h": H, "stairs": st, "segs": segs}
 
 
-def grava(partes, nome, x, y, img, lv, escadas):
-    cv2.imwrite(f"{RAIZ}/assets/mountains/{nome}.png", cv2.cvtColor(img, cv2.COLOR_RGBA2BGRA))
+TODAS = {}
+
+
+def junta(M):
+    for q, b in M.pecas.items():
+        if q in TODAS:                                   # duas montanhas no mesmo bloco
+            a, c = TODAS[q].astype(np.float32), b.astype(np.float32)
+            k = c[..., 3:] / 255
+            al = c[..., 3:] + a[..., 3:] * (1 - k)
+            rgb = (c[..., :3] * k + a[..., :3] * a[..., 3:] / 255 * (1 - k)) / np.maximum(al / 255, 1e-6)
+            b = np.dstack([rgb, al]).clip(0, 255).astype(np.uint8)
+        TODAS[q] = b
+
+
+def grava(partes, nome, x, y, lv, escadas):
     open(f"{RAIZ}/data/mtn_{nome}.bin", "wb").write(gzip.compress(lv.tobytes(), 9, mtime=0))
     partes.append(meta(nome, x, y, lv, escadas))
 
@@ -720,9 +779,10 @@ def main():
                 if all((al & M.foot[k]).sum() > .45 * M.foot[k].sum() for k in range(1, len(H) + 1)):
                     break
             print(nome, "semente", sem + ten)
-            M.cavernas = [(cx - 210 + sem % 90, 1, 17, 34), (cx + 170, 2, 13, 27)]
-            img, lv = M.final()
-            grava(partes, nome, M.x0, M.y0, img, lv, M.escadas)
+            M.poe_cavernas([(k, 1, None, True) for k in range(2, 5) if H[k - 1] >= 104], 150)
+            lv = M.final()
+            junta(M)
+            grava(partes, nome, M.x0, M.y0, lv, M.escadas)
     if so in (None, "cordilheira"):
         M = cordilheira()
         for cx, cy, rx, ry in ():
@@ -733,7 +793,7 @@ def main():
         M.poe_escadas(2, 4, 480, [(0, 3700)])
         M.poe_escadas(3, 3, 600)
         r = np.random.default_rng(5)
-        M.cavernas = [(1010, 1, 18, 38), (2330, 1, 15, 32), (1650, 2, 22, 48), (520, 2, 16, 36), (4300, 1, 20, 40), (3000, 3, 16, 34)]
+        M.poe_cavernas([(2, 4, (0, 3700), True), (4, 2, (0, 3000), False)])
         # abismos no alto dos patamares largos
         lvl = M.niveis()
         n4 = ruido(M.h, M.w, 26, 88)
@@ -751,23 +811,34 @@ def main():
             if postos >= 9:
                 break
         print("  abismos:", postos)
-        img, lv = M.final()
-        if prev:
-            cv2.imwrite(f"{prev}/cordilheira.png", cv2.cvtColor(img, cv2.COLOR_RGBA2BGRA))
+        lv = M.final()
+        junta(M)
         for nome, x0, y0, x1, y1 in (("norte", 0, 0, 2320, 830), ("nordeste", 2320, 0, 4640, 830), ("leste", 3880, 830, 4640, 2784)):
             sub = lv[y0:y1, x0:x1].copy()
             ids = [i for i in range(len(M.escadas)) if (sub == 20 + i).any()]
             novo = sub.copy()
             for j, i in enumerate(ids):
                 novo[sub == 20 + i] = 20 + j
-            grava(partes, nome, M.x0 + x0, M.y0 + y0, img[y0:y1, x0:x1], novo, [M.escadas[i] for i in ids])
+            grava(partes, nome, M.x0 + x0, M.y0 + y0, novo, [M.escadas[i] for i in ids])
         json.dump([[e["k"], (e["xb"] + M.x0) * 2, (e["yr"] + e["H"] + M.y0) * 2, (e["xt"] + M.x0) * 2, (e["yr"] + M.y0) * 2] for e in M.escadas], open("/tmp/escadas.json", "w"))
         for e in M.escadas:
             print("  escada", e["k"], "pé", (e["xb"] + M.x0) * 2, (e["yr"] + e["H"] + M.y0) * 2, "topo", (e["xt"] + M.x0) * 2, (e["yr"] + M.y0) * 2)
     if so is None:
+        pasta = f"{RAIZ}/assets/mountains"
+        for a in os.listdir(pasta):
+            if a.endswith(".png") and a not in {f"b_{x}_{y}.png" for x, y in TODAS}:
+                os.remove(f"{pasta}/{a}")
+                if os.path.exists(f"{pasta}/{a}.import"):
+                    os.remove(f"{pasta}/{a}.import")
+        for (x, y), b in TODAS.items():
+            cv2.imwrite(f"{pasta}/b_{x}_{y}.png", cv2.cvtColor(b, cv2.COLOR_RGBA2BGRA))
+        json.dump(sorted(TODAS), open(f"{RAIZ}/data/mtn_blocos.json", "w"), separators=(",", ":"))
+        print(len(TODAS), "blocos de arte")
         json.dump(partes, open(f"{RAIZ}/data/mountains.json", "w"), separators=(",", ":"))
         print("total", sum(p["w"] * p["h"] for p in partes) // 1000, "mil pontos")
 
 
+import pintar_paredoes  # noqa: E402
+
 if __name__ == "__main__":
-    main()
+    sys.modules["gerar_paredoes"].main() if "gerar_paredoes" in sys.modules else main()

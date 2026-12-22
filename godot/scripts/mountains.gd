@@ -1,7 +1,6 @@
 class_name Mountains
 extends Node
-# Paredões esculpidos por tools/gerar_paredoes.py: cordilheira (norte, nordeste e leste, uma peça cortada em
-# três imagens), montanha cinza e montanha do corredor. Mapa de níveis por ponto (2 px do mundo): 0 chão;
+# Paredões esculpidos por tools/gerar_paredoes.py e pintar_paredoes.py: cordilheira (norte, nordeste e leste), montanha cinza e montanha do corredor. Mapa de níveis por ponto (2 px do mundo): 0 chão;
 # 1..9 topo do patamar; 11..19 parede (sólida); 20+i escada i (liga a -> b, pode ser diagonal). O Jin só pisa o
 # topo do próprio nível e as escadas dele; bichos usam o nível 0 (a montanha inteira é sólida para eles). Com o
 # Jin atrás de um pedaço mais alto, a pedra é redesenhada por cima dele.
@@ -25,12 +24,10 @@ func _ready() -> void:
 	for d in data:
 		var f := FileAccess.open("res://data/mtn_%s.bin" % d.name, FileAccess.READ)
 		var m := {"name": d.name, "x": float(d.x), "y": float(d.y), "s": float(d.s), "w": int(d.w), "h": int(d.h),
-			"stairs": d.stairs, "segs": d.segs, "lv": f.get_buffer(f.get_length()).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP),
-			"tex": load("res://assets/mountains/%s.png" % d.name)}
-		# drawSmartGround (no chão) e drawAmberRootLayers (por cima das sombras, só com o Jin no chão)
-		m.ground = _sprite(m, -19)
-		m.over = _sprite(m, -12)
+			"stairs": d.stairs, "segs": d.segs, "lv": f.get_buffer(f.get_length()).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)}
 		list.append(m)
+	for b in JSON.parse_string(FileAccess.open("res://data/mtn_blocos.json", FileAccess.READ).get_as_text()):
+		_arte[Vector2i(int(b[0]), int(b[1]))] = true
 	_ov = Node2D.new()
 	_ov.name = "PedraDaMontanha"
 	_ov.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -38,16 +35,68 @@ func _ready() -> void:
 	player.add_child(_ov)
 
 
-func _sprite(m: Dictionary, z: int) -> Sprite2D:
+# ---------- arte em resolução cheia: blocos de 512 px alinhados ao mundo, carregados perto da câmera ----------
+const BLOCO := 512
+var _arte := {}                  # Vector2i(canto no mundo) -> existe
+var _bl := {}                    # Vector2i -> {ground, over, tex}
+var _pedidos := {}               # Vector2i -> true (carregando em segundo plano)
+
+
+static func _caminho(k: Vector2i) -> String:
+	return "res://assets/mountains/b_%d_%d.png" % [k.x, k.y]
+
+
+func _sprite(tex: Texture2D, k: Vector2i, z: int) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = m.tex
+	s.texture = tex
 	s.centered = false
-	s.position = Vector2(m.x, m.y)
-	s.scale = Vector2(m.s, m.s)
+	s.position = Vector2(k)
 	s.z_index = z
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(s)
 	return s
+
+
+func _poe_bloco(k: Vector2i, tex: Texture2D) -> void:
+	# drawSmartGround (no chão) e drawAmberRootLayers (por cima das sombras, só com o Jin no chão)
+	_bl[k] = {"tex": tex, "ground": _sprite(tex, k, -19), "over": _sprite(tex, k, -12)}
+
+
+func _blocos(view: Rect2) -> void:
+	var longe := view.grow(700.0)
+	var x0 := int(floor(longe.position.x / BLOCO))
+	var x1 := int(floor(longe.end.x / BLOCO))
+	var y0 := int(floor(longe.position.y / BLOCO))
+	var y1 := int(floor(longe.end.y / BLOCO))
+	var novos := 0
+	for cy in range(y0, y1 + 1):
+		for cx in range(x0, x1 + 1):
+			var k := Vector2i(cx * BLOCO, cy * BLOCO)
+			if _bl.has(k) or not _arte.has(k):
+				continue
+			var visivel := Rect2(Vector2(k), Vector2(BLOCO, BLOCO)).intersects(view)
+			if not _pedidos.has(k):
+				_pedidos[k] = true
+				ResourceLoader.load_threaded_request(_caminho(k))
+			if visivel or (novos < 1 and ResourceLoader.load_threaded_get_status(_caminho(k)) == ResourceLoader.THREAD_LOAD_LOADED):
+				novos += 1
+				_pedidos.erase(k)
+				_poe_bloco(k, ResourceLoader.load_threaded_get(_caminho(k)))
+	var fica := view.grow(1500.0)
+	for k in _pedidos.keys():
+		if not fica.has_point(Vector2(k) + Vector2(BLOCO, BLOCO) / 2.0) and ResourceLoader.load_threaded_get_status(_caminho(k)) == ResourceLoader.THREAD_LOAD_LOADED:
+			ResourceLoader.load_threaded_get(_caminho(k))
+			_pedidos.erase(k)
+	for k in _bl.keys():
+		var r := Rect2(Vector2(k), Vector2(BLOCO, BLOCO))
+		if not r.intersects(fica):
+			_bl[k].ground.queue_free()
+			_bl[k].over.queue_free()
+			_bl.erase(k)
+			continue
+		var on := r.intersects(view.grow(20.0))
+		_bl[k].ground.visible = on
+		_bl[k].over.visible = on and level <= 0
 
 
 func mtn_at(px: float, py: float, mg: float = 0.0):
@@ -141,10 +190,7 @@ func stair_steer(v: Vector2) -> Vector2:
 
 
 func update(view: Rect2) -> void:
-	for m in list:
-		var on := Rect2(m.x, m.y, m.w * m.s, m.h * m.s).intersects(view.grow(20))
-		m.ground.visible = on
-		m.over.visible = on and level <= 0
+	_blocos(view)
 	_build_ov()
 
 
@@ -189,7 +235,16 @@ func _build_ov() -> void:
 					continue
 				var a := maxi(top, t0)
 				var b := mini(bot, t1)
-				_ov_rects.append([Rect2(m.x + x * s - p.x, m.y + a * s - p.y, s, (b - a) * s), Rect2(x, a, 1, b - a), m.tex])
+				# trecho da coluna em pixels do mundo, cortado nos blocos de arte
+				var wx: float = m.x + x * s
+				var ya: float = m.y + a * s
+				var yb: float = m.y + b * s
+				while ya < yb:
+					var k2 := Vector2i(int(floor(wx / BLOCO)) * BLOCO, int(floor(ya / BLOCO)) * BLOCO)
+					var yf := minf(yb, k2.y + BLOCO)
+					if _bl.has(k2):
+						_ov_rects.append([Rect2(wx - p.x, ya - p.y, s, yf - ya), Rect2(wx - k2.x, ya - k2.y, s, yf - ya), _bl[k2].tex])
+					ya = yf
 	_ov.queue_redraw()
 
 

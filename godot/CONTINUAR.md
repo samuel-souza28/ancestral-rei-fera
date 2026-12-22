@@ -1,6 +1,6 @@
 # Para continuar (passagem de trabalho, 21/12/2026, tarde)
 
-Versão atual: **0.9.19** (código 28) em `export_presets.cfg` e `project.godot`.
+Versão atual: **0.9.20** (código 29) em `export_presets.cfg` e `project.godot`.
 
 ## Pronto e testado (APKs 0.9.10 a 0.9.18 já entregues)
 - **Mapa de Gaia** (`scripts/mapa_mundo.gd`, dados `data/gaia.json`): aberto pelo ícone de mapa-múndi
@@ -13,7 +13,14 @@ Versão atual: **0.9.19** (código 28) em `export_presets.cfg` e `project.godot`
 - **Luz do âmbar à noite tapada pelas árvores da frente**: mapa de profundidade
   (`night_lights.gd: build_depth`, `amber_depth.gdshader`).
 
-## Paredões esculpidos (0.9.19, 21/12 à noite; falta o Samuel ver no Redmi)
+## Pintura em resolução cheia (0.9.20, 21/12 à noite; falta o Samuel ver no Redmi)
+O Samuel APROVOU a arte da rocha da 0.9.19 (não mudar formas nem pedras). Reprovou escadas, bordas e cavernas
+pequenas, e pediu nada pixelado. `tools/pintar_paredoes.py` repinta as mesmas pedras em 1:1 (como a colina): borda de
+blocos com faixa de terra, escadas de lajes tortas com curva, cavernas só em paredes de 208 px ou mais (boca de 158 a 200 px).
+- Arte em `assets/mountains/b_<x>_<y>.png` (512 px, canto no mundo), lista em `data/mtn_blocos.json`; `mountains.gd`
+  carrega em segundo plano perto da câmera (máx. 32 blocos, 32 MB). Níveis continuam a 1 ponto = 2 px.
+
+## Paredões esculpidos (0.9.19)
 Pedido: paredões bem altos, mais patamares, frestas, nada sintético; referências Chrono Trigger, Seiken
 Densetsu 3 e Sea of Stars; só pedra cinza. Os ladrilhos LPC saíram: `tools/gerar_paredoes.py` esculpe tudo ponto
 a ponto (blocos facetados, gargantas, rasgos, cavernas, abismos, escadas diagonais, matacões, musgo, cipós).
