@@ -101,6 +101,8 @@ func _corre() -> void:
 	hud.stick_vector = Vector2.ZERO
 	_ok(await _espera("catarata"), "saiu da caverna")
 	for q in [[800, 670], [600, 740], [440, 830], [370, 950], [430, 1130], [560, 1290], [900, 1310], [1300, 1330], [1620, 1295], [1780, 1262], [1950, 1236], [2110, 1150], [2300, 1000]]:
+		if q[0] == 2300:                         # no caminho ele passa pelo lugar da memória
+			await _lembra()
 		_ok(await _vai(_p("catarata", q[0], q[1])), "ponte e clareira %s" % str(q))
 		if q[0] == 1300:
 			await _foto("10_frente_do_lago")
@@ -143,6 +145,28 @@ func _corre() -> void:
 	get_tree().quit(1 if erros else 0)
 
 
+func _lembra() -> void:
+	var le: Lembranca = it.catarata.lembranca
+	hud.stick_vector = (Vector2(_p("catarata", 2200, 1080)) - jin.global_position).normalized()
+	var l := 6.0
+	while not le.ativa and l > 0.0:
+		await _dorme(0.05)
+		l -= 0.05
+	hud.stick_vector = Vector2.ZERO
+	_ok(le.ativa, "a memória começou")
+	for d in [[0, 3.6], [1, 3.0], [2, 3.4], [2, 7.2], [3, 1.6], [4, 2.4]]:
+		var m2 := 30.0
+		while (le.fala < d[0] or le._t < d[1]) and m2 > 0.0:
+			await _dorme(0.05)
+			m2 -= 0.05
+		await _foto("lembra_%d_%d" % [d[0], int(d[1])])
+	var m3 := 20.0
+	while le.ativa and m3 > 0.0:
+		await _dorme(0.1)
+		m3 -= 0.1
+	_ok(not le.ativa and to._vista.has("lembranca") and not jin.special and hud.visible and jin.modulate == Color.WHITE, "a memória acabou e foi guardada")
+
+
 # CINE=1 com --write-movie: chegada, queda, caverna e a noite, para o vídeo
 func _cine() -> void:
 	if OS.get_environment("CINE") in ["2", "3"]:          # 1: só o som (--write-movie); 2: os quadros, na resolução da janela
@@ -154,6 +178,27 @@ func _cine() -> void:
 	som.on_game_start()
 	m.solar.set_mode("day")
 	to._vista = {"mirante": true, "trilha": true, "caverna": true}
+	if OS.get_environment("CINE") == "4":          # os passos: andar e correr no Bosque, ponte e a memória
+		for c in [[Vector2(1300, 1000), false], [Vector2(5500, 3330), false], [Vector2(5500, 3330), true]]:
+			jin.global_position = c[0]
+			jin._cam.reset_smoothing()
+			hud.run_held = c[1]
+			print("PISO ", som.piso(), " ", Engine.get_process_frames())
+			await _empurra(Vector2(1, 0), 2.6)
+		hud.run_held = false
+		to._vista["catarata"] = true
+		jin.global_position = _p("catarata", 1600, 1290)
+		to.sincroniza()
+		jin._cam.reset_smoothing()
+		await _dorme(0.4)
+		for q in [[1780, 1262], [1950, 1236], [2200, 1080]]:
+			print("PISO ", som.piso(), " ", Engine.get_process_frames())
+			await _vai(_p("catarata", q[0], q[1]), 5.0)
+		while it.catarata.lembranca.ativa:
+			await _dorme(0.2)
+		await _dorme(1.0)
+		get_tree().quit()
+		return
 	if OS.get_environment("CINE") == "3":          # só a ponte, de dia
 		to._vista["catarata"] = true
 		jin.global_position = _p("catarata", 1360, 1290)

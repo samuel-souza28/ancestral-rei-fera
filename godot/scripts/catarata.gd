@@ -51,6 +51,7 @@ var _cortina: ShaderMaterial
 var _resp: CPUParticles2D                     # respingo de quem atravessa a cortina
 var _antes := Vector2.ZERO
 var capim: TallGrass
+var lembranca: Lembranca
 var _ondas: Array = []                        # [ponto na arte, idade, força]
 var _onda_p := Vector2.INF
 var _gota := 1.5
@@ -85,6 +86,10 @@ func monta() -> void:
 	_monta_capim()
 	_monta_ar()
 	_monta_trilha()
+	lembranca = Lembranca.new()
+	lembranca.cat = self
+	add_child(lembranca)
+	lembranca.monta()
 
 
 # o capim alto e as plantas do Bosque, nos lugares que tools/arte_catarata_chao.py sorteou
@@ -590,6 +595,8 @@ func update(_view: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 				_olhar = -1.0
 				it.player.cam_extra = Vector2.ZERO
 				it.player.special = false
+			return
+		if lembranca.update(livre, dt):
 			return
 		if livre and q.x < 22.0:
 			it.vai("bosque", SAIDA, 6, Color(0.86, 0.94, 1.0), 0.7, 1.0)

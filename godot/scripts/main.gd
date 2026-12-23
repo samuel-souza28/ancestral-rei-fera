@@ -598,6 +598,8 @@ func _ready() -> void:
 			var bt: Node = load("res://scripts/bordatest.gd").new()
 			bt.out = a.substr(12)
 			add_child(bt)
+		elif a == "--passostest":
+			add_child(load("res://scripts/passostest.gd").new())
 		elif a == "--raiztest":
 			add_child(load("res://scripts/raiztest.gd").new())
 		elif a.begins_with("--trechofoto="):

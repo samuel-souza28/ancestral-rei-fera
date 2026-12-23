@@ -177,6 +177,14 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `--menutest=pasta` fotografa cinco horas do dia; com MENUFILME=1 grava os quadros do dia passando.
 - Opcional: galho de âmbar no canto de cima à esquerda (prompt 2 do Samuel não veio com a árvore).
 
+## 0.9.66 (código 75): passos gravados de verdade (aprovado)
+- Pacote "Character Footsteps (Dirt & Grass) – Pack 1", Nebula Audio (nebula-audio.itch.io/character-footsteps-rock-grass-pack-1): sem texto de licença; o autor respondeu nos comentários que é livre de royalties, vale em jogo comercial e o crédito é opcional. Está nos Créditos. Os WAV originais não vão para o repositório.
+- `tools/sons_passos.py` corta e iguala; `GameAudio._pisa/piso/toca_passo` toca no contato do pé da animação, por piso (grama, terra, pedra, madeira, neve, água), sem repetir. Teste: `-- --passostest`.
+
+## 0.9.65 (código 74): fase 2 da Catarata, a memória do Jin bebê na clareira (aprovado)
+- `scripts/lembranca.gd` (texto em `FALAS`, lugar em `CESTO`); neve em `tools/arte_lembranca.py`. Roda uma vez, guardada em `torre._vista.lembranca`. Um toque adianta a fala. Teste dentro de `--cattest`.
+- Falta: fase 3 (monstros de gelo e cristal) e fase 4 (chefe guardião).
+
 ## 0.9.64 (código 73): cristais da trilha fora da borda da montanha, com terra em volta da base (aprovado)
 - Posições em `Catarata.TRILHA`; terra em `tools/arte_cristais.py` (`terra()`); `troca_arvores.py` tira as plantas de baixo deles.
 

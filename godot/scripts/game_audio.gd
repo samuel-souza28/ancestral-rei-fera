@@ -47,7 +47,7 @@ var _pending: Array = []         # [hora, Callable] (setTimeout dos efeitos)
 var _air := false
 var _px := 0.0
 var _py := 0.0
-var _step := 0.0
+var _pe := -1                    # último pé que encostou
 var _next_bird := 0.0
 var _next_cricket := 0.0
 var _next_frog := 0.0
@@ -362,6 +362,90 @@ func _load_files() -> void:
 		_sfx_files[g] = L
 
 
+# ---------- passos (tools/sons_passos.py: pacote da Nebula Audio) ----------
+var _passos := {}                # grupo -> sons
+var _saco := {}                  # grupo -> sorteio sem repetir
+var _chao := []                  # [larg, alt, bits] do Bosque e das Cataratas: 1 = grama
+
+
+func _le_passos() -> void:
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/passos.json"))
+	for g in j:
+		_passos[g] = j[g].map(func(f): return load("res://assets/sfx/passos/" + f))
+	var b := FileAccess.get_file_as_bytes("res://data/passos_chao.bin")
+	var o := 0
+	for k in 2:
+		var w := b.decode_u16(o)
+		var h := b.decode_u16(o + 2)
+		var n := (w * h + 7) / 8
+		_chao.append([w, h, b.slice(o + 4, o + 4 + n)])
+		o += 4 + n
+
+
+func _grama(k: int, x: float, y: float) -> bool:
+	if _chao.is_empty():
+		_le_passos()
+	var c: Array = _chao[k]
+	var cx := int(floor(x / 16.0))
+	var cy := int(floor(y / 16.0))
+	if cx < 0 or cy < 0 or cx >= int(c[0]) or cy >= int(c[1]):
+		return true
+	var i := cy * int(c[0]) + cx
+	return (c[2][i >> 3] >> (i & 7)) & 1 == 1
+
+
+# em que o Jin está pisando
+func piso() -> String:
+	var player: Node2D = main.get_node("YSort/Jin")
+	var p: Vector2 = player.global_position
+	if na_poca or player.get("_wet"):
+		return "agua"
+	match dentro:
+		"salao", "caverna": return "pedra"
+		"lab": return "madeira"
+		"jardim", "colina": return "grama"
+		"catarata":
+			var q := Interior.na_arte("catarata", p)
+			if Geometry2D.is_point_in_polygon(q, PackedVector2Array(Catarata.PONTE)):
+				return "madeira"
+			var d := p - Interior.SALAS.catarata[0]
+			return "grama" if _grama(1, d.x, d.y) else "terra"
+	if main.torre and main.torre.ativo:
+		return "neve" if main.mountains.level == 3 else "pedra"
+	if main.river and main.river.foot_zone(p.x, p.y) == 5 and main.river.zone_at(p.x, p.y) != 5:
+		return "madeira"           # ponte e tronco caído
+	return "grama" if _grama(0, p.x, p.y + 1024.0) else "terra"
+
+
+# jeito: "anda", "corre" ou "cai"
+func _pisa(jeito: String) -> void:
+	if _passos.is_empty():
+		_le_passos()
+	if sfx_level <= 0.0:
+		return
+	var onde := piso()
+	var db := {"anda": -10.0, "corre": -8.0, "cai": -6.0}[jeito] as float
+	if onde == "agua":
+		hit(0.16 if jeito != "cai" else 0.24, 0.065 if jeito == "anda" else 0.10, randf_range(1100, 1700), 420, 1.6, "bandpass")
+		onde = "terra"
+		db -= 7.0
+	var g := onde + "_" + jeito if onde in ["grama", "terra"] else onde
+	toca_passo(g, db)
+
+
+var passos_dados := 0
+func toca_passo(g: String, db: float, tom := 1.0) -> void:
+	passos_dados += 1
+	if _passos.is_empty():
+		_le_passos()
+	var s: Array = _saco.get(g, [])
+	if s.is_empty():
+		s = range(_passos[g].size())
+		s.shuffle()
+	_play_stream(_passos[g][s.pop_back()], db + randf_range(-1.8, 1.0), tom * randf_range(0.94, 1.06))
+	_saco[g] = s
+
+
 # sfxGate: no máximo `mx` sons da categoria tocando, com `gap` s entre eles
 var _gates := {}
 func gate(cat: String, mx: int, gap: float, dur: float) -> bool:
@@ -570,27 +654,21 @@ func _frame(dt: float) -> void:
 		_py = player.position.y
 		if not _water.playing:
 			_water.play()
-	var airborne := false     # o pulo ainda não existe no Godot
+	var airborne: bool = player.jump_z > 0.0 or player.jump_v > 0.0
+	if _air and not airborne:
+		_pisa("cai")
 	_air = airborne
 	var dx := player.position.x - _px
 	var dy := player.position.y - _py
 	_px = player.position.x
 	_py = player.position.y
 	if player.moving and not airborne:
-		_step += Vector2(dx, dy).length()
-		var stride := 46.0 if player.running else 30.0
-		if _step >= stride:
-			_step = 0.0
-			if na_poca:
-				hit(0.16, 0.10 if player.running else 0.065, randf_range(1100, 1700), 420, 1.6, "bandpass")
-			elif dentro == "salao" or dentro == "caverna":
-				hit(0.08, 0.085 if player.running else 0.055, randf_range(700, 950), 260, 1.0, "lowpass")      # pedra
-			elif dentro == "lab":
-				hit(0.10, 0.10 if player.running else 0.065, randf_range(230, 330), 95, 1.4, "lowpass")        # tábuas
-			elif no_pico and main.mountains.level == 3:
-				hit(0.09, 0.05 if player.running else 0.034, 1900, 900, 1.1, "bandpass")      # neve
-			else:
-				hit(0.07, 0.07 if player.running else 0.045, randf_range(300, 500), 140, 1.0, "lowpass")
+		# o som sai quando o pé encosta no chão na animação (dois contatos por ciclo)
+		var fase: float = (player.run_phase - 0.11) if player.running else (player.walk_phase - 0.33)
+		var pe := int(floor(fposmod(fase, 1.0) * 2.0))
+		if pe != _pe and _pe >= 0 and Vector2(dx, dy).length() > 0.05:
+			_pisa("corre" if player.running else "anda")
+		_pe = pe
 		if now >= _next_rustle:
 			for t in main.visible_trees:
 				if Vector2(float(t.x) - player.position.x, float(t.y) - player.position.y).length_squared() < 70.0 * 70.0:
@@ -598,7 +676,7 @@ func _frame(dt: float) -> void:
 					_next_rustle = now + randf_range(0.45, 0.9)
 					break
 	else:
-		_step = 0.0
+		_pe = -1 if not player.moving else _pe
 	var solar = main.solar
 	if now >= _solar_t and solar:
 		_solar_t = now + 0.5
