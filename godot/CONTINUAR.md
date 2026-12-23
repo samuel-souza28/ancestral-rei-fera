@@ -177,6 +177,9 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `--menutest=pasta` fotografa cinco horas do dia; com MENUFILME=1 grava os quadros do dia passando.
 - Opcional: galho de âmbar no canto de cima à esquerda (prompt 2 do Samuel não veio com a árvore).
 
+## 0.9.64 (código 73): cristais da trilha fora da borda da montanha, com terra em volta da base (aprovado)
+- Posições em `Catarata.TRILHA`; terra em `tools/arte_cristais.py` (`terra()`); `troca_arvores.py` tira as plantas de baixo deles.
+
 ## 0.9.63 (código 72): raízes com oclusão e colisão de verdade; nada nasce em cima delas (aprovado)
 - `tools/raizes.py` (depois de arte_arvores.py, antes de troca_arvores.py) fatia as raízes por profundidade e marca as partes que barram; `scripts/raizes.gd` monta e confere. O nó da árvore é um contêiner com y_sort; tronco e copa ficam em `get_meta("meio")`.
 - `tools/troca_arvores.py` também tira plantas e tufos de cima das raízes (Bosque e Cataratas). Teste: `-- --raiztest`.

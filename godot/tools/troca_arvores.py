@@ -209,7 +209,10 @@ for n, i in info.items():
     z |= (np.hypot((xx - i["pe"][0]) / i["raio"][0], (yy - i["pe"][1]) / i["raio"][1]) < .92).astype(np.uint8)
     k = 2 if n == "angelim" else 1
     ZONA[n] = cv2.dilate(z, np.ones((15 * k, 29), np.uint8), anchor=(14, 15 * k - 3)) > 0      # para os lados e na frente, onde o tufo cobriria a raiz
+CR = [(float(m[2]), float(m[3]), float(m[4]) * cv2.imread(R + f"assets/catarata/p_cristal_{m[1]}.png", -1).shape[1] * .5) for m in re.finditer(r'\["(\w)", Vector2\((\d+), (\d+)\), ([\d.]+)\]', src[src.index("const TRILHA"):].split("\n")[0])]
 def livre(x, y):
+    for X, Y, l in CR:                                                        # nem na base dos cristais da trilha
+        if ((x - X) / (l + 20)) ** 2 + ((y - Y - 8) / 34) ** 2 < 1: return False
     for n, X, Y, e_ in solo:
         if abs(x - X) > 700 or abs(y - Y) > 320: continue
         z = ZONA[n]; u, v = int((x - X) / e_ + info[n]["pe"][0] + 40), int((y - Y) / e_ + info[n]["pe"][1])

@@ -40,7 +40,7 @@ func _corre() -> void:
 		await _dorme(4.0)
 		await _foto("01_trilha_lago")
 		_ok(to._vista.has("trilha"), "aviso da trilha")
-		for q in [Vector2(7770, 1500), Vector2(7750, 1850), Vector2(7760, 2200), Vector2(7750, 2520), Vector2(7900, 2920), Vector2(8250, 2960), Vector2(8600, 2960), Vector2(8880, 2960)]:
+		for q in [Vector2(7770, 1500), Vector2(7812, 1650), Vector2(7812, 1740), Vector2(7780, 1900), Vector2(7780, 2230), Vector2(7826, 2300), Vector2(7826, 2380), Vector2(7750, 2520), Vector2(7745, 2650), Vector2(7900, 2920), Vector2(8250, 2960), Vector2(8600, 2960), Vector2(8880, 2960)]:
 			_ok(await _vai(q, 14.0), "trilha %s" % q)
 		await _dorme(1.0)
 		await _foto("02_vao")

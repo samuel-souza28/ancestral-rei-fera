@@ -35,7 +35,7 @@ const PINHEIROS := [["pinheiro_neve", Vector2(42, 1184), 470.0, 0], ["pinheiro_f
 const ALTAR := Vector2(1285, 560)
 const POCO := [Vector2(1725, 852), 300.0, 140.0]
 # a trilha no Bosque: [cristal, lugar, tamanho]
-const TRILHA := [["p", Vector2(7900, 1010), 0.20], ["p", Vector2(7896, 1290), 0.24], ["f", Vector2(7806, 1690), 0.26], ["p", Vector2(7950, 1996), 0.28], ["m", Vector2(7842, 2330), 0.26], ["p", Vector2(7870, 2590), 0.30], ["m", Vector2(8060, 2850), 0.32], ["f", Vector2(8330, 3090), 0.36], ["m", Vector2(8600, 2835), 0.36], ["g", Vector2(8890, 3120), 0.40], ["g", Vector2(8960, 2790), 0.44]]
+const TRILHA := [["p", Vector2(7900, 1010), 0.20], ["p", Vector2(7858, 1290), 0.24], ["f", Vector2(7744, 1694), 0.26], ["p", Vector2(7862, 2004), 0.28], ["m", Vector2(7756, 2336), 0.26], ["p", Vector2(7806, 2606), 0.30], ["m", Vector2(8060, 2850), 0.32], ["f", Vector2(8330, 3090), 0.36], ["m", Vector2(8600, 2862), 0.36], ["g", Vector2(8890, 3120), 0.40], ["g", Vector2(8984, 2812), 0.44]]
 
 # o tronco é deitado na diagonal: seis fatias, cada uma com o próprio pé, para o Jin passar por trás ou pela frente sem atravessar
 const TRONCO := [Vector2(1160, 1416), 0.30, [530, 532, 490, 440, 404, 365]]
@@ -385,6 +385,12 @@ func _monta_trilha() -> void:
 		sp.offset = Vector2(0, -sp.texture.get_height() / 2.0 + 24.0)
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		n.add_child(sp)
+		var te := Sprite2D.new()                  # terra remexida em volta: a pedra sai do chão
+		te.texture = _tex("p_cristal_terra")
+		te.scale = Vector2.ONE * sp.texture.get_width() * float(d[2]) * 1.5 / te.texture.get_width()
+		te.position = Vector2(0, -5)
+		te.z_index = -4
+		n.add_child(te)
 		var so := Sprite2D.new()
 		so.texture = it.torre._floco
 		so.modulate = Color(0.02, 0.04, 0.03, 0.5)

@@ -25,3 +25,17 @@ for sala, L in C.items():
         al = k + r * (1 - k); c = (cor * k[..., None] + q[..., :3] * (r * (1 - k))[..., None]) / np.maximum(al, 1e-3)[..., None]; ys, xs = np.nonzero(al > .02); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         cv2.imwrite(p, np.uint8(np.clip(np.dstack([c, al * 255]), 0, 255))[y0:y1, x0:x1]); i["x"], i["y"] = (a0[0] + x0) / K, (a0[1] + y0) / K
 json.dump(J, open(R + "data/catarata_arte.json", "w"), default=float)
+
+
+def terra():
+    """terra remexida com capim na beira, por baixo dos cristais da trilha"""
+    import cv2, numpy as np, os
+    R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/"
+    rg = np.random.default_rng(12); W, H = 320, 150
+    def r(c): a = rg.random((int(H / c) + 3, int(W / c) + 3)).astype(np.float32); return np.clip(cv2.resize(a, (W, H), interpolation=cv2.INTER_CUBIC), 0, 1)
+    def liso(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); ro = np.hypot((xx - W / 2) / (W * .43), (yy - H / 2) / (H * .40))
+    a = liso(1.12, .62, ro + (r(20) - .5) * .5 + (r(7) - .5) * .3)
+    c = np.float32([20, 32, 60]) * (.62 + .55 * r(7) + .35 * r(3))[..., None]
+    so = liso(.95, .3, ro) * .6; c = c * (1 - so[..., None])
+    cv2.imwrite(R + "assets/catarata/p_cristal_terra.png", np.uint8(np.clip(np.dstack([c, a * .95 * 255]), 0, 255)))
