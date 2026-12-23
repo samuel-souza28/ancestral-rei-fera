@@ -37,13 +37,13 @@ func _ready() -> void:
 	_base.texture = load("res://assets/giant/base.png")
 	_base.centered = false
 	_base.position = tl
-	_base.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_base.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_node.add_child(_base)
 	_leaf = Sprite2D.new()
 	_leaf.texture = load("res://assets/giant/leaf.png")
 	_leaf.centered = false
 	_leaf.position = tl
-	_leaf.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_leaf.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://scripts/giant_sway.gdshader")
 	_mat.set_shader_parameter("size", Vector2(G.cvw, G.cvh))
@@ -60,15 +60,15 @@ func _ready() -> void:
 	_sign.offset = Vector2(roundf(S.x - S.cx) - S.x, roundf(S.y - S.h) - S.y)
 	_sign.scale = Vector2(float(S.w) / float(S.cvw), float(S.h) / float(S.cvh))
 	_sign.offset /= _sign.scale
-	_sign.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sign.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ysort.add_child(_sign)
 	# terra nua sob o angelim (drawGiantSoil, desenhada antes da cena, junto das raízes do âmbar)
 	_soil = Sprite2D.new()
 	_soil.name = "SoloAngelim"
 	_soil.texture = load("res://assets/giant/soil.png")
 	_soil.centered = false
-	_soil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_soil.position = Vector2(roundf(G.x - _soil.texture.get_width() / 2.0), roundf(G.y - 70 - _soil.texture.get_height() / 2.0))
+	_soil.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_soil.position = tl + _node.position + Vector2(G.solo[0], G.solo[1])
 	_soil.z_index = -15
 	add_child(_soil)
 
@@ -80,7 +80,7 @@ func register_shadows(sh: ShadowPass) -> void:
 	var sv := float(G.h) / float(gj.H0)
 	sh.add_extra({"key": "giant", "tex": load("res://assets/giant/shadow_round.png"), "W": int(gj.W), "H": int(gj.H),
 		"left": float(G.x) - float(G.cx) - float(gj.P) * s, "top": float(G.y) - float(G.h) - float(gj.P) * sv,
-		"s": s, "sv": sv, "gy": float(G.y) - float(G.h) + 1120.0, "F": [1.0], "sway": _shadow_sway})
+		"s": s, "sv": sv, "gy": float(G.y) - float(G.h) + float(G.pey) + 14.0, "F": [1.0], "sway": _shadow_sway})
 	var stex: Texture2D = load("res://assets/giant/sign_mask.png")
 	sh.add_extra({"key": "sign", "tex": stex, "W": stex.get_width(), "H": stex.get_height(),
 		"left": float(S.x) - float(S.cx), "top": float(S.y) - float(S.h), "s": float(S.w) / stex.get_width(),
@@ -122,7 +122,7 @@ func in_front(x: float, y: float) -> bool:
 	var c := int(floor((x - (float(G.x) - float(G.cx))) / float(COL.c)))
 	if c < 0 or c >= int(COL.cols) or int(COL.front[c]) < 0:
 		return false
-	return ly >= (int(COL.front[c]) + 1) * float(COL.c) - 1.0
+	return ly >= (int(COL.front[c]) - 1) * float(COL.c)      # folga: dentro do tronco ele nunca está
 
 
 func blocked_at(px: float, py: float) -> bool:

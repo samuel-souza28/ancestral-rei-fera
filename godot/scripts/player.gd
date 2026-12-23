@@ -353,11 +353,10 @@ func _blocked(px: float, py: float, ball := false) -> bool:
 	if giant and giant.blocked_at(px, py):
 		return true
 	for t in trees:
-		if absf(py - t.y) > 120.0 or absf(px - t.x) > t.w / 2.0 + 20.0:
+		if absf(py - t.y) > 190.0 or absf(px - t.x) > t.w / 2.0 + 20.0:
 			continue
-		var big: bool = int(t.v) == 5 or int(t.v) == 6
-		var fw := 24.0 if big else FOOT_W
-		var fh := 12.0 if big else FOOT_H
+		var fw := FOOT_W
+		var fh := FOOT_H
 		if _foot_hits_poly(t.get("_poly", null) if t.has("_poly") else _poly_of(t), px, py, fw, fh):
 			return true
 	return false

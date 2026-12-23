@@ -25,7 +25,7 @@ func _process(dt: float) -> void:
 			step = 2
 			var t0 := Time.get_ticks_usec()
 			top.open_map()
-			print("abrir o mapa levou %.1f ms, shader %s" % [(Time.get_ticks_usec() - t0) / 1000.0, top._map_blur.material.shader.resource_path])
+			print("abrir o mapa levou %.1f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
 			acc = 0.0
 			n = 0
 	elif step == 2:
@@ -35,7 +35,7 @@ func _process(dt: float) -> void:
 			print("mapa aberto: %.2f ms" % (acc / n * 1000.0))
 			print("clima: ", m.weather.state_text, " | ", m.weather.reason)
 			_shot("1_mapa")
-			top._map.visible = false
+			top._map.fechar()
 			step = 3
 	elif step == 3 and t > 9.5:
 		step = 4

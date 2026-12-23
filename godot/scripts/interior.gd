@@ -768,7 +768,6 @@ func poe(s: String) -> void:
 		main.fire.luz_fixa = []
 		main.fire.penumbra = 0.55 if s == "salao" or s == "caverna" else 0.0
 	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else (3 if s == "caverna" else (4 if s == "catarata" else 0)))
-	main.regiao_no_mapa(s)
 	for k in catarata._po:
 		catarata._po[k].visible = false
 	if GameAudio.current:

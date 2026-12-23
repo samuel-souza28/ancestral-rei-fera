@@ -222,7 +222,7 @@ func update(v: Rect2) -> void:
 		if pose.x + size < view.position.x or pose.x - size > view.end.x or draw_y + size * 0.2 < view.position.y or draw_y - size > view.end.y:
 			continue
 		var wading: bool = a.tree == null and pose.lift < 2 and river != null and river.zone_at(pose.x, pose.y) <= 3
-		var sort_y: float = (float(a.tree.y) + 0.5) if a.tree != null else pose.y + 1.0
+		var sort_y: float = (float(a.tree.get("sy", a.tree.y)) + 1.0) if a.tree != null else pose.y + 1.0
 		if fruit and a.species != "heron":
 			fruit.note_flyer(pose.x, draw_y)
 		if thin and not NightThin.keep(a):

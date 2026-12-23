@@ -43,7 +43,7 @@ func add_tree_nests(t: Dictionary) -> void:
 		_chick_tex = load("res://assets/nests/chick.png")
 	for n in _by_tree[key]:
 		var holder := Node2D.new()
-		holder.position = Vector2(t.x, t.y)   # ordena junto com a árvore (logo depois dela)
+		holder.position = Vector2(t.x, float(t.get("sy", t.y)) + 0.5)   # ordena junto com a árvore (logo depois dela)
 		ysort.add_child(holder)
 		var R: Array = _nest_rects.nest[int(n.nest)]
 		var w := 34.0
@@ -105,9 +105,9 @@ func setup_hives() -> void:
 		spr.centered = false
 		spr.scale = Vector2(w / tex.get_width(), hh / tex.get_height())
 		if hv.kind == "hang":
-			node.position = Vector2(hv.x, float(hv.y) + 1.0)
+			node.position = Vector2(hv.x, float(hv.get("sy", hv.y)) + 1.0)
 			var pivot := Node2D.new()
-			pivot.position = Vector2(0, -1)
+			pivot.position = Vector2(0, float(hv.y) - node.position.y)
 			node.add_child(pivot)
 			var line := Line2D.new()
 			line.points = PackedVector2Array([Vector2.ZERO, Vector2(0, float(hv.len))])

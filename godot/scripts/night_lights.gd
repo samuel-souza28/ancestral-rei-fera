@@ -179,7 +179,7 @@ func _copia_silhueta(n: Node2D) -> Node2D:
 		if not (c is Sprite2D):
 			continue
 		var s: Sprite2D = c
-		if s.material is ShaderMaterial and (s.material as ShaderMaterial).shader.resource_path.ends_with("amber_glow.gdshader"):
+		if s.has_meta("brilho") or s.has_meta("chao"):
 			continue
 		var k := Sprite2D.new()
 		k.texture = s.texture
@@ -274,7 +274,7 @@ func _amber_night(night: float, clock: float) -> void:
 		var lp: float = t.get("lp", 0.0)
 		var pulse := 0.5 + 0.5 * sin(clock * (1.25 + lp * 0.4) + lp * 6.283)
 		var slow := 0.5 + 0.5 * sin(clock * 0.6 + lp * 4.0)
-		var cut: bool = py > float(t.y)
+		var cut: bool = py > float(t.get("sy", t.y))
 		var pe: float = float(t.get("sy", t.y))
 		# halos das gemas (amberPaintHalos)
 		var i := 0

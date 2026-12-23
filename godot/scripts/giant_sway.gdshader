@@ -14,7 +14,7 @@ void fragment() {
 		float y0 = floor(y / 8.0) * 8.0;
 		float hh = min(8.0, sway_y - y0);
 		float k = 0.3 + 0.7 * pow(1.0 - (y0 + hh / 2.0) / sway_y, 1.35);
-		float off = floor(amp * k * (sin(t * rate + y0 * 0.0055) + 0.35 * sin(t * rate * 2.3 + 1.7 + y0 * 0.009)) + 0.5);
+		float off = (amp * k * (sin(t * rate + y0 * 0.0055) + 0.35 * sin(t * rate * 2.3 + 1.7 + y0 * 0.009)));
 		vec2 uv = vec2(UV.x - off / size.x, UV.y);
 		COLOR = (uv.x < 0.0 || uv.x > 1.0) ? vec4(0.0) : texture(TEXTURE, uv);
 	}

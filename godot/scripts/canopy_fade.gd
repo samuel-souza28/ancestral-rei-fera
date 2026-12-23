@@ -14,7 +14,9 @@ var _cf := {}                  # índice -> nível atual
 
 
 func _ready() -> void:
-	for v in range(11):
+	for v in range(23):
+		if not FileAccess.file_exists("res://data/sil/sil_%d.bin" % v):
+			continue
 		var f := FileAccess.open("res://data/sil/sil_%d.bin" % v, FileAccess.READ)
 		if f == null:
 			continue
@@ -22,6 +24,17 @@ func _ready() -> void:
 		_sil[v] = {"w": b.decode_u16(0), "h": b.decode_u16(2), "bits": b.slice(4)}
 
 
+# outras árvores altas (frutíferas, pinheiros das Cataratas): mesmo furo; a lista do mundo fica como está
+func junta(t: Dictionary, n: Node2D) -> void:
+	if not _minhas:
+		trees = trees.duplicate()
+		nodes = nodes.duplicate()
+		_minhas = true
+	trees.append(t)
+	nodes.append(n)
+
+
+var _minhas := false
 func _alpha_on(v: int, fx: float, fy: float) -> bool:
 	if not _sil.has(v):
 		return true
@@ -35,7 +48,7 @@ func _alpha_on(v: int, fx: float, fy: float) -> bool:
 
 
 func _target(t: Dictionary, px: float, py: float) -> float:
-	if py >= float(t.y) - 2.0:
+	if py >= float(t.get("sy", t.y)) - 2.0:
 		return 0.0
 	var w: float = t.w
 	var h: float = t.h

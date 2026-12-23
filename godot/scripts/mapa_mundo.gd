@@ -55,6 +55,7 @@ var _painel: PanelContainer
 var _p_nome: Label
 var _p_sub: Label
 var _p_dados: GridContainer
+var _p_rola: Rolagem
 var _b_entrar: Button
 var _b_marcar: Button
 var _meta: Label
@@ -101,6 +102,10 @@ func abrir() -> void:
 	if not pronto:
 		_carregar()
 	visible = true
+	_descobre()
+	cam = _ponto_jin()
+	z = _z_cobre() * 2.4
+	_marcar_selecao({})
 	_atualizar_meta()
 	if _tween:
 		_tween.kill()
@@ -441,6 +446,7 @@ func _montar_lista() -> void:
 	var vs := _sobre.size
 	var zc := _z_cobre()
 	var escala := clampf(0.85 + (z / zc) * 0.08, 0.9, 1.3)
+	var aqui: String = _regiao_jin().id
 	for id in regs:
 		var r: Dictionary = regs[id]
 		var conhecido: bool = not com_nevoa or r.conhecimento != "UNKNOWN"
@@ -449,14 +455,14 @@ func _montar_lista() -> void:
 			var tipo := {"Capital": "capital", "Cidade": "cidade"}.get(a.tipo, "vila") as String
 			itens.append([a.celula, tipo, a.nome, a.tipo + (" (futuro)" if a.get("futuro", false) else "")])
 		if r.fixa == "bosque_de_ambar":
-			itens.append([r.marcos[0].celula, "bosque", r.nome, "o Jin está aqui"])
+			itens.append([r.marcos[0].celula, "bosque", r.nome, "o Jin está aqui" if id == aqui else ""])
 		elif r.nome == "Reino Desconhecido":
 			itens.append([null, "corrompido", r.nome, ""])
 		elif r.nome != null and r.assentamentos.is_empty():
 			var tipo_m := "marco"
 			for p in r.pontos_de_interesse:
 				tipo_m = {"torre": "torre", "cachoeira": "catarata", "portao": "portao"}.get(p.tipo, tipo_m)
-			itens.append([r.marcos[0].celula, tipo_m, r.nome, ""])
+			itens.append([r.marcos[0].celula, tipo_m, r.nome, "o Jin está aqui" if id == aqui else ""])
 		if z > zc * 2.6 and conhecido:
 			for p in r.pontos_de_interesse:
 				if p.tipo in ["ruinas", "pedra_runica", "moinho"]:
@@ -501,6 +507,7 @@ func _desenhar_sobre() -> void:
 	for id in marcadas:
 		if regs.has(id) and (not com_nevoa or regs[id].conhecimento != "UNKNOWN" or regs[id].fixa != null):
 			_bandeira(_tela(_vec(regs[id].centro)))
+	MapaLugar.pino(_sobre, _tela(_ponto_jin()), _retrato_jin, 17.0, t, NAN)
 	for m in _lista:
 		if m[5] != "":
 			var y: float = m[2] + fs + 1.0
@@ -612,6 +619,7 @@ func _texto(s: String, p: Vector2, fs: int, cor: Color) -> void:
 # quando ele aparece na tela. Tocar na do norte mostra Gaia inteira; tocar na do Jin voa até ele.
 const ROSA_D := 58.0
 var _rosa_tex := {}
+var _retrato_jin: Texture2D = preload("res://assets/hud/jin_medalhao.png")
 var _rosa_norte: Control
 var _rosa_jin: Control
 var _ang := {"norte": 0.0, "jin": 0.0}
@@ -658,7 +666,7 @@ func _tocar_rosa(tipo: String) -> void:
 	if tipo == "norte":
 		_voar(Vector2(float(M.largura), float(M.altura)) / 2.0, 0.01)
 	else:
-		_voar(_local_regiao(_regiao_jin()), _z_cobre() * 3.4)
+		_voar(_ponto_jin() + Vector2(110.0 / (_z_cobre() * 3.4), 0), _z_cobre() * 3.4)      # um pouco à esquerda, fora do painel
 		_marcar_selecao(_regiao_jin())
 
 
@@ -667,14 +675,59 @@ func _sacudir_rosas() -> void:
 	_vel["jin"] = -4.0
 
 
-# região em que o Jin está agora (o jogo troca quando ele entrar em outra; hoje é o Bosque de Âmbar)
-var regiao_do_jin := ""
-
-
+# região em que o Jin está agora, perguntada ao jogo na hora (main.onde_jin)
 func _regiao_jin() -> Dictionary:
-	if regiao_do_jin != "" and regs.has(regiao_do_jin):
-		return regs[regiao_do_jin]
-	return _bosque()
+	var main: Node = top.get("main") if top else null
+	return regs[main.onde_jin().regiao] if main else _bosque()
+
+
+# o ponto exato do Jin em Gaia: anda dentro da região junto com ele, sem nunca sair dela
+func _ponto_jin() -> Vector2:
+	var r := _regiao_jin()
+	var c := _vec(r.centro)
+	var main: Node = top.get("main") if top else null
+	var d: Vector2 = main.onde_jin().no_mundo if main else Vector2.ZERO
+	for i in 10:
+		var p := c + d * (1.0 - i * 0.1)
+		if _regiao_em(p) == r.id:
+			return p
+	return c
+
+
+# lugares que o Jin já visitou deixam de ser névoa
+func _descobre() -> void:
+	var main: Node = top.get("main") if top else null
+	if main == null:
+		return
+	var v: Dictionary = main.torre._vista
+	var ir := [main.onde_jin().regiao]
+	if v.has("mirante"):
+		ir.append("R054")
+	if v.has("catarata"):
+		ir.append("R154")
+	var mudou := false
+	for id in ir:
+		if regs[id].conhecimento != "EXPLORED":
+			regs[id].conhecimento = "EXPLORED"
+			mudou = true
+	if mudou:
+		_nevoa.mesh = _malha_nevoa()
+		_terreno.mesh = _malha_terreno()
+
+
+# quantas regiões separam o Jin desta
+func _distancia(id: String) -> int:
+	var fila := [_regiao_jin().id]
+	var d := {fila[0]: 0}
+	while not fila.is_empty():
+		var a = fila.pop_front()
+		if a == id:
+			return d[a]
+		for v in regs[a].vizinhas:
+			if not d.has(v):
+				d[v] = d[a] + 1
+				fila.append(v)
+	return -1
 
 
 # o lugar da região no mapa: onde fica o medalhão dela (ou o centro, se ela não tiver medalhão)
@@ -687,7 +740,7 @@ func _local_regiao(r: Dictionary) -> Vector2:
 
 # a agulha sai da própria rosa e aponta para esse lugar na tela, esteja ele visível ou não
 func _alvo_jin() -> float:
-	var sp := _tela(_local_regiao(_regiao_jin()))
+	var sp := _tela(_ponto_jin())
 	_jin_na_tela = Rect2(Vector2.ZERO, _area.size).grow(-20.0).has_point(sp)
 	var v := sp - (_rosa_jin.position + _rosa_jin.size / 2.0)
 	if v.length() < 4.0:
@@ -890,8 +943,7 @@ func _entrada_area(e: InputEvent) -> void:
 		_aplicar_cam()
 
 
-func _tocar(sp: Vector2) -> void:
-	var p := _mapa(sp)
+func _regiao_em(p: Vector2) -> String:
 	var rf := p.y / (R * 1.5)
 	var qf := p.x / (R * sqrt(3.0)) - rf / 2.0
 	var q := roundi(qf)
@@ -906,8 +958,13 @@ func _tocar(sp: Vector2) -> void:
 	elif dr > ds:
 		r = -q - rs
 	var c = por_qr.get(Vector2i(q, r))
-	if c != null:
-		_marcar_selecao(regs[c.regiao])
+	return c.regiao if c != null else ""
+
+
+func _tocar(sp: Vector2) -> void:
+	var id := _regiao_em(_mapa(sp))
+	if id != "":
+		_marcar_selecao(regs[id])
 		_som("tocar")
 
 
@@ -930,8 +987,8 @@ func _marcar_selecao(r: Dictionary) -> void:
 		var agua := "mar aberto" if r.bioma == "mar" else ("rio" if r.rio else "")
 		if r.biomas.has("lago"):
 			agua += " e lago" if agua != "" else "lago"
-		var di = r.distancia_inicio
-		var dist := "—" if di == null else ("o Jin está aqui" if int(di) == 0 else ("1 região" if int(di) == 1 else "%d regiões" % int(di)))
+		var di := _distancia(r.id)
+		var dist := "—" if di < 0 else ("ele está aqui" if di == 0 else ("1 região" if di == 1 else "%d regiões" % di))
 		linhas = [
 			["Posição", _grau(float(r.latitude), "N", "S") + ", " + _grau(float(r.longitude), "L", "O")],
 			["Temperatura", "média %s °C" % _num(float(r.temperatura_media_c))],
@@ -942,34 +999,48 @@ func _marcar_selecao(r: Dictionary) -> void:
 			["Terra de", r.reino if r.reino != null else "sem dono"],
 			["Mana", ("corrompida" if r.mana.tipo == "corrompida" else "natural") + ", %d%%" % roundi(float(r.mana.concentracao) * 100.0)],
 			["Mapa jogável", "%d × %d px" % [int(r.mapa_px[0]), int(r.mapa_px[1])]],
-			["Do Bosque", dist],
+			["Até o Jin", dist],
 			["Conhecimento", CONHEC[r.conhecimento][0]],
 		]
 	for ch in _p_dados.get_children():
+		_p_dados.remove_child(ch)
 		ch.queue_free()
 	for l in linhas:
 		_p_dados.add_child(_rotulo(l[0], 12, Color("#bba98a")))
 		var v := _rotulo(l[1], 12, TINTA)
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.custom_minimum_size.x = 120
+		v.custom_minimum_size.x = 128
 		_p_dados.add_child(v)
 	var aqui: bool = r.id == _regiao_jin().id
 	_b_entrar.disabled = not (bool(r.visitavel) and aqui)
-	_b_entrar.text = "Entrar" if (r.visitavel and aqui) else (("Siga os cristais azuis" if r.id == "R154" else "Pela porta branca") if r.visitavel else "Ainda fechada")
+	_b_entrar.text = "Entrar" if (r.visitavel and aqui) else ({"R154": "Siga os cristais azuis", "R054": "Pelo portal do Bosque", "R088": "Pelo portal" if _regiao_jin().id == "R054" else "Pela trilha"}.get(r.id, "") if r.visitavel else "Ainda fechada")
 	_b_marcar.text = "Desmarcar" if marcadas.has(r.id) else "Marcar"
 	_mostrar_painel(true)
 
 
+# o cartão cabe sempre na tela: o que passa da altura rola com o dedo
+func _enquadra_painel() -> void:
+	_p_rola.custom_minimum_size.y = 0.0
+	var resto := _painel.get_combined_minimum_size().y
+	_p_rola.custom_minimum_size.y = minf(_p_dados.get_combined_minimum_size().y, size.y - PAINEL_Y - 12.0 - resto)
+	_painel.reset_size()
+
+
+const PAINEL_Y := 46.0
+
+
 func _mostrar_painel(sim: bool) -> void:
+	if sim:
+		_enquadra_painel()
+		_p_rola.volta()
 	if sim == _painel.visible and sim:
 		return
 	_painel.visible = true
-	_painel.reset_size()
 	var ir: Control = get_node("Ir")
 	var alvo_x := size.x - _painel.size.x - ir.size.x - 20.0
 	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if sim:
-		_painel.position = Vector2(size.x + 10.0, 52.0)
+		_painel.position = Vector2(size.x + 10.0, PAINEL_Y)
 		tw.tween_property(_painel, "position:x", alvo_x, 0.25)
 	else:
 		tw.tween_property(_painel, "position:x", size.x + 10.0, 0.18)
@@ -1103,7 +1174,7 @@ void fragment() {
 	ir.add_theme_constant_override("separation", 6)
 	add_child(ir)
 	ir.add_child(_botao("Jin", func():
-		_voar(_local_regiao(_regiao_jin()), _z_cobre() * 3.4)
+		_voar(_ponto_jin() + Vector2(110.0 / (_z_cobre() * 3.4), 0), _z_cobre() * 3.4)
 		_marcar_selecao(_regiao_jin()), 34))
 	ir.add_child(_botao("Casa", func(): _voar(_vec(_bosque().centro), _z_cobre() * 1.8), 34))
 	ir.add_child(_botao("Gaia", func(): _voar(Vector2(float(M.largura), float(M.altura)) / 2.0, 0.01), 34))
@@ -1165,8 +1236,12 @@ void fragment() {
 	_p_dados = GridContainer.new()
 	_p_dados.columns = 2
 	_p_dados.add_theme_constant_override("h_separation", 10)
-	_p_dados.add_theme_constant_override("v_separation", -2)
-	pv.add_child(_p_dados)
+	_p_dados.add_theme_constant_override("v_separation", 1)
+	_p_dados.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_p_dados.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_p_rola = Rolagem.new()                      # só os dados rolam: o nome e os botões ficam sempre à vista
+	_p_rola.add_child(_p_dados)
+	pv.add_child(_p_rola)
 	var acoes := HBoxContainer.new()
 	acoes.add_theme_constant_override("separation", 6)
 	pv.add_child(acoes)
@@ -1198,8 +1273,8 @@ func _posicionar_ui() -> void:
 	barra.reset_size()
 	barra.position = Vector2(12.0, vs.y - barra.size.y - 10.0)
 	if _painel.visible:
-		_painel.reset_size()
-		_painel.position = Vector2(vs.x - _painel.size.x - ir.size.x - 20.0, 52.0)
+		_enquadra_painel()
+		_painel.position = Vector2(vs.x - _painel.size.x - ir.size.x - 20.0, PAINEL_Y)
 
 
 func _rotulo(s: String, fs: int, cor: Color) -> Label:

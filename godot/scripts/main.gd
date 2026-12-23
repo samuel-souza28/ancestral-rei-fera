@@ -58,6 +58,11 @@ func _ready() -> void:
 	var f := FileAccess.open("res://data/world.json", FileAccess.READ)
 	world = JSON.parse_string(f.get_as_text())
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--chaofoto="):
+			var cf: Node = load("res://scripts/chaofoto.gd").new()
+			cf.out_dir = a.trim_prefix("--chaofoto=")
+			add_child(cf)
+			return
 		if a.begins_with("--catchao="):
 			var cc: Node = load("res://scripts/catchao.gd").new()
 			cc.out_dir = a.trim_prefix("--catchao=")
@@ -162,6 +167,8 @@ func _ready() -> void:
 	await _respira()
 	player.fruit = fruit
 	fruit.player = player
+	for e in fruit._live:
+		canopy.junta(e.t, e.node)
 	giant = GiantTree.new()
 	giant.name = "GiantTree"
 	giant.ysort = _ysort
@@ -840,6 +847,7 @@ func _process(dt: float) -> void:
 	var ws := clampf(solar.wind_speed / 30.0, 0.0, 1.0)
 	if prof_on: _mark(29)
 	RenderingServer.global_shader_parameter_set("foliage_wind", ws if tree_anim else 0.0)
+	vento_folha = ws if tree_anim else 0.0
 	if prof_on: _mark(30)
 	if shadows:
 		shadows.wind = ws
@@ -895,16 +903,32 @@ func troca_regiao(pico: bool) -> void:
 		_firefly_glow.visible = light and not pico
 	if GameAudio.current:
 		GameAudio.current.no_pico = pico
-	var topo = hud_node.get("top") if hud_node else null
-	if topo and topo.get("_mundo"):
-		topo._mundo.regiao_do_jin = "R054" if pico else ""
 
 
-# o Jin no mapa-múndi quando está numa sala fora do Bosque
-func regiao_no_mapa(s: String) -> void:
-	var topo = hud_node.get("top") if hud_node else null
-	if topo and topo.get("_mundo") and torre.ativo:
-		topo._mundo.regiao_do_jin = "R154" if s == "catarata" or s == "caverna" else "R054"
+# onde o Jin está agora, lido na hora: lugar e ponto do mapa visto de cima (o Bosque, o pico, a Catarata ou a planta de cada sala), região e ponto no Mapa de Gaia.
+# Em Gaia, quem está dentro da Torre ou da caverna aparece no prédio ou na boca da caverna. As coordenadas são as do Mapa de Gaia.
+const REGIOES := {"bosque": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1245], "torre": ["R054", Vector2(1286.0, 148.5), 44.3, 4.7, 3401], "catarata": ["R154", Vector2(1171.7, 511.5), 40.0, 3.3, 2968]}
+const DENTRO := {"salao": "No Salão da Torre", "lab": "No Laboratório de Júpiter", "jardim": "No Jardim Escondido", "colina": "Na Colina do Jardim", "caverna": "Na Caverna dos Cristais"}
+func onde_jin() -> Dictionary:
+	var j = shadows.player
+	var s: String = torre.interior.sala if torre.ativo else ""
+	var fora := "bosque" if not torre.ativo else ("catarata" if s == "catarata" or s == "caverna" else "torre")
+	var p: Vector2 = j.global_position
+	var o := {"lugar": fora, "ponto": p, "dentro": DENTRO.get(s, ""), "dir": (j.dir - 2) * PI / 4.0}
+	if o.dentro != "":
+		o.lugar = s
+		o.ponto = MapaLugar.no_mapa(s, p)
+		p = Interior.mundo("catarata", Catarata.BOCA) if s == "caverna" else Torre.ORIGEM + Vector2(2560, 1800)
+	var r: Rect2 = MapaLugar.LUGARES[fora].rect
+	var g: Array = REGIOES[fora]
+	var f: Vector2 = ((p - r.position) / r.size).clamp(Vector2.ZERO, Vector2.ONE) - Vector2(0.5, 0.5)
+	o.regiao_nome = MapaLugar.LUGARES[fora].nome
+	o.regiao = g[0]
+	o.no_mundo = f * Vector2(74, 64)
+	o.lat = g[2] - o.no_mundo.y * 0.0121
+	o.lon = g[3] + o.no_mundo.x * 0.0128
+	o.alt = g[4]
+	return o
 
 
 # perfil por trecho do _process (só em teste): tempo em microssegundos de cada bloco no quadro atual
@@ -1306,15 +1330,14 @@ func _make_plant(p: Array) -> Sprite2D:
 
 
 # ---------- árvores: posições, tamanhos e polígonos de colisão exportados da v508 ----------
-var _tree_meta := {}
 var _sway_mats := {}
 var _glow_mats := {}
-var _amber_meta := {}
 var _plain_mat: ShaderMaterial
 var _tree_nodes: Array = []
 var canopy: CanopyFade
 var _jin_mat: ShaderMaterial
 var foliage_clock := 0.0
+var vento_folha := 0.0
 var dapples: Dapples
 var critters: BushesRabbits
 var nests: NestsHives
@@ -1356,26 +1379,7 @@ var _glow_layer: CanvasLayer
 var _firefly_glow: Node2D
 
 
-func _amber_info(v: int) -> Dictionary:
-	if _amber_meta.is_empty():
-		var f := FileAccess.open("res://data/amber_meta.json", FileAccess.READ)
-		for m in JSON.parse_string(f.get_as_text()):
-			_amber_meta[int(m.v)] = m
-	return _amber_meta[v]
-
-
-func _tree_info(v: int) -> Dictionary:
-	if _tree_meta.is_empty():
-		var f := FileAccess.open("res://data/trees_meta.json", FileAccess.READ)
-		var j: Dictionary = JSON.parse_string(f.get_as_text())
-		for m in j.meta:
-			_tree_meta[int(m.v)] = m
-		_tree_meta["tmp"] = j.TREE_MOTION_PIXELS
-	return _tree_meta[v]
-
-
 var _solid_mat: ShaderMaterial
-var _amber_hole_mats := {}
 
 
 func _layer(tex: Texture2D, left: float, top: float, k: Vector2, solido := false) -> Sprite2D:
@@ -1396,90 +1400,57 @@ func _layer(tex: Texture2D, left: float, top: float, k: Vector2, solido := false
 	return s
 
 
+# ---------- árvores do Bosque ----------
+# Desenho em 3/4 (tools/arte_arvores.py), em camadas: terra remexida no chão, tronco com a raiz enterrada,
+# gemas que respiram, copa parada e a mesma copa balançando por cima. O nó fica no pé do tronco.
+const ARVORES := {0: "pinheiro", 2: "pinheiro_fino", 4: "salgueiro", 5: "carvalho", 6: "torta", 8: "ambar1", 9: "ambar2", 10: "ambar3"}
+var _arvores := {}
+
+
 func _make_tree(t: Dictionary) -> Node2D:
-	# O nó fica no ponto de ordenação (pé do tronco); o desenho é deslocado a partir dele.
-	var v: int = t.v
-	var w: float = t.w
-	var h: float = t.h
-	var sort_frac: float = 0.93 if v < AMBER_V0 else GameData.AMBER_CUT[v - AMBER_V0] + 0.02
-	var top_left := Vector2(roundf(t.x - w / 2.0), roundf(t.y - h))
-	var origin := Vector2(t.x, t.y - h * (1.0 - sort_frac))
+	return arvore(ARVORES[int(t.v)], t)
+
+
+# t: x, y (beira de baixo do desenho), h, lp, lwp; devolve o nó e anota o pé em t.sy
+func arvore(nome: String, t: Dictionary) -> Node2D:
+	if _arvores.is_empty():
+		_arvores = JSON.parse_string(FileAccess.get_file_as_string("res://data/arvores.json"))
+	var i: Dictionary = _arvores[nome]
+	var e := float(t.h) / float(i.h)
 	var node := Node2D.new()
-	node.position = origin
-	t["sy"] = origin.y          # pé da árvore na ordem de desenho (a luz do âmbar usa)
-	if v < AMBER_V0:
-		# drawTreeBase da v508: folhagem inteira, folhagem de novo em faixas balançando, tronco e terra da base
-		var inf := _tree_info(v)
-		var k := Vector2(w / float(inf.width), h / float(inf.height))
-		var tl := top_left - origin
-		node.add_child(_layer(load("res://assets/trees2/foliage_%d.png" % v), tl.x, tl.y, k))
-		var sw := _layer(load("res://assets/trees2/foliage_%d.png" % v), tl.x, tl.y, k)
-		if not _sway_mats.has(v):
-			var m := ShaderMaterial.new()
-			m.shader = load("res://scripts/tree_sway.gdshader")
-			m.set_shader_parameter("fy0", float(inf.fy0))
-			m.set_shader_parameter("fy1", float(inf.fy1))
-			m.set_shader_parameter("art_h", float(inf.height))
-			m.set_shader_parameter("art_w", float(inf.width))
-			_sway_mats[v] = m
-		sw.material = _sway_mats[v]
-		var amp_tex: float = 1.5 * (float(_tree_meta["tmp"][v]) / 1.7)
-		sw.self_modulate = Color(clampf(float(t.get("lwp", 0.0)), 0.0, 1.0), amp_tex / 4.0, 0, 1)
-		node.add_child(sw)
-		node.add_child(_layer(load("res://assets/trees2/wood_%d.png" % v), tl.x, tl.y, k, true))
-		node.add_child(_layer(load("res://assets/trees2/rootdress_%d.png" % v), tl.x, tl.y, k, true))
-	else:
-		# drawTree (âmbar) da v508: copa parada + faixas de 7 linhas balançando até o corte, tronco e
-		# raízes abaixo do corte, terra da base e o brilho das gemas somado à cena
-		var am := _amber_info(v)
-		var aw: float = am.width
-		var ah: float = am.height
-		var cut: float = am.cut
-		var sc := w / aw
-		var cut_px := roundf(cut * sc)
-		var tl := top_left - origin
-		var k := Vector2(sc, sc)
-		var st := _layer(load("res://assets/amber/stat_%d.png" % v), tl.x, tl.y, Vector2(sc, cut_px / cut))
-		st.region_enabled = true
-		st.region_rect = Rect2(0, 0, aw, cut)
-		if not _amber_hole_mats.has(v):
-			var hm := ShaderMaterial.new()
-			hm.shader = load("res://scripts/tree_amber_hole.gdshader")
-			hm.set_shader_parameter("trunk_mask", load("res://assets/amber/trunk_%d.png" % v))
-			_amber_hole_mats[v] = hm
-		st.material = _amber_hole_mats[v]
-		node.add_child(st)
-		var fo := _layer(load("res://assets/amber/fol_%d.png" % v), tl.x, tl.y, Vector2(sc, sc))
-		if not _sway_mats.has(v):
-			var m := ShaderMaterial.new()
-			m.shader = load("res://scripts/tree_sway.gdshader")
-			m.set_shader_parameter("fy0", 0.0)
-			m.set_shader_parameter("fy1", cut - 1.0)
-			m.set_shader_parameter("art_h", ah)
-			m.set_shader_parameter("art_w", aw)
-			m.set_shader_parameter("band", 7.0)
-			_sway_mats[v] = m
-		fo.material = _sway_mats[v]
-		fo.self_modulate = Color(clampf(float(t.get("lwp", 0.0)), 0.0, 1.0), 1.2 / 4.0, 0, 1)
-		node.add_child(fo)
-		for nm in ["wood", "rootdress"]:
-			var lw := _layer(load("res://assets/trees2/%s_%d.png" % [nm, v]), tl.x, tl.y + cut_px, Vector2(sc, (h - cut_px) / (ah - cut)), true)
-			lw.region_enabled = true
-			lw.region_rect = Rect2(0, cut, aw, ah - cut)
-			node.add_child(lw)
-		var pad: float = am.pad
-		var gl := _layer(load("res://assets/amber/rim_%d.png" % v), tl.x - pad * sc, tl.y - pad * sc, k)
-		if not _glow_mats.has(v):
+	node.position = Vector2(roundf(t.x), roundf(t.y - (float(i.h) - float(i.pe[1])) * e))
+	t["sy"] = node.position.y
+	var tl := -Vector2(i.pe[0], i.pe[1]) * e
+	var k := Vector2(e, e)
+	var c := "res://assets/arvores/%s_" % nome
+	var b := _layer(load(c + "base.png"), tl.x + float(i.base[0]) * e, tl.y + float(i.base[1]) * e, k)
+	b.z_index = -4
+	b.set_meta("chao", true)
+	node.add_child(b)
+	node.add_child(_layer(load(c + "tronco.png"), tl.x, tl.y, k, true))
+	if ResourceLoader.exists(c + "gemas.png"):
+		var g := _layer(load(c + "gemas.png"), tl.x, tl.y, k)
+		if not _glow_mats.has(nome):
 			var gm := ShaderMaterial.new()
-			gm.shader = load("res://scripts/amber_glow.gdshader")
-			gm.set_shader_parameter("rim", load("res://assets/amber/rim_%d.png" % v))
-			gm.set_shader_parameter("gem_flat", load("res://assets/amber/gemFlat_%d.png" % v))
-			gm.set_shader_parameter("gem_ramp", load("res://assets/amber/gemRamp_%d.png" % v))
-			gm.set_shader_parameter("gem_hi", load("res://assets/amber/gemHi_%d.png" % v))
-			_glow_mats[v] = gm
-		gl.material = _glow_mats[v]
-		gl.self_modulate = Color(clampf(float(t.get("lp", 0.0)), 0.0, 1.0), 0, 0, 1)
-		node.add_child(gl)
+			gm.shader = load("res://scripts/gemas.gdshader")
+			_glow_mats[nome] = gm
+		g.material = _glow_mats[nome]
+		g.self_modulate = Color(clampf(float(t.get("lp", 0.0)), 0.0, 1.0), 0, 0, 1)
+		g.set_meta("brilho", true)
+		node.add_child(g)
+	node.add_child(_layer(load(c + "copa.png"), tl.x, tl.y, k))
+	var sw := _layer(load(c + "copa.png"), tl.x, tl.y, k)
+	if not _sway_mats.has(nome):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scripts/tree_sway.gdshader")
+		m.set_shader_parameter("fy0", 0.0)
+		m.set_shader_parameter("fy1", float(i.h))
+		m.set_shader_parameter("art_h", float(i.h))
+		m.set_shader_parameter("art_w", float(i.w))
+		_sway_mats[nome] = m
+	sw.material = _sway_mats[nome]
+	sw.self_modulate = Color(clampf(float(t.get("lwp", 0.0)), 0.0, 1.0), 1.5 / 4.0, 0, 1)
+	node.add_child(sw)
 	return node
 
 

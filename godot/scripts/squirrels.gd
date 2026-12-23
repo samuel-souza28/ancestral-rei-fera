@@ -9,13 +9,13 @@ const SQ_W := 30.0
 const SQ_COUNT := 4
 const SQ_WALK := 40.0
 const SQ_RUN := 95.0
-const SQ_HOLE_U := 148.0
-const SQ_HOLE_V := 255.0
-const SQ_TREE_W0 := 379.0
-const SQ_TREE_H0 := 405.0
+const SQ_HOLE_U := 245.5
+const SQ_HOLE_V := 317.3
+const SQ_TREE_W0 := 474.0
+const SQ_TREE_H0 := 466.0
 const SQ_CLIMB := 40.0
-const SQ_ROOT_UP := [[0.42, 0.97], [0.42, 0.9], [0.4, 0.82], [0.38, 0.73], [0.39, 0.67]]
-const SQ_BRANCH := [[0.47, 0.62], [0.52, 0.58], [0.6, 0.545], [0.7, 0.53], [0.76, 0.545]]
+const SQ_ROOT_UP := [[0.507, 0.846], [0.507, 0.807], [0.509, 0.768], [0.514, 0.727]]
+const SQ_BRANCH := [[0.486, 0.617], [0.464, 0.553], [0.507, 0.493], [0.563, 0.457], [0.631, 0.457], [0.685, 0.482]]
 
 var ysort: Node2D
 var player: Node2D
@@ -36,7 +36,7 @@ func _ready() -> void:
 		if int(t.v) != 10:
 			continue
 		var sc: float = float(t.w) / SQ_TREE_W0
-		_holes.append({"t": t, "x": float(t.x) - float(t.w) / 2.0 + SQ_HOLE_U * sc, "y": float(t.y) - float(t.h) + SQ_HOLE_V * sc, "base": float(t.y)})
+		_holes.append({"t": t, "x": float(t.x) - float(t.w) / 2.0 + SQ_HOLE_U * sc, "y": float(t.y) - float(t.h) + SQ_HOLE_V * sc, "base": float(t.get("sy", t.y))})
 
 
 func _spot_ok(x: float, y: float) -> bool:
@@ -50,7 +50,7 @@ static func _w(t: Dictionary, fx: float, fy: float) -> Vector2:
 
 
 static func _ground(t: Dictionary) -> Vector2:
-	return _w(t, 0.44, 1.0) + Vector2(0, 6)
+	return _w(t, 0.507, 0.873) + Vector2(0, 6)
 
 
 static func _hole_path(t: Dictionary) -> Array:
@@ -368,7 +368,7 @@ func update(v: Rect2) -> void:
 		var mirror: bool = row == 1 and r.vx < 0
 		var sort_y: float = r.y
 		if r.state == 6 and r.hT != null:
-			sort_y = float(r.hT.y) + 1.0
+			sort_y = float(r.hT.get("sy", r.hT.y)) + 1.0
 		else:
 			for h in _holes:
 				if Vector2(h.x - r.x, h.y - r.y).length() < 60.0:

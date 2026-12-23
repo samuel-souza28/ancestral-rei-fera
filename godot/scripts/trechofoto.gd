@@ -23,12 +23,13 @@ func _corre() -> void:
 	jin._cam.limit_right = 100000
 	jin._cam.limit_bottom = 100000
 	m.hud_node.visible = false
-	m.solar.set_mode("day")
-	m.set_light(false)
-	m.atmosphere.visible = false
+	m.solar.set_mode("day" if OS.get_environment("MODO") == "" else OS.get_environment("MODO"))
+	if OS.get_environment("LUZ") == "":
+		m.set_light(false)
+		m.atmosphere.visible = false
 	m.jupiter.visible = false
-	for p in PTS:
-		for z in [0.4]:
+	for p in (PTS if OS.get_environment("PONTOS") == "" else str_to_var(OS.get_environment("PONTOS"))):
+		for z in [0.4 if OS.get_environment("ZOOM") == "" else float(OS.get_environment("ZOOM"))]:
 			m.set_zoom(z)
 			jin.global_position = Vector2(p.x, p.y)
 			var t0 := Time.get_ticks_msec()

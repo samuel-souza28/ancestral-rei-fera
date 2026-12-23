@@ -327,7 +327,7 @@ func update(v: Rect2) -> void:
 			x = bp.x
 			y = bp.y
 			direction = _facing(ins, atan2(bp.vx, -bp.vy), 0.20)
-			sort_y = float(ins.tree.y) + 0.5
+			sort_y = float(ins.tree.get("sy", ins.tree.y)) + 1.0
 			ground_y = y + def.h * 0.5
 			render_y = y
 			frame = (int(floor((foliage_clock + ins.phase / TAU) * 3.2)) % int(def.frames)) if bp.walking else 0

@@ -5,8 +5,6 @@ class_name ShadowPass
 extends Node2D
 
 const Q := 0.5                  # GSH_Q
-const AMBER_V0 := 8
-const TMP := [1.75, 1.88, 1.25, 1.58, 1.92, 1.82, 1.66, 1.62, 1.6, 1.6, 1.6]   # TREE_MOTION_PIXELS
 
 var solar: Solar
 var player: Node2D
@@ -136,12 +134,11 @@ func _sprite(i: int) -> Sprite2D:
 	return _pool[i]
 
 
+var mais: Array = []            # frutíferas: sombra igual à das outras árvores
 static var prof := false
 const PRELOAD_IMAGES := ["res://assets/fauna/rab_dark.png", "res://assets/fauna/rab_brown.png", "res://assets/fauna/bush.png",
 	"res://assets/jup/jupiter.png", "res://assets/nests/hiveBox.png", "res://assets/nests/hiveSkep.png", "res://assets/nests/hiveStump.png",
-	"res://assets/small/grilo.png", "res://assets/small/squirrel.png", "res://assets/fruit/flora.png", "res://assets/fruit/soil.png",
-	"res://assets/fruit/wood_0.png", "res://assets/fruit/wood_1.png", "res://assets/fruit/wood_2.png",
-	"res://assets/fruit/leaf_0.png", "res://assets/fruit/leaf_1.png", "res://assets/fruit/leaf_2.png"]
+	"res://assets/small/grilo.png", "res://assets/small/squirrel.png", "res://assets/fruit/flora.png"]
 var _occ_task := -1
 var _occ_imgs := {}
 var _prov_times := []
@@ -199,7 +196,7 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 	_dx = dx
 	_dy = dy
 	_k = k
-	for t in trees:
+	for t in trees + mais:
 		if t.y < view.position.y - 60 or t.y - t.h > view.end.y + 40:
 			continue
 		if t.x + t.w * 1.4 < view.position.x or t.x - t.w * 1.4 > view.end.x:
@@ -211,7 +208,7 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		var sv: float = t.h / float(inf.H0)
 		var left: float = t.x - t.w / 2.0 - inf.P * sc
 		var top: float = t.y - t.h - inf.P * sv
-		var gy: float = t.y
+		var gy: float = float(t.get("sy", t.y)) + 6.0      # a sombra nasce no pé do tronco
 		var rows := clampi(int(ceil((gy - top) / sv)), 0, int(inf.H))
 		if rows <= 0:
 			continue
@@ -394,15 +391,7 @@ func _sway_off(t: Dictionary, inf: Dictionary, sy: float) -> float:
 	var tt := clock * (1.05 + 0.5 * wind) + ph0 * 6.283
 	var ph := ph0 * 9.0
 	var ay := sy / sc
-	var amp := 0.0
-	if int(t.v) >= AMBER_V0:
-		if inf.cut == null or ay >= float(inf.cut):
-			return 0.0
-		amp = (1.2 + 1.2 * wind) * sc
-	else:
-		if ay < float(inf.fy0) or ay > float(inf.fy1):
-			return 0.0
-		amp = (1.5 + 1.5 * wind) * sc * (float(TMP[int(t.v)]) / 1.7)
+	var amp := (1.5 + 1.5 * wind) * sc
 	return amp * (sin(tt + ay * 0.034 + ph) * 0.68 + sin(tt * 1.83 + ay * 0.097 + ph * 2.1) * 0.32)
 
 
@@ -720,7 +709,7 @@ func _build_occ() -> void:
 			continue
 		if t.x < view.position.x - t.w or t.x > view.end.x + t.w or t.y < view.position.y - 20 or t.y > view.end.y + t.h:
 			continue
-		_occ_list.append([t.x, t.y, minf(40.0, t.w * 0.24), 0.9])
+		_occ_list.append([t.x, float(t.get("sy", t.y)) + 8.0, minf(40.0, t.w * 0.24), 0.9])
 	for c in extras:
 		if c.key == "sign" or not _items_has(c.key):
 			continue

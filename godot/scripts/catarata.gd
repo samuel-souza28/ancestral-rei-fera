@@ -20,7 +20,6 @@ const CHAO := [Vector2(230, 840), Vector2(330, 822), Vector2(500, 800), Vector2(
 	Vector2(2310, 1060), Vector2(2300, 1190), Vector2(2190, 1230), Vector2(2060, 1330), Vector2(1840, 1390), Vector2(760, 1390), Vector2(650, 1300), Vector2(400, 1262), Vector2(350, 1180), Vector2(350, 1046), Vector2(230, 990)]
 # peças soltas: [nome, base na arte, px do mundo por px da peça, raios da colisão (mundo; 0 = não bate), balança, espelhada, fala]
 const PECAS := {"catarata": [
-	["pinheiro_neve", Vector2(498, 742), 0.42, 17.0, 9.0, true, false, ""], ["pinheiro", Vector2(2536, 930), 0.52, 18.0, 9.0, true, false, ""], ["pinheiro_neve", Vector2(2420, 902), 0.46, 18.0, 9.0, true, true, ""],
 	["samambaia", Vector2(262, 1010), 0.19, 0.0, 0.0, true, false, ""], ["samambaia", Vector2(1010, 1408), 0.22, 0.0, 0.0, true, true, ""], ["samambaia", Vector2(2210, 846), 0.18, 0.0, 0.0, true, false, ""],
 	["moita", Vector2(2478, 1120), 0.24, 42.0, 14.0, true, false, ""], ["moita", Vector2(2160, 1330), 0.20, 36.0, 12.0, true, true, ""], ["moita", Vector2(210, 938), 0.20, 36.0, 12.0, true, false, ""], ["samambaia", Vector2(1546, 1226), 0.19, 0.0, 0.0, true, false, ""],
 	["samambaia", Vector2(262, 716), 0.17, 0.0, 0.0, true, true, ""], ["moita", Vector2(428, 688), 0.17, 0.0, 0.0, true, false, ""], ["samambaia", Vector2(556, 652), 0.17, 0.0, 0.0, true, false, ""], ["samambaia", Vector2(752, 640), 0.12, 0.0, 0.0, true, true, ""],
@@ -28,8 +27,11 @@ const PECAS := {"catarata": [
 	["samambaia", Vector2(14, 742), 0.20, 0.0, 0.0, true, false, ""], ["samambaia", Vector2(2566, 772), 0.18, 0.0, 0.0, true, true, ""], ["samambaia", Vector2(1718, 668), 0.13, 0.0, 0.0, true, true, ""]],
 	"caverna": [["rocha_c", Vector2(812, 1330), 0.72, 46.0, 15.0, false, false, ""]]}
 # pedaços da pintura na ordem do Jin: raios da colisão (mundo) e fala
-const PEDACOS := {"catarata": {"c1": [44.0, 13.0, "O cristal está frio como gelo, mas dentro dele algo pulsa."], "c2": [38.0, 11.0, ""], "c3": [44.0, 13.0, ""], "pinho_e": [18.0, 10.0, ""], "pinho_b": [0.0, 0.0, ""], "pinho_d": [0.0, 0.0, ""], "pinho_e2": [0.0, 0.0, ""]},
+const PEDACOS := {"catarata": {"c1": [44.0, 13.0, "O cristal está frio como gelo, mas dentro dele algo pulsa."], "c2": [38.0, 11.0, ""], "c3": [44.0, 13.0, ""]},
 	"caverna": {"c1": [58.0, 13.0, ""], "c2": [48.0, 13.0, ""], "c3": [54.0, 13.0, ""]}}
+# pinheiros do jogo (main.arvore): [arte, pé na arte, altura no mundo, raios da colisão (mundo), variante da silhueta]
+const PINHEIROS := [["pinheiro_neve", Vector2(42, 1184), 470.0, 40.0, 14.0, 0], ["pinheiro_fino_neve", Vector2(318, 1530), 440.0, 0.0, 0.0, 2], ["pinheiro_neve", Vector2(2408, 1556), 440.0, 0.0, 0.0, 0],
+	["pinheiro_fino_neve", Vector2(2566, 1420), 470.0, 0.0, 0.0, 2], ["pinheiro_fino_neve", Vector2(498, 742), 300.0, 18.0, 9.0, 2], ["pinheiro_neve", Vector2(2540, 940), 360.0, 34.0, 12.0, 0], ["pinheiro_fino_neve", Vector2(2420, 896), 330.0, 18.0, 9.0, 2]]
 const ALTAR := Vector2(1285, 560)
 const POCO := [Vector2(1725, 852), 300.0, 140.0]
 # a trilha no Bosque: [cristal, lugar, tamanho]
@@ -184,9 +186,28 @@ func _monta_sala(s: String) -> void:
 		_sombra(r, no.position, sp.texture.get_width() * float(d[2]))
 		if d[3] > 0.0:
 			it._pecas[s].append({"pos": no.position, "rx": d[3], "ry": d[4], "fala": d[7], "nome": d[0], "e": d[2]})
+	if s == "catarata":
+		for d in PINHEIROS:
+			_pinheiro(d)
 	if s == "caverna":
 		it._pecas[s].append({"pos": Interior.mundo(s, ALTAR), "rx": 150.0, "ry": 80.0, "fala": "O maior cristal de todos. A luz dele bate devagar, como um coração.", "nome": "altar", "e": 1.0})
 		it._pecas[s].append({"pos": Interior.mundo(s, POCO[0]), "rx": POCO[1] * e - 7.0, "ry": POCO[2] * e - 3.0, "fala": "A água é tão clara que dá para ver o fundo, e nada se move nela.", "nome": "poco", "e": 1.0})
+
+
+func _pinheiro(d: Array) -> void:
+	var m: Node = it.main
+	var i: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/arvores.json"))[d[0]]
+	var pe := Interior.mundo("catarata", d[1])
+	var e := float(d[2]) / float(i.h)
+	var t := {"x": pe.x, "y": pe.y + (float(i.h) - float(i.pe[1])) * e, "w": float(i.w) * e, "h": float(d[2]), "v": d[5], "lwp": fposmod(pe.x * 0.0137, 1.0)}
+	var no: Node2D = m.arvore(d[0], t)
+	no.visible = false
+	it.ysort.add_child(no)
+	it._salas.catarata[1].append(no)
+	if m.canopy:
+		m.canopy.junta(t, no)
+	if d[3] > 0.0:
+		it._pecas.catarata.append({"pos": pe, "rx": d[3], "ry": d[4], "fala": "", "nome": d[0], "e": 1.0})
 
 
 func _mat_agua(n: String, b: Array) -> ShaderMaterial:

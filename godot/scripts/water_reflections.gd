@@ -129,7 +129,7 @@ func _gather() -> void:
 		var node: Node2D = main._tree_nodes[int(t.i)]
 		var list: Array = []
 		for c in node.get_children():
-			if c is Sprite2D and c.visible and not (c.material is ShaderMaterial and c.material.shader.resource_path.ends_with("amber_glow.gdshader")):
+			if c is Sprite2D and c.visible and not c.has_meta("brilho") and not c.has_meta("chao"):
 				list.append(c)
 		_add(tx, ty, list, float(t.w), float(t.h), false)
 	# plantas baixas

@@ -177,6 +177,39 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `--menutest=pasta` fotografa cinco horas do dia; com MENUFILME=1 grava os quadros do dia passando.
 - Opcional: galho de âmbar no canto de cima à esquerda (prompt 2 do Samuel não veio com a árvore).
 
+## 0.9.62 (código 71): árvores novas no Bosque inteiro e nas Cataratas (aprovado)
+- 12 artes do Gemini (tools/arvores/*.jpg) em 3/4. `tools/arte_arvores.py modelo.pth [nomes]` corta copa, tronco, base e gemas em assets/arvores; o salgueiro usa o tronco da "torta" espelhado (o dele veio lustroso).
+- `tools/troca_arvores.py` refaz tudo que depende da forma: world.json (tamanho, colisão, pé), silhuetas, sombras, luz do âmbar, ninhos, pássaros, besouros, frutas, angelim. Parte de tools/arvores/antes.json.gz.
+- `main.arvore(nome, t)` monta qualquer árvore; `canopy.junta` dá o furo da copa às que não são do world.json (frutíferas, pinheiros com neve das Cataratas em `Catarata.PINHEIROS`).
+- Cristais das Cataratas recortados por contorno exato (tools/arte_cristais.py).
+
+## 0.9.61 (código 70): armação da cúpula da Torre e trilhas emendadas no mapa (aprovado)
+- `mapa_hex.py: torre` cúpula com 8 nervuras e 3 anéis de latão, ameias e hexágonos por cima; `linhas` junta trilhas que se encontram (todas as bordas, depois todos os miolos).
+
+## 0.9.60 (código 69): relevo em planta no mapa do medalhão (aprovado)
+- O Samuel aprovou o estilo do Salão, da Caverna e do Jardim (não mexer). Regra: no mapa nunca aparece face de paredão (3/4); o relevo desce para todos os lados.
+- `mapa_hex.py`: `andares` (patamares fechados e encaixados -> altura), `serra` (cristas e vales), `altitude` (cor pela altura), `curvas` (curvas de nível). Bosque, Torre, Catarata e Colina.
+
+## 0.9.59 (código 68): mapa do medalhão em hexágonos + satélite (aprovado)
+- Pedido do Samuel: nada de árvore, pedra ou móvel desenhado; mapa de verdade, hexagonal como o Mapa de Gaia, misturado com satélite. Vale para os 8 lugares.
+- `tools/mapa_hex.py [nomes]` faz todos os `assets/hud/mapas/*.webp` (usa funções de `mapa_de_cima.py` e `mapa_de_dentro.py`; as imagens daqueles dois ficaram só de base).
+- No jogo (`mapa_lugar.gd`): `hex` em LUGARES = raio do hexágono na unidade do mapa (igual ao da ferramenta), hexágono do Jin aceso, medalhões do Mapa de Gaia (3º item da marca).
+
+## 0.9.58 (código 67): mapas literalmente vistos de cima, plantas das salas e cartões que rolam (aprovado)
+- Decisão do Samuel: tudo visto de cima (estilo satélite, com a nossa arte), nunca de frente. Fechados = planta baixa (paredes grossas, fundo escuro, luzes quentes).
+- `tools/mapa_de_cima.py`: encosta de pedras no lugar da parede de frente, copas irregulares, frutíferas, grutas, degraus, ponte, tronco e samambaia de cima.
+- `tools/mapa_de_dentro.py [salao lab jardim colina caverna]`: deita o piso da pintura da sala (cy, ky em `S`, os mesmos de `MapaLugar.LUGARES[..].sala`; mudar nos dois).
+- `MapaLugar.no_mapa` leva um ponto do mundo para o mapa; no salão a escada é presa à curva da parede. `main.onde_jin().lugar` agora é a própria sala.
+- `scripts/rolagem.gd` (Rolagem): área que rola com o dedo nos cartões do tempo e do Mapa de Gaia; os cartões nunca passam da tela.
+
+## 0.9.57 (código 66): mapa do medalhão visto de cima e posição exata do Jin (aprovado)
+- `scripts/mapa_lugar.gd` + `.gdshader`: mapa do lugar em que o Jin está (Bosque, Torre, Catarata), tela cheia, arrastar/pinça/dois toques, mira, bússola, tempo, ícone de Gaia.
+  Imagens `assets/hud/mapas/*.webp` (import com perda 0.9 e mipmaps; `_p` = pequena enquanto a grande carrega), feitas por `tools/mapa_de_cima.py bosque|torre|catarata`.
+  Antes do Bosque: `godot -- --chaofoto=/tmp/chao`. Refazer quando o cenário mudar. `worldmap.png`, `HudTop.MAPA`, `montar_mapa_bosque.py` e `mapa_com_cordilheiras.py` ficaram só para histórico.
+- `main.onde_jin()`: única fonte de onde ele está (lugar, ponto, região, lat/lon), lida na hora pelos dois mapas. Dentro da Torre e da caverna o ponto é o prédio / a boca da caverna.
+- Mapa de Gaia: retrato no ponto exato, "o Jin está aqui" só na região real, névoa some no que ele visitou (`torre._vista`), distância contada a partir dele.
+- Lugar novo no jogo: entrada em `MapaLugar.LUGARES`, `main.REGIOES` e `onde_jin`. Teste: `--mundotest=pasta`.
+
 ## 0.9.56 (código 65): cortina d'água na boca da caverna e regato até o lago
 - Riscos do Samuel em `CORTINA` e `REGATO` (`tools/arte_catarata_chao.py`, `regato()`); pintura e movimento da água de dentro da caverna (`agua_corrente.gdshader`, `esc` = tamanho do ruído em pedaços pequenos).
 - `scripts/catarata.gd`: `_monta_regato`, `_passa_agua` (o Jin passa por trás da cortina em y < 620; `corpo` abre a água em volta dele; respingo e som ao cruzar; ondinhas no regato). A entrada da caverna agora é em y < 606.
