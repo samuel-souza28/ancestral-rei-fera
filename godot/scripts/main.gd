@@ -598,6 +598,8 @@ func _ready() -> void:
 			var bt: Node = load("res://scripts/bordatest.gd").new()
 			bt.out = a.substr(12)
 			add_child(bt)
+		elif a == "--raiztest":
+			add_child(load("res://scripts/raiztest.gd").new())
 		elif a.begins_with("--trechofoto="):
 			var tf: Node = load("res://scripts/trechofoto.gd").new()
 			tf.out = a.substr(13)
@@ -1063,12 +1065,11 @@ func _sort_trees_jin() -> void:
 
 
 func _mover_ordem(i: int, d: float) -> void:
-	var n: Node2D = _tree_nodes[i]
-	var t: Dictionary = _trees[i]
-	var antes: float = n.position.y - float(t.sy)
+	var n: Node2D = _tree_nodes[i].get_meta("meio")
+	var antes: float = n.position.y
 	if absf(antes - d) < 0.01:
 		return
-	n.position.y = float(t.sy) + d
+	n.position.y = d
 	for c in n.get_children():
 		(c as Node2D).position.y -= d - antes
 
@@ -1417,9 +1418,14 @@ func arvore(nome: String, t: Dictionary) -> Node2D:
 		_arvores = JSON.parse_string(FileAccess.get_file_as_string("res://data/arvores.json"))
 	var i: Dictionary = _arvores[nome]
 	var e := float(t.h) / float(i.h)
-	var node := Node2D.new()
-	node.position = Vector2(roundf(t.x), roundf(t.y - (float(i.h) - float(i.pe[1])) * e))
-	t["sy"] = node.position.y
+	var fora := Node2D.new()             # a árvore toda; dentro dela o tronco e cada faixa de raiz entram na fila por conta própria
+	fora.y_sort_enabled = true
+	fora.position = Vector2(roundf(t.x), roundf(t.y - (float(i.h) - float(i.pe[1])) * e))
+	t["sy"] = fora.position.y
+	t["rz"] = [nome, Vector2(i.pe[0], i.pe[1]), e]
+	var node := Node2D.new()             # tronco e copa, no pé
+	fora.add_child(node)
+	fora.set_meta("meio", node)
 	var tl := -Vector2(i.pe[0], i.pe[1]) * e
 	var k := Vector2(e, e)
 	var c := "res://assets/arvores/%s_" % nome
@@ -1451,7 +1457,8 @@ func arvore(nome: String, t: Dictionary) -> Node2D:
 	sw.material = _sway_mats[nome]
 	sw.self_modulate = Color(clampf(float(t.get("lwp", 0.0)), 0.0, 1.0), 1.5 / 4.0, 0, 1)
 	node.add_child(sw)
-	return node
+	Raizes.monta(nome, Vector2(i.pe[0], i.pe[1]), e, fora, _layer, _glow_mats.get(nome), clampf(float(t.get("lp", 0.0)), 0.0, 1.0))
+	return fora
 
 
 # ---------- bordas do mapa ----------

@@ -175,17 +175,12 @@ func _copia_silhueta(n: Node2D) -> Node2D:
 	var d := Node2D.new()
 	d.position = n.position
 	var e := _enc(n.position.y)
-	for c in n.get_children():
-		if not (c is Sprite2D):
-			continue
-		var s: Sprite2D = c
-		if s.has_meta("brilho") or s.has_meta("chao"):
-			continue
+	for s: Sprite2D in Raizes.desenhos(n):
 		var k := Sprite2D.new()
 		k.texture = s.texture
 		k.centered = s.centered
 		k.offset = s.offset
-		k.position = s.position
+		k.position = s.position + (s.get_parent().position if s.get_parent() != n else Vector2.ZERO)
 		k.scale = s.scale
 		k.flip_h = s.flip_h
 		k.region_enabled = s.region_enabled
@@ -208,14 +203,6 @@ func _update_depth(on: bool) -> void:
 		_depth_vp.size = sz
 	var k := Vector2(sz) / view.size
 	_depth_vp.canvas_transform = Transform2D(0.0, k, 0.0, -view.position * k)
-	if _depth_giant and giant and giant.get("_node"):
-		var gy: float = giant._node.position.y
-		if _depth_giant.position.y != gy:
-			_depth_giant.position.y = gy
-			var e := _enc(gy)
-			for c in _depth_giant.get_children():
-				(c as Sprite2D).position = (giant._node.get_child(c.get_index()) as Sprite2D).position
-				(c as Sprite2D).self_modulate = Color(e.x, e.y, 0, 1)
 	_depth_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	RenderingServer.global_shader_parameter_set("amber_depth_view", Vector4(view.position.x, view.position.y, view.size.x, view.size.y))
 

@@ -50,6 +50,7 @@ func _build(ft: Dictionary) -> void:
 		"v": 20 + int(ft.kind), "lwp": ph / 6.28, "i": 10000 + _live.size()}
 	var root: Node2D = get_parent().arvore(N.nome, t)
 	ysort.add_child(root)
+	var meio: Node2D = root.get_meta("meio")
 	var sap_src := Rect2()
 	var sap_dst := Rect2()
 	var sap_nodes := []
@@ -59,7 +60,7 @@ func _build(ft: Dictionary) -> void:
 		var shh := sw * sr.size.y / sr.size.x
 		var sp := _region(sr, sw)
 		sp.position = Vector2(s[1] - sw / 2.0, -shh + s[2])
-		root.add_child(sp)
+		meio.add_child(sp)
 		var dr := Rect2(sp.position, Vector2(sw, shh))
 		sap_src = sr if sap_nodes.is_empty() else sap_src.merge(sr)
 		sap_dst = dr if sap_nodes.is_empty() else sap_dst.merge(dr)
@@ -68,7 +69,7 @@ func _build(ft: Dictionary) -> void:
 	for f in ft.flowers:
 		var u := _rect("flower", int(f[2]))
 		var spr := _region(u, 9.0)
-		root.add_child(spr)
+		meio.add_child(spr)
 		fl.append({spr = spr, f = f, fh = 9.0 * u.size.y / u.size.x})
 	var fr := []
 	for f in ft.fruits:
@@ -76,10 +77,10 @@ func _build(ft: Dictionary) -> void:
 		line.width = 1.2
 		line.default_color = Color("#4a3018")
 		line.points = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
-		root.add_child(line)
+		meio.add_child(line)
 		var u := _rect("fruit", int(f[4]))
 		var spr := _region(u, 12.0)
-		root.add_child(spr)
+		meio.add_child(spr)
 		fr.append({line = line, f = f, gone = false, eat_start = 0.0, ft = ft, spr = spr, fh = 12.0 * u.size.y / u.size.x})
 	var e := {ft = ft, node = root, fruits = fr, flowers = fl, t = t, esc = e_, pe = float(N.pe[1]), far_since = 0.0}
 	if not sap_nodes.is_empty():
@@ -182,11 +183,8 @@ func update(view: Rect2) -> void:
 
 # fruitTreeBlockedAt
 func blocked_at(x: float, y: float) -> bool:
-	for ft in trees:
-		var N: Dictionary = data.novas[int(ft.kind)]
-		var dx: float = (x - ft.x) / float(N.rx)
-		var dy: float = (y - (ft.y - 2.0)) / float(N.ry)
-		if dx * dx + dy * dy < 1.0:
+	for e in _live:
+		if absf(x - float(e.t.x)) < 130.0 and Raizes.bate_em(e.t, x, y):
 			return true
 	return false
 

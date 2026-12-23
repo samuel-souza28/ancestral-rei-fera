@@ -29,9 +29,9 @@ const PECAS := {"catarata": [
 # pedaços da pintura na ordem do Jin: raios da colisão (mundo) e fala
 const PEDACOS := {"catarata": {"c1": [44.0, 13.0, "O cristal está frio como gelo, mas dentro dele algo pulsa."], "c2": [38.0, 11.0, ""], "c3": [44.0, 13.0, ""]},
 	"caverna": {"c1": [58.0, 13.0, ""], "c2": [48.0, 13.0, ""], "c3": [54.0, 13.0, ""]}}
-# pinheiros do jogo (main.arvore): [arte, pé na arte, altura no mundo, raios da colisão (mundo), variante da silhueta]
-const PINHEIROS := [["pinheiro_neve", Vector2(42, 1184), 470.0, 40.0, 14.0, 0], ["pinheiro_fino_neve", Vector2(318, 1530), 440.0, 0.0, 0.0, 2], ["pinheiro_neve", Vector2(2408, 1556), 440.0, 0.0, 0.0, 0],
-	["pinheiro_fino_neve", Vector2(2566, 1420), 470.0, 0.0, 0.0, 2], ["pinheiro_fino_neve", Vector2(498, 742), 300.0, 18.0, 9.0, 2], ["pinheiro_neve", Vector2(2540, 940), 360.0, 34.0, 12.0, 0], ["pinheiro_fino_neve", Vector2(2420, 896), 330.0, 18.0, 9.0, 2]]
+# pinheiros do jogo (main.arvore): [arte, pé na arte, altura no mundo, variante da silhueta]
+const PINHEIROS := [["pinheiro_neve", Vector2(42, 1184), 470.0, 0], ["pinheiro_fino_neve", Vector2(318, 1530), 440.0, 2], ["pinheiro_neve", Vector2(2408, 1556), 440.0, 0],
+	["pinheiro_fino_neve", Vector2(2566, 1420), 470.0, 2], ["pinheiro_fino_neve", Vector2(498, 742), 300.0, 2], ["pinheiro_neve", Vector2(2540, 940), 360.0, 0], ["pinheiro_fino_neve", Vector2(2420, 896), 330.0, 2]]
 const ALTAR := Vector2(1285, 560)
 const POCO := [Vector2(1725, 852), 300.0, 140.0]
 # a trilha no Bosque: [cristal, lugar, tamanho]
@@ -194,20 +194,20 @@ func _monta_sala(s: String) -> void:
 		it._pecas[s].append({"pos": Interior.mundo(s, POCO[0]), "rx": POCO[1] * e - 7.0, "ry": POCO[2] * e - 3.0, "fala": "A água é tão clara que dá para ver o fundo, e nada se move nela.", "nome": "poco", "e": 1.0})
 
 
+var _raizes: Array = []
 func _pinheiro(d: Array) -> void:
 	var m: Node = it.main
 	var i: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/arvores.json"))[d[0]]
 	var pe := Interior.mundo("catarata", d[1])
 	var e := float(d[2]) / float(i.h)
-	var t := {"x": pe.x, "y": pe.y + (float(i.h) - float(i.pe[1])) * e, "w": float(i.w) * e, "h": float(d[2]), "v": d[5], "lwp": fposmod(pe.x * 0.0137, 1.0)}
+	var t := {"x": pe.x, "y": pe.y + (float(i.h) - float(i.pe[1])) * e, "w": float(i.w) * e, "h": float(d[2]), "v": d[3], "lwp": fposmod(pe.x * 0.0137, 1.0)}
 	var no: Node2D = m.arvore(d[0], t)
 	no.visible = false
 	it.ysort.add_child(no)
 	it._salas.catarata[1].append(no)
+	_raizes.append(t)
 	if m.canopy:
 		m.canopy.junta(t, no)
-	if d[3] > 0.0:
-		it._pecas.catarata.append({"pos": pe, "rx": d[3], "ry": d[4], "fala": "", "nome": d[0], "e": 1.0})
 
 
 func _mat_agua(n: String, b: Array) -> ShaderMaterial:
@@ -501,6 +501,11 @@ func _faisca(no: Node2D, c: Vector2, i: int, tam: float) -> void:
 
 # ---------------------------------------------------------------- por onde se anda
 func barra(s: String, q: Vector2) -> bool:
+	if s == "catarata":
+		var no_mundo := Interior.mundo(s, q)
+		for t in _raizes:
+			if Raizes.bate_em(t, no_mundo.x, no_mundo.y):
+				return true
 	if s == "caverna":
 		return not Geometry2D.is_point_in_polygon(q, PackedVector2Array(CHAO))
 	for p in [MARGEM, PONTE, CLAREIRA]:

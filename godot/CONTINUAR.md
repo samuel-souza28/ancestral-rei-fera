@@ -177,6 +177,10 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `--menutest=pasta` fotografa cinco horas do dia; com MENUFILME=1 grava os quadros do dia passando.
 - Opcional: galho de âmbar no canto de cima à esquerda (prompt 2 do Samuel não veio com a árvore).
 
+## 0.9.63 (código 72): raízes com oclusão e colisão de verdade; nada nasce em cima delas (aprovado)
+- `tools/raizes.py` (depois de arte_arvores.py, antes de troca_arvores.py) fatia as raízes por profundidade e marca as partes que barram; `scripts/raizes.gd` monta e confere. O nó da árvore é um contêiner com y_sort; tronco e copa ficam em `get_meta("meio")`.
+- `tools/troca_arvores.py` também tira plantas e tufos de cima das raízes (Bosque e Cataratas). Teste: `-- --raiztest`.
+
 ## 0.9.62 (código 71): árvores novas no Bosque inteiro e nas Cataratas (aprovado)
 - 12 artes do Gemini (tools/arvores/*.jpg) em 3/4. `tools/arte_arvores.py modelo.pth [nomes]` corta copa, tronco, base e gemas em assets/arvores; o salgueiro usa o tronco da "torta" espelhado (o dele veio lustroso).
 - `tools/troca_arvores.py` refaz tudo que depende da forma: world.json (tamanho, colisão, pé), silhuetas, sombras, luz do âmbar, ninhos, pássaros, besouros, frutas, angelim. Parte de tools/arvores/antes.json.gz.

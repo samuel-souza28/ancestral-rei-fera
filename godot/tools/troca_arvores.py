@@ -13,13 +13,17 @@ le = lambda n: json.load(open(R + f"data/{n}.json"))
 if not os.path.exists(ANT):
     gzip.open(ANT, "wt").write(json.dumps({n: le(n) for n in FS}))
 D = json.load(gzip.open(ANT, "rt"))
+for n in ("tallgrass", "catarata_capim"):
+    if n not in D:
+        D[n] = le(n); gzip.open(ANT, "wt").write(json.dumps(D))
 def grava(n): json.dump(D[n], open(R + f"data/{n}.json", "w"), separators=(",", ":"), ensure_ascii=False)
 info = json.load(open(R + "data/arvores.json"))
 # variante antiga -> variante que fica; as que sobraram usam as artes novas
 TROCA = {1: 6, 3: 8, 7: 5}
 ARTE = {0: "pinheiro", 2: "pinheiro_fino", 4: "salgueiro", 5: "carvalho", 6: "torta", 8: "ambar1", 9: "ambar2", 10: "ambar3"}
 png = lambda n, k: cv2.imread(A + f"{n}_{k}.png", -1)
-def alfas(n): return png(n, "copa")[..., 3], png(n, "tronco")[..., 3]
+inteiro = lambda n: cv2.imread(R + f"tools/arvores/{n}_tronco_inteiro.png", -1)
+def alfas(n): return png(n, "copa")[..., 3], inteiro(n)[..., 3]
 AL = {n: alfas(n) for n in info}
 # ---------- mundo ----------
 velho = {(t["x"], t["y"]): dict(t) for t in D["world"]["trees"]}
@@ -66,7 +70,7 @@ for v in (8, 9, 10):
     n = ARTE[v]
     borda = lambda m: cv2.copyMakeBorder(np.float32(m), PAD, PAD, PAD, PAD, cv2.BORDER_CONSTANT)
     m = borda(cv2.imread(R + f"tools/arvores/{n}_gemas_mascara.png", 0)) / 255
-    t = png(n, "tronco"); art = borda(t[..., :3]); tr = borda(t[..., 3]) / 255; cp = borda(png(n, "copa")[..., 3]) / 255
+    t = inteiro(n); art = borda(t[..., :3]); tr = borda(t[..., 3]) / 255; cp = borda(png(n, "copa")[..., 3]) / 255
     H, W = m.shape
     lu = np.clip(art.max(2) / 190, .15, 1.2)
     q, lb, s, ce = cv2.connectedComponentsWithStats((m > .4).astype(np.uint8))
@@ -166,33 +170,56 @@ grava("fruit")
 # ---------- angelim ----------
 L = 1300
 i = info["angelim"]; e = L / i["w"]; Hh = int(round(i["h"] * e))
-big = lambda k: cv2.resize(png("angelim", k), (L, Hh), interpolation=cv2.INTER_CUBIC)
-cp, tr = big("copa"), big("tronco")
+big = lambda k: cv2.resize(png("angelim", k) if k != "inteiro" else inteiro("angelim"), (L, Hh), interpolation=cv2.INTER_CUBIC)
+cp, tr, meio = big("copa"), big("inteiro"), big("tronco")
 def sobre(b, f):
     a, c = f[..., 3:].astype(np.float32) / 255, b[..., 3:].astype(np.float32) / 255
     o = a + c * (1 - a)
     return np.uint8(np.clip(np.dstack([(f[..., :3] * a + b[..., :3] * c * (1 - a)) / np.maximum(o, 1e-3), o * 255]), 0, 255))
-cv2.imwrite(R + "assets/giant/base.png", sobre(tr, cp)); cv2.imwrite(R + "assets/giant/leaf.png", cp)
+cv2.imwrite(R + "assets/giant/base.png", sobre(meio, cp)); cv2.imwrite(R + "assets/giant/leaf.png", cp)
 b = png("angelim", "base"); b = cv2.resize(b, None, fx=e, fy=e, interpolation=cv2.INTER_CUBIC); cv2.imwrite(R + "assets/giant/soil.png", b)
 g = D["giant"]["G"]
 pex, pey = i["pe"][0] * e, i["pe"][1] * e; rx, ry = [k * e for k in i["raio"]]
 fim = int(np.nonzero(cp[..., 3].max(1) > 20)[0].max()) + 2
 D["giant"]["G"] = {"x": g["x"], "y": g["y"], "w": L, "h": Hh, "cx": round(pex), "swayY": fim, "cvw": L, "cvh": Hh, "pey": round(pey, 1),
     "solo": [round(i["base"][0] * e, 1), round(i["base"][1] * e, 1)]}
-c = 8; cols = L // c + 1; y0 = int((pey - ry * 1.1) // c * c); rows = (Hh - y0) // c + 1
-bits = np.zeros((rows, cols), np.uint8); front = [-1] * cols
-for q in range(cols):
-    X = q * c + 4
-    for r_ in range(rows):
-        Y = y0 + r_ * c + 4
-        if ((X - pex) / (rx * .50)) ** 2 + ((Y - pey) / (ry * .56)) ** 2 < 1: bits[r_, q] = 1
-    if abs(X - pex) < rx * 1.05:
-        k = np.nonzero(bits[:, q])[0]
-        front[q] = int(k.max()) if len(k) else int((pey - y0) // c)
-D["giant"]["COL"] = {"y0": y0, "c": c, "rows": rows, "cols": cols, "bits": np.packbits(bits.ravel()).tolist(), "front": front}
+D["giant"]["G"]["esc"] = e
+D["giant"].pop("COL", None)
 grava("giant")
 al = np.maximum(cp[..., 3], tr[..., 3]); W0, H0, P = L // 4, Hh // 4, 46
 m = cv2.copyMakeBorder(cv2.resize(al, (W0, H0), interpolation=cv2.INTER_AREA), P, P, P, P, cv2.BORDER_CONSTANT); m = np.uint8(np.clip((G(m, 1.8) - 50) * 1.8, 0, 255))
 cv2.imwrite(R + "assets/giant/shadow_round.png", np.dstack([np.full_like(m, k) for k in cor] + [m]))
 D["giant_gsh"].update({"W": W0 + 2 * P, "H": H0 + 2 * P, "P": P, "W0": W0, "H0": H0}); grava("giant_gsh")
+# ---------- nada nasce em cima de raiz ----------
+solo = []
+def poe(n, x, y, e): solo.append((n, x, y, e))
+for t in D["world"]["trees"]: poe(ARTE[t["v"]], t["x"], t["pey"], t["h"] / info[ARTE[t["v"]]]["h"])
+for t in F["trees"]: poe(F["novas"][int(t["kind"])]["nome"], t["x"], t["y"], ESC)
+poe("angelim", g["x"], g["y"] - Hh + pey, e)
+import re
+src = open(R + "scripts/catarata.gd").read(); it = open(R + "scripts/interior.gd").read()
+ox, oy = [float(k) for k in re.search(r"const CATARATA := Vector2\(([-\d.]+), ([-\d.]+)\)", it).groups()]; eq = float(re.search(r"const EQ := ([\d.]+)", it).group(1))
+for m in re.finditer(r'\["(pinheiro\w*)", Vector2\(([\d.]+), ([\d.]+)\), ([\d.]+)', src[src.index("const PINHEIROS"):src.index("const ALTAR")]):
+    poe(m[1], ox + float(m[2]) * eq, oy + float(m[3]) * eq, float(m[4]) / info[m[1]]["h"])
+ZONA = {}
+for n, i in info.items():
+    a = inteiro(n)[..., 3] > 30; h, w = a.shape; yy, xx = np.mgrid[0:h + 40, 0:w + 80].astype(np.float32); xx -= 40
+    z = np.zeros((h + 40, w + 80), np.uint8); z[:h, 40:40 + w] = a
+    z[:int(i["pe"][1] - i["raio"][1] * 1.1)] = 0
+    z |= (np.hypot((xx - i["pe"][0]) / i["raio"][0], (yy - i["pe"][1]) / i["raio"][1]) < .92).astype(np.uint8)
+    k = 2 if n == "angelim" else 1
+    ZONA[n] = cv2.dilate(z, np.ones((15 * k, 29), np.uint8), anchor=(14, 15 * k - 3)) > 0      # para os lados e na frente, onde o tufo cobriria a raiz
+def livre(x, y):
+    for n, X, Y, e_ in solo:
+        if abs(x - X) > 700 or abs(y - Y) > 320: continue
+        z = ZONA[n]; u, v = int((x - X) / e_ + info[n]["pe"][0] + 40), int((y - Y) / e_ + info[n]["pe"][1])
+        if 0 <= u < z.shape[1] and 0 <= v < z.shape[0] and z[v, u]: return False
+    return True
+for d, k in ((D["world"], "plants"), (D["tallgrass"], "tufts"), (D["catarata_capim"], "tufts"), (D["catarata_capim"], "plantas")):
+    q = len(d[k]); d[k] = [p for p in d[k] if livre(p[0], p[1])]; print(k, q, "->", len(d[k]))
+for b in D["world"]["bushes"]:                                                 # moita em cima de raiz: vai para o chão livre mais perto
+    if not livre(b["x"], b["y"]):
+        p = min(((b["x"] + r_ * np.cos(k_), b["y"] + r_ * np.sin(k_), r_) for r_ in range(10, 260, 10) for k_ in np.linspace(0, 6.28, 24) if all(livre(b["x"] + r_ * np.cos(k_) + o, b["y"] + r_ * np.sin(k_)) for o in (-34, 0, 34))), key=lambda p: p[2])
+        print("moita", b["x"], b["y"], "->", p); b["x"], b["y"] = float(p[0]), float(p[1])
+grava("world"); grava("tallgrass"); grava("catarata_capim")
 print("ok", {v: len([t for t in D["world"]["trees"] if t["v"] == v]) for v in ARTE}, "angelim", D["giant"]["G"])

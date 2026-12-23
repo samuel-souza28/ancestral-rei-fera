@@ -115,7 +115,9 @@ func _process(dt: float) -> void:
 	img.convert(Image.FORMAT_RGB8)
 	var vs := img.get_size()
 	var r := Rect2i(Vector2i(vs.x / 2 - CEL.x / 2, int(vs.y * 0.58) - CEL.y + 30), CEL).intersection(Rect2i(Vector2i.ZERO, vs))
-	var no: Node2D = f[2]
+	var no: Node2D = f[2].get_meta("meio")
+	for c in f[2].get_children():
+		c.visible = c == no
 	if fase == 0:
 		fase = 1
 		espera = 0.12
@@ -126,7 +128,7 @@ func _process(dt: float) -> void:
 		if erros.size() < 240:
 			folha.blit_rect(img, r, Vector2i((nfolha % 8) * CEL.x, (nfolha / 8) * CEL.y))
 		# "certo": só esta árvore vai para o fim da fila (Jin atrás) ou para o começo (Jin na frente)
-		_desloc = (10000.0 if f[3] == -1 else -10000.0) - no.position.y
+		_desloc = 10000.0 if f[3] == -1 else -10000.0
 		no.position.y += _desloc
 		for c in no.get_children():
 			c.position.y -= _desloc
@@ -138,6 +140,8 @@ func _process(dt: float) -> void:
 	for c in no.get_children():
 		c.position.y += _desloc
 	get_tree().paused = false
+	for c in f[2].get_children():
+		c.visible = true
 	var dif := rosa_a - rosa_b
 	var ok := absi(dif) <= 4
 	print("%s %s normal=%d certo=%d" % [f[0], "ok" if ok else "ERRO", rosa_a, rosa_b])

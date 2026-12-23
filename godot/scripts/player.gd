@@ -348,16 +348,28 @@ func _blocked(px: float, py: float, ball := false) -> bool:
 		return true
 	if hives and hives.blocked_at(px, py):
 		return true
-	if fruit and fruit.blocked_at(px, py):
+	if not _preso and fruit and fruit.blocked_at(px, py):
 		return true
-	if giant and giant.blocked_at(px, py):
+	if not _preso and giant and giant.blocked_at(px, py):
 		return true
 	for t in trees:
 		if absf(py - t.y) > 190.0 or absf(px - t.x) > t.w / 2.0 + 20.0:
 			continue
 		var fw := FOOT_W
 		var fh := FOOT_H
+		if not _preso and Raizes.bate_em(t, px, py):
+			return true
 		if _foot_hits_poly(t.get("_poly", null) if t.has("_poly") else _poly_of(t), px, py, fw, fh):
+			return true
+	return false
+
+
+var _preso := false
+func _na_raiz(px: float, py: float) -> bool:
+	if fruit and fruit.blocked_at(px, py) or giant and giant.blocked_at(px, py):
+		return true
+	for t in trees:
+		if absf(px - float(t.x)) < 260.0 and absf(py - float(t.y)) < 260.0 and Raizes.bate_em(t, px, py):
 			return true
 	return false
 
@@ -402,6 +414,8 @@ func _move(dx: float, dy: float) -> bool:
 	var ang := atan2(dy, dx)
 	var moved_any := false
 	var p := global_position
+	_preso = false
+	_preso = _na_raiz(p.x, p.y)       # se já começou dentro de uma raiz (jogo salvo antigo), deixa sair
 	for i in steps:
 		var moved_step := false
 		var f := _na_agua(river.speed_factor(p.x, p.y) if river else 1.0)

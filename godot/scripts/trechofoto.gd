@@ -17,7 +17,7 @@ func _corre() -> void:
 	await get_tree().create_timer(2.0).timeout
 	var jin = m.get_node("YSort/Jin")
 	jin.set_physics_process(false)
-	jin.visible = false
+	jin.visible = OS.get_environment("JIN") != ""
 	jin._cam.limit_left = -100000
 	jin._cam.limit_top = -100000
 	jin._cam.limit_right = 100000

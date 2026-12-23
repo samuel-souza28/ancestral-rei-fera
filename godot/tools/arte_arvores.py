@@ -188,9 +188,6 @@ def cortar(nome, S, info):
     terra = np.float32([20, 32, 58]) * (.7 + .6 * r(5))[..., None]
     k = zo * liso(.42, .95, ro + (r(18) - .5) * .25) * .78
     c = g * (1 - k[..., None]) + terra * k[..., None]
-    gy = cv2.Sobel(G(on, 2.), cv2.CV_32F, 0, 1)
-    mu = zo * np.clip(gy * 2., 0, 1) * liso(.42, .62, r(16)) * liso(.25, .5, ro) * .8
-    c = c * (1 - mu[..., None]) + np.float32([24, 88, 56]) * (.7 + .8 * r(3))[..., None] * mu[..., None]
     tronco = np.dstack([c, at * 255])
     # chão em volta
     Hp = H + 2 * PAD
@@ -225,7 +222,7 @@ def cortar(nome, S, info):
     def grava(nm, m):
         cv2.imwrite(O + f"{nome}_{nm}.png", np.uint8(np.clip(m, 0, 255)))
     grava("copa", rec(copa))
-    grava("tronco", rec(tronco))
+    cv2.imwrite(R + f"tools/arvores/{nome}_tronco_inteiro.png", np.uint8(np.clip(rec(tronco), 0, 255)))      # tools/raizes.py fatia
     by = max(0, int(cy - ry * 1.6))
     grava("base", base[by:])
     if t.get("ambar"):
@@ -240,7 +237,7 @@ def cortar(nome, S, info):
         for ct in cv2.findContours(x, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]:
             cv2.fillConvexPoly(x, cv2.convexHull(ct), 1)
         m = G(x, .8) * at
-        grava("gemas", rec(g * m[..., None] + G(g * m[..., None], 5) * .9))
+        cv2.imwrite(R + f"tools/arvores/{nome}_gemas_inteiras.png", np.uint8(np.clip(rec(g * m[..., None] + G(g * m[..., None], 5) * .9), 0, 255)))
         cv2.imwrite(R + f"tools/arvores/{nome}_gemas_mascara.png", np.uint8(rec(m * 255)))
     info[nome] = {"w": x1 - x0, "h": int(y1 - y0), "pe": [float(cx - x0), float(cy - y0)], "base": [float(-PAD - x0), float(by - PAD - y0)], "raio": [rx, ry]}
     print(nome, info[nome])

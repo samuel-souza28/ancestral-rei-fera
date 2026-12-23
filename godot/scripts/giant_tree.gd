@@ -1,7 +1,6 @@
 # Angelim-vermelho gigante da v508 (GIANT, em 5604, 3088) e a placa de notícias ao lado:
 # - drawGiantTree: a árvore parada e, por cima, só as folhas balançando em faixas de 8 px até swayY,
 #   com amplitude 1,6 + 0,09 * vento e ritmo 1,05 + 0,018 * vento (vento em km/h, até 40);
-# - giantSortY: quando o Jin está na frente do tronco (mapa de colisão GIANT_COL), a árvore passa para trás dele;
 # - giantFootBlocked / signFootBlocked: colisão do tronco (células de 8 px) e dos dois pés da placa.
 class_name GiantTree
 extends Node
@@ -11,7 +10,8 @@ var player: Node2D
 var solar: Solar
 var G := {}
 var S := {}
-var COL := {}
+var _pe := Vector2.ZERO          # pé do tronco no mundo
+var _pe_arte := Vector2.ZERO
 var _node: Node2D
 var _base: Sprite2D
 var _leaf: Sprite2D
@@ -28,17 +28,22 @@ func _ready() -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.open("res://data/giant.json", FileAccess.READ).get_as_text())
 	G = j.G
 	S = j.S
-	COL = j.COL
+	_pe = Vector2(G.x, roundf(float(G.y) - float(G.h)) + float(G.pey))
+	_pe_arte = Vector2(float(G.cx), float(G.pey)) / float(G.esc)
 	_node = Node2D.new()
 	_node.name = "Angelim"
-	_node.position = Vector2(G.x, G.y)
+	_node.position = _pe             # tronco e copa entram na fila no pé; as raízes, cada uma na altura dela
+	_node.y_sort_enabled = true
+	var meio := Node2D.new()
+	_node.add_child(meio)
+	_node.set_meta("meio", meio)
 	var tl := Vector2(roundf(G.x - G.cx), roundf(G.y - G.h)) - _node.position
 	_base = Sprite2D.new()
 	_base.texture = load("res://assets/giant/base.png")
 	_base.centered = false
 	_base.position = tl
 	_base.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_node.add_child(_base)
+	meio.add_child(_base)
 	_leaf = Sprite2D.new()
 	_leaf.texture = load("res://assets/giant/leaf.png")
 	_leaf.centered = false
@@ -49,7 +54,8 @@ func _ready() -> void:
 	_mat.set_shader_parameter("size", Vector2(G.cvw, G.cvh))
 	_mat.set_shader_parameter("sway_y", float(G.swayY))
 	_leaf.material = _mat
-	_node.add_child(_leaf)
+	meio.add_child(_leaf)
+	Raizes.monta("angelim", _pe_arte, float(G.esc), _node, get_parent()._layer, null)
 	ysort.add_child(_node)
 	_build_mask()
 	_sign = Sprite2D.new()
@@ -108,31 +114,9 @@ static func clear_at(x: float, y: float) -> bool:
 	return dx * dx + dy * dy < 1.0
 
 
-func _bit(i: int) -> bool:
-	var b: Array = COL.bits
-	return ((int(b[i >> 3]) >> (7 - (i & 7))) & 1) == 1
-
-
-func in_front(x: float, y: float) -> bool:
-	if y >= float(G.y):
-		return false
-	var ly := y - (float(G.y) - float(G.h)) - float(COL.y0)
-	if ly < 0:
-		return false
-	var c := int(floor((x - (float(G.x) - float(G.cx))) / float(COL.c)))
-	if c < 0 or c >= int(COL.cols) or int(COL.front[c]) < 0:
-		return false
-	return ly >= (int(COL.front[c]) - 1) * float(COL.c)      # folga: dentro do tronco ele nunca está
-
-
 func blocked_at(px: float, py: float) -> bool:
-	var lx := px - (float(G.x) - float(G.cx))
-	var ly := py - (float(G.y) - float(G.h)) - float(COL.y0)
-	if lx >= 0 and ly >= 0:
-		var c := int(floor(lx / float(COL.c)))
-		var r := int(floor(ly / float(COL.c)))
-		if c < int(COL.cols) and r < int(COL.rows) and _bit(r * int(COL.cols) + c):
-			return true
+	if absf(px - float(G.x)) < float(G.cx) and absf(py - _pe.y) < 260.0 and Raizes.bate("angelim", _pe, _pe_arte, float(G.esc), px, py):
+		return true
 	for ox: float in [-57.0, 58.0]:
 		var dx := (px - (float(S.x) + ox)) / 10.0
 		var dy := (py - (float(S.y) - 3.0)) / 5.0
@@ -150,14 +134,6 @@ func update(view: Rect2) -> void:
 	_soil.visible = sr.intersects(view.grow(20))
 	if not vis:
 		return
-	# ordem: o Jin na frente do tronco desenha por cima
-	var sy := float(G.y)
-	if player and in_front(player.global_position.x, player.global_position.y):
-		sy = minf(sy, player.global_position.y - 0.5)
-	var tl := Vector2(roundf(G.x - G.cx), roundf(G.y - G.h))
-	_node.position = Vector2(G.x, sy)
-	_base.position = tl - _node.position
-	_leaf.position = tl - _node.position
 	var ws := clampf(solar.wind_speed if solar else 0.0, 0.0, 40.0)
 	_mat.set_shader_parameter("amp", 1.6 + ws * 0.09)
 	_mat.set_shader_parameter("rate", 1.05 + ws * 0.018)
