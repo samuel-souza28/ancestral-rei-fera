@@ -138,7 +138,7 @@ func _night() -> bool:
 func drop(m: Dictionary, force = null):
 	if m == null:
 		return null
-	var amb: bool = (m.t == "slimeambar" or m.t == "tronco") and _night()
+	var amb: bool = ((m.t == "slimeambar" or m.t == "tronco") and _night()) or Monsters.MON_T.get(m.t, {}).has("gelo")
 	if force == null and randf() >= (DROP_A if amb else DROP_C):
 		return null
 	var k: String = force if force is String else KEYS[randi() % KEYS.size()]

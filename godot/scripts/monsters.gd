@@ -77,10 +77,16 @@ static func _init_types() -> void:
 		"glow": 44, "slam": {"r": 70, "at": 0.8, "cd": 4.5, "min": 80, "max": 240}, "revive": true}
 	MON_T.slimeambar = {"sheet": "slimeambar", "kind": "one", "ground": 84, "cx": 48, "sc": 1.0, "hp": 6, "r": 24, "speed": 30, "chase": 62, "sense": 270, "atkR": 46, "atkCd": 1.5, "hitAt": 0.62, "pow": 230, "fps": 9, "glow": 38,
 		"a": A_SLIME, "end": "", "markZ": 30}
+	# fortes como as onças (30 de vida +15% por nível e o mesmo golpe), no nível do Jin; a geleia tem o dobro de vida
+	# Catarata de Cristal: a mesma slime em gelo e a geleia grande, de corpo de cristal (magias em gelo.gd)
+	MON_T.slimecristal = {"sheet": "slimecristal", "kind": "one", "ground": 84, "cx": 48, "sc": 1.15, "hp": 30, "r": 26, "speed": 34, "chase": 80, "sense": 320, "atkR": 52, "atkCd": 1.2, "hitAt": 0.62, "pow": 360.0, "fps": 9, "glow": 38,
+		"a": A_SLIME, "end": "", "markZ": 32, "gelo": 1}
+	MON_T.geleiacristal = {"sheet": "geleiacristal", "kind": "one", "sc": 1.0, "hp": 60, "r": 54, "speed": 24, "chase": 48, "sense": 400, "atkR": 96, "atkCd": 1.8, "hitAt": 0.62, "pow": 432, "fps": 9, "glow": 38,
+		"a": A_SLIME, "end": "", "markZ": 78, "gelo": 2, "firme": true}
 	MON_T.besouro = {"sheet": "besouro", "kind": "dir8", "ground": 176, "cx": 96, "sc": 1.35, "shadow": 72, "hp": 90, "r": 62, "speed": 36, "chase": 36, "sense": 0,
 		"atkR": 86, "atkCd": 1.3, "hitAt": 0.5, "pow": 320, "fps": 8, "dmg": 0, "a": {"idle": "Idle", "walk": "Walk", "chase": "Walk", "attack": "Attack", "hurt": "Idle", "death": "Idle"},
 		"end": "", "markZ": 80, "boss": true}
-	for k in ["slime1", "slime2", "slime3", "slimeambar"]:
+	for k in ["slime1", "slime2", "slime3", "slimeambar", "slimecristal", "geleiacristal"]:
 		MON_T[k].slime = true
 	for k in MON_T:   # valores que a v508 lê com || (atkCd e outros podem faltar nos fungos)
 		var T: Dictionary = MON_T[k]
@@ -208,7 +214,10 @@ func _world() -> Vector2:
 	return player.world_size if player else Vector2(44835, 4600)
 
 
+var gelo: Gelo = null           # Catarata: quem nasce lá, as magias de gelo e onde se pode andar
 func mon_free(x: float, y: float, fly := false) -> bool:
+	if gelo and gelo.sala != "":
+		return gelo.livre(x, y)
 	var W := _world()
 	if x < 30 or y < 30 or x > W.x - 30 or y > W.y - 30:
 		return false
@@ -245,6 +254,8 @@ func spawn(t: String, x: float, y: float, color := "") -> Dictionary:
 	if levels:
 		levels.scale(m)
 	_make_node(m)
+	if T.has("gelo") and gelo:
+		gelo.acende(m)
 	list.append(m)
 	return m
 
@@ -356,7 +367,7 @@ func _vol(x: float, y: float) -> float:
 	return clampf(1.0 - Vector2(x - P.x, (y - P.y) * 1.4).length() / 760.0, 0.0, 1.0)
 
 
-func hit_player(m: Dictionary) -> void:
+func hit_player(m: Dictionary, forca := -1.0) -> void:
 	var T: Dictionary = MON_T[m.t]
 	var mtn = player.get("mountains")
 	if mtn and int(mtn.level) > 0 and not T.has("fly"):
@@ -364,14 +375,17 @@ func hit_player(m: Dictionary) -> void:
 	if player.special or inv > 0.0 or player.jump_z > 22.0 or not active_zone() or (Passivas.current and Passivas.current.no_ar()):
 		return
 	inv = 1.1
+	if T.has("gelo"):
+		player.frio = maxf(player.frio, 1.6 + 0.6 * float(T.gelo))      # o gelo deixa o Jin lento
+	var pw := float(T.pow) if forca < 0.0 else forca
 	if vitals:
-		vitals.hurt(float(T.pow), m)
+		vitals.hurt(pw * (gelo.bravo() if T.has("gelo") else 1.0), m)
 	var P: Vector2 = player.global_position
 	var dx: float = P.x - m.x
 	var dy: float = P.y - m.y
 	var l := maxf(0.0001, Vector2(dx, dy).length())
 	if not (player.skill != null and Passivas.tem("pfk")) and not (Passivas.current and Passivas.current.barreira > 0.0):
-		player.knock = {"vx": dx / l * float(T.pow), "vy": dy / l * float(T.pow) * 0.7, "t": 0.2}
+		player.knock = {"vx": dx / l * pw, "vy": dy / l * pw * 0.7, "t": 0.2}
 		player.stagger = 0.28
 	player.hurt_flash = 0.3
 	player.shake = maxf(player.shake, 0.18)
@@ -393,6 +407,8 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		lvm = levels.atk(kind)
 	var focus := 1.25 if float(player.get("focus_t") if player.get("focus_t") != null else 0.0) > 0.0 else 1.0
 	var d: float = dmg * focus * float(lvm.m)
+	if T.has("gelo"):
+		d /= gelo.bravo()
 	if kind != "luta" and Passivas.current:
 		if Passivas.tem("f5") and m.hp >= float(m.get("hpMax", T.hp)) - 0.01 and Passivas.FISICO.has(kind):
 			d *= 1.2
@@ -407,9 +423,11 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		floats.hit(m, T, d, focus > 1.0 or bool(lvm.c))
 	if kind != "luta":
 		m.prov = 6.0
+	if T.get("firme", false):
+		kb *= 0.22
 	m.kvx = nx * kb
 	m.kvy = ny * kb
-	m.hurtT = minf(0.45, anim_len(m, T.a.hurt))
+	m.hurtT = 0.10 if T.get("firme", false) else minf(0.45, anim_len(m, T.a.hurt))
 	if Vfx.current:
 		Vfx.current.spawn("hitSpark", m.x, m.y, float(m.z) + float(m.markZ) * 0.6, {"sc": 1.5, "add": true})
 	_snd_hit_mon(_vol(m.x, m.y), kind == "luta")
@@ -426,9 +444,11 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		if T.get("revive", false):
 			m.reviveT = 20.0
 		m.st = "dead"
+		if T.has("gelo"):
+			gelo.quebra(m, kind)
 		set_anim(m, T.a.death)
 		_snd_death(_vol(m.x, m.y))
-	elif m.st != "waking" and not T.get("boss", false):
+	elif m.st != "waking" and not T.get("boss", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]):
 		m.st = "chase"
 	return true
 
@@ -519,9 +539,11 @@ func update(dt: float) -> void:
 	clk = clock_min()
 	_pump_loads()
 	_sheet_gc()
-	if boss:
+	var fora: bool = gelo != null and gelo.sala != ""
+	if boss and not fora:
 		boss.tick(dt)
-	_portal_update(dt)
+	if not fora:
+		_portal_update(dt)
 	if inv > 0.0:
 		inv -= dt
 	var live := active_zone()
@@ -531,7 +553,9 @@ func update(dt: float) -> void:
 	for m in list:
 		if not m.dead:
 			alive += 1
-	if live and spawn_t <= 0.0:
+	if fora:
+		gelo.quadro(dt, live)
+	elif live and spawn_t <= 0.0:
 		spawn_t = 2.4
 		if alive < mx:
 			try_spawn()
@@ -577,7 +601,7 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 	var dpx: float = P.x - m.x
 	var dpy: float = P.y - m.y
 	var dist := Vector2(dpx, dpy * 1.4).length()
-	if dist > 2300.0 or (T.get("night", false) and not T.get("revive", false) and night < 0.35 and not m.dead and dist > maxf(vs.x, vs.y) * 0.7):
+	if (dist > 2300.0 and not (gelo and gelo.sala != "")) or (T.get("night", false) and not T.get("revive", false) and night < 0.35 and not m.dead and dist > maxf(vs.x, vs.y) * 0.7):
 		m.fade -= dt * 2.0
 		if m.fade <= 0.0:
 			return true
@@ -618,8 +642,9 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 		return false
 	if m.hurtT > 0.0:
 		m.hurtT -= dt
-		set_anim(m, T.a.hurt)
-		return false
+		if not T.get("firme", false):
+			set_anim(m, T.a.hurt)
+			return false
 	# rivais: Tronco x fungos
 	if T.get("fungo", false) or m.t == "tronco":
 		m.rc -= dt
@@ -640,7 +665,7 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 					m.rv = o
 	if m.prov > 0.0:
 		m.prov -= dt
-	if onca:
+	if onca and not T.has("gelo"):
 		onca.mon_rival(m)
 	var day_off: bool = (not clk_night(clk)) if (T.get("revive", false) or T.get("fungo", false)) else (T.get("night", false) and night < 0.35)
 	if day_off and T.get("revive", false):
@@ -692,11 +717,16 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 			m.st = "chase" if aggro else "wander"
 			m.cd = float(T.slam.cd)
 		return false
+	if m.st == "mag":
+		gelo.magia(m, dt, aggro)
+		return false
 	if m.st == "attack":
 		set_anim(m, T.a.attack)
 		var al := anim_len(m, T.a.attack)
 		if not m.hit and m.at >= al * float(T.hitAt):
 			m.hit = true
+			if T.has("gelo"):
+				gelo.espinhos_do_corpo(m)
 			if dist < float(T.atkR) + 22.0:
 				hit_player(m)
 		if m.at >= al:
@@ -707,6 +737,8 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 	var vy := 0.0
 	if aggro:
 		m.st = "chase"
+		if T.has("gelo") and gelo.decide(m, dist, dpx, dpy, dt):
+			return false
 		if T.has("slam") and m.cd <= 0.0 and dist >= float(T.slam.min) and dist < float(T.slam.max) and not (player.stagger > 0.0):
 			m.st = "slam"
 			m.hit = false
@@ -728,8 +760,9 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 			return false
 		if dist > float(T.atkR) * 0.75:
 			var l := maxf(0.0001, Vector2(dpx, dpy).length())
-			vx = dpx / l * float(T.chase)
-			vy = dpy / l * float(T.chase)
+			var ve := float(T.chase) * (gelo.bravo() if T.has("gelo") else 1.0)
+			vx = dpx / l * ve
+			vy = dpy / l * ve
 	elif m.rv != null and not m.rv.dead and not day_off:
 		var rdx: float = m.rv.x - m.x
 		var rdy: float = m.rv.y - m.y
@@ -1034,10 +1067,10 @@ func _draw_mon(m: Dictionary) -> void:
 	if bh != null:
 		hc = bh
 	elif not m.dead and a > 0.05:
-		if m.st == "slam" or m.st == "fight" or m.an == T.a.attack:
-			hc = [Color("#ff7a2a"), 0.9 * a, 3.0]
+		if m.st == "slam" or m.st == "fight" or m.st == "mag" or m.an == T.a.attack:
+			hc = [Color("#ff7a2a") if not T.has("gelo") else Color("#6fd8ff"), 0.9 * a, 3.0]
 		elif T.has("glow"):
-			hc = [Color("#ffd27a"), 0.28 * a, 2.0]
+			hc = [Color("#ffd27a") if not T.has("gelo") else Color("#8fe4ff"), 0.28 * a, 2.0]
 	if hc != null:
 		var h: Sprite2D = m.halo
 		h.visible = true

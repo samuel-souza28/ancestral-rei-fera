@@ -632,12 +632,14 @@ func _brilho_sala(no: Node2D, tras: bool) -> void:
 
 func luz(n: float) -> void:
 	var s := it.sala
+	var gelados: Array = it.main.monsters.gelo.luz(it, n)
 	var cla: Texture2D = it.torre._clara
 	_brilho_sala(it._luz, false)
 	var focos: Array = []
 	for c in arte[s].cristais:
 		var g: float = (float(c[3]) + 34.0) * Interior.SALAS[s][1]
 		focos.append([Interior.mundo(s, Vector2(c[0], c[1] + float(c[3]) * 0.55)), 95.0 + g * 1.55, 0.74 + 0.05 * sin(t * 1.35 + focos.size() * 1.9)])
+	focos.append_array(gelados)
 	_abre_noite(focos)
 	if s == "catarata":
 		if n > 0.05:                                # a queda e o lago guardam um pouco da luz dos cristais

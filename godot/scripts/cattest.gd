@@ -32,6 +32,10 @@ func _corre() -> void:
 	if OS.get_environment("CINE") != "":
 		await _cine()
 		return
+	if so == "3":
+		await _gelo()
+		return
+	m.monsters.gelo.pausa = true             # os passeios testam o caminho, sem monstro no meio
 	m.solar.set_mode("day")
 	to._vista = {"mirante": true}
 	if so == "":
@@ -165,6 +169,130 @@ func _lembra() -> void:
 		await _dorme(0.1)
 		m3 -= 0.1
 	_ok(not le.ativa and to._vista.has("lembranca") and not jin.special and hud.visible and jin.modulate == Color.WHITE, "a memória acabou e foi guardada")
+
+
+# SO=3: as slimes de cristal e a geleia
+func _gelo() -> void:
+	m.solar.set_mode(OS.get_environment("MODO") if OS.get_environment("MODO") != "" else "day")
+	to._vista = {"mirante": true, "trilha": true, "catarata": true, "caverna": true, "lembranca": true}
+	jin.global_position = _p("catarata", 1010, 1240)
+	jin.global_position = _p("catarata", 1215, 1335)
+	to.sincroniza()
+	jin._cam.reset_smoothing()
+	await _dorme(1.2)
+	var mo: Monsters = m.monsters
+	var ge: Gelo = mo.gelo
+	_ok(ge.sala == "catarata" and mo.list.size() == 5, "cinco monstros na Catarata: %d" % mo.list.size())
+	for x in mo.list:
+		_ok(ge.livre(x.x, x.y), "nasce em lugar livre %s %s" % [x.t, Interior.na_arte("catarata", Vector2(x.x, x.y))])
+	await _foto("g1_ciano")
+	var lv0: int = m.levels.lv
+	_ok(mo.list.all(func(x): return x.lv == lv0 and is_equal_approx(x.hpMax, Onca.max_hp(lv0) * (2.0 if x.t == "geleiacristal" else 1.0))), "vida de onça no nível do Jin")
+	m.levels.lv = 10
+	await _dorme(0.3)
+	_ok(mo.list.all(func(x): return x.lv == 10 and absf(x.hpMax - Onca.max_hp(10) * (2.0 if x.t == "geleiacristal" else 1.0)) < 2.0), "evoluem com o Jin (nível 10)")
+	m.levels.lv = lv0
+	await _dorme(0.2)
+	if OS.get_environment("MODO") in ["", "day"]:                # de dia ninguém ataca
+		await _dorme(3.0)
+		_ok(mo.list.all(func(x): return x.st == "wander") and ge.bravo() == 1.0, "de dia são dóceis")
+		_ok(ge._tiros.is_empty() and jin.frio == 0.0, "nenhuma magia de dia")
+		jin.global_position = _p("catarata", 2110, 1150)
+		jin._cam.reset_smoothing()
+		await _dorme(1.0)
+		await _foto("g1_dia_geleia")
+		var bravas: Array = mo.list.filter(func(x): return x.t == "geleiacristal")
+		mo.damage(bravas[0], 1.0, 1, 0, 0, "fogo")
+		await _dorme(0.4)
+		_ok(bravas[0].st != "wander", "de dia ela reage se apanhar")
+		m.solar.set_mode("night")
+		await _dorme(1.5)
+		_ok(ge.bravo() > 1.3, "à noite ficam mais fortes")
+		jin.global_position = _p("catarata", 1215, 1335)
+		jin._cam.reset_smoothing()
+	var hp0: float = hud.vitals.v.hp
+	var l := 14.0
+	var fotos := {}
+	for x in mo.list:                        # longe o bastante para a magia
+		if x.t == "slimecristal" and absf(x.x - jin.global_position.x) < 260.0:
+			x.x = _p("catarata", 1000 if x.x < jin.global_position.x else 1440, 1340).x
+			x.mcd = 0.1
+	while l > 0.0 and not (fotos.has("tiro") and fotos.has("perto") and jin.frio > 0.0):
+		await _dorme(0.04)
+		l -= 0.04
+		if not ge._tiros.is_empty() and not fotos.has("tiro") and ge._tiros[0].v < 1.6:
+			fotos.tiro = true
+			await _foto("g2_estilhaco")
+		if not fotos.has("perto"):
+			for x in mo.list:
+				if x.st == "attack" and x.at > 0.5 and x.at < 0.75:
+					fotos.perto = true
+					await _foto("g3_espinhos")
+					break
+	_ok(fotos.has("tiro"), "a slime atirou")
+	_ok(hud.vitals.v.hp < hp0 and jin.frio > 0.0, "o gelo acertou e deixou lento: %.0f -> %.0f" % [hp0, hud.vitals.v.hp])
+	await _foto("g4_frio")
+	hud.vitals.v.hp = hud.vitals.mx.hp
+	jin.global_position = _p("catarata", 2060, 1160)
+	jin._cam.reset_smoothing()
+	var g2 = null
+	for x in mo.list:
+		if x.t == "geleiacristal":
+			g2 = x
+		elif Vector2(x.x, x.y).distance_to(jin.global_position) < 600.0:
+			x.hp = 0.0
+	await _dorme(0.5)
+	_ok(g2 != null, "a geleia está na clareira")
+	await _foto("g5_geleia")
+	fotos = {}
+	l = 26.0
+	while l > 0.0 and fotos.size() < 3:
+		hud.vitals.v.hp = hud.vitals.mx.hp
+		await _dorme(0.04)
+		l -= 0.04
+		if not fotos.has("leque") and ge._tiros.size() >= 4 and ge._tiros[0].v < 1.55:
+			fotos.leque = true
+			await _foto("g6_leque")
+		elif not fotos.has("onda") and g2.st == "mag" and g2.magia == "onda" and ge._brota.size() in [3, 4]:
+			fotos.onda = true
+			await _foto("g7_onda")
+			await _dorme(0.35)
+			await _foto("g7_onda_b")
+		elif not fotos.has("corpo") and g2.st == "attack" and g2.at > 0.70 and g2.at < 0.85:
+			fotos.corpo = true
+			await _foto("g8_corpo")
+		if fotos.has("leque") and fotos.has("onda"):
+			jin.global_position = Vector2(g2.x - 80, g2.y + 6)
+		elif g2.st != "mag" and ge._brota.is_empty() and ge._tiros.is_empty():      # longe: magia
+			g2.x = _p("catarata", 2330, 1120).x
+			g2.y = _p("catarata", 2330, 1120).y
+			jin.global_position = _p("catarata", 2070, 1130)
+	_ok(fotos.size() == 3, "leque, onda e espinhos do corpo: %s" % str(fotos.keys()))
+	jin.global_position = Vector2(g2.x - 130, g2.y + 20)
+	jin._cam.reset_smoothing()
+	await _dorme(0.3)
+	mo.damage(g2, 9999.0, 1, 0, 0, "garras")
+	await _dorme(0.35)
+	await _foto("g9_quebra")
+	await _dorme(0.8)
+	await _foto("g10_duas")
+	_ok(mo.list.filter(func(x): return x.t == "slimecristal" and not x.dead).size() >= 2, "a geleia virou duas slimes")
+	it.vai("caverna", _p("caverna", 1000, 1000), 2)
+	await _espera("caverna")
+	await _dorme(1.0)
+	_ok(ge.sala == "caverna" and mo.list.size() == 4, "quatro na caverna: %d" % mo.list.size())
+	for x in mo.list:
+		_ok(ge.livre(x.x, x.y), "nasce em lugar livre %s %s" % [x.t, Interior.na_arte("caverna", Vector2(x.x, x.y))])
+	await _foto("g11_caverna")
+	await _dorme(2.0)
+	await _foto("g12_caverna")
+	hud.vitals.v.hp = hud.vitals.mx.hp
+	it.vai("bosque", Catarata.SAIDA, 6)
+	await _espera("", 16.0)
+	await _dorme(1.0)
+	_ok(ge.sala == "" and mo.list.all(func(x): return not Monsters.MON_T[x.t].has("gelo")) and ge._tiros.is_empty(), "no Bosque não sobra nenhum")
+	print("FIM gelo, erros: ", erros)
+	get_tree().quit(1 if erros else 0)
 
 
 # CINE=1 com --write-movie: chegada, queda, caverna e a noite, para o vídeo

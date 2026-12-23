@@ -82,6 +82,7 @@ func _comeca() -> void:
 	var d := _lugar - it.player.global_position
 	it.player.dir = posmod(int(round(d.angle() / (PI / 4.0))) + 2, 8)
 	it.main.hud_node.visible = false
+	it.main.monsters.gelo.esconde(true)
 	var raiz: Node2D = it._salas.catarata[0]
 	_neve = Sprite2D.new()
 	_neve.texture = load("res://assets/catarata/lembranca_neve.png")
@@ -376,6 +377,7 @@ func _termina() -> void:
 	it.player.cam_extra = Vector2.ZERO
 	it.player.special = false
 	it.main.hud_node.visible = true
+	it.main.monsters.gelo.esconde(false)
 	it.torre._vista["lembranca"] = true
 	it.torre._grava()
 

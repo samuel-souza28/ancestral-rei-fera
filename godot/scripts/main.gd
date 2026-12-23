@@ -308,6 +308,10 @@ func _ready() -> void:
 	monsters.jupiter = jupiter
 	monsters.ysort = _ysort
 	monsters.main = self
+	monsters.gelo = Gelo.new()
+	monsters.gelo.mon = monsters
+	monsters.gelo.name = "Gelo"
+	add_child(monsters.gelo)
 	add_child(monsters)
 	await _respira()
 	levels.monsters = monsters
@@ -817,6 +821,7 @@ func _process(dt: float) -> void:
 	if jupiter:
 		jupiter.update()
 	if monsters:
+		monsters.gelo.vigia(dt)
 		monsters.update(dt)
 	if loot:
 		loot.update(dt)
@@ -878,6 +883,12 @@ func _quadro_torre(view: Rect2, dt: float) -> void:
 		shadows.update(view, dt)
 		_jin_shade()
 	mountains.update(view)
+	if monsters:
+		monsters.gelo.vigia(dt)
+		if monsters.gelo.sala != "" and not monsters.gelo.pausa:
+			monsters.update(dt)
+			if loot:
+				loot.update(dt)
 	if feral:
 		feral.update(dt)
 		feral.update_beams()

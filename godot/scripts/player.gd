@@ -66,6 +66,8 @@ var _jump_tex: Texture2D
 var _cast_idle: Texture2D
 var _cast_walk: Texture2D
 var knock = null                # {vx, vy, t}: empurrão de um golpe (player.knock da v508)
+var frio := 0.0                 # atingido por gelo: anda devagar e fica azulado
+var _azul := 0.0
 var stagger := 0.0              # tonto depois do golpe: sem andar, pular, lançar
 var hurt_flash := 0.0
 var shake := 0.0                # TRAIN.shake: tremor da câmera (a = shake*10 px)
@@ -172,6 +174,12 @@ func _physics_process(dt: float) -> void:
 		stagger -= dt * (1.25 if Passivas.tem("k4") else 1.0)
 	if hurt_flash > 0.0:
 		hurt_flash -= dt
+	if frio > 0.0:
+		frio = maxf(0.0, frio - dt)
+	if frio > 0.0 or _azul > 0.0:
+		_azul = move_toward(_azul, 1.0 if frio > 0.0 else 0.0, dt / 0.25)
+		if not special:
+			modulate = Color.WHITE.lerp(Color(0.58, 0.84, 1.18), _azul)
 	if shake > 0.0:
 		shake = maxf(0.0, shake - dt)
 	var v := _input_vector()
@@ -190,7 +198,7 @@ func _physics_process(dt: float) -> void:
 			dir = nd
 			_request_idle(dir)  # já carrega o parado da direção em que anda
 		# update() da v508: 238 correndo, 148 andando, vezes o fator da margem do rio
-		var spd := (RUN_SPEED if running else WALK_SPEED) * _na_agua(river.walk_factor(global_position.x, global_position.y) if river else 1.0) * (1.3 if quick_t > 0.0 else 1.0) * (Passivas.current.passo() if Passivas.current else 1.0)
+		var spd := (RUN_SPEED if running else WALK_SPEED) * _na_agua(river.walk_factor(global_position.x, global_position.y) if river else 1.0) * (1.3 if quick_t > 0.0 else 1.0) * (0.55 if frio > 0.0 else 1.0) * (Passivas.current.passo() if Passivas.current else 1.0)
 		var sv: Vector2 = hill.stair_steer(v) if hill else v
 		if mountains:
 			sv = mountains.stair_steer(sv)

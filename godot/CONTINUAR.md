@@ -177,6 +177,12 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `--menutest=pasta` fotografa cinco horas do dia; com MENUFILME=1 grava os quadros do dia passando.
 - Opcional: galho de âmbar no canto de cima à esquerda (prompt 2 do Samuel não veio com a árvore).
 
+## 0.9.67 (código 76): fase 3 da Catarata, slimes de cristal e geleia (aprovado)
+- `tools/arte_slimes_cristal.py modelo.pth` faz as duas a partir da slime de âmbar (pedido do Samuel: iguais às de âmbar, bem mais fortes) e os efeitos `assets/vfx/gelo_*`.
+- `scripts/gelo.gd`: onde nascem (`NASCE`), estilhaços, onda de espinhos, espinhos do corpo, geleia que se parte em duas, lentidão (`player.frio`). `Monsters.MON_T.slimecristal/geleiacristal`: vida, força e nível (`mais`). As da clareira só depois da memória.
+- Pedido do Samuel: estacas da geleia só no ataque; dóceis de dia e bravas a partir das 18h30 (`Gelo.bravo()` = 1,4); fortes como as onças (30 de vida +15% por nível, golpe 360; geleia com o dobro de vida) e sempre no nível do Jin; luz no corpo e nos poderes (`Gelo.luz`, `acende`).
+- Teste: `SO=3 ... -- --cattest=pasta`. O Jin ainda não morre em nenhum lugar do jogo (vida 0 não faz nada).
+
 ## 0.9.66 (código 75): passos gravados de verdade (aprovado)
 - Pacote "Character Footsteps (Dirt & Grass) – Pack 1", Nebula Audio (nebula-audio.itch.io/character-footsteps-rock-grass-pack-1): sem texto de licença; o autor respondeu nos comentários que é livre de royalties, vale em jogo comercial e o crédito é opcional. Está nos Créditos. Os WAV originais não vão para o repositório.
 - `tools/sons_passos.py` corta e iguala; `GameAudio._pisa/piso/toca_passo` toca no contato do pé da animação, por piso (grama, terra, pedra, madeira, neve, água), sem repetir. Teste: `-- --passostest`.
