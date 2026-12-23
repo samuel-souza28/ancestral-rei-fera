@@ -361,7 +361,7 @@ func hit_player(m: Dictionary) -> void:
 	var mtn = player.get("mountains")
 	if mtn and int(mtn.level) > 0 and not T.has("fly"):
 		return
-	if player.special or inv > 0.0 or player.jump_z > 22.0 or not active_zone():
+	if player.special or inv > 0.0 or player.jump_z > 22.0 or not active_zone() or (Passivas.current and Passivas.current.no_ar()):
 		return
 	inv = 1.1
 	if vitals:
@@ -370,8 +370,9 @@ func hit_player(m: Dictionary) -> void:
 	var dx: float = P.x - m.x
 	var dy: float = P.y - m.y
 	var l := maxf(0.0001, Vector2(dx, dy).length())
-	player.knock = {"vx": dx / l * float(T.pow), "vy": dy / l * float(T.pow) * 0.7, "t": 0.2}
-	player.stagger = 0.28
+	if not (player.skill != null and Passivas.tem("pfk")) and not (Passivas.current and Passivas.current.barreira > 0.0):
+		player.knock = {"vx": dx / l * float(T.pow), "vy": dy / l * float(T.pow) * 0.7, "t": 0.2}
+		player.stagger = 0.28
 	player.hurt_flash = 0.3
 	player.shake = maxf(player.shake, 0.18)
 	if Vfx.current:
@@ -392,6 +393,12 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		lvm = levels.atk(kind)
 	var focus := 1.25 if float(player.get("focus_t") if player.get("focus_t") != null else 0.0) > 0.0 else 1.0
 	var d: float = dmg * focus * float(lvm.m)
+	if kind != "luta" and Passivas.current:
+		if Passivas.tem("f5") and m.hp >= float(m.get("hpMax", T.hp)) - 0.01 and Passivas.FISICO.has(kind):
+			d *= 1.2
+		if Passivas.tem("f4") and Passivas.FISICO.has(kind):
+			kb *= 1.25
+		Passivas.current.acertou(m, kind)
 	m.hp -= d
 	if T.get("boss", false) and boss:
 		boss.clamp_hp(m)
@@ -467,10 +474,11 @@ func fire_hit(b: Dictionary) -> bool:
 			continue
 		var T: Dictionary = MON_T[m.t]
 		var dz := absf(float(b.get("z", 0.0)) - (float(m.z) + 20.0))
-		if Vector2(b.x - m.x, (b.y - m.y) * 1.4).length() < float(T.r) + 12.0 and dz < 70.0:
+		if Vector2(b.x - m.x, (b.y - m.y) * 1.4).length() < float(T.r) + 12.0 * float(b.get("e", 1.0)) and dz < 70.0:
 			var v := maxf(0.0001, Vector2(b.vx, b.vy).length())
 			var feral: bool = player.feral != null and player.feral.feral
-			damage(m, (2.0 if feral else 1.0) + (1.0 if b.get("wild", false) else 0.0), b.vx / v, b.vy / v, 150.0, "fogo")
+			damage(m, ((2.0 if feral else 1.0) + (1.0 if b.get("wild", false) else 0.0)) * float(b.get("dano", 1.0)), b.vx / v, b.vy / v, 150.0, "fogo")
+			b["alvo"] = m
 			return true
 	return false
 
@@ -649,7 +657,7 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 		if m.fade <= 0.0:
 			return true
 	var calm_slime: bool = T.get("slime", false) and not clk_slime_wild(clk)
-	var aggro: bool = live and not day_off and ((dist < float(T.sense) and not calm_slime) or m.prov > 0.0) and player.jump_z < 60.0
+	var aggro: bool = live and not day_off and ((dist < float(T.sense) * (0.72 if Passivas.tem("a8") else 1.0) and not calm_slime) or m.prov > 0.0) and player.jump_z < 60.0
 	if m.st == "fight":
 		set_anim(m, T.a.attack)
 		var al := anim_len(m, T.a.attack)

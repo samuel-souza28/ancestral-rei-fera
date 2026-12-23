@@ -348,7 +348,9 @@ func start() -> void:
 	if open or _jup() == null:
 		return
 	historia = _na_colina() and not main.torre._vista.has("colina_conversa")
-	script_lines = JUP_COLINA if historia else build_script()
+	script_lines = JUP_COLINA.duplicate() if historia else build_script()
+	if historia and not main.train.is_feral():
+		script_lines.insert(15, ["J", "O Lobo de Âmbar será o seu mestre. Quando a lua estiver no céu, treine com ele.", "aponta"])
 	if not historia:
 		talks += 1
 	open = true
@@ -432,7 +434,7 @@ func update() -> void:
 		close()
 	if open and _box.visible:
 		_lay_box()
-	var show: bool = j.near() and not open and not news_open() and not _panels_open() and hud != null and hud.visible
+	var show: bool = j.near() and not (main.get("train") and main.train.busy()) and not open and not news_open() and not _panels_open() and hud != null and hud.visible
 	if _btn.visible != show:
 		_btn.visible = show
 	if show:

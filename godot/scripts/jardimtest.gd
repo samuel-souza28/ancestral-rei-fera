@@ -97,6 +97,13 @@ func _corre() -> void:
 	for d in [Vector2(-1, -0.4), Vector2(0, -1)]:
 		await _empurra(d, 0.9)
 		_ok(jin.global_position.distance_to(jp.position) > 13.0, "não atravessa o Júpiter")
+	lb.q.clear()                                      # Lobo parado bem na frente: o Jin empurra e passa
+	lb.set_level(0)
+	lb.x = _p("colina", 1420, 830).x
+	lb.y = _p("colina", 1420, 830).y
+	jin.global_position = _p("colina", 1230, 835)
+	await _empurra(Vector2(1, 0), 4.0)
+	_ok(Interior.na_arte("colina", jin.global_position).x > 1480.0, "o Lobo abriu caminho %s" % Interior.na_arte("colina", jin.global_position).round())
 	jin.global_position = _p("colina", 1300, 780)
 	hud.talk.start()
 	_ok(hud.talk.historia, "conversa do livro")
@@ -105,8 +112,8 @@ func _corre() -> void:
 	for i in hud.talk.script_lines.size():
 		if i == 5:
 			_ok(lb.x - jin.global_position.x > 150.0, "o Lobo deu espaço")
-		await _dorme(2.4 if i in [0, 8, 9, 13, 15] else 0.8)
-		if i in [0, 1, 2, 3, 9, 13, 15]:
+		await _dorme(2.4 if i in [0, 8, 9, 13, 16] else 0.8)
+		if i in [0, 1, 2, 3, 9, 13, 15, 16]:
 			await _foto("22_fala_%02d" % i)
 		hud.talk.next_line()
 	_ok(not hud.talk.open and to._vista.has("colina_conversa"), "a conversa terminou e foi guardada")
@@ -115,10 +122,11 @@ func _corre() -> void:
 	hud.talk.close()
 	await _dorme(2.0)
 	jin.global_position = Vector2(lb.x - 130, lb.y - 6)
-	await _empurra(Vector2(1, 0), 1.2)
+	await _empurra(Vector2(1, 0), 0.32)
 	_ok(jin.global_position.x < lb.x - 20.0, "não atravessa o Lobo")
 	await _foto("23_lobo")
 	it.poe("colina")
+	await _treino()
 	m.solar.set_mode("night")
 	jin.global_position = _p("colina", 1290, 780)
 	await _dorme(3.0)
@@ -145,3 +153,57 @@ func _corre() -> void:
 	_ok(it.sala == "salao" and not jin.special, "ficou no salão")
 	print("FIM jardim, erros: ", erros)
 	get_tree().quit(1 if erros else 0)
+
+
+func _treino() -> void:
+	var tr: LoboTrain = m.train
+	var lb: Lobo = it.jardim.lobo
+	m.feral.set_feral(false)
+	tr.state = "idle"
+	jin.global_position = _p("colina", 1330, 830)
+	jin._cam.reset_smoothing()
+	await _dorme(2.0)
+	_ok(tr.lobo == lb, "o treino usa o Lobo da colina")
+	m.solar.set_mode("day")
+	await _dorme(0.5)
+	tr._teste = false
+	_ok(not tr.can_start(), "de dia não treina (minuto %d)" % m.solar.current_minute())
+	m.solar.set_mode("night")
+	await _dorme(1.0)
+	tr._teste = true
+	_ok(tr.can_start(), "pode treinar")
+	tr.requested = true
+	await _dorme(1.2)
+	_ok(tr.state == "fight", "a luta começou")
+	var de := Vector2(lb.x, lb.y)
+	for i in 5:
+		await _dorme(1.6)
+		if i in [1, 3]:
+			await _foto("30_luta_%d" % i)
+	_ok(de.distance_to(Vector2(lb.x, lb.y)) > 30.0, "o Lobo se movimenta na luta")
+	_ok(not it.blocked_at(jin.global_position.x, jin.global_position.y), "o Jin não foi jogado para fora")
+	tr.t = 44.9
+	var lim := 40.0
+	var fotos := {"final": 2.5, "cut": 6.2}
+	while tr.state != "done" and lim > 0.0:
+		await _dorme(0.2)
+		lim -= 0.2
+		if fotos.has(tr.state):
+			fotos[tr.state] -= 0.2
+			if fotos[tr.state] <= 0.0:
+				await _foto("31_" + tr.state)
+				fotos.erase(tr.state)
+				if tr.state == "cut" and not fotos.has("cut2"):
+					fotos["cut2"] = 1.0
+		if m.feral.feral and not fotos.has("ok"):
+			fotos["ok"] = 1.0
+			await _dorme(0.8)
+			await _foto("32_despertou")
+	_ok(m.feral.feral and tr.state == "done", "o Sangue Feral despertou na colina de Gaia")
+	await _dorme(3.5)
+	_ok(not jin.special and m.jupiter.position.distance_to(_p("colina", 1190, 746)) < 2.0, "Júpiter continua ali")
+	await _foto("33_depois")
+	_ok(tr.can_start(), "treino livre depois")
+	tr._teste = false
+	m.feral.set_feral(false)
+	tr.state = "idle"

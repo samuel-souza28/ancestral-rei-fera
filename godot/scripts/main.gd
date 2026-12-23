@@ -288,6 +288,16 @@ func _ready() -> void:
 	atmosphere.fire = fire
 	atmosphere.feral = feral
 	hud.feral = feral
+	passivas = Passivas.new()
+	passivas.name = "Passivas"
+	passivas.main = self
+	passivas.player = player
+	passivas.levels = levels
+	passivas.fire = fire
+	passivas.monsters = monsters
+	passivas.vitals = hud.vitals
+	passivas.feral = feral
+	add_child(passivas)
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
 	add_child(ripples)
@@ -513,6 +523,15 @@ func _ready() -> void:
 			var rq: Node = load("res://scripts/riotest.gd").new()
 			rq.out = a.substr(10)
 			add_child(rq)
+		elif a.begins_with("--passivatest="):
+			var ps: Node = load("res://scripts/passivatest.gd").new()
+			ps.out = a.substr(14)
+			add_child(ps)
+		elif a.begins_with("--molduratest="):
+			var mt: Node = load("res://scripts/molduratest.gd").new()
+			mt.pasta = a.substr(14)
+			mt.m = self
+			add_child(mt)
 		elif a.begins_with("--jardimtest="):
 			var jt: Node = load("res://scripts/jardimtest.gd").new()
 			jt.out = a.substr(13)
@@ -1224,6 +1243,7 @@ var levels: Levels
 var monsters: Monsters
 var feral: Feral
 var lobo: Lobo
+var passivas: Passivas
 var wolves: Wolves
 var loot: Loot
 var train: LoboTrain

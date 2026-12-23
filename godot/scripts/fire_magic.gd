@@ -155,7 +155,7 @@ func start_cast() -> void:
 				return null
 			var p := tip(player.cast.walk, player.cast.t < 0.28)
 			return {"x": p.x, "y": p.y, "z": p.z}})
-	player.cast_cd = (1.7 if wild else 0.62) * (0.6 if player.quick_t > 0.0 else 1.0)
+	player.cast_cd = (1.7 if wild else 0.62) * (0.85 if Passivas.tem("m4") else 1.0) * (0.6 if player.quick_t > 0.0 else 1.0)
 	_noise(0.28, 500, 1600, 2.5, 0.10)
 
 
@@ -181,6 +181,17 @@ func _spawn_ball() -> void:
 	var sp := (250.0 if c.wild else 310.0) * (1.4 if feral else 1.0)
 	balls.append({"x": p.x, "y": p.y, "z": maxf(14.0, p.z), "vx": d.x * sp, "vy": d.y * sp, "life": 1.15 if c.wild else 0.95, "age": 0.0, "wild": c.wild,
 		"level": 0 if (player.hill and player.hill.level == 0) else 1, "seed": randf() * 10.0})
+	if Passivas.current:
+		Passivas.current.bola(balls[-1])
+		if Passivas.tem("m7") and randf() < 0.15:
+			var b2: Dictionary = balls[-1].duplicate()
+			var v2 := Vector2(b2.vx, b2.vy).rotated(0.24 if randf() < 0.5 else -0.24)
+			b2.vx = v2.x
+			b2.vy = v2.y
+			b2.seed = randf() * 10.0
+			b2.erase("e")
+			b2.erase("dano")
+			balls.insert(balls.size() - 1, b2)
 	if c.wild and on_wild.is_valid():
 		on_wild.call(balls[-1])
 	_noise(0.6 if c.wild else 0.42, 1800, 420, 1.4, 0.34 if c.wild else 0.24)
@@ -199,7 +210,9 @@ func explode(b: Dictionary, soft: bool) -> void:
 			Vfx.current.spawn("hitSpark", b.x, b.y, b.z, {"sc": 1.6, "add": true})
 		else:
 			Vfx.current.spawn("fbImpact", b.x, b.y, b.z, {"sc": 1.7 * (1.35 if feral else 1.0) * (1.2 if b.wild else 1.0), "rot": atan2(b.vy, b.vx), "light": 90, "glow": true})
-	booms.append({"x": b.x, "y": b.y, "z": b.z, "age": 0.0, "big": 1.35 if b.wild else 1.0, "soft": soft})
+	booms.append({"x": b.x, "y": b.y, "z": b.z, "age": 0.0, "big": (1.35 if b.wild else 1.0) * (1.25 if Passivas.tem("m8") else 1.0) * (1.4 if b.has("dano") else 1.0), "soft": soft})
+	if not soft and Passivas.current:
+		Passivas.current.explodiu(b)
 	if not soft:
 		burst(b.x, b.y, b.z, 26 if b.wild else 18, "fire", 120, 0.55, 40)
 		if not _sem_chao(b.x, b.y):
@@ -294,7 +307,7 @@ func _process(dt: float) -> void:
 		if player.jump_z > 0.0:
 			player.cast = null
 		else:
-			c.t += dt
+			c.t += dt * (1.18 if Passivas.tem("m4") else 1.0)
 			if not c.fired and c.t >= 0.30:
 				c.fired = true
 				_spawn_ball()

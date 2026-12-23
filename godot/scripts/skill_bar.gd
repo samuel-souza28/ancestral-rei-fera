@@ -149,7 +149,7 @@ func _draw() -> void:
 		if _press == k:
 			S *= 0.93
 		var lit: bool = (k == "olhar" and player.focus_t > 0.0) or (k == "pisadas" and player.quick_t > 0.0)
-		var nomana: bool = vitals != null and not (feral.cd_frac(k) > 0.0) and vitals.v.mp < float(Vitals.COST.get(k, 0))
+		var nomana: bool = vitals != null and not (feral.cd_frac(k) > 0.0) and vitals.v.mp < Vitals.custo(k)
 		var mod := Color(0.45, 0.45, 0.45) if nomana else Color.WHITE
 		if lit and not nomana:   # drop-shadow dourado do .skb.on
 			draw_circle(c, S * 0.5, Color(1.0, 0.83, 0.42, 0.35))

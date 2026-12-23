@@ -32,6 +32,8 @@ class Topo extends Node:
 
 	func blocked_at(px: float, py: float) -> bool:
 		var q := Interior.na_arte("colina", Vector2(px, py))
+		if jd.it.main.train.busy():           # na luta ele salta sobre o Jin e usa o topo todo
+			return Interior._elipse(q, PEDRA_COLINA[0], 100.0, 44.0) or Interior._elipse(q, JUPITER, 60.0, 34.0)
 		if Interior._elipse(q, PEDRA_COLINA[0], 100.0, 44.0) or Interior._elipse(q, JUPITER, 72.0, 40.0):
 			return true
 		if Interior._elipse(q, Vector2(690, 890), 170.0, 60.0) or Interior._elipse(q, Vector2(1880, 890), 170.0, 60.0):          # canteiros
@@ -284,6 +286,8 @@ func troca(s: String) -> void:
 		lobo.visible = false
 	if j == null:
 		return
+	if it.main.train:
+		it.main.train.com(lobo if s == "colina" else it.main.lobo)
 	if s == "colina":
 		if _casa == null:
 			_casa = j.position
@@ -296,7 +300,7 @@ func troca(s: String) -> void:
 # o Jin não atravessa o Júpiter nem o Lobo (mas nunca fica preso se o Lobo parar em cima dele)
 func corpo(px: float, py: float) -> bool:
 	var p := it.player.global_position
-	if lobo and lobo.visible and lobo.alpha > 0.6:
+	if lobo and lobo.visible and lobo.alpha > 0.6 and not it.main.train.busy():
 		var c := Vector2(lobo.x, lobo.y - 8.0)
 		var r := Vector2(50.0, 20.0) if lobo.shown_dir % 4 == 0 else Vector2(98.0, 22.0)
 		var d := ((Vector2(px, py) - c) / r).length()
@@ -315,6 +319,14 @@ func _personagens(q: Vector2, dt: float, view: Rect2) -> void:
 		j.update()
 	if lobo.state != "absent" or q.y < 1010.0:
 		lobo.update(dt, view)
+	it.main.train.com(lobo)
+	it.main.train.update(dt)
+	_licenca(dt)
+	var despertou: bool = it.main.train.state == "done" and it.main.train.is_feral()
+	if despertou and not _despertou and not it.torre._vista.has("colina_conversa"):
+		it.torre._vista["colina_conversa"] = true          # despertou antes de ouvir: a revelação não se repete fora de hora
+		it.torre._grava()
+	_despertou = despertou
 	var talk = it.main.hud_node.talk
 	var ev: String = talk.evento if talk and talk.open and talk.historia else ""
 	var li: int = talk.li if talk and talk.open and talk.historia else -1
@@ -348,6 +360,33 @@ func _personagens(q: Vector2, dt: float, view: Rect2) -> void:
 
 var _sopro := 0.0
 var _li := -1
+var _despertou := false
+var _empurrao := 0.0
+
+
+# o Jin empurra o Lobo: ele se levanta e abre caminho para o lado
+func _licenca(dt: float) -> void:
+	var s: Vector2 = it.main.hud_node.stick_vector
+	var p := it.player.global_position
+	var d := Vector2(lobo.x, lobo.y) - p
+	var frente := s.length() > 0.4 and absf(d.x) < 135.0 and absf(d.y) < 46.0 and d.normalized().dot(s.normalized()) > 0.25
+	_empurrao = _empurrao + dt if frente and lobo.alpha > 0.9 and not it.main.train.busy() else 0.0
+	if _empurrao < 0.35 or lobo.mode == "walk":
+		return
+	_empurrao = 0.0
+	var lado := s.normalized().orthogonal()
+	if lado.dot(d) < 0.0:
+		lado = -lado
+	for k in [1.0, -1.0]:
+		for r in [190.0, 130.0]:
+			var a: Vector2 = Vector2(lobo.x, lobo.y) + lado * float(k) * float(r) * Vector2(1.0, 0.55) + s.normalized() * 40.0
+			if lobo.spot_ok(a.x, a.y):
+				lobo.greeting = false
+				lobo.greet_at = lobo.clock
+				lobo.walk_to(a.x, a.y)
+				lobo.start_at = lobo.clock
+				lobo.v = 60.0
+				return
 
 
 func contorno(x: float) -> float:

@@ -24,10 +24,10 @@ var dmg_in: Callable              # __lvl.dmgIn(pow, m), quando existir
 func _process(dt: float) -> void:
 	dt = minf(0.1, dt)
 	clock += dt
-	if v.hp < mx.hp and clock - last_hit > HP_DELAY:
+	if v.hp < mx.hp and clock - last_hit > HP_DELAY - (2.0 if Passivas.tem("f6") else 0.0):
 		v.hp = minf(mx.hp, v.hp + HP_REGEN * mx.hp / 100.0 * dt)
 	if v.mp < mx.mp:
-		v.mp = minf(mx.mp, v.mp + MP_REGEN * mx.mp / 100.0 * dt)
+		v.mp = minf(mx.mp, v.mp + MP_REGEN * mx.mp / 100.0 * dt * (Passivas.current.mana_volta() if Passivas.current else 1.0))
 	for s in ["hp", "mp"]:
 		var target: float = v[s]
 		var sh: float = show[s]
@@ -48,23 +48,31 @@ func _process(dt: float) -> void:
 
 
 func hurt(pow: float, m = null) -> int:
-	if fighting_train:
+	if fighting_train or (Passivas.current and Passivas.current.no_ar()):
 		return 0
 	var dmg := int(round((pow if pow > 0 else 220.0) / 20.0))
 	if dmg_in.is_valid():
 		dmg = int(dmg_in.call(pow, m))
+	if Passivas.current and dmg > 0:
+		dmg = Passivas.current.recebe(dmg)
 	if dmg <= 0:
 		return 0
 	v.hp = maxf(0.0, v.hp - dmg)
 	hold.hp = 0.45
 	last_hit = clock
+	if Passivas.current:
+		Passivas.current.feriu()
 	return dmg
+
+
+static func custo(k: String) -> float:
+	return roundf(float(COST.get(k, 0)) * (0.88 if Passivas.tem("m9") else 1.0))
 
 
 func can_cast(k: String) -> bool:
 	if fighting_train:
 		return true
-	var c: float = COST.get(k, 0)
+	var c: float = custo(k)
 	if v.mp >= c:
 		return true
 	flash.mp = 0.6
@@ -74,7 +82,7 @@ func can_cast(k: String) -> bool:
 func spend(k: String) -> void:
 	if fighting_train:
 		return
-	var c: float = COST.get(k, 0)
+	var c: float = custo(k)
 	if c <= 0:
 		return
 	v.mp = maxf(0.0, v.mp - c)

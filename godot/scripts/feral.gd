@@ -528,7 +528,7 @@ func _mvfx_hit(k: String, i: int) -> void:
 		_vfx("critHit", px, py, z, {"sc": 1.6, "light": 110, "glow": true, "rot": atan2(d.y, d.x), "add": true, "layer": "sorted", "sdy": -1.0 if d.y < -0.1 else 1.0})
 		_vfx("punchHit", px, py, z, {"sc": 2.0, "glow": true, "flip": west, "layer": "sorted", "sdy": -1.0 if d.y < -0.1 else 1.0})
 		if monsters:
-			monsters.hit_arc(130, 0.65, 3, "punhos", 260)
+			monsters.hit_arc(130, 0.65, 3.0 if i == 0 else 1.5, "punhos", 260)
 	elif k == "pisadas":
 		_vfx("staticBurst", P.x, P.y, 4, {"sc": 1.6, "light": 70, "glow": true, "add": true, "moon": true, "layer": "sorted", "split": "foot"})
 		_vfx("groundSlam", P.x, P.y, 0, {"sc": 1.5, "layer": "sorted", "split": "foot", "alpha": 0.85})
@@ -538,6 +538,8 @@ func _mvfx_hit(k: String, i: int) -> void:
 		_vfx("lightSparks", P.x, P.y, 52, {"sc": 1.1, "glow": true, "until": until, "add": true, "alpha": 0.9, "follow": aura, "layer": "sorted", "split": "mid"})
 		if monsters:
 			monsters.hit_arc(115, PI, 1, "pisadas", 200)
+		if Passivas.tem("pmf"):
+			Passivas.current.chao_em_brasa(P)
 
 
 # feralSkillHit
@@ -635,7 +637,10 @@ func update(dt: float) -> void:
 		else:
 			var s: Dictionary = FSK[sk.k]
 			sk.t += dt
-			while sk.hit < s.hits.size() and sk.t >= float(s.hits[sk.hit]):
+			var golpes: Array = s.hits
+			if sk.k == "punhos" and Passivas.tem("pak"):
+				golpes = [0.3, 0.5]
+			while sk.hit < golpes.size() and sk.t >= float(golpes[sk.hit]):
 				_hit(sk.k, sk.hit)
 				sk.hit += 1
 			if player.skill != null:

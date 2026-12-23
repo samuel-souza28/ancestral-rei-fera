@@ -148,3 +148,19 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Lobo: contorno limpo quadro a quadro (`tools/restaura/folhas.py` e depois `patas.py`; o modelo realesr-animevideov3.pth é baixado do GitHub do Real-ESRGAN e fica fora do repositório).
 - Colina: `jardim.gd` (`troca`, `Topo`, `_personagens`): o Júpiter do Bosque é levado para lá e volta ao sair; o Lobo de lá é outra instância (`force = true`).
 - Conversa do livro: `TalkUi.JUP_COLINA`, uma vez (guardada em `torre._vista.colina_conversa`); depois, as conversas de sempre.
+
+## 0.9.46 (código 55): treino com o Lobo também na colina de Gaia
+- Decisão do Samuel: o Sangue Feral pode despertar nas duas colinas. `LoboTrain.com(lobo)` troca o Lobo do treino (chamado em `jardim.gd`); lá o treino só abre à noite (`noite()`).
+- Próximo: árvore de 50 passivas (Magia, Força, Agilidade, Artes Marciais, 6 pontes, 4 do Sangue Feral). Lista e prompts no documento "Árvore de Passivas do Jin" (Claude Docs). Ícones do Gemini em esferas, no estilo de `assets/hud/sk_*.png`.
+
+## 0.9.47 (código 56): árvore das 50 passivas
+- Lista, pontos (1 por nível, maestria 3) e efeitos em `scripts/passivas.gd` (`Passivas.tem(id)`; ids m1..m10, f, a, k, pontes pmf..pak, s1..s4). Salvo em `user://passivas.json`. O Júpiter por perto devolve os pontos.
+- Tela em `scripts/arvore_ui.gd`, aberta em Atributos > Habilidades > Árvore de Passivas. Ícones: `tools/arvore` + `tools/arte_arvore.py` -> `assets/hud/passivas.png`.
+- Teste: `--passivatest=pasta` mede cada passiva sem e com.
+
+## 0.9.48 (código 57): molduras vivas, aro do Jin e cordões da árvore
+- Cinco molduras do Gemini (`tools/arvore/molduras.jpg`) com runas entalhadas por código (`tools/arte_molduras.py` -> `assets/hud/molduras.png` e `molduras_runas.png`, 6 células de 640 px; a sexta é o aro simples do Jin, feito da faixa de ouro da moldura do Rei Fera). Runas: IGNIS, TITA, ETER, LOBO, REI FERA, JIN.
+- `scripts/moldura.gdshader` (`tipo` 0 a 5): labaredas, coração de lava, asas e vento, raios da lua, sol e juba, âmbar. `forca`: dormindo 0,34; ao alcance 0,6; tocada ou aprendida 1.
+- `scripts/laco.gdshader`: cordões trançados entre as passivas, com a energia do ramo; `_laco` em `arvore_ui.gd`. Ao aprender, a energia corre até a nova.
+- `assets/hud/jin_medalhao.png`: retrato do Jin já redondo.
+- Teste: `--molduratest=pasta`.

@@ -90,7 +90,26 @@ func _ready() -> void:
 
 
 func is_open() -> bool:
-	return mode != ""
+	return mode != "" or (arvore != null and arvore.visible)
+
+
+# a árvore das passivas (arvore_ui.gd), em tela cheia por cima da mochila
+var arvore: ArvoreUi
+
+
+func abre_arvore() -> void:
+	if Passivas.current == null:
+		return
+	if arvore == null:
+		var c := CanvasLayer.new()
+		c.layer = 13
+		add_child(c)
+		arvore = ArvoreUi.new()
+		arvore.pas = Passivas.current
+		arvore.player = player
+		c.add_child(arvore)
+	close()
+	arvore.abre()
 
 
 # ---------- abrir e fechar ----------
@@ -896,7 +915,8 @@ func _draw_skills(x0: float, y: float, col_w: float, bottom: float) -> void:
 	_box(pr)
 	var pts := int(levels.skl.pts) if levels else 0
 	_two(pr, "Pontos de Habilidade: ", str(pts), 11)
-	var ry := pr.end.y + 5.0
+	_botao_arvore(Rect2(x0, pr.end.y + 4.0, w, 21.0 * 1.15))
+	var ry := pr.end.y + 4.0 + 21.0 * 1.15 + 3.0
 	var hint_h := 2.0 * 9.0 * TZ + 6.0
 	var nat := 3.0 + 11.0 * TZ + 2.0 + 12.0 * TZ * 0.95 + 3.0 + 1.0
 	var fit := (bottom - ry) / 5.0
@@ -919,6 +939,14 @@ func _draw_skills(x0: float, y: float, col_w: float, bottom: float) -> void:
 		ry += 1.0
 	if show_hint:
 		root.draw_multiline_string(font, Vector2(x0, ry + 5.0 + 9.0 * TZ), "Cada nível: dano +15% e recarga 4% menor (máx. nível 10).", HORIZONTAL_ALIGNMENT_LEFT, w, int(9 * TZ), 2, Color("#c7973e"))
+
+
+func _botao_arvore(r: Rect2) -> void:
+	var n: int = Passivas.current.pontos() if Passivas.current else 0
+	_vgrad(root, r, [[0, Color("#2f6a58")], [1, Color("#173a30")]])
+	root.draw_rect(r, Color("#c7973e"), false, 1.0)
+	_text(root, "Árvore de Passivas" + (" · %d" % n + (" ponto" if n == 1 else " pontos") if n else ""), Vector2(r.position.x, _base(r.position.y, r.size.y, 11)), 11, Color("#fff3c4"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	_hit(r.grow(2), "arvore")
 
 
 func _box(r: Rect2) -> void:
@@ -1088,6 +1116,9 @@ func _radar(r: Rect2) -> void:
 
 
 func _atr_action(id: String) -> void:
+	if id == "arvore":
+		abre_arvore()
+		return
 	if id.begins_with("atab_"):
 		atr_tab = id.substr(5)
 		return

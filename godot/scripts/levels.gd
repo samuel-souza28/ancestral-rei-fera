@@ -69,7 +69,7 @@ func totals() -> Dictionary:
 	var t := {}
 	var B := bonus()
 	for k in KEYS:
-		t[k] = int(atr.base.get(k, 5)) + int(B[k])
+		t[k] = int(atr.base.get(k, 5)) + int(B[k]) + (2 if Passivas.tem("s4") else 0)
 	return t
 
 
@@ -104,7 +104,7 @@ func dmg_mul(k: String) -> float:
 
 
 func cd_mul(k: String) -> float:
-	return maxf(0.6, 1.0 - 0.04 * (skill_lv(k) - 1)) if k in SK else 1.0
+	return (maxf(0.6, 1.0 - 0.04 * (skill_lv(k) - 1)) if k in SK else 1.0) * (0.95 if Passivas.tem("a4") else 1.0) * (0.8 if k == "olhar" and Passivas.tem("s2") else 1.0)
 
 
 func skill_up(k: String) -> bool:
@@ -139,7 +139,7 @@ func scale(m: Dictionary) -> void:
 
 func maxes() -> Dictionary:
 	var T := totals()
-	return {"hp": round(100.0 + (T.VIT - 5) * 6 + (lv - 1) * 5), "mp": round(100.0 + (T.INT - 5) * 5 + (lv - 1) * 3)}
+	return {"hp": round(100.0 + (T.VIT - 5) * 6 + (lv - 1) * 5) + (25 if Passivas.tem("f2") else 0), "mp": round(100.0 + (T.INT - 5) * 5 + (lv - 1) * 3) + (20 if Passivas.tem("m2") else 0)}
 
 
 func _recalc() -> Dictionary:
@@ -167,6 +167,8 @@ func _level_up() -> void:
 	if floats and player:
 		floats.lvl_float("Nível %d!" % lv, Color("#ffcf5c"), player.global_position.x, player.global_position.y, true)
 		floats.level_ring()
+		if Passivas.current:
+			get_tree().create_timer(0.9).timeout.connect(func(): floats.lvl_float("+1 ponto de passiva", Color("#7fe6da"), player.global_position.x, player.global_position.y, false))
 	var au := GameAudio.current
 	if au:
 		au.tone(523, 1047, 0.35, 0.04, "triangle")
@@ -182,6 +184,8 @@ func kill(m: Dictionary) -> int:
 		x *= 1.5
 	var gain := maxi(1, int(round(x)))
 	add_xp(gain, m.x, m.y)
+	if Passivas.tem("k6") and vitals:
+		vitals.v.hp = minf(vitals.mx.hp, vitals.v.hp + vitals.mx.hp * 0.04)
 	return gain
 
 
@@ -206,24 +210,28 @@ func atk(kind: String) -> Dictionary:
 		mul = maxf(0.7, 1.0 + (T.FOR - 5) * 0.06)
 	elif mag:
 		mul = maxf(0.7, 1.0 + (T.INT - 5) * 0.06)
-	var c: bool = (phys or mag) and randf() < T.SOR * 0.003
+	var c: bool = (phys or mag) and randf() < T.SOR * 0.003 + (0.04 if Passivas.tem("a5") else 0.0)
 	if c:
-		mul *= 1.5
+		mul *= 1.7 if Passivas.tem("k9") else 1.5
 	mul *= dmg_mul(kind)
+	if Passivas.current:
+		mul *= Passivas.current.dano(kind)
 	return {"m": mul, "c": c}
 
 
 # dmgIn(pow, m): dano que o Jin recebe (esquiva pela AGI, redução pela VIT)
 func dmg_in(pw: float, m = null) -> int:
 	var T := totals()
-	var dodge := minf(0.4, maxf(0.0, (T.AGI - 5) * 0.012))
+	var dodge := minf(0.4, maxf(0.0, (T.AGI - 5) * 0.012)) + (0.03 if Passivas.tem("a2") else 0.0)
 	if randf() < dodge:
+		if Passivas.current:
+			Passivas.current.esquivou()
 		if floats and player:
 			floats.lvl_float("Esquiva", Color("#9fe8a0"), player.global_position.x, player.global_position.y, false)
 		return 0
 	var mlv: int = int(m.get("lv", 1)) if m is Dictionary else 1
 	var base := (pw if pw > 0 else 220.0) / 20.0 * (1.0 + 0.12 * (mlv - 1))
-	var red := 100.0 / (100.0 + maxf(0.0, T.VIT - 5) * 4.0)
+	var red := 100.0 / (100.0 + maxf(0.0, T.VIT - 5) * 4.0) * (0.94 if Passivas.tem("f3") else 1.0)
 	return maxi(1, int(round(base * red)))
 
 

@@ -111,7 +111,31 @@ func busy() -> bool:
 # ---------- começar ----------
 func can_start() -> bool:
 	return (state == "idle" or (is_feral() and state == "done")) and lobo.state == "here" and lobo.alpha > 0.9 and lobo.jin_on_top() \
-		and player.global_position.distance_to(Vector2(lobo.x, lobo.y)) < 360.0 and not player.special
+		and player.global_position.distance_to(Vector2(lobo.x, lobo.y)) < 360.0 and not player.special and noite()
+
+
+# o treino é com a lua no céu; o Lobo do Bosque só aparece à noite, o da colina de Gaia está sempre lá
+func noite() -> bool:
+	if lobo == null or lobo.force != true or solar == null:
+		return true
+	var m := solar.current_minute()
+	return m >= Lobo.START or m < Lobo.END or _teste
+
+
+var _teste := false
+
+
+# o mesmo treino nas duas colinas: troca só o Lobo (jardim.gd)
+func com(l: Lobo) -> void:
+	if l == lobo or l == null:
+		return
+	if state == "fight":
+		state = "idle"
+		lobo.mode = "rest"
+		lobo.fight_pose = null
+	proj.clear()
+	bolt = null
+	lobo = l
 
 
 func _start() -> void:

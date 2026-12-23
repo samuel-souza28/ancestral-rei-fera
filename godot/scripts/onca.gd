@@ -321,7 +321,7 @@ func fire_hit(b: Dictionary) -> bool:
 		if Vector2(b.x - o.x, (b.y - o.y) * 1.4).length() < 46.0 and absf(float(b.get("z", 0.0)) - 20.0) < 90.0:
 			var mul: float = levels.atk("fogo").m if levels else 1.0
 			var feral: bool = player.get("feral") != null and player.feral and player.feral.feral
-			hurt(o, (2.0 if feral else 1.0) * mul + (1.0 if b.get("wild", false) else 0.0), P.x, P.y, "jin")
+			hurt(o, ((2.0 if feral else 1.0) * mul + (1.0 if b.get("wild", false) else 0.0)) * float(b.get("dano", 1.0)), P.x, P.y, "jin")
 			return true
 	return false
 

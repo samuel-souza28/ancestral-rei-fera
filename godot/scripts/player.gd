@@ -169,7 +169,7 @@ func _direction_index(v: Vector2) -> int:
 
 func _physics_process(dt: float) -> void:
 	if stagger > 0.0:
-		stagger -= dt
+		stagger -= dt * (1.25 if Passivas.tem("k4") else 1.0)
 	if hurt_flash > 0.0:
 		hurt_flash -= dt
 	if shake > 0.0:
@@ -190,7 +190,7 @@ func _physics_process(dt: float) -> void:
 			dir = nd
 			_request_idle(dir)  # já carrega o parado da direção em que anda
 		# update() da v508: 238 correndo, 148 andando, vezes o fator da margem do rio
-		var spd := (RUN_SPEED if running else WALK_SPEED) * (river.walk_factor(global_position.x, global_position.y) if river else 1.0) * (1.3 if quick_t > 0.0 else 1.0)
+		var spd := (RUN_SPEED if running else WALK_SPEED) * _na_agua(river.walk_factor(global_position.x, global_position.y) if river else 1.0) * (1.3 if quick_t > 0.0 else 1.0) * (Passivas.current.passo() if Passivas.current else 1.0)
 		var sv: Vector2 = hill.stair_steer(v) if hill else v
 		if mountains:
 			sv = mountains.stair_steer(sv)
@@ -224,7 +224,7 @@ func _physics_process(dt: float) -> void:
 	if hud:
 		hud.jump_requested = false
 	if req and not special and skill == null and stagger <= 0.0 and jump_z <= 0.0 and jump_v <= 0.0 and jump_cd <= 0.0:
-		jump_v = JUMP_VELOCITY
+		jump_v = JUMP_VELOCITY * (1.058 if Passivas.tem("a3") else 1.0)
 		jump_elapsed = 0.0
 		jump_cd = 0.16
 		land_t = 0.0
@@ -250,6 +250,11 @@ func _physics_process(dt: float) -> void:
 		if v.length() <= 0.05:
 			walk_phase = 0.0
 			run_phase = 0.0
+
+
+# Passo sobre as Águas: a margem e a água rasa quase não atrasam
+static func _na_agua(f: float) -> float:
+	return lerpf(f, 1.0, 0.8) if f > 0.0 and f < 1.0 and Passivas.tem("a6") else f
 
 
 # groundCreatureFree da v508: bicho de chão fora da colina e com a colisão do nível do chão
@@ -400,7 +405,7 @@ func _move(dx: float, dy: float) -> bool:
 	var p := global_position
 	for i in steps:
 		var moved_step := false
-		var f := river.speed_factor(p.x, p.y) if river else 1.0
+		var f := _na_agua(river.speed_factor(p.x, p.y) if river else 1.0)
 		var nx := p.x + sx * f
 		if _feet_within(nx, p.y) and not _blocked(nx, p.y):
 			p.x = nx
