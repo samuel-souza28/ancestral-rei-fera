@@ -7,7 +7,7 @@ extends Node2D
 
 const SHADERS := ["amber_glow", "amber_night", "brisa", "brisa_luz", "bush", "fruitleaf", "giant_sway", "jin_shade", "multiply", "plant",
 	"shadow_mask", "tallgrass", "tree_plain", "tree_sway", "tree_solid", "tree_amber_hole", "agua_viva", "amber_depth", "wade", "water_reflect", "wet_row", "pano", "portal", "reino", "castelo"]
-const TODOS := ["amber_depth", "amber_glow", "amber_night", "beam_back", "bush", "castelo", "cinza", "coruja", "creature_shade", "fruitleaf", "giant_sway", "ground", "jin_mask", "jin_shade", "mon_halo", "multiply", "nicho", "occ_mul", "pano", "pico_fundo", "plant", "portal", "reino", "rio_agua", "shadow_mask", "tallgrass", "tree_amber_hole", "tree_plain", "tree_solid", "tree_sway", "wade", "wet_row"]     # game.gd: um por quadro na tela de carregamento
+const TODOS := ["amber_depth", "amber_glow", "amber_night", "beam_back", "bush", "castelo", "cinza", "coruja", "creature_shade", "fruitleaf", "giant_sway", "ground", "jin_mask", "jin_shade", "laco", "moldura", "mon_halo", "multiply", "nicho", "occ_mul", "pano", "pico_fundo", "plant", "portal", "reino", "rio_agua", "shadow_mask", "tallgrass", "tree_amber_hole", "tree_plain", "tree_solid", "tree_sway", "wade", "wet_row"]     # game.gd: um por quadro na tela de carregamento
 var target: Node2D
 var _frames := 0
 

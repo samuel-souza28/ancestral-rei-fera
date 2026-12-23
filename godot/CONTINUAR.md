@@ -164,3 +164,21 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `scripts/laco.gdshader`: cordões trançados entre as passivas, com a energia do ramo; `_laco` em `arvore_ui.gd`. Ao aprender, a energia corre até a nova.
 - `assets/hud/jin_medalhao.png`: retrato do Jin já redondo.
 - Teste: `--molduratest=pasta`.
+
+## 0.9.49 (código 58): abertura sem travar
+- A folha e o logo não param mais: `game.gd/_boot` carrega as imagens de `data/precarga.json` em segundo plano e o Bosque é montado em partes (`main.etapas`, `main._respira()`; `torre.gd` e `interior.gd` também respiram). Nos testes (`etapas` desligado) tudo sobe de uma vez, como antes.
+- Entraram imagens novas no Bosque? Refazer a lista: `godot --path . -- --precarga`.
+- `--menutest=pasta` escreve ENGASGO quando um quadro da abertura passa de 50 ms.
+
+## 0.9.50 (código 59): menu vivo
+- `scripts/menu_vivo.gd` (`MenuVivo`): camadas do céu (`menu_ceu`), nuvens, paisagem com a Torre (`menu_paisagem`, máscara `paisagem_m.png`: R janelas, G água, B copas), gramado (`menu_grama`), Jin e Lobo de costas (`menu_sentado`), folhas de âmbar, pássaros, vaga-lumes e pólen.
+- Arte do Gemini em `tools/menu`, recorte em `tools/arte_menu.py` (argumento: o modelo .pth, fora do repositório) -> `assets/menu/vivo`. Logo, folha e pata sem serrilhado.
+- Só o logo e as palavras (`TitleEntry`). Um toque já escolhe; Novo Jogo pergunta antes de apagar o jogo salvo; tocar na paisagem solta folhas (`sopra`).
+- `--menutest=pasta` fotografa cinco horas do dia; com MENUFILME=1 grava os quadros do dia passando.
+- Opcional: galho de âmbar no canto de cima à esquerda (prompt 2 do Samuel não veio com a árvore).
+
+## 0.9.51 (código 60): chão parado, capim ao vento, menu leve e na hora do jogo
+- A cena do menu não anda mais. O capim são faixas de fios (`capim_0..2.png` + `data/menu_capim.json`, cor tirada do chão) presas pelo pé; só as pontas dobram, em ondas (`menu_grama.gdshader`, `capim = true`).
+- Leve: o menu antigo rodava a uns 8 quadros por segundo no celular do Samuel (ruído calculado ponto a ponto). Agora o céu é por vértices, estrelas e lua são imagens, o ruído vem pronto (`ruido.png`) e água, copas e névoa são pedaços. A cena é desenhada em `_vivo_vp` a 80% e diminui sozinha (`_mede_vivo`).
+- Com o menu aberto, as telas internas do Bosque param (`game._world_on`, `_paradas`).
+- Hora: `MenuVivo.hora_do_jogo()` lê `main.solar` (nascer, pôr, hora do bioma das Opções). `fixa = true` só nos testes. MENUBENCH=1 no `--menutest` mede o quadro.

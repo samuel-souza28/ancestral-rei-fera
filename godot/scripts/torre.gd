@@ -102,6 +102,9 @@ var _mat_castelo: ShaderMaterial
 var _janelas: Texture2D              # as janelas acesas do castelo, recortadas da versão noturna
 
 
+var montada := false                      # a montagem respira entre as partes (main._respira)
+
+
 func _ready() -> void:
 	arte = JSON.parse_string(FileAccess.get_file_as_string("res://data/torre_arte.json"))
 	if FileAccess.file_exists(FOLHA):
@@ -115,12 +118,17 @@ func _ready() -> void:
 	_raiz.name = "Pico"
 	_raiz.visible = false
 	add_child(_raiz)
+	await main._respira()
 	_monta_fundo()
+	await main._respira()
 	_monta_torre()
+	await main._respira()
 	for d in [[ORIGEM + PORTAL_PICO, "pico", 1.0], [PORTAL_BOSQUE, "bosque", 0.76]]:
 		_monta_portal(d[0], d[1], d[2])
+	await main._respira()
 	_monta_objetos()
 	_monta_tela()
+	await main._respira()
 	interior = Interior.new()
 	interior.name = "Interior"
 	interior.torre = self
@@ -129,7 +137,10 @@ func _ready() -> void:
 	interior.ysort = ysort
 	interior.solar = solar
 	add_child(interior)
+	while not interior.montado:
+		await get_tree().process_frame
 	main.hud_node.toque_na_cena = _toque
+	montada = true
 
 
 func _spr(nome: String, pai: Node, pos: Vector2, z := 0) -> Sprite2D:

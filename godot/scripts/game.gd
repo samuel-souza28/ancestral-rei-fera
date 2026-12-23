@@ -51,6 +51,9 @@ func _ready() -> void:
 	view.texture = world_vp.get_texture()
 	get_tree().root.size_changed.connect(_resize)
 	for x in OS.get_cmdline_user_args():
+		if x == "--precarga":
+			_faz_precarga()
+			return
 		if x.begins_with("--menutest="):
 			_menutest = x.substr(11)
 	settings.load_file()
@@ -66,7 +69,6 @@ func _ready() -> void:
 	add_child(audio)
 	audio.set_sfx(settings.sfx / 100.0)
 	audio.set_music(settings.music / 100.0)
-	audio.start_menu()             # a música da abertura começa junto com o logo
 	menus = Menus.new()
 	menus.name = "Menus"
 	menus.settings = settings
@@ -86,20 +88,51 @@ func _ready() -> void:
 	_boot()
 
 
+const ABRINDO := "Abrindo o Bosque de Âmbar…"
+const PRECARGA := "res://data/precarga.json"   # refeita com --precarga (ver abaixo) quando entrarem imagens novas no Bosque
 # abertura (#splash) enquanto o mundo é montado; depois o menu inicial com o mundo parado por trás
 func _boot() -> void:
-	menus.set_splash(0.12, "Abrindo o Bosque de Âmbar…")
-	await get_tree().process_frame
-	await get_tree().process_frame
-	menus.set_splash(0.4, "Abrindo o Bosque de Âmbar…")
-	await get_tree().process_frame
-	_load_main()
+	menus.set_splash(0.04, ABRINDO)
+	for i in 3:
+		await get_tree().process_frame
+	audio.start_menu()             # a música da abertura começa junto com o logo
+	# as imagens entram em segundo plano, poucas de cada vez, com a folha girando
+	var fila: Array = []
+	if FileAccess.file_exists(PRECARGA):
+		fila = JSON.parse_string(FileAccess.get_file_as_string(PRECARGA))
+	var guarda: Array = []         # seguradas até o mundo ficar pronto
+	var indo: Array = []
+	var total := maxi(1, fila.size())
+	while not fila.is_empty() or not indo.is_empty():
+		while indo.size() < 6 and not fila.is_empty():
+			var c: String = fila.pop_front()
+			if ResourceLoader.exists(c) and ResourceLoader.load_threaded_request(c) == OK:
+				indo.append(c)
+		for c in indo.duplicate():
+			if ResourceLoader.load_threaded_get_status(c) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				guarda.append(ResourceLoader.load_threaded_get(c))
+				indo.erase(c)
+		menus.set_splash(0.04 + 0.56 * float(guarda.size()) / total, ABRINDO)
+		await get_tree().process_frame
+	main = load("res://main.tscn").instantiate()
+	main.set("game", self)
+	main.etapas = true
+	main.visible = false
+	main.process_mode = Node.PROCESS_MODE_DISABLED
+	world_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	world_vp.add_child(main)
+	while not main.montado:
+		menus.set_splash(0.60 + 0.35 * minf(1.0, float(main.parte) / main.PARTES), ABRINDO)
+		await get_tree().process_frame
+	main.visible = true
+	guarda.clear()
 	audio.main = main
+	menus._vivo.solar = main.solar
 	_apply_all()
-	menus.set_splash(0.85, "Abrindo o Bosque de Âmbar…")
+	menus.set_splash(0.97, ABRINDO)
 	await get_tree().process_frame
 	_world_on(false)
-	menus.set_splash(1.0, "Abrindo o Bosque de Âmbar…")
+	menus.set_splash(1.0, ABRINDO)
 	await get_tree().create_timer(0.35).timeout
 	menus.show_title()
 	menus.hide_splash()
@@ -121,9 +154,26 @@ func _player() -> Node2D:
 	return main.get_node_or_null("YSort/Jin") if main else null
 
 
+var _paradas: Array = []
+
+
 func _world_on(on: bool) -> void:
 	main.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 	world_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	view.visible = on
+	# as telas internas do Bosque (sombras, névoa, luzes, medalhão) também param; antes seguiam desenhando por trás do menu
+	if on:
+		for v in _paradas:
+			if is_instance_valid(v):
+				v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_paradas.clear()
+	else:
+		for r in [main, _hud()]:
+			if r:
+				for v in r.find_children("*", "SubViewport", true, false):
+					if v.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
+						v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+						_paradas.append(v)
 	var h := _hud()
 	if h:
 		h.visible = on and _playing
@@ -328,7 +378,15 @@ func set_quality(q: int) -> void:
 	_resize()
 
 
+var _q_ant := 0
+
+
 func _process(dt: float) -> void:
+	if _menutest != "" and menus and (menus.splash.visible or menus.loading.visible):   # engasgos da abertura
+		var q := Time.get_ticks_msec()
+		if q - _q_ant > 50:
+			print("ENGASGO ", q - _q_ant, " ms, em ", q, " parte ", main.parte if main else -1)
+		_q_ant = q
 	if _loading:
 		_load_t += dt
 		var gp: float = main.ground_progress()
@@ -412,8 +470,48 @@ func _run_menutest() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_menutest + "/" + n + ".png")
 	await get_tree().create_timer(1.0).timeout
-	await shot.call("1_titulo")
-	menus._select(1)
+	menus.has_save = true
+	menus.show_title()
+	if OS.get_environment("MENUBENCH") == "1":     # custo de um quadro do menu (com o desenho por software, serve para comparar versões)
+		Engine.max_fps = 0
+		menus._vivo.fixa = true
+		for h in [12.0, 22.0]:
+			menus._vivo.hora = h
+			for i in 5:
+				await get_tree().process_frame
+			var ini := Time.get_ticks_usec()
+			for i in 40:
+				await RenderingServer.frame_post_draw
+			print("QUADRO %d h: %.1f ms" % [int(h), (Time.get_ticks_usec() - ini) / 40000.0])
+		if OS.get_environment("MENUCAM") == "1":
+			var v = menus._vivo
+			for c in v.get_children():
+				c.visible = false
+				for i in 3:
+					await get_tree().process_frame
+				var i2 := Time.get_ticks_usec()
+				for i in 12:
+					await RenderingServer.frame_post_draw
+				print("QUADRO sem %s: %.1f ms" % [(c.material.shader.resource_path.get_file() + " " + str(v._capim.find(c))) if c.get("material") is ShaderMaterial else str(c), (Time.get_ticks_usec() - i2) / 12000.0])
+		get_tree().quit()
+		return
+	menus._vivo.fixa = true
+	for h in [12.0, 17.3, 18.0, 22.0, 6.0]:
+		menus._vivo.hora = h
+		await get_tree().create_timer(0.4).timeout
+		await shot.call("1_titulo_%02d" % int(h))
+	if OS.get_environment("MENUFILME") == "1":    # o dia inteiro correndo, 12 quadros por segundo
+		menus.set_process(false)
+		for i in 180:
+			var q := i / 180.0
+			menus._t += 1.0 / 12.0
+			menus._vivo.hora = 13.0 + q * 0.5 if i < 90 else 17.0 + (q - 0.5) * 8.0
+			menus._process(1.0 / 12.0)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/f_%03d.jpg" % [_menutest, i], 0.93)
+		get_tree().quit()
+		return
+	menus._entry_tap(menus._entries[1])
 	await get_tree().create_timer(0.4).timeout
 	await shot.call("2_novo_jogo")
 	menus._open_opts()
@@ -428,7 +526,7 @@ func _run_menutest() -> void:
 	menus._dismiss(false)
 	await get_tree().create_timer(0.75).timeout
 	await shot.call("5_carregando")
-	while _loading:
+	while _loading or _iniciando:
 		await get_tree().process_frame
 	await get_tree().create_timer(1.0).timeout
 	await shot.call("6_jogo")
@@ -440,4 +538,26 @@ func _run_menutest() -> void:
 	menus._close_panel()
 	await get_tree().create_timer(3.0).timeout
 	await shot.call("8_dia")
+	get_tree().quit()
+
+
+# --precarga: monta o mundo e anota em data/precarga.json tudo o que ele deixou carregado, do maior para o menor
+func _faz_precarga() -> void:
+	_load_main()
+	for i in 3:                    # a interface entra um quadro depois
+		await get_tree().process_frame
+	var achados: Array = []
+	var pastas := ["res://assets", "res://scripts"]
+	while not pastas.is_empty():
+		var p: String = pastas.pop_back()
+		for d in DirAccess.get_directories_at(p):
+			pastas.append(p + "/" + d)
+		for f in DirAccess.get_files_at(p):
+			var c := p + "/" + f
+			if f.get_extension() in ["png", "webp", "jpg", "woff2", "ogg", "wav", "mp3", "gdshader"] and ResourceLoader.has_cached(c) and not p.ends_with("/menu"):
+				achados.append([FileAccess.get_file_as_bytes(c).size(), c])
+	achados.sort_custom(func(a, b): return a[0] > b[0])
+	var o := FileAccess.open(PRECARGA, FileAccess.WRITE)
+	o.store_string(JSON.stringify(["res://main.tscn"] + achados.map(func(a): return a[1]), " "))
+	print("precarga: ", achados.size())
 	get_tree().quit()

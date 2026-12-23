@@ -38,6 +38,22 @@ var shadows: ShadowPass
 var fruit: FruitTrees
 
 
+# Montagem em pedaços (game.gd liga `etapas`): entre uma parte e outra a tela de abertura desenha um quadro. Sem etapas (testes), tudo de uma vez.
+signal pronto
+var etapas := false
+var montado := false
+var parte := 0
+const PARTES := 52
+var _ultimo := 0
+
+
+func _respira() -> void:
+	parte += 1
+	if etapas and Time.get_ticks_msec() - _ultimo > 9:
+		await get_tree().process_frame
+		_ultimo = Time.get_ticks_msec()
+
+
 func _ready() -> void:
 	var f := FileAccess.open("res://data/world.json", FileAccess.READ)
 	world = JSON.parse_string(f.get_as_text())
@@ -50,24 +66,31 @@ func _ready() -> void:
 	baker = GroundBaker.new()
 	baker.name = "GroundBaker"
 	add_child(baker)
+	await _respira()
 	baker.setup(world)
+	await _respira()
 	baker.chunk_ready.connect(_on_ground_chunk)
 	_ground_root = Node2D.new()
 	_ground_root.name = "Ground"
 	_ground_root.z_index = -20
 	add_child(_ground_root)
+	await _respira()
 	river = River.new()
 	river.name = "River"
 	add_child(river)
+	await _respira()
 	_setup_plants()
+	await _respira()
 	_ysort = Node2D.new()
 	_ysort.name = "YSort"
 	_ysort.y_sort_enabled = true
 	add_child(_ysort)
+	await _respira()
 	nests = NestsHives.new()
 	nests.name = "NestsHives"
 	nests.ysort = _ysort
 	add_child(nests)
+	await _respira()
 	var i := 0
 	for t in world.trees:
 		t["i"] = i
@@ -78,6 +101,7 @@ func _ready() -> void:
 		nests.add_tree_nests(t)
 		i += 1
 	nests.setup_hives()
+	await _respira()
 	var player: CharacterBody2D = preload("res://scripts/player.gd").new()
 	player.name = "Jin"
 	player.position = SPAWN
@@ -86,19 +110,22 @@ func _ready() -> void:
 	player.trees = world.trees
 	player.hives = nests
 	_ysort.add_child(player)
+	await _respira()
 	canopy = CanopyFade.new()
 	canopy.name = "CanopyFade"
 	canopy.trees = _trees
 	canopy.nodes = _tree_nodes
 	canopy.player = player
 	add_child(canopy)
+	await _respira()
 	var hud: CanvasLayer = preload("res://scripts/hud.gd").new()
 	hud.name = "HUD"
 	hud.jin = player
 	hud_node = hud
 	hud.game = game
 	if game:
-		game.add_child.call_deferred(hud)   # interface na resolução do aparelho, fora do mundo
+		if not etapas:
+			game.add_child.call_deferred(hud)   # interface na resolução do aparelho, fora do mundo
 	else:
 		add_child(hud)
 	player.hud = hud
@@ -106,6 +133,7 @@ func _ready() -> void:
 	solar = Solar.new()
 	solar.name = "Solar"
 	add_child(solar)
+	await _respira()
 	hud.solar = solar
 	hud.main = self
 	for a in OS.get_cmdline_user_args():
@@ -115,15 +143,18 @@ func _ready() -> void:
 	weather.name = "Weather"
 	weather.solar = solar
 	add_child(weather)
+	await _respira()
 	atmosphere = Atmosphere.new()
 	atmosphere.name = "Atmosphere"
 	atmosphere.solar = solar
 	atmosphere.player = player
 	add_child(atmosphere)
+	await _respira()
 	fruit = FruitTrees.new()
 	fruit.name = "FruitTrees"
 	fruit.ysort = _ysort
 	add_child(fruit)
+	await _respira()
 	player.fruit = fruit
 	fruit.player = player
 	giant = GiantTree.new()
@@ -132,11 +163,13 @@ func _ready() -> void:
 	giant.player = player
 	giant.solar = solar
 	add_child(giant)
+	await _respira()
 	player.giant = giant
 	runes = RuneStones.new()
 	runes.name = "RuneStones"
 	runes.ysort = _ysort
 	add_child(runes)
+	await _respira()
 	player.runes = runes
 	shadows = ShadowPass.new()
 	shadows.name = "Shadows"
@@ -144,18 +177,22 @@ func _ready() -> void:
 	shadows.player = player
 	shadows.trees = world.trees
 	add_child(shadows)
+	await _respira()
 	giant.register_shadows(shadows)
+	await _respira()
 	hill = Hill.new()
 	hill.name = "Colina"
 	hill.ysort = _ysort
 	hill.player = player
 	hill.shadows = shadows
 	add_child(hill)
+	await _respira()
 	player.hill = hill
 	mountains = Mountains.new()
 	mountains.name = "Montanhas"
 	mountains.player = player
 	add_child(mountains)
+	await _respira()
 	player.mountains = mountains
 	critters = BushesRabbits.new()
 	critters.name = "BushesRabbits"
@@ -168,20 +205,24 @@ func _ready() -> void:
 	critters.hill = hill
 	critters.mountains = mountains
 	add_child(critters)
+	await _respira()
 	insects = Insects.new()
 	insects.name = "Insects"
 	insects.ysort = _ysort
 	insects.player = player
 	insects.solar = solar
 	add_child(insects)
+	await _respira()
 	var gl := CanvasLayer.new()
 	_glow_layer = gl
 	gl.layer = 2
 	gl.follow_viewport_enabled = true
 	add_child(gl)
+	await _respira()
 	var gd: Node2D = load("res://scripts/glow_draw.gd").new()
 	gd.insects = insects
 	gl.add_child(gd)
+	await _respira()
 	_firefly_glow = gd
 	insects.glow_layer = gd
 	small = SmallLife.new()
@@ -192,6 +233,7 @@ func _ready() -> void:
 	small.critters = critters
 	small.visible_trees = visible_trees
 	add_child(small)
+	await _respira()
 	squirrels = Squirrels.new()
 	squirrels.name = "Squirrels"
 	squirrels.ysort = _ysort
@@ -201,11 +243,13 @@ func _ready() -> void:
 	squirrels.fruit = fruit
 	squirrels.trees = world.trees
 	add_child(squirrels)
+	await _respira()
 	jupiter = Jupiter.new()
 	jupiter.name = "Jupiter"
 	jupiter.player = player
 	jupiter.solar = solar
 	_ysort.add_child(jupiter)
+	await _respira()
 	# quem projeta sombra no chão além das árvores (GSH.recLast da v508)
 	shadows.providers = [jupiter, small, squirrels, critters, nests, fruit]
 	player.jupiter = jupiter
@@ -214,12 +258,14 @@ func _ready() -> void:
 	vfx.ysort = _ysort
 	vfx.player = player
 	add_child(vfx)
+	await _respira()
 	fire = FireMagic.new()
 	fire.name = "Fire"
 	fire.player = player
 	fire.hud = hud
 	fire.ysort = _ysort
 	add_child(fire)
+	await _respira()
 	# combate: nível/XP, textos flutuantes e monstros (MON da v508)
 	if hud.vitals == null:   # o HUD só entra na árvore depois; a vida já existe para o combate ligar nela
 		hud.vitals = Vitals.new()
@@ -227,12 +273,14 @@ func _ready() -> void:
 	floats.name = "FloatText"
 	floats.player = player
 	add_child(floats)
+	await _respira()
 	levels = Levels.new()
 	levels.name = "Levels"
 	levels.vitals = hud.vitals
 	levels.player = player
 	levels.floats = floats
 	add_child(levels)
+	await _respira()
 	hud.vitals.dmg_in = levels.dmg_in
 	monsters = Monsters.new()
 	monsters.name = "Monsters"
@@ -249,6 +297,7 @@ func _ready() -> void:
 	monsters.ysort = _ysort
 	monsters.main = self
 	add_child(monsters)
+	await _respira()
 	levels.monsters = monsters
 	# onças de Âmbar em volta do angelim (noite e céu fechado)
 	onca = Onca.new()
@@ -262,6 +311,7 @@ func _ready() -> void:
 	onca.critters = critters
 	onca.ysort = _ysort
 	add_child(onca)
+	await _respira()
 	monsters.onca = onca
 	if critters:
 		critters.onca = onca
@@ -273,6 +323,7 @@ func _ready() -> void:
 	loot.monsters = monsters
 	loot.floats = floats
 	add_child(loot)
+	await _respira()
 	hud.loot = loot
 	hud.levels = levels
 	fire.hit_monster = monsters.fire_hit
@@ -284,6 +335,7 @@ func _ready() -> void:
 	feral.monsters = monsters
 	feral.vitals = hud.vitals
 	add_child(feral)
+	await _respira()
 	player.feral = feral
 	atmosphere.fire = fire
 	atmosphere.feral = feral
@@ -298,14 +350,17 @@ func _ready() -> void:
 	passivas.vitals = hud.vitals
 	passivas.feral = feral
 	add_child(passivas)
+	await _respira()
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
 	add_child(ripples)
+	await _respira()
 	player.ripples = ripples
 	sky_fx = SkyFx.new()
 	sky_fx.name = "SkyFx"
 	sky_fx.solar = solar
 	add_child(sky_fx)
+	await _respira()
 	add_child(sky_fx.moon_layer)
 	move_child(sky_fx.moon_layer, atmosphere.get_index())
 	atmosphere.sky_fx = sky_fx
@@ -315,6 +370,7 @@ func _ready() -> void:
 	weather_fx.player = player
 	weather_fx.game = game
 	add_child(weather_fx)
+	await _respira()
 	ducks = Ducks.new()
 	ducks.name = "Ducks"
 	ducks.ysort = _ysort
@@ -324,12 +380,14 @@ func _ready() -> void:
 	ducks.trees = world.trees
 	ducks.ripples = ripples
 	add_child(ducks)
+	await _respira()
 	river_life = RiverLife.new()
 	river_life.name = "RiverLife"
 	river_life.player = player
 	river_life.solar = solar
 	river_life.ducks = ducks
 	add_child(river_life)
+	await _respira()
 	flyers = FlyingWildlife.new()
 	flyers.name = "FlyingWildlife"
 	flyers.ysort = _ysort
@@ -339,6 +397,7 @@ func _ready() -> void:
 	flyers.visible_trees = visible_trees
 	flyers.fruit = fruit
 	add_child(flyers)
+	await _respira()
 	reflections = WaterReflections.new()
 	reflections.name = "WaterReflections"
 	reflections.main = self
@@ -348,6 +407,7 @@ func _ready() -> void:
 	reflections.game = game
 	reflections.process_priority = 100
 	add_child(reflections)
+	await _respira()
 	night_lights = NightLights.new()
 	night_lights.name = "NightLights"
 	night_lights.solar = solar
@@ -358,6 +418,7 @@ func _ready() -> void:
 	night_lights.giant = giant
 	night_lights.ducks = ducks
 	gl.add_child(night_lights)
+	await _respira()
 	night_lights.build_depth(_tree_nodes, giant)
 	vfx.attach_glow(gl)
 	night_lights.providers.append(fire)
@@ -373,6 +434,7 @@ func _ready() -> void:
 	lobo.main = self
 	lobo.on_toast = hud.toast
 	_ysort.add_child(lobo)
+	await _respira()
 	wolves = Wolves.new()
 	wolves.name = "Wolves"
 	wolves.player = player
@@ -381,6 +443,7 @@ func _ready() -> void:
 	wolves.ysort = _ysort
 	wolves.night_lights = night_lights
 	add_child(wolves)
+	await _respira()
 	# treino com o Lobo e o despertar do Sangue Feral (TRAIN)
 	train = LoboTrain.new()
 	train.name = "LoboTrain"
@@ -392,6 +455,7 @@ func _ready() -> void:
 	train.jupiter = jupiter
 	train.solar = solar
 	add_child(train)
+	await _respira()
 	player.train = train
 	hud.train = train
 	feral.hit_wolf = train.hit_wolf
@@ -409,6 +473,7 @@ func _ready() -> void:
 	boss.main = self
 	boss.onca = onca
 	add_child(boss)
+	await _respira()
 	monsters.boss = boss
 	runes.boss = boss
 	if GameAudio.current:
@@ -421,11 +486,13 @@ func _ready() -> void:
 	dapples.solar = solar
 	dapples.trees = visible_trees
 	add_child(dapples)
+	await _respira()
 	tall_grass = TallGrass.new()
 	tall_grass.name = "TallGrass"
 	tall_grass.ysort = _ysort
 	tall_grass.player = player
 	add_child(tall_grass)
+	await _respira()
 	torre = Torre.new()
 	torre.name = "Torre"
 	torre.main = self
@@ -433,6 +500,9 @@ func _ready() -> void:
 	torre.ysort = _ysort
 	torre.solar = solar
 	add_child(torre)
+	while not torre.montada:
+		await get_tree().process_frame
+	await _respira()
 	player.torre = torre
 	fire.vazio = torre.vazio
 	night_lights.providers.append(torre)
@@ -441,6 +511,7 @@ func _ready() -> void:
 	pw.name = "Prewarm"
 	pw.target = player
 	add_child(pw)
+	await _respira()
 	for a in OS.get_cmdline_user_args():
 		if a == "--noshadow":
 			shadows.visible = false
@@ -618,6 +689,10 @@ func _ready() -> void:
 			var rt: Node = load("res://scripts/runtest.gd").new()
 			rt.out_dir = a.substr(10)
 			add_child(rt)
+	if etapas and game:
+		game.add_child(hud)
+	montado = true
+	pronto.emit()
 
 
 func _notification(what: int) -> void:

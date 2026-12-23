@@ -89,6 +89,9 @@ var _tex_livro: Texture2D
 
 var _t_corrente: Texture2D
 var _d_corrente: Dictionary
+var montado := false
+
+
 func _ready() -> void:
 	_t_corrente = _tex("corrente")
 	_d_corrente = JSON.parse_string(FileAccess.get_file_as_string("res://data/corrente.json"))
@@ -101,13 +104,16 @@ func _ready() -> void:
 		add_child(r)
 		_salas[n] = [r, []]
 	_monta_salao()
+	await main._respira()
 	_monta_lab()
+	await main._respira()
 	jardim = Jardim.new()
 	jardim.name = "Jardim"
 	jardim.it = self
 	jardim.arte = aj
 	add_child(jardim)
 	jardim.monta()
+	await main._respira()
 	_luz = Node2D.new()
 	Torre._soma(_luz)
 	_luz.visible = false
@@ -121,6 +127,7 @@ func _ready() -> void:
 	torre._tela.move_child(_preto, 0)
 	_abre = torre._vista.get("estante", false)
 	_k_est = 1.0 if _abre else 0.0
+	montado = true
 
 
 static func area(s: String) -> Rect2:
