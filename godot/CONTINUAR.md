@@ -177,6 +177,37 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `--menutest=pasta` fotografa cinco horas do dia; com MENUFILME=1 grava os quadros do dia passando.
 - Opcional: galho de âmbar no canto de cima à esquerda (prompt 2 do Samuel não veio com a árvore).
 
+## 0.9.56 (código 65): cortina d'água na boca da caverna e regato até o lago
+- Riscos do Samuel em `CORTINA` e `REGATO` (`tools/arte_catarata_chao.py`, `regato()`); pintura e movimento da água de dentro da caverna (`agua_corrente.gdshader`, `esc` = tamanho do ruído em pedaços pequenos).
+- `scripts/catarata.gd`: `_monta_regato`, `_passa_agua` (o Jin passa por trás da cortina em y < 620; `corpo` abre a água em volta dele; respingo e som ao cruzar; ondinhas no regato). A entrada da caverna agora é em y < 606.
+- `boca()`: da pedra para a terra e o capim esfumada (sem pontilhado, pedido do Samuel), com leito de lajes por baixo do regato.
+- Queda de dentro da caverna: `caverna_agua.png` só com água.
+
+## 0.9.55 (código 64): nada das plantas pintadas; viga da ponte
+- O gramado vai até o pé do paredão (`PE_E`, `PE_D`); rochas e cristais do pé são peça por cima dele (`catarata_rochas.png`, `ROCHAS`). `limpa()` tira folhas, flores e capim da pintura; `seca()` tira o capim de cima de cada pedra e refaz o contorno. No lugar entram samambaias, moitas, tufos e flores nossas.
+- Viga da ponte: em `ponte()`, feita com a madeira das próprias tábuas; acaba em diagonal na beira da terra à esquerda (`esq`) e num corte leve onde começa a terra, à direita (`VD`), como o Samuel marcou.
+- Rode sempre a sequência inteira: arte_catarata, molde, --catchao, monta.
+
+## 0.9.54 (código 63): ponte de tábuas, água limpa, pedras paradas
+- `catarata_agua.png` só tem água (pedras, ponte, margens e samambaia apagadas); as pedras voltam paradas em `catarata_leito.png`. Nada que não seja água pode ficar na textura que corre.
+- `catarata_ponte.png`: peça própria (`ponte()` em `tools/arte_catarata_chao.py`), tábuas inteiras nas pontas e pregos. Ordem: água -17, leito -16, chão -15, ponte -14.
+- Tufo e planta só nascem com o pé inteiro na terra.
+
+## 0.9.53 (código 62): chão do Bosque na Catarata, pedras sólidas, poças vivas
+- Chão: `python3 tools/arte_catarata.py <pth>`, depois `tools/arte_catarata_chao.py molde`, `godot -- --catchao=/tmp/catchao` (mesmo `ground_paint.gdshader` do Bosque, com o bioma tirado da pintura) e `tools/arte_catarata_chao.py monta` -> `catarata_chao.png`, pedras `catarata_r*.png`, `p_rocha_c.png`, `data/catarata_capim.json`. Sempre nessa ordem: `monta` escurece o verde de `catarata.png`.
+- Capim alto: segunda `TallGrass` (`arquivo`, tamanho por tufo `e`); plantas por `main._make_plant`.
+- Pedras da pintura com colisão e ordem (`PEDRAS` no script de arte, `BAIXAS` na caverna); tronco em seis fatias (`TRONCO`).
+- Poças: `agua_corrente.gdshader` com `ondas`; `_poe_ondas` solta um anel por passo e pinga do teto; passo molhado em `game_audio.na_poca`.
+- Teste: `SO=2 --cattest=pasta` empurra o Jin contra cada pedra.
+
+## 0.9.52 (código 61): Catarata de Cristal, fase 1 (cenário, caverna, trilha, música)
+- Arte do Gemini em `tools/catarata/`; `tools/arte_catarata.py <modelo .pth fora do repositório>` gera `assets/catarata/*` e `data/catarata_arte.json`.
+- `scripts/catarata.gd`: trilha de cristais no Bosque (beira do lago, vão a SE, saída em x ~9040), sala `catarata` (margem, ponte, clareira, boca da caverna) e sala `caverna`; panorâmica na primeira visita; polígonos de onde se anda em `MARGEM/PONTE/CLAREIRA/CHAO`.
+- Água: `agua_corrente.gdshader` (mapa de fluxo). Brilho: `_brilho_sala`/`_brilho_trilha`; cristais atrás do Jin usam `cristal_luz.gdshader` (recortado pela silhueta). `fire.luz_fixa` = cristais que abrem a escuridão (força negativa = borda macia em `atmosphere.gdshader`).
+- Música: `catarataA/B.mp3` (Crystal Falls, do Samuel), alternadas como na Torre; `--musicatest` cobre as duas.
+- Teste: `--cattest=pasta` (`SO=1` pula o Bosque; `CINE=1/2` som/quadros do vídeo).
+- Próximas fases: 2 memória do Jin bebê na clareira (texto aprovado antes pelo Samuel; `p_cesto.png` já pronto), 3 monstros de gelo e cristal, 4 chefe guardião.
+
 ## 0.9.51 (código 60): chão parado, capim ao vento, menu leve e na hora do jogo
 - A cena do menu não anda mais. O capim são faixas de fios (`capim_0..2.png` + `data/menu_capim.json`, cor tirada do chão) presas pelo pé; só as pontas dobram, em ondas (`menu_grama.gdshader`, `capim = true`).
 - Leve: o menu antigo rodava a uns 8 quadros por segundo no celular do Samuel (ruído calculado ponto a ponto). Agora o céu é por vértices, estrelas e lua são imagens, o ruído vem pronto (`ruido.png`) e água, copas e névoa são pedaços. A cena é desenhada em `_vivo_vp` a 80% e diminui sozinha (`_mede_vivo`).

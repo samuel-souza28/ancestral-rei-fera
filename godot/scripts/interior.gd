@@ -8,7 +8,11 @@ const SALAO := Vector2(60000, 0)
 const LAB := Vector2(64000, 0)
 const JARDIM := Vector2(68000, 0)             # atrás da porta branca: jardim.gd
 const COLINA := Vector2(72000, 0)
+const CATARATA := Vector2(76000, 0)           # Catarata de Cristal e a caverna atrás da queda: catarata.gd
+const CAVERNA := Vector2(82000, 0)
 const EH := 1.15
+const EQ := 0.88
+const EK := 0.72
 const EJ := 1.25
 const EC := 0.62
 const EL := 0.60
@@ -18,7 +22,7 @@ const TAM_S := Vector2(1344, 756)
 const TAM_L := Vector2(2576, 1449)
 const TAM_J := Vector2(1344, 756)
 const TAM_C := Vector2(2576, 1449)
-const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C]}
+const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C]}
 const ENTRADA := Vector2(672, 668)
 const TOPO := Vector2(940, 142)              # onde o Jin reaparece quando desce do laboratório
 const ALCAPAO := [Vector2(1672, 1082), Vector2(1872, 1000), Vector2(2095, 1130), Vector2(1893, 1215)]      # esquerda, cima, direita, baixo: entra pelo lado do meio da sala
@@ -56,12 +60,13 @@ var main: Node
 var player: Node2D
 var ysort: Node2D
 var solar: Solar
-var sala := ""                               # "", "salao", "lab", "jardim" ou "colina"
+var sala := ""                               # "", "salao", "lab", "jardim", "colina", "catarata" ou "caverna"
 var jardim: Jardim
+var catarata: Catarata
 var arte: Dictionary
 var t := 0.0
 var _salas := {}                             # nome: [Node2D do chão, nós na ordem do Jin]
-var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": []}       # {no, spr, pos, rx, ry, fala, nome, e}
+var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": []}       # {no, spr, pos, rx, ry, fala, nome, e}
 var _luz: Node2D                             # por cima da escuridão
 var _preto: ColorRect
 var _passa := {}                             # {t, fase, sala, pos, dir}
@@ -113,6 +118,12 @@ func _ready() -> void:
 	jardim.arte = aj
 	add_child(jardim)
 	jardim.monta()
+	await main._respira()
+	catarata = Catarata.new()
+	catarata.name = "Catarata"
+	catarata.it = self
+	add_child(catarata)
+	await catarata.monta()
 	await main._respira()
 	_luz = Node2D.new()
 	Torre._soma(_luz)
@@ -631,6 +642,9 @@ func _barra(sala: String, px: float, py: float) -> bool:
 	if sala == "jardim" or sala == "colina":
 		if jardim.barra(sala, q) or (sala == "colina" and jardim.corpo(px, py)):
 			return true
+	elif sala == "catarata" or sala == "caverna":
+		if catarata.barra(sala, q):
+			return true
 	elif sala == "salao":
 		if na_escada(q) or (absf(q.x - 1160.0) < 44.0 and q.y > 400.0 and q.y < 470.0):
 			return false
@@ -687,7 +701,10 @@ func _anda_passagem(dt: float) -> void:
 			player.dir = _passa.dir
 			player._request_idle(_passa.dir)
 			player.knock = null
-			poe(_passa.sala)
+			if _passa.sala == "bosque" or not torre.ativo:      # entre o Bosque e uma sala: troca a região inteira
+				torre.sincroniza()
+			else:
+				poe(_passa.sala)
 			player._cam.reset_smoothing()
 			_passa.fase = 1
 			_passa.t = 0.0
@@ -716,6 +733,11 @@ func _apresenta() -> void:
 		torre._mostra_nome("Jardim Escondido", "Flores com todas as cores do arco-íris")
 	elif sala == "colina":
 		torre._mostra_nome("A Colina", "De onde se vê Gaia, bem ao longe")
+	elif sala == "catarata":
+		torre._mostra_nome("Catarata de Cristal", "Onde o riacho encontra a montanha")
+		catarata.apresenta()
+	elif sala == "caverna":
+		torre._mostra_nome("Caverna dos Cristais", "Atrás da queda, a mana brilha sozinha")
 	else:
 		torre._mostra_nome("Laboratório de Júpiter", "No alto da Torre, sob a cúpula de vidro")
 
@@ -731,14 +753,24 @@ func poe(s: String) -> void:
 			o.visible = n == s
 	jardim.troca(s)
 	_luz.visible = s != ""
+	catarata._tras.visible = s == "catarata" or s == "caverna"
+	if s != "catarata":
+		catarata.capim.limpa()
+	catarata._ondas.clear()
+	if GameAudio.current:
+		GameAudio.current.na_poca = false
 	for n in jardim._lume:
 		jardim._lume[n].visible = false
 	torre._cena(s)
 	if main.sky_fx and main.sky_fx.moon_layer:
-		main.sky_fx.moon_layer.visible = s != "salao"
+		main.sky_fx.moon_layer.visible = s != "salao" and s != "caverna"
 	if main.fire:
-		main.fire.penumbra = 0.55 if s == "salao" else 0.0
-	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else 0)
+		main.fire.luz_fixa = []
+		main.fire.penumbra = 0.55 if s == "salao" or s == "caverna" else 0.0
+	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else (3 if s == "caverna" else (4 if s == "catarata" else 0)))
+	main.regiao_no_mapa(s)
+	for k in catarata._po:
+		catarata._po[k].visible = false
 	if GameAudio.current:
 		GameAudio.current.dentro = s
 	if s == "":
@@ -749,6 +781,8 @@ func poe(s: String) -> void:
 	var sobe := 44.0                          # a câmera olha um pouco acima do Jin
 	var fo := Rect2(a.position + Vector2(-30, -60), a.size + Vector2(60, 90)) if s == "salao" else Rect2(a.position + Vector2(-90, -150), a.size + Vector2(180, 480))
 	if s == "jardim":
+		fo = Rect2(a.position + Vector2(0, -sobe), a.size)
+	elif s == "catarata" or s == "caverna":
 		fo = Rect2(a.position + Vector2(0, -sobe), a.size)
 	elif s == "colina":
 		fo = Rect2(a.position + Vector2(0, -600.0 - sobe), a.size + Vector2(0, 600))
@@ -783,6 +817,8 @@ func update(view: Rect2, dt: float) -> void:
 			vai("lab", mundo("lab", VOLTA_LAB), 7)
 	elif sala == "jardim" or sala == "colina":
 		jardim.update(view, q, livre, dt)
+	elif sala == "catarata" or sala == "caverna":
+		catarata.update(view, q, livre, dt)
 	else:
 		_livro.queue_redraw()
 		_nuvem.region_rect = Rect2(t * 7.0, 2, 3400, 500)
@@ -801,6 +837,7 @@ func update(view: Rect2, dt: float) -> void:
 	if livre:
 		_examina(p, dt)
 	_luz.queue_redraw()
+	catarata._tras.queue_redraw()
 
 
 # empurrar uma peça por meio segundo faz o Jin olhar para ela
@@ -909,6 +946,8 @@ func _desenha_luz() -> void:
 				_brilho(flo, ch + Vector2(0, 60), 120 + 300 * g, 60 + 160 * g, Color(1, 0.96, 0.86, 0.42 * _k_pb))
 	elif sala == "jardim" or sala == "colina":
 		jardim.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
+	elif sala == "catarata" or sala == "caverna":
+		catarata.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
 	else:
 		var noite := float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
 		var base := 0.35 + 0.65 * noite

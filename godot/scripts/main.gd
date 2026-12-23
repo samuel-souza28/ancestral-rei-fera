@@ -58,6 +58,11 @@ func _ready() -> void:
 	var f := FileAccess.open("res://data/world.json", FileAccess.READ)
 	world = JSON.parse_string(f.get_as_text())
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--catchao="):
+			var cc: Node = load("res://scripts/catchao.gd").new()
+			cc.out_dir = a.trim_prefix("--catchao=")
+			add_child(cc)
+			return
 		if a.begins_with("--groundtest="):
 			var gt: Node = load("res://scripts/groundtest.gd").new()
 			gt.out_dir = a.substr(13)
@@ -603,6 +608,10 @@ func _ready() -> void:
 			mt.pasta = a.substr(14)
 			mt.m = self
 			add_child(mt)
+		elif a.begins_with("--cattest="):
+			var cs: Node = load("res://scripts/cattest.gd").new()
+			cs.out = a.substr(10)
+			add_child(cs)
 		elif a.begins_with("--jardimtest="):
 			var jt: Node = load("res://scripts/jardimtest.gd").new()
 			jt.out = a.substr(13)
@@ -889,6 +898,13 @@ func troca_regiao(pico: bool) -> void:
 	var topo = hud_node.get("top") if hud_node else null
 	if topo and topo.get("_mundo"):
 		topo._mundo.regiao_do_jin = "R054" if pico else ""
+
+
+# o Jin no mapa-múndi quando está numa sala fora do Bosque
+func regiao_no_mapa(s: String) -> void:
+	var topo = hud_node.get("top") if hud_node else null
+	if topo and topo.get("_mundo") and torre.ativo:
+		topo._mundo.regiao_do_jin = "R154" if s == "catarata" or s == "caverna" else "R054"
 
 
 # perfil por trecho do _process (só em teste): tempo em microssegundos de cada bloco no quadro atual

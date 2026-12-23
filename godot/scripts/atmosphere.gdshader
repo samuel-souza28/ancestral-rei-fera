@@ -38,8 +38,9 @@ uniform vec4 th6 = vec4(0.0);
 uniform vec4 th7 = vec4(0.0);
 
 float torch_hole(vec2 p, vec4 h) {
-	if (h.w <= 0.0 || h.z <= 0.0) return 0.0;
+	if (h.w == 0.0 || h.z <= 0.0) return 0.0;
 	float t = length(p - h.xy) / h.z;
+	if (h.w < 0.0) { float s = max(0.0, 1.0 - t * t); return -h.w * s * s; }     // cristais: borda bem macia
 	float g = t < 0.5 ? mix(1.0, 0.72, t / 0.5) : (t < 0.8 ? mix(0.72, 0.3, (t - 0.5) / 0.3) : (t < 1.0 ? mix(0.3, 0.0, (t - 0.8) / 0.2) : 0.0));
 	return g * h.w;
 }

@@ -479,6 +479,7 @@ func luzes() -> Array:
 
 # o fogo em si por cima da escuridão: na frente do Jin inteiro, atrás dele recortado pela silhueta
 var _lum: Array = []
+var luz_fixa: Array = []       # cristais da Catarata e da trilha: também abrem a escuridão [ponto, raio, força]
 var penumbra := 0.0            # salão da Torre: escuro mesmo de dia (interior.gd)
 func liga_brilho(camada: Node, nl: NightLights) -> void:
 	for tras in [true, false]:

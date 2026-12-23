@@ -55,5 +55,21 @@ func _corre() -> void:
 			await _e(0.1)
 		await _e(2.5)
 		_ok(not a._seq.cur.begins_with("torre") and not a._tracks.torreA.p.playing and not a._tracks.torreB.p.playing, "de volta ao Bosque: %s" % a._seq.cur)
+	for v in 2:                                          # Catarata de Cristal: takes A e B, sem recomeçar ao entrar na caverna
+		a.no_pico = true
+		a.dentro = "catarata"
+		await _e(4.0)
+		var c2: String = a._seq.cur
+		_ok(c2 == ["catarataA", "catarataB"][v] and a._tracks[c2].p.playing and float(a._tracks[c2].v) > 0.55, "catarata, visita %d: %s (%.2f)" % [v + 1, c2, a._tracks[c2].v])
+		a.dentro = "caverna"
+		await _e(2.0)
+		_ok(a._seq.cur == c2 and a._tracks[c2].p.get_playback_position() > 4.0, "na caverna a mesma música continua")
+		a._tracks[c2].p.seek(a._tracks[c2].p.stream.get_length() - 2.0)
+		await _e(5.0)
+		_ok(a._seq.cur == ["catarataB", "catarataA"][v] and a._tracks[a._seq.cur].p.playing, "no fim passa para %s" % a._seq.cur)
+		a.no_pico = false
+		a.dentro = ""
+		await _e(4.0)
+		_ok(not a._seq.cur.begins_with("catarata"), "de volta ao Bosque: %s" % a._seq.cur)
 	print("erros: ", erros)
 	get_tree().quit()

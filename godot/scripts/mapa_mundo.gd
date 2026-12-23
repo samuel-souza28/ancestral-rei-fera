@@ -955,7 +955,7 @@ func _marcar_selecao(r: Dictionary) -> void:
 		_p_dados.add_child(v)
 	var aqui: bool = r.id == _regiao_jin().id
 	_b_entrar.disabled = not (bool(r.visitavel) and aqui)
-	_b_entrar.text = "Entrar" if (r.visitavel and aqui) else (("Pela porta branca") if r.visitavel else "Ainda fechada")
+	_b_entrar.text = "Entrar" if (r.visitavel and aqui) else (("Siga os cristais azuis" if r.id == "R154" else "Pela porta branca") if r.visitavel else "Ainda fechada")
 	_b_marcar.text = "Desmarcar" if marcadas.has(r.id) else "Marcar"
 	_mostrar_painel(true)
 

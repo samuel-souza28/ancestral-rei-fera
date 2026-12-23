@@ -12,6 +12,7 @@ const SND_FOREST := ["autumnA", "autumnB"]
 const SND_NIGHT_MUS := ["nightA", "nightB"]
 const SND_RAIN_MUS := ["rainA", "rainB"]
 const SND_TORRE := ["torreA", "torreB"]    # Luminous Exploration (takes A e B), do Samuel: só no pico da Torre
+const SND_CATARATA := ["catarataA", "catarataB"]    # Crystal Falls (takes A e B), do Samuel: Catarata de Cristal e caverna
 const SND_COMBAT_MUS := ["combatA", "combatB"]
 const SND_GAP := 3.0
 const MUSIC_VOL := 0.6
@@ -33,6 +34,8 @@ var _pool_i := 0
 var _water: AudioStreamPlayer
 var _water_v := 0.0
 var dentro := ""                # sala do interior da Torre
+var _cat_i := 0
+var na_poca := false             # pé na água rasa da caverna
 var no_pico := false             # pico da Torre: vento no lugar dos bichos e do rio
 var _vento: AudioStreamPlayer
 var _vento_v := 0.0
@@ -578,7 +581,9 @@ func _frame(dt: float) -> void:
 		var stride := 46.0 if player.running else 30.0
 		if _step >= stride:
 			_step = 0.0
-			if dentro == "salao":
+			if na_poca:
+				hit(0.16, 0.10 if player.running else 0.065, randf_range(1100, 1700), 420, 1.6, "bandpass")
+			elif dentro == "salao" or dentro == "caverna":
 				hit(0.08, 0.085 if player.running else 0.055, randf_range(700, 950), 260, 1.0, "lowpass")      # pedra
 			elif dentro == "lab":
 				hit(0.10, 0.10 if player.running else 0.065, randf_range(230, 330), 95, 1.4, "lowpass")        # tábuas
@@ -603,11 +608,17 @@ func _frame(dt: float) -> void:
 		_mus_night = _night >= 0.35 if _mus_night else _night > 0.6
 		var rain: bool = (solar.weather_code >= 51 and solar.weather_code <= 99) or solar.precip >= 0.2
 		var fight: bool = fight_check.is_valid() and bool(fight_check.call())
-		var mood := "combat" if fight else "pico" if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
+		var mood := "combat" if fight else ("catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
 		if mood != _mood:
 			_mood = mood
 			if mood == "combat":
 				mus_seq(SND_COMBAT_MUS, 0.0)
+			elif mood == "catarata":                # cada visita começa pela outra faixa
+				var l := SND_CATARATA.duplicate()
+				if _cat_i % 2 == 1:
+					l.reverse()
+				_cat_i += 1
+				mus_seq(l, 1.0)
 			elif mood == "pico":
 				# cada visita começa pela outra faixa; as duas se revezam enquanto ele estiver lá
 				var l := SND_TORRE.duplicate()
@@ -624,7 +635,7 @@ func _frame(dt: float) -> void:
 		_vento.stream = _wav(_filter_loop(420.0, 3.0), true)
 	var raj := 0.55 + 0.30 * sin(now * 0.31) + 0.15 * sin(now * 0.83 + 1.0)
 	var alt := clampf(1.0 - (player.position.y - 2300.0) / 1600.0, 0.45, 1.0)
-	_vento_v += ((0.11 * raj * alt * (1.0 if dentro == "" else ({"lab": 0.22, "jardim": 0.30, "colina": 0.9}.get(dentro, 0.0))) if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
+	_vento_v += ((0.11 * raj * alt * (1.0 if dentro == "" else ({"catarata": 0.18, "lab": 0.22, "jardim": 0.30, "colina": 0.9}.get(dentro, 0.0))) if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
 	if _vento.stream:
 		if _vento_v > 0.001 and not _vento.playing:
 			_vento.play()
@@ -632,6 +643,14 @@ func _frame(dt: float) -> void:
 			_vento.stop()
 		_vento.volume_db = linear_to_db(maxf(_vento_v, 0.00001))
 		_vento.pitch_scale = 0.9 + 0.22 * raj
+	if dentro == "catarata" or dentro == "caverna":       # o ronco da queda cresce perto dela
+		var q := Interior.na_arte(dentro, player.position)
+		var longe := q.distance_to(Vector2(1300, 740) if dentro == "catarata" else Vector2(170, 800)) / (1500.0 if dentro == "catarata" else 1900.0)
+		_water_v += ((0.20 if dentro == "catarata" else 0.11) * pow(clampf(1.12 - longe, 0.10, 1.0), 1.6) - _water_v) * (1.0 - exp(-dt / 0.5))
+		_water.pitch_scale = 0.72
+		_water.volume_db = linear_to_db(maxf(_water_v, 0.00001))
+		return
+	_water.pitch_scale = 1.0
 	if no_pico:
 		_water_v = 0.0
 		_water.volume_db = -80.0

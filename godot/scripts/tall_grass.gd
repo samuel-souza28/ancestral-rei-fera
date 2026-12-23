@@ -11,6 +11,7 @@ const MAXB := 14.0
 const PUSH_R := 30.0
 const BIN := 500
 
+var arquivo := "res://data/tallgrass.json"
 var ysort: Node2D
 var player: Node2D
 var wind_speed := 0.0           # km/h, do clima real (0 sem internet, como na v508)
@@ -25,7 +26,7 @@ var anim := true               # Animação das plantas
 
 
 func _ready() -> void:
-	var f := FileAccess.open("res://data/tallgrass.json", FileAccess.READ)
+	var f := FileAccess.open(arquivo, FileAccess.READ)
 	var j: Dictionary = JSON.parse_string(f.get_as_text())
 	for i in 7:
 		_tex.append(load("res://assets/tallgrass/v%d.png" % i))
@@ -33,11 +34,18 @@ func _ready() -> void:
 	_mat.shader = load("res://scripts/tallgrass.gdshader")
 	for t in j.tufts:
 		var i := _tufts.size()
-		_tufts.append({x = float(t[0]), y = float(t[1]), v = int(t[2]), ph = float(t[3]), bend = 0.0, vel = 0.0, flat = 0.0})
+		_tufts.append({x = float(t[0]), y = float(t[1]), v = int(t[2]), ph = float(t[3]), bend = 0.0, vel = 0.0, flat = 0.0, e = float(t[4]) if t.size() > 4 else 1.0})
 		var key := Vector2i(int(floor(t[0] / BIN)), int(floor(t[1] / BIN)))
 		if not _bins.has(key):
 			_bins[key] = []
 		_bins[key].append(i)
+
+
+func limpa() -> void:
+	for i in _live:
+		if is_instance_valid(_live[i]):
+			_live[i].queue_free()
+	_live.clear()
 
 
 func _wind_target(t: Dictionary, clk: float) -> float:
@@ -55,7 +63,7 @@ func update(view: Rect2, dt: float) -> void:
 	var x0 := view.position.x - 40.0
 	var x1 := view.end.x + 40.0
 	var y0 := view.position.y - 8.0
-	var y1 := view.end.y + TH + 8.0
+	var y1 := view.end.y + TH * 1.8 + 8.0
 	var want := {}
 	for by in range(int(floor(y0 / BIN)), int(floor(y1 / BIN)) + 1):
 		for bx in range(int(floor(x0 / BIN)), int(floor(x1 / BIN)) + 1):
@@ -112,6 +120,6 @@ func update(view: Rect2, dt: float) -> void:
 		# drawTallGrassTuft: altura encolhe quando pisoteado; base 2 px abaixo do ponto
 		var sh := 1.0 - 0.55 * (minf(1.0, t.flat * 1.6) if t.flat > 0.0 else 0.0)
 		var dh := maxf(6.0, roundf(TH * sh))
-		spr.scale = Vector2(1.0, dh / TH)
+		spr.scale = Vector2(1.0, dh / TH) * float(t.e)
 		spr.offset = Vector2(roundf(t.x - TW / 2.0 - PAD) - t.x, (roundf(t.y - dh + 2.0) - t.y) / (dh / TH))
 		spr.self_modulate = Color((roundf(t.bend) + 16.0) / 32.0, 0, 0, 1)

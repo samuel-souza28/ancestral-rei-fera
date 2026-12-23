@@ -703,7 +703,7 @@ func blocked_at(px: float, py: float) -> bool:
 		if q > 87.0 and q < 130.0 and not (d.y > 0.0 and absf(d.x + 4.0) < 32.0):     # anel de pedras, com a entrada na frente
 			return true
 	if px < ORIGEM.x:
-		return false
+		return interior.catarata.bate_trilha(px, py)
 	if interior.sala != "":
 		return interior.blocked_at(px, py)
 	for s in _solidos:
@@ -731,7 +731,7 @@ func sincroniza() -> void:
 
 # o que se vê do pico: tudo lá fora, só a paisagem na cúpula do laboratório, nada no salão
 func _cena(s: String) -> void:
-	_raiz.visible = ativo and s != "salao" and s != "jardim"
+	_raiz.visible = ativo and not s in ["salao", "jardim", "catarata", "caverna"]
 	for n in _so_pico:
 		n.visible = s == ""
 	for n in _objs:
@@ -937,6 +937,9 @@ func update(view: Rect2, dt: float) -> void:
 	if not _viagem.is_empty():
 		_anda_viagem(dt)
 	if not ativo:
+		interior.catarata.no_bosque(view, dt)
+		if not interior._passa.is_empty():
+			interior._anda_passagem(dt)
 		return
 	interior.update(view, dt)
 	p = player.global_position                # pode ter acabado de sair da Torre

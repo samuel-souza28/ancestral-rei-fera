@@ -215,10 +215,23 @@ func _corre() -> void:
 	_so(["a3"])
 	var p1: float = await pulo.call()
 	_passa("a3", absf(p1 / p0 - 1.12) < 0.04, "%.1f -> %.1f" % [p0, p1])
+	var gasto := [0.0, 0.0]                        # quanto do atordoamento passa em 12 quadros iguais, sem e com a passiva
+	for v in 2:
+		_so(["k4"] if v == 1 else [])
+		jin.set_process(false)
+		jin.set_physics_process(false)
+		jin.stagger = 0.4
+		for i in 12:
+			if jin.has_method("_physics_process"):
+				jin._physics_process(1.0 / 60.0)
+			else:
+				jin._process(1.0 / 60.0)
+		gasto[v] = 0.4 - jin.stagger
+		jin.set_process(true)
+		jin.set_physics_process(true)
+	jin.stagger = 0.0
 	_so(["k4"])
-	jin.stagger = 0.4
-	await _dorme(0.36)
-	_passa("k4", jin.stagger <= 0.02, "%.3f" % jin.stagger)
+	_passa("k4", absf(gasto[1] / maxf(gasto[0], 0.001) - 1.25) < 0.02, "%.3f -> %.3f" % gasto)
 	_so(["a10"])
 	jin.jump_z = 1.0
 	_passa("a10", V.hurt(100.0) == 0 and P.no_ar())
