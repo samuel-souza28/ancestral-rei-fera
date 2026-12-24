@@ -67,6 +67,7 @@ var _cast_idle: Texture2D
 var _cast_walk: Texture2D
 var knock = null                # {vx, vy, t}: empurrão de um golpe (player.knock da v508)
 var desmaio: Desmaio = null
+var roupa: Roupa = null         # peças que aparecem no corpo (Luvas e Ombreira de Âmbar)
 var frio := 0.0                 # atingido por gelo: anda devagar e fica azulado
 var _azul := 0.0
 var stagger := 0.0              # tonto depois do golpe: sem andar, pular, lançar
@@ -112,6 +113,9 @@ func _ready() -> void:
 	_halo.material = hm
 	add_child(_halo)   # atrás do Jin, como na v508 (silHalo antes do drawImage)
 	add_child(_spr)
+	roupa = Roupa.new()
+	roupa.jin = _spr
+	_spr.add_child(roupa)
 	_wet_refl = Node2D.new()
 	_wet_refl.name = "WetRefl"
 	var wm := ShaderMaterial.new()
@@ -199,7 +203,7 @@ func _physics_process(dt: float) -> void:
 			dir = nd
 			_request_idle(dir)  # já carrega o parado da direção em que anda
 		# update() da v508: 238 correndo, 148 andando, vezes o fator da margem do rio
-		var spd := (RUN_SPEED if running else WALK_SPEED) * _na_agua(river.walk_factor(global_position.x, global_position.y) if river else 1.0) * (1.3 if quick_t > 0.0 else 1.0) * (0.55 if frio > 0.0 else 1.0) * (Passivas.current.passo() if Passivas.current else 1.0)
+		var spd := (RUN_SPEED if running else WALK_SPEED) * _na_agua(river.walk_factor(global_position.x, global_position.y) if river else 1.0) * (1.3 if quick_t > 0.0 else 1.0) * (0.55 if frio > 0.0 else 1.0) * (Passivas.current.passo() if Passivas.current else 1.0) * (Loot.current.passo() if Loot.current else 1.0)
 		var sv: Vector2 = hill.stair_steer(v) if hill else v
 		if mountains:
 			sv = mountains.stair_steer(sv)
@@ -525,6 +529,8 @@ const JIN_HALO := {"garras": Color("#ffb14a"), "rugido": Color("#ff7a2a"), "olha
 
 
 func _update_halo() -> void:
+	if roupa:
+		roupa.atualiza()
 	var on := (skill != null or cast != null) and _spr.texture != null
 	if _halo.visible != on:
 		_halo.visible = on
@@ -557,6 +563,10 @@ func _update_sprite() -> void:
 		tp = desmaio.pose()
 	if tp != null:   # cena do despertar (feralCol / feralRoarPose)
 		_set_frame(tp.tex, tp.cols, tp.rows, tp.frame)
+		if tp.get("jin", false):                   # quadro de 256 do próprio Jin (acordando em pé)
+			_spr.scale = Vector2(SCALE, SCALE)
+			_spr.offset = Vector2(-128, -ANCHOR)
+			return
 		_spr.scale = Vector2(SCALE * tp.k, SCALE * tp.k)
 		_spr.offset = Vector2(-Feral.CELL / 2.0, -Feral.ANCHOR)
 		return

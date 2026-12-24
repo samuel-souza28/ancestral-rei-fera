@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qbrq3ctecmqi"
-path="res://.godot/imported/emit.png-3775a1d099ad67f71788cdf2c2bbfea5.ctex"
+uid="uid://cyj45bh3fh7do"
+path="res://.godot/imported/nucleo.png-f1cdeecc7772377476ef7f3d538c7a10.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/boss/emit.png"
-dest_files=["res://.godot/imported/emit.png-3775a1d099ad67f71788cdf2c2bbfea5.ctex"]
+source_file="res://assets/boss/cristal/nucleo.png"
+dest_files=["res://.godot/imported/nucleo.png-f1cdeecc7772377476ef7f3d538c7a10.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

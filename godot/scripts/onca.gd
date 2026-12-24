@@ -239,7 +239,7 @@ func _hit_jin(o: Dictionary) -> void:
 		return
 	monsters.inv = 1.1
 	if monsters.vitals:
-		monsters.vitals.hurt(POW, {"lv": o.lv})
+		monsters.vitals.hurt(POW, {"lv": o.lv, "onca": o})
 	var P: Vector2 = player.global_position
 	var d := Vector2(P.x - o.x, P.y - o.y)
 	var l := maxf(d.length(), 1.0)

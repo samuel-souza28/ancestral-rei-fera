@@ -8,6 +8,8 @@ func _ready() -> void:
 	hud = m.hud_node
 	var to: Torre = m.torre
 	m.solar.set_mode("night")
+	for k in ["botacristal", "colarnoite"]:
+		m.loot.equip(m.loot.give(k, "l"))
 	for c in [["bosque", Vector2(1290, 1760)], ["caverna", Interior.mundo("caverna", Vector2(1000, 1000))]]:
 		jin.global_position = c[1]
 		to.sincroniza()
@@ -28,18 +30,23 @@ func _ready() -> void:
 		await _foto(c[0] + "_2_no_chao")
 		await _dorme(2.2)
 		await _foto(c[0] + "_3_mensagem")
-		var l := 12.0
-		while m.desmaio.fase != "deitado" and l > 0.0:
+		var l := 16.0
+		while m.desmaio.fase != "dorme" and l > 0.0:
 			await _dorme(0.05)
 			l -= 0.05
 		await _dorme(1.2)
-		await _foto(c[0] + "_4_acorda")
-		while m.desmaio.fase != "sentado" and l > 0.0:
+		await _foto(c[0] + "_4_olhos_fechados")
+		while m.desmaio.fase != "acorda" and l > 0.0:
 			await _dorme(0.05)
 			l -= 0.05
-		await _dorme(0.7)
-		await _foto(c[0] + "_5_senta")
-		await _dorme(1.4)
+		await _dorme(0.35)
+		await _foto(c[0] + "_5a_mao_sobe")
+		await _dorme(1.6)
+		await _foto(c[0] + "_5b_coca")
+		while m.desmaio.fase != "" and l > 0.0:
+			await _dorme(0.05)
+			l -= 0.02
+		await _dorme(0.4)
 		await _foto(c[0] + "_6_de_pe")
 		_ok(m.desmaio.fase == "" and not jin.special and hud.visible, "levantou")
 		_ok(to.interior.sala == "salao" and jin.global_position.distance_to(Interior.mundo("salao", Desmaio.ACORDA[1])) < 4.0, "está no tapete")

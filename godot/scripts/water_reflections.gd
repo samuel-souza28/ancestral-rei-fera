@@ -142,7 +142,7 @@ func _gather() -> void:
 	if player:
 		var pp: Vector2 = player.global_position
 		if _cand(pp.x, pp.y):
-			_add(pp.x, pp.y, [player._spr])
+			_add(pp.x, pp.y, [player._spr] + (player.roupa.pecas() if player.roupa else []))
 	# patos
 	if main.ducks:
 		for e in main.ducks._pool:

@@ -55,7 +55,8 @@ var _beaten := ""
 var _ground: Node2D
 var _top: Node2D
 var _lines: Node2D
-var _emit_tex: Texture2D
+var _emit_tex := {}               # luz dos veios, uma folha para cada folha do besouro, na metade do tamanho
+var _veio: ShaderMaterial
 var _tex := {}
 var _bar: Control
 var _font: Font
@@ -65,7 +66,10 @@ func _ready() -> void:
 	current = self
 	z_index = 9
 	_load_beaten()
-	_emit_tex = load("res://assets/boss/emit.png")
+	for k in [0, 8, 16]:
+		_emit_tex["besouro_r%d.png" % k] = load("res://assets/boss/emit_r%d.png" % k)
+	_veio = ShaderMaterial.new()
+	_veio.shader = load("res://scripts/veios.gdshader")
 	_tex.amb = Lobo._grad([[0.0, Color(1, 186 / 255.0, 80 / 255.0, 0.95)], [0.35, Color(235 / 255.0, 140 / 255.0, 40 / 255.0, 0.45)], [0.75, Color(190 / 255.0, 95 / 255.0, 20 / 255.0, 0.1)], [1.0, Color(170 / 255.0, 80 / 255.0, 10 / 255.0, 0)]], 128)
 	_tex.hot = Lobo._grad([[0.0, Color(1, 250 / 255.0, 225 / 255.0, 1)], [0.25, Color(1, 214 / 255.0, 130 / 255.0, 0.7)], [1.0, Color(1, 160 / 255.0, 50 / 255.0, 0)]], 64)
 	_tex.floor = Lobo._grad([[0.0, Color(1, 196 / 255.0, 90 / 255.0, 1)], [0.6, Color(220 / 255.0, 140 / 255.0, 40 / 255.0, 0.43)], [1.0, Color(200 / 255.0, 120 / 255.0, 30 / 255.0, 0)]], 128)
@@ -256,6 +260,8 @@ func spawn() -> void:
 	o.armor = false
 	o.furyDone = 0
 	o.boom = false
+	o.passo = 0.0
+	o.lado = 4
 	m = o
 	sc = 1.35
 	fury_n = 0
@@ -328,6 +334,9 @@ func end_fight(won: bool) -> void:
 
 # ---------- ataques ----------
 func start_gore(o: Dictionary) -> void:
+	o.fx = _P().x - o.x
+	o.fy = _P().y - o.y
+	_lado(o)
 	o.st = "gore"
 	o.hit = false
 	monsters.set_anim(o, "Attack")
@@ -397,6 +406,33 @@ func cast_targets(o: Dictionary) -> Array:
 	return T
 
 
+# ---------- caminhar ----------
+# vira aos poucos; a direção do desenho só troca quando passa bem do meio, para não piscar entre duas
+func _vira(o: Dictionary, dx: float, dy: float, dt: float, vel: float) -> void:
+	var a := atan2(o.fy, o.fx)
+	a += clampf(angle_difference(a, atan2(dy, dx)), -vel * dt, vel * dt)
+	o.fx = cos(a) * 100.0
+	o.fy = sin(a) * 100.0
+	_lado(o)
+
+
+func _lado(o: Dictionary) -> void:
+	var a := atan2(o.fy, o.fx)
+	if not o.has("lado") or absf(angle_difference((int(o.lado) - 2) * PI / 4.0, a)) > PI / 8.0 + 0.16:
+		o.lado = Monsters.dir8(o.fx, o.fy)
+
+
+# uma volta das pernas a cada PASSADA px andados
+const PASSADA := 40.0
+func _anda(o: Dictionary, x: float, y: float, _dt: float) -> float:
+	var p := Vector2(o.x, o.y)
+	monsters.move(o, x, y)
+	var d := Vector2(o.x, o.y).distance_to(p)
+	var reta := absf(x) / maxf(0.001, Vector2(x, y).length())
+	o.passo = float(o.passo) + d / (PASSADA * sc / 1.35 * lerpf(0.66, 1.0, reta))
+	return d
+
+
 # ---------- passo do chefe (chamado por monUpdate) ----------
 func step(o: Dictionary, dt: float) -> void:
 	var T: Dictionary = Monsters.MON_T.besouro
@@ -413,13 +449,12 @@ func step(o: Dictionary, dt: float) -> void:
 	var dist := Vector2(dx, dy * 1.4).length()
 	var face := func():
 		if dist > 4.0:
-			o.fx = dx
-			o.fy = dy
+			_vira(o, dx, dy, dt, 5.0)
 	if o.dead:
 		if o.st != "dying":
 			o.st = "dying"
 			o.deadT = 0.0
-			monsters.set_anim(o, "Idle")
+			monsters.set_anim(o, "Death")
 			shake(0.45)
 			fx("bRing", o.x, o.y, {"sc": 3.0, "layer": "ground"})
 			monsters._snd_death(_vol(o.x, o.y))
@@ -434,6 +469,8 @@ func step(o: Dictionary, dt: float) -> void:
 		if o.deadT > 1.4:
 			o.fade = maxf(0.0, 1.0 - (o.deadT - 1.4))
 		if o.deadT > 2.5:
+			if Loot.current:
+				Loot.current.do_besouro(o.x, o.y)
 			end_fight(true)
 		return
 	if o.st == "leave":
@@ -513,9 +550,8 @@ func step(o: Dictionary, dt: float) -> void:
 			gy = 0.0
 			gl = 0.0
 		if gl > 10:
-			o.fx = gx
-			o.fy = gy
-			monsters.move(o, gx / gl * 110 * dt, gy / gl * 110 * dt)
+			_vira(o, gx, gy, dt, 9.0)
+			_anda(o, gx / gl * 110 * dt, gy / gl * 110 * dt, dt)
 			o.stepT = float(o.get("stepT", 0.0)) - dt
 			if o.stepT <= 0.0:
 				o.stepT = 0.3
@@ -566,13 +602,13 @@ func step(o: Dictionary, dt: float) -> void:
 			o.at = 0.0
 			o.stunT = 5.0
 			haz.clear()
-			monsters.set_anim(o, "Idle")
+			monsters.set_anim(o, "Stun")
 			shake(0.4)
 			fx("bRing", o.x, o.y, {"sc": 2.4, "layer": "ground"})
 			say("Atordoado! Ataque agora!", 3.0)
 		return
 	if o.st == "stun":
-		monsters.set_anim(o, "Idle")
+		monsters.set_anim(o, "Stun")
 		o.stunT -= dt
 		if o.stunT <= 0.0:
 			o.st = "chase"
@@ -649,10 +685,24 @@ func step(o: Dictionary, dt: float) -> void:
 	if o.mcd <= 0.0 and dist > 130 and dist < CAST_MAX:
 		start_cast(o)
 		return
-	if dist > reach * 0.8:
-		var sp := 44.0 if o.armor else 36.0
+	# anda para onde está virado; começa e para em distâncias diferentes, para não ficar trocando de pose
+	o.andando = dist > reach * (0.72 if o.get("andando", false) else 0.95)
+	var falta := absf(angle_difference(atan2(o.fy, o.fx), atan2(dy, dx)))
+	if o.andando or falta > 0.7:
+		var sp := (60.0 if o.armor else 50.0) * clampf(1.3 - falta, 0.0, 1.0) * (1.0 if o.andando else 0.0)
+		var u := Vector2(o.fx, o.fy).normalized()
+		o.desvia = maxf(0.0, float(o.get("desvia", 0.0)) - dt)
+		if o.desvia > 0.0:                        # bateu numa pedra: contorna
+			u = u.rotated(float(o.desvia_l))
 		monsters.set_anim(o, "Walk")
-		monsters.move(o, dx / dist * sp * dt, dy / dist * sp * dt)
+		var foi := _anda(o, u.x * sp * dt, u.y * sp * dt, dt)
+		if falta > 0.3:                           # vira no lugar mexendo as pernas
+			o.passo = float(o.passo) + dt * 0.55
+		o.preso = float(o.get("preso", 0.0)) + dt if sp > 20.0 and foi < sp * dt * 0.35 else 0.0
+		if o.preso > 0.25:
+			o.preso = 0.0
+			o.desvia = 0.9
+			o.desvia_l = (1.35 if float(o.get("desvia_l", -1.0)) < 0.0 else -1.35)
 		o.stepT = float(o.get("stepT", 0.0)) - dt
 		if o.stepT <= 0.0:
 			o.stepT = 0.5
@@ -693,18 +743,24 @@ func halo(o: Dictionary, a: float):
 
 # veios e olhos do besouro acesos (EMIT por cima, 'lighter')
 func emit(o: Dictionary, spr: Sprite2D, es: Sprite2D, a: float) -> void:
-	draw_info = {"x": o.x, "y": o.y - float(o.z), "sc": spr.scale.y, "rect": spr.region_rect, "off": spr.offset}
-	if not is_same(o, m) or _emit_tex == null:
+	var et: Texture2D = _emit_tex.get(spr.texture.resource_path.get_file()) if spr.texture else null
+	var r2 := Rect2(spr.region_rect.position / 2.0, spr.region_rect.size / 2.0)
+	draw_info = {"x": o.x, "y": o.y - float(o.z), "sc": spr.scale.y, "rect": r2, "off": spr.offset, "tex": et}
+	if not is_same(o, m) or et == null:
 		es.visible = false
 		return
 	var p := power()
 	es.visible = true
-	es.texture = _emit_tex
-	es.region_rect = spr.region_rect
-	es.scale = spr.scale
-	es.offset = spr.offset
+	es.texture = et
+	es.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	es.material = _veio
+	es.region_rect = r2
+	es.scale = spr.scale * 2.0
+	es.offset = spr.offset / 2.0
 	es.position = spr.position
-	es.modulate.a = a * minf(1.0, 0.3 + 0.45 * p + 0.25 * p * pulse(5.0))
+	es.modulate.a = a * minf(1.0, 0.42 + 0.45 * p + 0.2 * p * pulse(5.0))
+	_veio.set_shader_parameter("t", monsters.time)
+	_veio.set_shader_parameter("forca", p)
 
 
 # enquanto falta uma fúria, a vida não passa do limite dela (a fúria sempre acontece)
@@ -966,7 +1022,7 @@ func _draw_ground() -> void:
 	var big: bool = o.armor or o.st == "fury"
 	var R := 95.0 * sc / 1.35 * (1.0 if big else 0.8)
 	var k := 1.0 if big else 0.5
-	_ground.draw_texture_rect(_tex.floor, Rect2(o.x - R, o.y - R * 0.42, R * 2, R * 0.84), false, Color(1, 1, 1, (0.28 + 0.14 * p) * k))
+	_ground.draw_texture_rect(_tex.floor, Rect2(o.x - R, o.y - 16.0 - R * 0.42, R * 2, R * 0.84), false, Color(1, 1, 1, (0.28 + 0.14 * p) * k))
 
 
 func _draw() -> void:
@@ -1036,10 +1092,10 @@ func night_lights_draw(nl: NightLights, n: float, _clk: float) -> void:
 		var R: float = (80 + 45 * p) * d.sc
 		L.call(_tex.amb, cx, cy, R, (0.04 + 0.22 * n) * (0.45 + 0.55 * p) * (0.8 + 0.2 * pulse(3.0)) * fade, 0.7)
 		L.call(_tex.amb, d.x, d.y, R * 1.15, (0.04 + 0.24 * n) * (0.5 + 0.5 * p) * fade, 0.32)
-		if n > 0.02:
+		if n > 0.02 and d.tex != null:
 			var rr: Rect2 = d.rect
 			var off: Vector2 = d.off
-			nl.add_region(_emit_tex, rr, Rect2(d.x + off.x * d.sc, d.y + off.y * d.sc, rr.size.x * d.sc, rr.size.y * d.sc), minf(1.0, n * (0.55 + 0.45 * p) * fade * (0.8 + 0.2 * pulse(5.0))))
+			nl.add_region(d.tex, rr, Rect2(d.x + off.x * d.sc, d.y + off.y * d.sc, rr.size.x * 2.0 * d.sc, rr.size.y * 2.0 * d.sc), minf(1.0, n * (0.55 + 0.45 * p) * fade * (0.8 + 0.2 * pulse(5.0))))
 	for q in motes:
 		var k: float = q.t / q.life
 		L.call(_tex.hot, q.x, q.y - q.h, 7, (0.1 + 0.5 * n) * sin(PI * k))

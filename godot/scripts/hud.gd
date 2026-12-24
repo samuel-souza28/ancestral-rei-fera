@@ -45,6 +45,8 @@ var _train_btn: Button
 var _train_bar: Control
 var _bag_btn: TextureButton
 var talk: TalkUi
+var pocoes: PocaoBar
+var _loja_btn: Button
 
 var _acc := 0.0
 var _frames := 0
@@ -130,6 +132,10 @@ func _ready() -> void:
 	_root.add_child(_bag_btn)
 	ensure_inv()
 	_build_train()
+	pocoes = PocaoBar.new()
+	pocoes.name = "Pocoes"
+	pocoes.loot = loot
+	_root.add_child(pocoes)
 
 	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -165,6 +171,12 @@ func _ready() -> void:
 	talk.main = main
 	talk.hud = self
 	_root.add_child(talk)
+	_loja_btn = talk._btn.duplicate(0)              # o mesmo botão da conversa com o Júpiter
+	_loja_btn.name = "LojaBtn"
+	_loja_btn.text = "Loja da Coruja"
+	_loja_btn.visible = false
+	_loja_btn.pressed.connect(func(): if ensure_inv(): inv.open_loja())
+	_root.add_child(_loja_btn)
 
 
 # trainUI da v508: botão TREINAR com o Lobo (direita, 34% da altura) e a barra de fôlego (topo, 92 px)
@@ -373,6 +385,12 @@ func _input(event: InputEvent) -> void:
 		var e := event as InputEventScreenTouch
 		if e.pressed and talk and talk.takes(e.position):
 			return
+		if e.pressed and _loja_btn and _loja_btn.visible and _loja_btn.get_global_rect().has_point(e.position):
+			return
+		if e.pressed and pocoes and pocoes.acerta(e.position) != "":
+			pocoes.aperta(pocoes.acerta(e.position), self)
+			get_viewport().set_input_as_handled()
+			return
 		if e.pressed:
 			if _stick_id < 0 and _stick_hit(e.position):
 				_stick_id = e.index
@@ -446,6 +464,18 @@ func _release(index: int) -> void:
 
 
 # loboToast: aviso no alto da tela por 5,2 s
+func _ve_loja() -> void:
+	var on := false
+	if main and main.get("torre") and main.torre and main.torre.interior:
+		on = main.torre.interior.perto_coruja() and visible and not talk._panels_open()
+	if _loja_btn.visible != on:
+		_loja_btn.visible = on
+	if on:
+		_loja_btn.reset_size()
+		var vs := get_viewport().get_visible_rect().size
+		_loja_btn.position = Vector2(vs.x - 14.0 - _loja_btn.size.x, roundf(vs.y * 0.40))
+
+
 var _toast: Label
 var _toast_t := 0.0
 func toast(text: String, alto := false) -> void:   # alto: logo abaixo do medalhão, sem tapar o Jin
@@ -498,6 +528,7 @@ func _process(dt: float) -> void:
 	_update_train()
 	if talk:
 		talk.update()
+	_ve_loja()
 	if _toast_t > 0.0 or (_toast and _toast.visible):
 		_toast_t -= dt
 		# entra e sai em 0,8 s (opacidade e 8 px para cima)

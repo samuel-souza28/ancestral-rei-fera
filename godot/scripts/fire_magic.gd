@@ -5,8 +5,8 @@ extends Node
 # orbita o Jin). Bolas com rastro, explosão, faíscas, fumaça e marca no chão (FIRE.balls/parts/booms/scorch).
 
 const FIRE_DIR := [Vector2(0, -1), Vector2(0.7071, -0.7071), Vector2(1, 0), Vector2(0.7071, 0.7071), Vector2(0, 1), Vector2(-0.7071, 0.7071), Vector2(-1, 0), Vector2(-0.7071, -0.7071)]
-const FIRE_TIPS := {"castIdle": [[190, 64], [209, 51], [220, 94], [203, 121], [63, 160], [31, 158], [29, 107], [167, 11]], "castWalk": [[218, 92], [210, 70], [211, 98], [203, 100], [31, 97], [26, 82], [28, 102], [161, 11]]}
-const FIRE_TIPS1 := {"castIdle": [[197, 77], [190, 70], [54, 86], [50, 68], [58, 68], [49, 65], [52, 73], [186, 66]], "castWalk": [[197, 99], [186, 88], [161, 95], [135, 92], [76, 79], [46, 85], [54, 86], [179, 63]]}
+const FIRE_TIPS := {"castIdle": [[202, 59], [212, 50], [220, 96], [212, 120], [65, 165], [32, 162], [28, 97], [176, 10]], "castWalk": [[224, 98], [208, 68], [210, 91], [206, 94], [33, 92], [29, 89], [35, 95], [170, 10]]}
+const FIRE_TIPS1 := {"castIdle": [[198, 61], [192, 61], [58, 81], [56, 64], [65, 56], [51, 51], [56, 77], [179, 57]], "castWalk": [[196, 89], [191, 82], [175, 99], [173, 92], [72, 81], [50, 78], [63, 80], [174, 54]]}
 const TORCH_HOLD := 3.0
 const MAG_POSE := 0.25
 const STOPS := {
@@ -180,7 +180,7 @@ func _spawn_ball() -> void:
 	var d: Vector2 = FIRE_DIR[player.dir]
 	var sp := (250.0 if c.wild else 310.0) * (1.4 if feral else 1.0)
 	balls.append({"x": p.x, "y": p.y, "z": maxf(14.0, p.z), "vx": d.x * sp, "vy": d.y * sp, "life": 1.15 if c.wild else 0.95, "age": 0.0, "wild": c.wild,
-		"level": 0 if (player.hill and player.hill.level == 0) else 1, "seed": randf() * 10.0})
+		"level": 0 if (player.hill and player.hill.level == 0) else 1, "seed": randf() * 10.0, "guia": c.wild})
 	if Passivas.current:
 		Passivas.current.bola(balls[-1])
 		if Passivas.tem("m7") and randf() < 0.15:
@@ -195,6 +195,61 @@ func _spawn_ball() -> void:
 	if c.wild and on_wild.is_valid():
 		on_wild.call(balls[-1])
 	_noise(0.6 if c.wild else 0.42, 1800, 420, 1.4, 0.34 if c.wild else 0.24)
+
+
+# bola teleguiada: a terceira chama (descontrolada) procura o bicho mais perto; com o Olhar Feral ativo, toda chama
+# persegue o alvo marcado até o Olhar acabar
+const VIRA := 6.5
+func _guia(b: Dictionary, dt: float) -> void:
+	var fer = player.feral
+	var olhar: bool = fer != null and player.focus_t > 0.0
+	var al = null
+	if olhar and fer.mark != null and not fer.mark.dead:
+		al = fer.mark
+	elif olhar or b.get("guia", false):
+		al = b.get("mira")
+		if al == null or al.dead or al.get("gone", false):
+			al = _procura(b)
+			if olhar and al != null:
+				fer.olhar_mark(al)
+	if al == null or al.get("gone", false):
+		b.erase("mira")
+		b.erase("alvo_z")
+		return
+	if not b.has("mira"):
+		b.life = float(b.life) + 1.1           # tempo para fazer a curva
+	b.mira = al
+	b.alvo_z = clampf(float(al.get("z", 0.0)) + 24.0, 14.0, 90.0)
+	var v := Vector2(b.vx, b.vy)
+	var q := Vector2(al.x - b.x, al.y - b.y)
+	if q.length() < 2.0:
+		return
+	var falta := angle_difference(v.angle(), q.angle())
+	var vira := (VIRA + (3.5 if olhar else 0.0)) * (1.0 + 90.0 / maxf(40.0, q.length()))
+	v = v.rotated(clampf(falta, -vira * dt, vira * dt))
+	b.vx = v.x
+	b.vy = v.y
+
+
+func _procura(b: Dictionary):
+	var mon = player.feral.monsters if player.feral else null
+	if mon == null:
+		return null
+	var best = null
+	var nota := 1e9
+	var v := Vector2(b.vx, b.vy).normalized()
+	for m in mon.list:
+		if m.dead or m.get("recua", false):
+			continue
+		var q := Vector2(m.x - b.x, (m.y - b.y) * 1.2)
+		var d := q.length()
+		if d > 480.0:
+			continue
+		var n := d * (1.0 + 0.55 * (1.0 - v.dot(q / maxf(1.0, d))))      # prefere quem está na frente
+		if n < nota:
+			nota = n
+			best = m
+	return best
 
 
 func burst(x: float, y: float, z: float, n: int, col: String, spd: float, life: float, up := 30.0) -> void:
@@ -336,11 +391,12 @@ func _process(dt: float) -> void:
 				parts.append({"x": b.x, "y": b.y, "z": b.z, "vx": (randf() - 0.5) * 8, "vy": 0.0, "vz": 4 + randf() * 8, "life": 0.3, "age": 0.0, "col": "fire", "r": 1.4 * float(b.e)})
 			i -= 1
 			continue
+		_guia(b, dt)
 		for s in steps:
-			var wob: float = sin(b.age * 22.0 + b.seed) * 28.0 if b.wild else 0.0
+			var wob: float = sin(b.age * 22.0 + b.seed) * (28.0 if not b.has("mira") else 9.0) if b.wild else 0.0
 			b.x += b.vx * dt / steps + (-b.vy / 300.0) * wob * dt / steps
 			b.y += b.vy * dt / steps + (b.vx / 300.0) * wob * dt / steps
-			b.z += (30.0 - b.z) * minf(1.0, dt / steps * 3.0)
+			b.z += (float(b.get("alvo_z", 30.0)) - b.z) * minf(1.0, dt / steps * 3.0)
 			if hit_monster.is_valid() and hit_monster.call(b):
 				explode(b, false)
 				done = true

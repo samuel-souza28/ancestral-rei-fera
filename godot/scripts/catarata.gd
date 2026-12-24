@@ -533,6 +533,11 @@ func _poe_ondas(q: Vector2, dt: float) -> void:
 	_anda_ondas(q, dt, molha, _agua[3], arte.caverna.agua, [Vector2(850, 735), Vector2(850, 1155), Vector2(1640, 1181), Vector2(1725, 852)])
 
 
+# anel na água (arte da sala)
+func anel(q: Vector2, f: float) -> void:
+	_ondas.append([q, 0.0, f])
+
+
 func _anda_ondas(q: Vector2, dt: float, molha: bool, m: ShaderMaterial, a: Array, gotas: Array) -> void:
 	if GameAudio.current:
 		GameAudio.current.na_poca = molha

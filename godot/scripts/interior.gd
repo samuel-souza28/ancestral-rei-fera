@@ -35,7 +35,7 @@ const DO_SALAO := [
 	["pergaminhos", Vector2(402, 352), 0.32, 28.0, 13.0, false, "Pergaminhos enrolados. Júpiter teve dois mil anos para escrever tudo isso."],
 	["livros", Vector2(985, 620), 0.30, 34.0, 13.0, false, "Livros e mais livros. Alguns parecem mais velhos que o próprio reino."],
 	["redoma", Vector2(812, 322), 0.40, 33.0, 15.0, false, "Uma criaturinha de musgo olha para o Jin de dentro da redoma, curiosa."],
-	["coruja", Vector2(545, 338), 0.52, 24.0, 12.0, false, "Uma coruja de quatro asas. Jin nunca viu nada parecido."],
+	["coruja", Vector2(545, 338), 0.52, 24.0, 12.0, false, ""],
 	["telescopio", Vector2(1105, 555), 0.56, 42.0, 20.0, false, "Um telescópio de latão, apontado para as estrelas."],
 	["estante_cheia", Vector2(916, 402), 0.42, 56.0, 13.0, false, "Uma estante cheia. Magia, ervas, bestas e a história de Gaia."],
 	["estante_vazia", Vector2(1032, 450), 0.42, 56.0, 13.0, false, "Uma estante vazia. Há espaço para os livros que Jin encontrar pelo caminho."],
@@ -388,6 +388,11 @@ func _anda_coruja(dt: float) -> void:
 	c.asas.d2.rotation = -a2
 	c.acorda.position.y = -absf(sin(b)) * 1.6 * forca
 	c.olhos.queue_redraw()
+
+
+# acordada e com o Jin por perto: dá para abrir a loja
+func perto_coruja() -> bool:
+	return sala == "salao" and _passa.is_empty() and not player.special and float(_cor.k) >= 1.0 and player.global_position.distance_to(_cor.p.pos) < 165.0
 
 
 func _desenha_olhos(pe: Vector2) -> void:

@@ -10,6 +10,8 @@ const DROP_C := 0.2
 const DROP_A := 0.4
 const LIFE := 90.0
 const N := 50
+const MOEDA_FILE := "user://moedas.json"
+const VALE := {"c": 6, "a": 20, "e": 150, "l": 500}      # quanto a coruja paga por uma peça
 const BAG_FILE := "user://mochila.json"
 const EQ_FILE := "user://equipamento.json"
 const IT := {
@@ -40,12 +42,44 @@ const IT := {
 	"aneltrancado": {"n": "Anel Trançado", "na": "Anel Trançado Ambarino", "s": "anel", "at": "VIT",
 		"c": "Bronze e um fio de ciano trançados à mão. Aperta o dedo como um aviso: aguente mais um pouco.",
 		"ca": "O fio ciano brilha quando o coração acelera. O corpo cansa mais devagar."},
+	# do Besouro de Âmbar
+	"luvaambar": {"cj": "ambar", "n": "Luvas de Âmbar", "na": "Luvas de Âmbar", "ne": "Luvas de Âmbar Épicas", "nl": "Luvas de Âmbar Lendárias", "s": "luvas", "at": "FOR", "v": {"e": 8, "l": 12},
+		"c": "", "ce": "Três Punhos no mesmo alvo: pedra por 3 s.",
+		"cl": "Três Punhos no mesmo alvo: pedra por 4 s."},
+	"ombreiraambar": {"cj": "ambar", "n": "Ombreira de Âmbar", "na": "Ombreira de Âmbar", "ne": "Ombreira de Âmbar Épica", "nl": "Ombreira de Âmbar Lendária", "s": "ombreira", "at": "VIT", "v": {"e": 4, "l": 7}, "def": {"e": 12, "l": 18},
+		"c": "", "ce": "Defesa física e defesa mágica +12.",
+		"cl": "Defesa física e defesa mágica +18."},
+	# do Cristalizador de Gel: só existem lendárias
+	"anelforca": {"cj": "cristal", "n": "Anel da Força", "nl": "Anel Cristalizado da Força", "s": "anel", "at": "FOR", "v": {"l": 10},
+		"c": "", "cl": "Dano físico +20%."},
+	"anelcristal": {"cj": "cristal", "n": "Anel da Proteção", "nl": "Anel Cristalizado da Proteção", "s": "anel", "at": "VIT", "v": {"l": 8}, "def": {"l": 8},
+		"c": "", "cl": "Aura de cristal: devolve 20% do dano."},
+	"botacristal": {"cj": "cristal", "n": "Botas de Cristal", "nl": "Botas de Cristal", "s": "botas", "at": "AGI", "v": {"l": 10}, "def": {"l": 5},
+		"c": "", "cl": "O Jin anda e corre 15% mais rápido."},
+	"colarnoite": {"cj": "cristal", "n": "Colar da Noite", "nl": "Colar da Noite", "s": "amuleto", "at": "INT", "v": {"l": 10},
+		"c": "", "cl": "À noite: magia até +25% e +3 em tudo."},
+	# poções (loja da coruja): ficam juntas num espaço só, com "n" = quantas
+	"pvida": {"n": "Poção de Vida", "s": "pocao", "at": "", "c": "Recupera metade da vida."},
+	"pmana": {"n": "Poção de Mana", "s": "pocao", "at": "", "c": "Recupera boa parte da mana."},
+	"pvigor": {"n": "Poção de Vigor", "s": "pocao", "at": "", "c": "20 s mais rápido e mais forte."},
+	"nucleocristal": {"cj": "cristal", "n": "Núcleo de Cristal", "nl": "Núcleo de Cristal", "s": "nucleo", "at": "VIT", "v": {"l": 6},
+		"c": "", "cl": "Vida em 50%: a duplicata vem ajudar."},
 }
+const DO_CRISTALIZADOR := ["anelforca", "anelcristal", "botacristal", "colarnoite", "nucleocristal"]
+const RESSOA := 11                 # peças lendárias para a Ressonância do Leão (são 12 espaços)
+const RESSOA_BONUS := 5
+static var teste_leao := false     # só para testar: liga a ressonância sem as peças (tocar 5 vezes no retrato do Jin)
+# raridades: comum, Ambarina, e as do Besouro: épica e lendária
+const COR := {"c": Color("#fff3c4"), "a": Color("#ffcf5c"), "e": Color("#c9a0ff"), "l": Color("#ffa42e")}
+const ORDEM := {"l": 0, "e": 1, "a": 2, "c": 3}
+const LENDA := 0.25                # chance de cada peça do Besouro vir lendária
+const SORTE_FILE := "user://besouro.json"
 const KEYS := ["elmo", "armadura", "manto", "botas", "amuleto", "varinha", "grimorio", "anelredemoinho", "aneltrancado"]
-const SLOTS := ["elmo", "armadura", "manto", "botas", "amuleto", "varinha", "grimorio", "anel", "anel2"]
+const SLOTS := ["luvas", "ombreira", "elmo", "armadura", "manto", "botas", "amuleto", "varinha", "grimorio", "anel", "anel2", "nucleo"]
 
 static var current: Loot = null
 var player: Node2D
+var main: Node = null
 var monsters                       # Monsters (noite)
 var floats: FloatText
 var bag: Array = []
@@ -56,8 +90,13 @@ var _icons := {}
 var _spin: Texture2D
 var _glow_c: Texture2D
 var _glow_a: Texture2D
+var _glow_e: Texture2D
 var _full_at := -9.0
 var clock := 0.0
+var moedas := 0
+var chao: Array = []               # moedas caídas: {x, y, z, vx, vy, vz, v, t0, ph}
+var _mt: Texture2D
+var _mn: Texture2D
 
 
 func _ready() -> void:
@@ -71,19 +110,28 @@ func _ready() -> void:
 	if b is Array:
 		for i in mini(N, b.size()):
 			bag[i] = b[i] if _valid(b[i]) else null
+			if bag[i] != null and IT[bag[i].k].s == "pocao":
+				bag[i].n = clampi(int(bag[i].get("n", 1)), 1, 99)
 	var q = JSON.parse_string(FileAccess.get_file_as_string(EQ_FILE)) if FileAccess.file_exists(EQ_FILE) else null
 	if q is Dictionary:
 		for s in SLOTS:
 			eq[s] = q.get(s) if _valid(q.get(s)) else null
-	for k in KEYS:
+	var mj = JSON.parse_string(FileAccess.get_file_as_string(MOEDA_FILE)) if FileAccess.file_exists(MOEDA_FILE) else null
+	if mj is Dictionary:
+		moedas = maxi(0, int(mj.get("n", 0)))
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_mt = load("res://assets/ui/loja/moeda_giro.png")
+	_mn = load("res://assets/ui/loja/moeda_giro_p.png")   # a camada das luzes não usa mipmap: uma folha já pequena
+	for k in IT:
 		_icons[k] = load("res://assets/ui/inv/it_%s.png" % k)
 	_spin = load("res://assets/ui/inv/spin.png")
 	_glow_c = Insects._radial(64, [[0.0, Color(1, 243 / 255.0, 196 / 255.0, 0.6)], [1.0, Color(1, 243 / 255.0, 196 / 255.0, 0.0)]])
 	_glow_a = Insects._radial(64, [[0.0, Color(1, 207 / 255.0, 92 / 255.0, 0.75)], [1.0, Color(1, 150 / 255.0, 40 / 255.0, 0.0)]])
+	_glow_e = Insects._radial(64, [[0.0, Color(0.76, 0.58, 1, 0.75)], [1.0, Color(0.5, 0.3, 1, 0.0)]])
 
 
 static func _valid(x) -> bool:
-	return x is Dictionary and IT.has(x.get("k", "")) and (x.get("q") == "c" or x.get("q") == "a")
+	return x is Dictionary and IT.has(x.get("k", "")) and (x.get("q") in (["e", "l"] if IT[x.k].has("ne") else (["l"] if IT[x.k].has("nl") else ["c", "a"])))
 
 
 func icon(k: String) -> Texture2D:
@@ -102,15 +150,15 @@ func save() -> void:
 
 
 static func item_name(it: Dictionary) -> String:
-	return IT[it.k].na if it.q == "a" else IT[it.k].n
+	return IT[it.k][{"c": "n", "a": "na", "e": "ne", "l": "nl"}[it.q]]
 
 
 static func val(it: Dictionary) -> int:
-	return VAL[it.q]
+	return int(IT[it.k].get("v", VAL)[it.q])
 
 
 static func txt(it: Dictionary) -> String:
-	return IT[it.k].ca if it.q == "a" else IT[it.k].c
+	return IT[it.k]["c" if it.q == "c" else "c" + it.q]
 
 
 func bonus() -> Dictionary:
@@ -119,7 +167,158 @@ func bonus() -> Dictionary:
 		var it = eq[s]
 		if it != null:
 			b[IT[it.k].at] += val(it)
+	var mais := (RESSOA_BONUS if ressonancia() else 0) + (3 if veste("colarnoite") and noite() > 0.5 else 0)
+	if mais > 0:
+		for k in b:
+			b[k] += mais
 	return b
+
+
+func lendarias() -> int:
+	return SLOTS.filter(func(s): return eq[s] != null and eq[s].q == "l").size()
+
+
+# conjunto da mesma cor: com 11 peças épicas ou lendárias, todas tomam a cor do conjunto com mais peças
+# (empate: o que tiver mais lendárias). 0 = cada uma na sua cor; 1 = âmbar; 2 = cristal
+const TEMAS := ["", "ambar", "cristal"]
+func tema() -> int:
+	var tot := 0
+	var c := {}
+	for s in SLOTS:
+		var it = eq[s]
+		if it == null or not (it.q in ["e", "l"]):
+			continue
+		tot += 1
+		var cj: String = IT[it.k].get("cj", "")
+		if cj != "":
+			c[cj] = c.get(cj, 0.0) + 1.0 + (0.01 if it.q == "l" else 0.0)
+	if c.is_empty() or not (teste_leao or tot >= RESSOA):
+		return 0
+	var melhor: String = c.keys()[0]
+	for k in c:
+		if c[k] > c[melhor]:
+			melhor = k
+	return maxi(0, TEMAS.find(melhor))
+
+
+func ressonancia() -> bool:
+	return teste_leao or lendarias() >= RESSOA
+
+
+func noite() -> float:
+	return clampf(monsters.night, 0.0, 1.0) if monsters else 0.0
+
+
+# multiplicador das peças no dano do Jin
+func dano(kind: String) -> float:
+	var x := 1.0
+	if Levels.PHYS.has(kind) and veste("anelforca"):
+		x *= 1.20
+	if kind == "fogo" and veste("colarnoite"):
+		x *= 1.0 + 0.25 * noite()
+	if Pocoes.current:
+		x *= Pocoes.current.dano()
+	return x
+
+
+func passo() -> float:
+	return (1.15 if veste("botacristal") else 1.0) * (Pocoes.current.passo() if Pocoes.current else 1.0)
+
+
+# Anel da Proteção: 20% do dano sofrido volta para quem bateu
+func devolve(dmg: int, m) -> void:
+	if dmg <= 0 or not (m is Dictionary) or not veste("anelcristal"):
+		return
+	if main and main.leao:
+		main.leao.golpe = 1.0
+	var P: Vector2 = player.global_position
+	if m.has("onca"):
+		main.onca.hurt(m.onca, dmg * 0.2, P.x, P.y, "jin")
+	elif m.has("node") and monsters and not m.dead:
+		var u := Vector2(m.x - P.x, m.y - P.y).normalized()
+		monsters.damage(m, dmg * 0.2, u.x, u.y, 60.0, "reflexo")
+	else:
+		return
+	if Vfx.current:
+		for i in 3:
+			Vfx.current.spawn("geloCaco", P.x + randf_range(-14, 14), P.y + 3.0, randf_range(20, 70), {"sc": 0.8, "layer": "sorted", "delay": 0.03 * i})
+	if monsters and monsters.gelo:
+		monsters.gelo._som_quebra(0.7)
+
+
+# defesa das peças: [física, mágica]
+func defesa() -> Array:
+	var d := [0, 0]
+	for s in SLOTS:
+		var it = eq.get(s)
+		if it != null:
+			var x := int(IT[it.k].get("def", {}).get(it.q, 0))
+			d[0] += x
+			d[1] += x
+	return d
+
+
+func onde(k: String) -> String:
+	for s in SLOTS:
+		if eq.get(s) != null and eq[s].k == k:
+			return s
+	return ""
+
+
+func veste(k: String) -> bool:
+	return onde(k) != ""
+
+
+func raridade(k: String) -> String:
+	var s := onde(k)
+	return eq[s].q if s != "" else ""
+
+
+func tem_lenda(k: String) -> bool:
+	return raridade(k) == "l" or bag.any(func(it): return it != null and it.k == k and it.q == "l")
+
+
+func tem(k: String) -> bool:
+	if veste(k):
+		return true
+	for it in bag:
+		if it != null and it.k == k:
+			return true
+	return false
+
+
+# o Besouro caiu: o que o Jin ainda não tem vem com certeza; repetido, às vezes
+func do_besouro(x: float, y: float) -> void:
+	derrama(x, y + 10.0, 150 + 3 * _nivel(), 14)
+	var sem := int(FileAccess.get_file_as_string(SORTE_FILE)) if FileAccess.file_exists(SORTE_FILE) else 0
+	var veio := false
+	var i := 0
+	for k in ["luvaambar", "ombreiraambar"]:
+		var lenda := randf() < LENDA or (sem >= 2 and not veio and not tem_lenda(k))      # na terceira vez sem sorte ela vem
+		if not tem(k) or (lenda and not tem_lenda(k)) or randf() < 0.35:
+			var d = drop({"t": "besouro", "x": x - 46.0 + 92.0 * i, "y": y + 22.0}, k)
+			d.q = "l" if lenda else "e"
+			veio = veio or lenda
+		i += 1
+	var f := FileAccess.open(SORTE_FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(str(0 if veio else sem + 1))
+
+
+# o Cristalizador caiu: uma peça lendária que o Jin ainda não tem (depois, qualquer uma) e, às vezes, outra
+func do_cristalizador(x: float, y: float) -> void:
+	derrama(x, y - 30.0, 220 + 4 * _nivel(), 16)
+	var falta: Array = DO_CRISTALIZADOR.filter(func(k): return not tem(k))
+	falta.shuffle()
+	var quais := []
+	if falta.is_empty():
+		if randf() < 0.5:
+			quais = [DO_CRISTALIZADOR.pick_random()]
+	else:
+		quais = falta.slice(0, 2 if randf() < 0.35 else 1)
+	for i in quais.size():
+		var d = drop({"t": "chefecristal", "x": x - 34.0 * (quais.size() - 1) + 68.0 * i, "y": y}, quais[i])
+		d.q = "l"
 
 
 func count() -> int:
@@ -158,9 +357,201 @@ func add_to_bag(it: Dictionary) -> int:
 	return i
 
 
+# ---------- moedas ----------
+func _nivel() -> int:
+	return int(main.levels.lv) if main and main.levels else 1
+
+
+# o que um monstro comum deixa: cresce com a vida e o nível dele
+func do_monstro(m: Dictionary) -> void:
+	if randf() > 0.75:
+		return
+	var T: Dictionary = Monsters.MON_T.get(m.t, {})
+	if T.get("boss", false) or T.get("mestre", false):
+		return
+	var x := float(T.get("hp", 5)) * (2.5 if T.has("gelo") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
+	derrama(m.x, m.y, maxi(1, int(round(sqrt(x) * randf_range(0.7, 1.3)))), 5)
+
+
+func derrama(x: float, y: float, total: int, discos: int) -> void:
+	var n := clampi(int(ceil(total / 3.0)), 1, discos)
+	for i in n:
+		var a := randf() * TAU
+		var f := randf_range(26.0, 66.0) * (1.0 + n * 0.05)
+		chao.append({"x": x, "y": y, "z": 14.0, "vx": cos(a) * f, "vy": sin(a) * f * 0.6, "vz": randf_range(110.0, 190.0), "v": total / n + (1 if i < total % n else 0), "t0": clock, "ph": randf() * TAU, "som": randf() * 0.4})
+
+
+func ganha(n: int) -> void:
+	moedas = mini(moedas + n, 9999999)
+	_guarda_moedas()
+
+
+func paga(n: int) -> bool:
+	if moedas < n:
+		return false
+	moedas -= n
+	_guarda_moedas()
+	return true
+
+
+func _guarda_moedas() -> void:
+	var f := FileAccess.open(MOEDA_FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"n": moedas}))
+	if changed.is_valid():
+		changed.call()
+
+
+func _anda_moedas(dt: float) -> void:
+	var P: Vector2 = player.global_position
+	var g := 0
+	for i in range(chao.size() - 1, -1, -1):
+		var c: Dictionary = chao[i]
+		var age: float = clock - c.t0
+		if c.z > 0.0 or c.vz > 0.0:
+			c.vz -= 520.0 * dt
+			c.z += c.vz * dt
+			if c.z <= 0.0:                            # quica uma ou duas vezes
+				c.z = 0.0
+				c.vz = -c.vz * 0.42 if c.vz < -60.0 else 0.0
+				c.vx *= 0.5
+				c.vy *= 0.5
+			c.x += c.vx * dt
+			c.y += c.vy * dt
+		var d := Vector2(P.x - c.x, P.y - c.y)
+		var ima := 78.0 + 60.0 * clampf(age - 2.0, 0.0, 3.0)   # perto do Jin ela vem sozinha; depois de um tempo, de mais longe (moeda no rio)
+		if age > 0.7 and d.length() < ima:
+			var u := d.normalized() * minf(d.length(), (150.0 + 420.0 * (1.0 - d.length() / ima)) * dt)
+			c.x += u.x
+			c.y += u.y
+			c.z = lerpf(c.z, 22.0, minf(1.0, dt * 8.0))
+			c.vz = 0.0
+			if d.length() < 13.0:
+				g += int(c.v)
+				chao.remove_at(i)
+				continue
+		if age > LIFE:
+			chao.remove_at(i)
+	if g > 0:
+		ganha(g)
+		if clock - _soma_t > 0.7:
+			_soma = 0
+		_soma += g
+		_soma_t = clock
+		if GameAudio.current:
+			GameAudio.current.tone(1350, 1900, 0.13, 0.022, "sine")
+	if _soma > 0 and clock - _soma_t > 0.35:          # um número só para o punhado inteiro
+		if floats:
+			floats.lvl_float("+%d %s" % [_soma, "moedas" if _soma > 1 else "moeda"], Color("#ffd86a"), P.x, P.y, false)
+		_soma = 0
+
+
+var _soma := 0
+var _soma_t := -9.0
+
+
+# de noite as moedas e os itens do chão têm um fiozinho de luz: dá para achar no escuro
+var _luzinha: Texture2D
+func night_lights_draw(nl: NightLights, night: float, _clk: float) -> void:
+	if chao.is_empty() and drops.is_empty():
+		return
+	if _luzinha == null:
+		_luzinha = NightLights._radial(64, [[0.0, Color(1, 0.88, 0.55, 1)], [0.45, Color(1, 0.76, 0.36, 0.55)], [1.0, Color(1, 0.7, 0.3, 0)]])
+	var P: Vector2 = player.global_position
+	for l in [chao, drops]:
+		for c in l:
+			if absf(c.x - P.x) > 900.0 or absf(c.y - P.y) > 520.0:
+				continue
+			var a := minf(1.0, (LIFE - (clock - float(c.t0))) / 5.0)
+			var tras: bool = c.y < P.y
+			if c.has("v"):
+				var o := _centro(c)
+				nl.add_light(_luzinha, Rect2(o.x - 17, o.y - 17, 34, 34), 0.22 * night * a, tras)
+				nl.add_region(_mn, giro(_volta(c), 48.0), Rect2(o - Vector2(10.5, 10.5), Vector2(21, 21)), 0.62 * night * a, tras)
+			else:
+				nl.add_light(_luzinha, Rect2(c.x - 24, c.y - 36, 48, 48), 0.20 * night * a, tras)
+
+
+# ---------- poções e venda ----------
+func qtd(k: String) -> int:
+	var n := 0
+	for it in bag:
+		if it != null and it.k == k:
+			n += int(it.get("n", 1))
+	return n
+
+
+func junta(k: String, n: int) -> bool:
+	for it in bag:
+		if it != null and it.k == k and int(it.get("n", 1)) + n <= 99:
+			it.n = int(it.get("n", 1)) + n
+			save()
+			return true
+	var i := bag.find(null)
+	if i < 0:
+		return false
+	bag[i] = {"k": k, "q": "c", "n": n}
+	save()
+	return true
+
+
+func gasta(k: String) -> void:
+	for i in N:
+		if bag[i] != null and bag[i].k == k:
+			bag[i].n = int(bag[i].get("n", 1)) - 1
+			if bag[i].n <= 0:
+				bag[i] = null
+			save()
+			return
+
+
+static func pocao(it) -> bool:
+	return it != null and IT[it.k].s == "pocao"
+
+
+static func valor(it: Dictionary) -> int:
+	return int(Pocoes.PRECO[it.k] * 0.4) if pocao(it) else int(VALE[it.q])
+
+
+func vende(i: int, tudo := false) -> int:
+	var it = bag[i]
+	if it == null:
+		return 0
+	var n := int(it.get("n", 1)) if tudo else 1
+	if pocao(it) and int(it.get("n", 1)) > n:
+		it.n = int(it.n) - n
+	else:
+		bag[i] = null
+	save()
+	var g := valor(it) * n
+	ganha(g)
+	return g
+
+
+# equipamento comum sem M: [quantos, quanto vale]
+func comuns() -> Array:
+	var n := 0
+	for it in bag:
+		if it != null and it.q == "c" and not pocao(it) and not it.get("f", false):
+			n += 1
+	return [n, n * int(VALE.c)]
+
+
+func vende_comuns() -> int:
+	var g: int = comuns()[1]
+	for i in N:
+		if bag[i] != null and bag[i].q == "c" and not pocao(bag[i]) and not bag[i].get("f", false):
+			bag[i] = null
+	save()
+	ganha(g)
+	return g
+
+
 func update(dt: float) -> void:
 	clock += dt
-	if drops.is_empty():
+	if not chao.is_empty() or _soma > 0:
+		_anda_moedas(dt)
+	if drops.is_empty() and chao.is_empty():
 		if visible:
 			visible = false
 		return
@@ -176,7 +567,7 @@ func update(dt: float) -> void:
 			if add_to_bag(d) >= 0:
 				drops.remove_at(i)
 				if floats:
-					floats.lvl_float("+ " + item_name(d), Color("#ffcf5c") if d.q == "a" else Color("#fff3c4"), d.x, d.y, false)
+					floats.lvl_float("+ " + item_name(d), COR[d.q], d.x, d.y, false)
 				if GameAudio.current:
 					GameAudio.current.tone(660, 990, 0.12, 0.025, "sine")
 			elif clock - _full_at > 4.0:
@@ -187,8 +578,32 @@ func update(dt: float) -> void:
 	queue_redraw()
 
 
+func _centro(c: Dictionary) -> Vector2:
+	return Vector2(c.x, c.y - 10.5 - c.z - 1.5 * sin(clock * 2.4 + c.ph))
+
+
+# a moeda girando (vídeo do Gemini, 32 quadros numa volta, tools/arte_moeda.py): recorte na folha de lado "l" por quadro
+static func giro(volta: float, l: float) -> Rect2:
+	var i := posmod(int(floor(volta * 32.0)), 32)
+	return Rect2((i % 8) * l, (i >> 3) * l, l, l)
+
+
+func _volta(c: Dictionary) -> float:
+	var age: float = clock - float(c.t0)
+	return float(c.ph) / TAU + age * 0.55 + (1.0 - exp(-age * 2.2)) * 0.9     # cai girando depressa e vai acalmando
+
+
 func _draw() -> void:
 	var t := clock
+	for c in chao:
+		var age: float = t - c.t0
+		var fade := minf(1.0, (LIFE - age) / 5.0)
+		draw_set_transform(Vector2(c.x, c.y), 0, Vector2(1, 0.36))
+		draw_circle(Vector2.ZERO, 7.0, Color(0, 0, 0, 0.30 * fade / (1.0 + c.z * 0.03)))
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		var o := _centro(c)
+		draw_texture_rect(_glow_a, Rect2(o - Vector2(15, 15), Vector2(30, 30)), false, Color(1, 1, 1, (0.40 + 0.14 * sin(t * 3.0 + c.ph)) * fade))
+		draw_texture_rect_region(_mt, Rect2(o - Vector2(10.5, 10.5), Vector2(21, 21)), giro(_volta(c), 96.0), Color(1.12, 1.10, 1.04, fade))
 	for d in drops:
 		var age: float = t - d.t0
 		var fade := minf(1.0, (LIFE - age) / 5.0)
@@ -200,15 +615,18 @@ func _draw() -> void:
 		draw_set_transform(Vector2(sx, sy), 0, Vector2(1, 4.0 / 12.0))
 		draw_circle(Vector2.ZERO, 12.0, Color(0, 0, 0, 0.32 * fade))
 		draw_set_transform_matrix(Transform2D.IDENTITY)
-		var R := 28.0 if d.q == "a" else 19.0
+		var R: float = {"c": 19.0, "a": 28.0, "e": 32.0, "l": 42.0}[d.q]
 		var ga := fade * (0.65 + 0.35 * sin(t * 4.0 + d.ph))
-		draw_texture_rect(_glow_a if d.q == "a" else _glow_c, Rect2(sx - R, sy - z - R, R * 2, R * 2), false, Color(1, 1, 1, ga))
+		if d.q == "l":                                # coluna de luz: dá para ver de longe
+			var lw := 13.0 + 2.0 * sin(t * 2.2)
+			draw_texture_rect(_glow_a, Rect2(sx - lw, sy - 112, lw * 2, 128), false, Color(1, 0.9, 0.7, 0.55 * fade))
+		draw_texture_rect({"c": _glow_c, "a": _glow_a, "e": _glow_e, "l": _glow_a}[d.q], Rect2(sx - R, sy - z - R, R * 2, R * 2), false, Color(1, 1, 1, ga))
 		if d.k == "varinha":
 			var f := int(floor(t * 8.0 + d.ph)) % 8
 			draw_texture_rect_region(_spin, Rect2(sx - 18, sy - z - 18, 36, 36), Rect2((f & 3) * 64, (f >> 2) * 64, 64, 64), Color(1, 1, 1, fade))
 		else:
 			draw_texture_rect(_icons[d.k], Rect2(sx - 15, sy - z - 15, 30, 30), false, Color(1, 1, 1, fade))
-		if d.q == "a" and sin(t * 3.0 + d.ph) > 0.96:
+		if d.q != "c" and sin(t * 3.0 + d.ph) > 0.96:
 			draw_rect(Rect2(sx + 8, sy - z - 12, 2, 2), Color("#fff3c4"))
 
 
@@ -226,7 +644,7 @@ func slot_for(it: Dictionary) -> String:
 
 func equip(i: int) -> String:
 	var it = bag[i]
-	if it == null:
+	if it == null or pocao(it):
 		return ""
 	var s := slot_for(it)
 	var old = eq[s]
@@ -284,11 +702,11 @@ func sort_bag() -> int:
 		if it != null:
 			its.append(it)
 	its.sort_custom(func(a, b):
-		var ka := KEYS.find(a.k)
-		var kb := KEYS.find(b.k)
+		var ka := KEYS.find(a.k) if not pocao(a) else -9 + Pocoes.LISTA.find(a.k)
+		var kb := KEYS.find(b.k) if not pocao(b) else -9 + Pocoes.LISTA.find(b.k)
 		if ka != kb:
 			return ka < kb
-		return (0 if a.q == "a" else 1) < (0 if b.q == "a" else 1))
+		return ORDEM[a.q] < ORDEM[b.q])
 	for i in N:
 		bag[i] = its[i] if i < its.size() else null
 	save()
@@ -304,4 +722,7 @@ func reset() -> void:
 	for s in SLOTS:
 		eq[s] = null
 	drops.clear()
+	chao.clear()
+	moedas = 0
+	_guarda_moedas()
 	save()

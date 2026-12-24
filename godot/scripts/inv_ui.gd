@@ -12,8 +12,8 @@ const ATR_K := ["FOR", "AGI", "VIT", "INT", "DES", "SOR"]
 const ATR_NOME := {"FOR": "Força", "AGI": "Agilidade", "VIT": "Vitalidade", "INT": "Inteligência", "DES": "Destreza", "SOR": "Sorte"}
 const HEX := {"w": 360.0, "h": 408.0, "c": [0.4998107677719452, 0.49733119873136467], "v": [[0.5019333799208013, 0.0601440785957989], [0.9281049127640036, 0.27886231972127695], [0.9282353631350464, 0.7177775017081806], [0.5019578664799254, 0.9363234264293953], [0.06933973240255963, 0.7174263422646545], [0.0692933519293352, 0.27345352366888176]]}
 const SK_NM := {"garras": "Garras de Fogo", "rugido": "Rugido Flamejante", "olhar": "Olhar Feral", "punhos": "Punhos Escaldantes", "pisadas": "Pisadas Relâmpago"}
-const EQ_L := [["elmo", "Elmo"], ["armadura", "Armadura"], ["manto", "Manto"], ["botas", "Botas"]]
-const EQ_R := [["amuleto", "Amuleto"], ["varinha", "Varinha"], ["grimorio", "Grimório"], ["anel", "Anel"], ["anel2", "Anel"]]
+const EQ_L := [["elmo", "Elmo"], ["ombreira", "Ombreira"], ["armadura", "Armadura"], ["luvas", "Luvas"], ["botas", "Botas"], ["nucleo", "Núcleo"]]
+const EQ_R := [["manto", "Manto"], ["amuleto", "Amuleto"], ["varinha", "Varinha"], ["grimorio", "Grimório"], ["anel", "Anel"], ["anel2", "Anel"]]
 
 var loot: Loot
 var levels: Levels
@@ -40,6 +40,7 @@ var _drag = null                      # {i, pos, tgt, hot}
 var _grid := Rect2()
 var _cols := 10
 var _info_rt: RichTextLabel
+var _giro: Texture2D = load("res://assets/ui/loja/moeda_giro.png")
 var _info_box := Rect2()
 var _sort_on := 0.0
 var _scroll_drag = null
@@ -60,7 +61,7 @@ func _ready() -> void:
 	for k in ["frame", "close", "tab", "tab_on", "wrench", "bag", "tab_go", "slot", "slot_hover", "slot_sel", "track", "thumb", "coin", "sep",
 			"use", "use_press", "fav", "fav_on", "trash", "select", "select_on", "sort", "sort_on", "mark", "mark_on", "niche", "hex", "spin"]:
 		tex[k] = load("res://assets/ui/inv/%s.png" % k)
-	for s in ["elmo", "armadura", "manto", "botas", "amuleto", "varinha", "grimorio", "anel", "anel2"]:
+	for s in ["luvas", "ombreira", "elmo", "armadura", "manto", "botas", "amuleto", "varinha", "grimorio", "anel", "anel2", "nucleo"]:
 		tex["eq_" + s] = load("res://assets/ui/inv/eq_%s.png" % s)
 	for k in ATR_K:
 		tex["rune_" + k] = load("res://assets/ui/inv/rune_%s.png" % k)
@@ -95,6 +96,33 @@ func is_open() -> bool:
 
 # a árvore das passivas (arvore_ui.gd), em tela cheia por cima da mochila
 var arvore: ArvoreUi
+var loja: LojaUi
+
+
+# a loja da coruja usa esta mesma tela
+func open_loja() -> void:
+	if loja == null:
+		loja = LojaUi.new(self)
+	loja.abre()
+	mode = "loja"
+	root.visible = true
+	_info_rt.visible = false
+	root.queue_redraw()
+
+
+# a moeda do leão: descansa de frente e, de tempos em tempos, dá uma volta inteira
+func moeda(r: Rect2) -> void:
+	var u := fmod(_clock, 5.0) / 2.2
+	root.draw_texture_rect_region(_giro, r, Loot.giro(smoothstep(0.0, 1.0, u) if u < 1.0 else 0.0, 96.0))
+
+
+# quantidade no canto do espaço
+func quantos(r: Rect2, n: int) -> void:
+	var s := str(n)
+	var fs := int(9.5 * TZ)
+	var p := Vector2(r.end.x - 4.0 - font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, r.end.y - 4.5)
+	root.draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0.03, 0.05, 0.04, 0.95))
+	root.draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#fff3c4"))
 
 
 func abre_arvore() -> void:
@@ -263,6 +291,8 @@ func _draw_root() -> void:
 		_draw_bag(vs)
 	elif mode == "atr":
 		_draw_atr(vs)
+	elif mode == "loja":
+		loja.desenha(vs)
 
 
 func _panel(r: Rect2, title: String, title_size: float, title_col: Color, title_h: float, spacing: float, bold_title: bool) -> void:
@@ -339,8 +369,8 @@ func _draw_bag(vs: Vector2) -> void:
 	var sdx: float = sx + 14.0 + 8.0
 	var sw: float = L.side_w
 	_text(root, "Moedas", Vector2(sdx, _base(y0, 12, 10)), 10, Color("#c7973e"), HORIZONTAL_ALIGNMENT_CENTER, sw, font, 0.04)
-	for i in 4:
-		root.draw_texture_rect(tex.coin, Rect2(sdx + (sw - 32.0) / 2.0, y0 + 12.0 + 5.0 + i * 37.0, 32, 32), false)
+	moeda(Rect2(sdx + (sw - 38.0) / 2.0, y0 + 17.0, 38, 38))
+	_text(root, str(loot.moedas), Vector2(sdx - 6.0, _base(y0 + 56.0, 16, 11)), 11 if loot.moedas < 100000 else 8, Color("#ffdf8a"), HORIZONTAL_ALIGNMENT_CENTER, sw + 12.0)
 	# separador
 	var sy := y0 + 180.0 + 6.0
 	_nine(root, tex.sep, Rect2(x0 + 2.0, sy, L.cw - 4.0, 10), [0, 34, 0, 34], [0, 11, 0, 11])
@@ -387,8 +417,8 @@ func _draw_bag(vs: Vector2) -> void:
 			var gr := Rect2(gp - Vector2(s, s) / 2.0, Vector2(s, s))
 			root.draw_rect(gr.grow(2), Color(0, 0, 0, 0.35))
 			root.draw_rect(gr, Color("#121f18"))
-			if it.q == "a":
-				root.draw_rect(gr.grow(1), Color("#ffcf5c"), false, 1.0)
+			if it.q != "c":
+				root.draw_rect(gr.grow(1), Loot.COR[it.q], false, 1.0)
 			root.draw_texture_rect(loot.icon(it.k), gr, false, Color(1, 1, 1, 0.92))
 
 
@@ -434,9 +464,12 @@ func _draw_grid(g0: Vector2) -> void:
 				root.draw_rect(ivis, Color("#121f18"))
 				var a := 0.25 if (_drag != null and _drag.i == i) else 1.0
 				_blit(loot.icon(it.k), ir, ivis, Color(1, 1, 1, a))
-			if it.q == "a":
-				_ring(vis, r, Color("#ffcf5c"), 1.0)
-				_ring(vis, r.grow(2), Color(1, 207 / 255.0, 92 / 255.0, 0.35), 2.0)
+			if it.q != "c":
+				var cq: Color = Loot.COR[it.q]
+				_ring(vis, r, cq, 1.0)
+				_ring(vis, r.grow(2), Color(cq, 0.35 if it.q != "l" else 0.55), 2.0)
+			if it.has("n") and r.end.y <= clip_bot + 1:
+				quantos(r, int(it.n))
 			if it.get("f", false) and r.position.y >= clip_top - 2:
 				_text(root, "★", Vector2(r.end.x - 11, r.position.y + 9), 10 / TZ, Color("#ffcf5c"), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 0.0, Color(0, 0, 0, 0.9))
 			if marking and r.position.y >= clip_top - 1:
@@ -489,7 +522,10 @@ func _show_info(i: int) -> void:
 	if it == null:
 		_set_info("Espaço %d · vazio" % (i + 1))
 		return
-	_set_info("%s · +%d %s\n%s" % [_b(Loot.item_name(it), it.q == "a"), Loot.val(it), Loot.IT[it.k].at, _small(Loot.txt(it))])
+	if Loot.pocao(it):
+		_set_info("[color=#fff3c4]%s[/color] · %d\n%s" % [Loot.item_name(it), int(it.n), _small(Loot.txt(it))])
+		return
+	_set_info("%s · +%d %s\n%s" % ["[color=#%s]%s[/color]" % [Loot.COR[it.q].to_html(false), Loot.item_name(it)], Loot.val(it), Loot.IT[it.k].at, _small(Loot.txt(it))])
 
 
 func _mark_info() -> void:
@@ -530,6 +566,19 @@ func _bag_action(id: String) -> void:
 		"use":
 			if sel >= 0 and loot.bag[sel] != null:
 				var nm := Loot.item_name(loot.bag[sel])
+				if Loot.pocao(loot.bag[sel]):
+					var pk: String = loot.bag[sel].k
+					var nao := Pocoes.current.nao(pk)
+					if nao == "":
+						Pocoes.current.bebe(pk)
+						if loot.bag[sel] == null:
+							_idle_info()
+							sel = -1
+						else:
+							_show_info(sel)
+					else:
+						_set_info(nao)
+					return
 				var s := loot.equip(sel)
 				if s != "":
 					if loot.bag[sel] == null:
@@ -809,39 +858,43 @@ func white_c() -> Color:
 
 
 func _draw_eq(x0: float, y: float, col_w: float) -> float:
-	var lbl_h := 10.0 * TZ
-	var blk := 32.0 + lbl_h
+	var lado := 24.0
+	var lbl_h := 8.4 * TZ
+	var blk := lado + lbl_h
 	var lw := 0.0
 	for e in EQ_L + EQ_R:
 		lw = maxf(lw, _tw(e[1], 8))
 	lw = maxf(32.0, lw)
-	var niche_h := 200.0
+	var niche_h := 184.0
 	var niche_w := niche_h * 300.0 / 637.0
-	var row_h := maxf(niche_h, 5 * blk + 4 * 2.0)
+	var row_h := maxf(niche_h, 6 * blk + 5 * 1.0)
 	var total_w := lw + 6.0 + niche_w + 6.0 + lw
 	var ex := x0 + (col_w - total_w) / 2.0
 	var visual := atr_tab == "visual"
 	# nicho com o Jin parado (folha do parado de frente, 12 quadros/s)
 	var nr := Rect2(ex + lw + 6.0, y + (row_h - niche_h) / 2.0, niche_w, niche_h)
 	root.draw_texture_rect(tex.niche, nr, false)
+	_hit(nr, "retrato")
 	if _jin_tex:
 		var cv := Rect2(nr.position.x + nr.size.x * 0.14, nr.position.y + nr.size.y * 0.2, nr.size.x * 0.72, nr.size.y * 0.62)
 		var vf := int(floor(_clock * 12.0)) % 120
 		var sz := cv.size.y * 1.02
 		var s := sz / 256.0
 		var dst := Rect2(roundf(cv.position.x + (cv.size.x - sz) / 2.0), roundf(cv.end.y - 2.0 - 246.0 * s), roundf(sz), roundf(sz))
-		root.draw_texture_rect_region(_jin_tex, dst, Rect2((vf % 12) * 256, (vf / 12) * 256, 256, 256))
+		root.draw_texture_rect(_retrato(vf), dst, false)
+		if player and player.roupa:
+			player.roupa.luz_em(root, "idle_4", vf, dst.position, s)
 	if not visual:
 		for side in 2:
 			var list: Array = EQ_L if side == 0 else EQ_R
 			var cx := ex + lw / 2.0 if side == 0 else ex + lw + 6.0 + niche_w + 6.0 + lw / 2.0
-			var ch := list.size() * blk + (list.size() - 1) * 2.0
+			var ch := list.size() * blk + (list.size() - 1) * 1.0
 			var cy := y + (row_h - ch) / 2.0
 			for e in list:
-				var r := Rect2(cx - 16.0, cy, 32, 32)
+				var r := Rect2(cx - lado / 2.0, cy, lado, lado)
 				_eq_slot(r, e[0])
-				_text(root, e[1], Vector2(cx - 40.0, cy + 32.0 + 8.0 * TZ * 0.95), 8, Color("#c7973e"), HORIZONTAL_ALIGNMENT_CENTER, 80)
-				cy += blk + 2.0
+				_text(root, e[1], Vector2(cx - 40.0, cy + lado + 7.0 * TZ), 7, Color("#c7973e"), HORIZONTAL_ALIGNMENT_CENTER, 80)
+				cy += blk + 1.0
 	else:
 		_text(root, "Nenhum traje visual ainda", Vector2(x0, y + row_h + 1.0), 9, Color("#c7973e"), HORIZONTAL_ALIGNMENT_CENTER, col_w)
 	return y + row_h + 5.0
@@ -852,9 +905,9 @@ func _eq_slot(r: Rect2, s: String) -> void:
 	if eq_sel == s:
 		root.draw_rect(r.grow(5), Color(1, 207 / 255.0, 92 / 255.0, 0.25))
 		root.draw_rect(r.grow(2), Color("#f1d58b"))
-	elif it != null and it.q == "a":
-		root.draw_rect(r.grow(4), Color(1, 207 / 255.0, 92 / 255.0, 0.3))
-		root.draw_rect(r.grow(1), Color("#ffcf5c"))
+	elif it != null and it.q != "c":
+		root.draw_rect(r.grow(4), Color(Loot.COR[it.q], 0.3))
+		root.draw_rect(r.grow(1), Loot.COR[it.q])
 	root.draw_texture_rect(tex["eq_" + s], r, false)
 	if it != null:
 		var ir := r.grow(-4)
@@ -872,6 +925,10 @@ func _draw_atr_info(x0: float, y: float, col_w: float) -> float:
 		root.draw_multiline_string(font, Vector2(x0, y + 10 * TZ), s, HORIZONTAL_ALIGNMENT_LEFT, w, int(10 * TZ), 3, c)
 		return maxf(24.0, sz.y)
 	if eq_sel == "":
+		if loot.ressonancia():
+			return one.call("Ressonância do Leão: +%d em todos os atributos" % Loot.RESSOA_BONUS, Loot.COR.l)
+		if loot.lendarias() > 0:
+			return one.call("Lendárias: %d de %d para a Ressonância do Leão" % [loot.lendarias(), Loot.RESSOA], white_c())
 		return one.call("Toque num espaço para ver o item", white_c())
 	if eq_sel == "_msg":
 		return one.call(_eq_msg, Color("#fff3c4"))
@@ -886,7 +943,7 @@ func _draw_atr_info(x0: float, y: float, col_w: float) -> float:
 	var line := " · +%d %s" % [Loot.val(it), Loot.IT[it.k].at]
 	var bx := x0
 	var by := y + 10 * TZ
-	_text(root, nm, Vector2(bx, by), 10, Color("#ffcf5c") if it.q == "a" else Color("#fff3c4"))
+	_text(root, nm, Vector2(bx, by), 10, Loot.COR[it.q])
 	bx += _tw(nm, 10)
 	_text(root, line, Vector2(bx, by), 10, white_c())
 	bx += _tw(line, 10) + 6.0
@@ -900,7 +957,7 @@ func _draw_atr_info(x0: float, y: float, col_w: float) -> float:
 	root.draw_rect(rb, Color("#281810"), false, 1.0)
 	_text(root, "Retirar", Vector2(rb.position.x, _base(rb.position.y, rb.size.y, 10)), 10, Color("#1a0e06"), HORIZONTAL_ALIGNMENT_CENTER, rb.size.x)
 	_hit(rb.grow(3), "unequip")
-	var dy := maxf(rb.end.y, by) + 2.0
+	var dy := maxf(rb.end.y, by) + 0.5
 	var sz := font.get_multiline_string_size(Loot.txt(it), HORIZONTAL_ALIGNMENT_LEFT, w, int(9 * TZ), 3)
 	root.draw_multiline_string(font, Vector2(x0, dy + 9.0 * TZ * 0.9), Loot.txt(it), HORIZONTAL_ALIGNMENT_LEFT, w, int(9 * TZ), 3, Color("#c7973e"))
 	return dy + sz.y - y
@@ -1115,9 +1172,20 @@ func _radar(r: Rect2) -> void:
 		_text(root, ATR_K[i], Vector2(p.x - float(lw[i]) / 2.0, _base(p.y - LH / 2.0, LH, 10, bold)), 10, Color("#f1d58b"), HORIZONTAL_ALIGNMENT_LEFT, -1, bold)
 
 
+var _toques := 0
+var _toque_t := -9.0
 func _atr_action(id: String) -> void:
 	if id == "arvore":
 		abre_arvore()
+		return
+	if id == "retrato":                              # teste: 5 toques seguidos ligam ou desligam a Ressonância do Leão
+		_toques = _toques + 1 if _clock - _toque_t < 1.2 else 1
+		_toque_t = _clock
+		if _toques >= 5:
+			_toques = 0
+			Loot.teste_leao = not Loot.teste_leao
+			_eq_msg = "Teste da Ressonância do Leão: " + ("ligado" if Loot.teste_leao else "desligado")
+			eq_sel = "_msg"
 		return
 	if id.begins_with("atab_"):
 		atr_tab = id.substr(5)
@@ -1183,7 +1251,13 @@ func _input_root(e: InputEvent) -> void:
 		if _press != null:
 			var pr: Dictionary = _press
 			var d := p.distance_to(pr.pos)
-			if pr.id == "grid" and d > SLOP:
+			if mode == "loja" and (pr.id == "grid" or pr.id.begins_with("v_")) and (d > SLOP or pr.moved):
+				if not pr.moved:
+					pr.sc = loja.rola
+					pr.pos = p
+				pr.moved = true
+				loja.rola = clampf(float(pr.sc) - (p.y - pr.pos.y), 0.0, loja.rola_max)
+			elif pr.id == "grid" and d > SLOP:
 				pr.moved = true
 				pr.i = -1
 				scroll = clampf(float(pr.sc) - (p.y - pr.pos.y), 0.0, _scroll_max)
@@ -1216,3 +1290,36 @@ func _click(id: String, slot: int) -> void:
 		_bag_action(id)
 	elif mode == "atr":
 		_atr_action(id)
+	elif mode == "loja":
+		loja.clica(id)
+
+
+# o Jin do nicho, montado à parte com o mesmo material do jogo (botas, conjunto da mesma cor)
+var _rv: SubViewport
+var _rj: Sprite2D
+var _rr: Roupa
+func _retrato(vf: int) -> Texture2D:
+	if _rv == null:
+		_rv = SubViewport.new()
+		_rv.size = Vector2i(256, 256)
+		_rv.transparent_bg = true
+		_rv.disable_3d = true
+		_rj = Sprite2D.new()
+		_rj.centered = false
+		_rj.texture = _jin_tex
+		_rj.hframes = 12
+		_rj.vframes = 10
+		_rj.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scripts/jin_shade.gdshader")
+		_rj.material = m
+		_rr = Roupa.new()
+		_rr.jin = _rj
+		_rr.simples = true
+		_rj.add_child(_rr)
+		_rv.add_child(_rj)
+		root.add_child(_rv)
+	_rj.frame = vf
+	_rr.atualiza()
+	_rv.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return _rv.get_texture()

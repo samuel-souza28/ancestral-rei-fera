@@ -11,6 +11,7 @@ const VOLTA := 150.0            # segundos até um derrotado nascer de novo
 const VEL := 270.0              # estilhaço
 
 var mon: Monsters
+var chefe: ChefeCristal
 var sala := ""                  # sala com monstros em que o Jin está
 var pausa := false              # a memória do Jin bebê esconde todos
 var t := 0.0
@@ -21,6 +22,13 @@ var _tex: Texture2D
 var _esp: Array = []
 var _nos: Array = []
 var _luz: Texture2D
+
+
+func _ready() -> void:
+	chefe = ChefeCristal.new()
+	chefe.gelo = self
+	chefe.name = "ChefeCristal"
+	add_child(chefe)
 
 
 # 1 de dia, 1,4 à noite: dano, resistência, velocidade e pressa de lançar magia
@@ -48,6 +56,7 @@ func vigia(dt: float) -> void:
 	mon.list.clear()
 	_limpa()
 	sala = s
+	chefe.some()
 	if s != "":
 		var i := 0
 		for d in NASCE[s]:
@@ -122,12 +131,13 @@ func magia(m: Dictionary, _dt: float, aggro: bool) -> void:
 		m.mcd = (randf_range(2.6, 3.8) if int(T.gelo) == 1 else randf_range(2.2, 3.2)) / bravo()
 
 
-func _atira(m: Dictionary) -> void:
+func _atira(m: Dictionary, n := 5, alt := 44.0) -> void:
 	var grande: bool = int(Monsters.MON_T[m.t].gelo) == 2
 	var p: Vector2 = mon.player.global_position
-	var alt := 44.0 if grande else 18.0
+	if not grande:
+		alt = 18.0
 	var a := atan2(p.y - m.y, p.x - m.x)
-	for k in (range(-2, 3) if grande else [0]):
+	for k in (range(-(n / 2), n / 2 + 1) if grande else [0]):
 		var an := a + float(k) * 0.24
 		if _tex == null:
 			_tex = load("res://assets/vfx/gelo_estilhaco.png")
@@ -143,7 +153,7 @@ func _atira(m: Dictionary) -> void:
 		s.scale = Vector2.ONE * (0.92 if grande else 0.72)
 		no.add_child(s)
 		mon.ysort.add_child(no)
-		var b := {"no": no, "x": m.x + cos(an) * 26.0, "y": m.y + sin(an) * 18.0, "z": alt, "vx": cos(an) * VEL, "vy": sin(an) * VEL, "v": 1.9, "dono": m, "rasto": 0.0, "pow": float(Monsters.MON_T[m.t].pow) * (0.55 if grande else 0.7)}
+		var b := {"no": no, "x": m.x + cos(an) * 26.0, "y": m.y + sin(an) * 18.0, "z": alt, "cai": maxf(26.0, alt * 0.9), "vx": cos(an) * VEL, "vy": sin(an) * VEL, "v": 1.9, "dono": m, "rasto": 0.0, "pow": float(Monsters.MON_T[m.t].pow) * (0.55 if grande else 0.7)}
 		_tiros.append(b)
 		_leva(b)
 	_som_solta(mon._vol(m.x, m.y))
@@ -276,6 +286,9 @@ func _espinho(q: Vector2, sc: float) -> void:
 func quebra(m: Dictionary, _kind: String) -> void:
 	if m.get("chave", "") != "":
 		_mortos[m.chave] = t
+	if m.t == "chefecristal":
+		chefe.morre()
+		return
 	var grande: bool = int(Monsters.MON_T[m.t].gelo) == 2
 	if Vfx.current:
 		for k in (5 if grande else 1):
@@ -299,6 +312,7 @@ func quebra(m: Dictionary, _kind: String) -> void:
 func quadro(dt: float, live: bool) -> void:
 	var p: Vector2 = mon.player.global_position
 	var nt := clampf(mon.night, 0.0, 1.0)
+	chefe.quadro(dt, live)
 	for m in mon.list:
 		var nv: int = mon.levels.lv if mon.levels else 1
 		if not m.dead and Monsters.MON_T[m.t].has("gelo") and int(m.get("lv", nv)) != nv:      # o Jin subiu de nível: elas também
@@ -315,7 +329,7 @@ func quadro(dt: float, live: bool) -> void:
 		b.x += b.vx * dt
 		b.y += b.vy * dt
 		b.v -= dt
-		b.z = maxf(14.0, float(b.z) - 26.0 * dt)
+		b.z = maxf(14.0, float(b.z) - float(b.cai) * dt)
 		_leva(b)
 		b.rasto -= dt
 		if b.rasto <= 0.0:                    # rastro de luz
@@ -365,7 +379,10 @@ func luz(it: Interior, n: float) -> Array:
 		return focos
 	var esc := maxf(n, 0.45 if sala == "caverna" else 0.0)
 	var cla: Texture2D = it.torre._clara
+	chefe.luz(it, focos)
 	for m in mon.list:
+		if m.t == "chefecristal":
+			continue
 		var g: bool = m.t == "geleiacristal"
 		var f := _forca(m)
 		if f <= 0.02:

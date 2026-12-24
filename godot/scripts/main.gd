@@ -445,6 +445,33 @@ func _ready() -> void:
 	night_lights.build_depth(_tree_nodes, giant)
 	vfx.attach_glow(gl)
 	night_lights.providers.append(fire)
+	night_lights.providers.append(player.roupa)
+	leao = Leao.new()                              # Ressonância do Leão e aura do corpo
+	leao.name = "Leao"
+	leao.jin = player
+	leao.monsters = monsters
+	leao.fire = fire
+	player.add_child(leao)
+	player.move_child(leao, 0)
+	duplicata = Duplicata.new()                    # Núcleo de Cristal
+	duplicata.name = "Duplicata"
+	duplicata.jin = player
+	duplicata.vitals = hud.vitals
+	duplicata.monsters = monsters
+	_ysort.add_child(duplicata)
+	loot.main = self
+	var poc := Pocoes.new()                        # poções da coruja
+	poc.name = "Pocoes"
+	poc.player = player
+	poc.vitals = hud.vitals
+	poc.loot = loot
+	player.add_child(poc)
+	night_lights.providers.append(poc)
+	night_lights.providers.append(loot)
+	atmosphere.leao = leao
+	atmosphere.duplicata = duplicata
+	night_lights.providers.append(leao)
+	night_lights.providers.append(duplicata)
 	fire.liga_brilho(_glow_layer, night_lights)
 	vfx.night_fn = func(): return clampf(float(solar.state.get("nightness", 0.0)), 0.0, 1.0) if (light and solar) else 0.0
 	feral.attach_glow(gl, vfx.night_fn)
@@ -500,7 +527,7 @@ func _ready() -> void:
 	monsters.boss = boss
 	runes.boss = boss
 	if GameAudio.current:
-		GameAudio.current.fight_check = func(): return train.fighting() or boss.eng
+		GameAudio.current.fight_check = func(): return train.fighting() or boss.eng or monsters.gelo.chefe.luta
 	if feral.feral:
 		train.relocate_jupiter()   # start(): if(FERAL) jupRelocateToHill()
 	dapples = Dapples.new()
@@ -577,6 +604,10 @@ func _ready() -> void:
 			var stt: Node = load("res://scripts/stuttertest.gd").new()
 			stt.out = a.substr(14)
 			add_child(stt)
+		elif a.begins_with("--lojatest="):
+			var lt: Node = load("res://scripts/lojatest.gd").new()
+			lt.out = a.trim_prefix("--lojatest=")
+			add_child(lt)
 		elif a.begins_with("--invtest="):
 			var it: Node = load("res://scripts/invtest.gd").new()
 			it.out = a.substr(10)
@@ -615,6 +646,26 @@ func _ready() -> void:
 			var dt_: Node = load("res://scripts/desmaiotest.gd").new()
 			dt_.out = a.substr(14)
 			add_child(dt_)
+		elif a.begins_with("--chefetest="):
+			var ct_: Node = load("res://scripts/chefetest.gd").new()
+			ct_.dir = a.substr(12)
+			ct_.m = self
+			add_child(ct_)
+		elif a.begins_with("--besourotest="):
+			var bs_: Node = load("res://scripts/besourotest.gd").new()
+			bs_.dir = a.substr(14)
+			bs_.m = self
+			add_child(bs_)
+		elif a.begins_with("--leaotest="):
+			var le_: Node = load("res://scripts/leaotest.gd").new()
+			le_.dir = a.substr(11)
+			le_.m = self
+			add_child(le_)
+		elif a.begins_with("--ambartest="):
+			var am_: Node = load("res://scripts/ambartest.gd").new()
+			am_.dir = a.substr(12)
+			am_.m = self
+			add_child(am_)
 		elif a == "--raiztest":
 			add_child(load("res://scripts/raiztest.gd").new())
 		elif a.begins_with("--trechofoto="):
@@ -1386,6 +1437,8 @@ var lobo: Lobo
 var passivas: Passivas
 var wolves: Wolves
 var loot: Loot
+var leao: Leao
+var duplicata: Duplicata
 var train: LoboTrain
 var onca: Onca
 var boss: Besouro

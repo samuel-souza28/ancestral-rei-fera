@@ -125,9 +125,19 @@ func _sky_cover(screen: Vector2) -> void:
 	_mat.set_shader_parameter("screen_pts", screen)
 
 
+# luzes do equipamento: o leão ou a aura do corpo vale mais que a das peças; a duplicata tem a sua
+var leao = null
+var duplicata = null
+func extra_luz() -> Array:
+	var a: Array = leao.luzes() if leao else []
+	if a.is_empty() and player.roupa:
+		a = player.roupa.luzes()
+	return a + (duplicata.luzes() if duplicata else [])
+
+
 # torchDark: buracos na escuridão em volta do Jin, à frente dele e em volta da chama do Ignis
 func _torch_dark(vp: Viewport) -> void:
-	var ls: Array = fire.luzes() + fire.luz_fixa if fire and player and Solar.lighting else []      # [ponto no mundo, raio, força]
+	var ls: Array = fire.luzes() + extra_luz() + fire.luz_fixa if fire and player and Solar.lighting else []      # [ponto no mundo, raio, força]
 	for i in 5:
 		var h := Vector4.ZERO
 		if i < ls.size():

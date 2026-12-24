@@ -76,7 +76,8 @@ func totals() -> Dictionary:
 # atributos derivados (só para mostrar, como na v508)
 func derived() -> Array:
 	var b := totals()
-	return [["ATQ", str(b.FOR * 2 + b.DES / 5)], ["DEF", str(b.VIT)], ["ATQM", str(b.INT * 2)], ["DEFM", str(b.INT / 2 + b.VIT / 5)],
+	var df: Array = Loot.current.defesa() if Loot.current else [0, 0]
+	return [["ATQ", str(b.FOR * 2 + b.DES / 5)], ["DEF", str(b.VIT + df[0])], ["ATQM", str(b.INT * 2)], ["DEFM", str(b.INT / 2 + b.VIT / 5 + df[1])],
 		["Precisão", str(b.DES + lv)], ["Esquiva", str(b.AGI + lv)], ["Crítico", ("%.1f" % (b.SOR * 0.3)).replace(".", ",") + "%"],
 		["Vel. Atq.", ("%.2f" % (1.0 + b.AGI * 0.02)).replace(".", ",")]]
 
@@ -182,15 +183,17 @@ func _level_up() -> void:
 
 func kill(m: Dictionary) -> int:
 	var T: Dictionary = Monsters.MON_T.get(m.t, {})
-	if T.is_empty() or (lv >= MAXLV and xp >= need(MAXLV)):
+	if T.is_empty():
+		return 0
+	if Passivas.tem("k6") and vitals:               # vale também no nível máximo, quando não há mais experiência a ganhar
+		vitals.v.hp = minf(vitals.mx.hp, vitals.v.hp + vitals.mx.hp * 0.04)
+	if (lv >= MAXLV and xp >= need(MAXLV)):
 		return 0
 	var x := float(T.hp) * (2.5 if T.has("gelo") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
 	if (m.t == "slimeambar" or m.t == "tronco") and _night():
 		x *= 1.5
 	var gain := maxi(1, int(round(x)))
 	add_xp(gain, m.x, m.y)
-	if Passivas.tem("k6") and vitals:
-		vitals.v.hp = minf(vitals.mx.hp, vitals.v.hp + vitals.mx.hp * 0.04)
 	return gain
 
 
@@ -218,7 +221,11 @@ func atk(kind: String) -> Dictionary:
 	var c: bool = (phys or mag) and randf() < T.SOR * 0.003 + (0.04 if Passivas.tem("a5") else 0.0)
 	if c:
 		mul *= 1.7 if Passivas.tem("k9") else 1.5
+	if kind == "leao" or kind == "cristal":         # o leão e a duplicata usam o que o Jin tem de mais forte
+		mul = maxf(0.7, 1.0 + (maxi(T.FOR, T.INT) - 5) * 0.06)
 	mul *= dmg_mul(kind)
+	if Loot.current:
+		mul *= Loot.current.dano(kind)
 	if Passivas.current:
 		mul *= Passivas.current.dano(kind)
 	return {"m": mul, "c": c}
@@ -237,6 +244,9 @@ func dmg_in(pw: float, m = null) -> int:
 	var mlv: int = int(m.get("lv", 1)) if m is Dictionary else 1
 	var base := (pw if pw > 0 else 220.0) / 20.0 * (1.0 + 0.12 * (mlv - 1))
 	var red := 100.0 / (100.0 + maxf(0.0, T.VIT - 5) * 4.0) * (0.94 if Passivas.tem("f3") else 1.0)
+	if Loot.current:                                  # gelo e magia de pedra batem na defesa mágica; o resto, na física
+		var magico: bool = m is Dictionary and (Monsters.MON_T.get(m.get("t", ""), {}).has("gelo") or m.get("st", "") in ["cast", "fury", "mag"])
+		red *= 100.0 / (100.0 + 1.5 * float(Loot.current.defesa()[1 if magico else 0]))
 	return maxi(1, int(round(base * red)))
 
 

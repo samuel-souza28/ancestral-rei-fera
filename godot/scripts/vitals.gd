@@ -62,6 +62,8 @@ func hurt(pow: float, m = null) -> int:
 	last_hit = clock
 	if Passivas.current:
 		Passivas.current.feriu()
+	if Loot.current:
+		Loot.current.devolve(dmg, m)
 	return dmg
 
 

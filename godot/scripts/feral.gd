@@ -244,7 +244,8 @@ func skv_idx(sk) -> int:   # fskvIdx: o quadro segue o tempo da habilidade
 	return clampi(int(floor(float(sk.t) / float(FSK[sk.k].dur) * 16.0)), 0, 15)
 
 
-func skv_tex(k: String, row := -1) -> Texture2D:
+# ja: espera a folha acabar de carregar (o Jin feral antigo não aparece mais no lugar dela)
+func skv_tex(k: String, row := -1, ja := false) -> Texture2D:
 	if skv.is_empty():
 		return null
 	if row < 0:
@@ -253,6 +254,10 @@ func skv_tex(k: String, row := -1) -> Texture2D:
 	if _skv_tex.has(key):
 		return _skv_tex[key]
 	_skv_request(key)
+	if ja and _skv_req.has(key):
+		_skv_tex[key] = ResourceLoader.load_threaded_get(_skv_req[key])
+		_skv_order.append(key)
+		_skv_req.erase(key)
 	_skv_poll()
 	return _skv_tex.get(key)
 
@@ -667,11 +672,11 @@ func update(dt: float) -> void:
 func pose():
 	# v510: folha nova da direção (preparação do avanço = FSKV.prep; golpe = quadro pelo tempo)
 	if player.dash != null and FSK.has(player.dash.k):
-		var tv: Texture2D = skv_tex(player.dash.k)
+		var tv: Texture2D = skv_tex(player.dash.k, -1, true)
 		if tv:
 			return {"tex": tv, "frame": int(skv.prep.get(player.dash.k, 2))}
 	elif player.skill != null and FSK.has(player.skill.k):
-		var tv: Texture2D = skv_tex(player.skill.k)
+		var tv: Texture2D = skv_tex(player.skill.k, -1, true)
 		if tv:
 			return {"tex": tv, "frame": skv_idx(player.skill)}
 	var k := ""

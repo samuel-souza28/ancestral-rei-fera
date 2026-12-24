@@ -83,8 +83,10 @@ static func _init_types() -> void:
 		"a": A_SLIME, "end": "", "markZ": 32, "gelo": 1}
 	MON_T.geleiacristal = {"sheet": "geleiacristal", "kind": "one", "sc": 1.0, "hp": 60, "r": 54, "speed": 24, "chase": 48, "sense": 400, "atkR": 96, "atkCd": 1.8, "hitAt": 0.62, "pow": 432, "fps": 9, "glow": 38,
 		"a": A_SLIME, "end": "", "markZ": 78, "gelo": 2, "firme": true}
+	MON_T.chefecristal = {"sheet": "geleiacristal", "kind": "one", "sc": 1.0, "hp": 240, "r": 104, "speed": 62, "chase": 62, "sense": 0, "atkR": 200, "atkCd": 1.0, "hitAt": 0.5, "pow": 360.0, "fps": 9,
+		"a": A_SLIME, "end": "", "markZ": 128, "gelo": 2, "firme": true, "mestre": true}      # chefe_cristal.gd
 	MON_T.besouro = {"sheet": "besouro", "kind": "dir8", "ground": 176, "cx": 96, "sc": 1.35, "shadow": 72, "hp": 90, "r": 62, "speed": 36, "chase": 36, "sense": 0,
-		"atkR": 86, "atkCd": 1.3, "hitAt": 0.5, "pow": 320, "fps": 8, "dmg": 0, "a": {"idle": "Idle", "walk": "Walk", "chase": "Walk", "attack": "Attack", "hurt": "Idle", "death": "Idle"},
+		"atkR": 86, "atkCd": 1.3, "hitAt": 0.5, "pow": 320, "fps": 8, "dmg": 0, "a": {"idle": "Idle", "walk": "Walk", "chase": "Walk", "attack": "Attack", "hurt": "Idle", "death": "Death"},
 		"end": "", "markZ": 80, "boss": true}
 	for k in ["slime1", "slime2", "slime3", "slimeambar", "slimecristal", "geleiacristal"]:
 		MON_T[k].slime = true
@@ -402,6 +404,10 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		dmg = boss.dmg_hook(m, dmg, kind)
 		if not (dmg > 0.0):
 			return false
+	if T.get("mestre", false):
+		dmg = gelo.chefe.dano(dmg)
+		if not (dmg > 0.0):
+			return false
 	var lvm := {"m": 1.0, "c": false}
 	if kind != "luta" and levels:
 		lvm = levels.atk(kind)
@@ -415,9 +421,13 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		if Passivas.tem("f4") and Passivas.FISICO.has(kind):
 			kb *= 1.25
 		Passivas.current.acertou(m, kind)
+	if float(m.get("pedra", 0.0)) > 0.0:
+		d *= 1.25                               # pedra rachada
 	m.hp -= d
 	if T.get("boss", false) and boss:
 		boss.clamp_hp(m)
+	if T.get("mestre", false):
+		gelo.chefe.apanhou()
 	m.barUntil = time + 3.0
 	if floats:
 		floats.hit(m, T, d, focus > 1.0 or bool(lvm.c))
@@ -437,6 +447,7 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		if kind != "luta":
 			if Loot.current:
 				Loot.current.drop(m)
+				Loot.current.do_monstro(m)
 			if levels:
 				levels.kill(m)
 		if floats:
@@ -448,9 +459,109 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 			gelo.quebra(m, kind)
 		set_anim(m, T.a.death)
 		_snd_death(_vol(m.x, m.y))
-	elif m.st != "waking" and not T.get("boss", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]):
+	elif m.st != "waking" and not T.get("boss", false) and not T.get("mestre", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]):
 		m.st = "chase"
+	if kind == "punhos" and not m.dead and Loot.current and Loot.current.veste("luvaambar"):
+		_pedra_conta(m)
 	return true
+
+
+# atordoa por s segundos (chefes bem menos, e com descanso); devolve se pegou
+func atordoa(m: Dictionary, s: float) -> bool:
+	if m.dead or float(m.get("pedra", 0.0)) > 0.0 or time < float(m.get("tonto_ate", -1.0)):
+		return false
+	var T: Dictionary = MON_T[m.t]
+	var chefe: bool = T.get("boss", false) or T.get("mestre", false)
+	if chefe:
+		if m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto"] or float(m.z) > 0.0:
+			return false
+		s *= 0.4
+	m.tonto = s
+	m.tonto_ate = time + s + (9.0 if chefe else 1.5)
+	return true
+
+
+# ---------- Luvas de Âmbar: o terceiro golpe dos Punhos no mesmo alvo vira pedra ----------
+const PEDRA_T := 3.0
+const PEDRA_CHEFE := 1.2
+func _pedra_conta(m: Dictionary) -> void:
+	if float(m.get("pedra", 0.0)) > 0.0 or time < float(m.get("pedra_ate", -1.0)):
+		return
+	m.punhos = int(m.get("punhos", 0)) + 1 if time - float(m.get("punhos_t", -99.0)) < 9.0 else 1
+	m.punhos_t = time
+	if Vfx.current:
+		Vfx.current.spawn("bShatter", m.x, m.y, 10.0, {"sc": 0.7 + 0.25 * int(m.punhos), "layer": "sorted"})
+	if int(m.punhos) < 3:
+		if floats:
+			floats.lvl_float("Âmbar %d/3" % int(m.punhos), Color("#ffcf5c"), m.x, m.y - float(m.markZ) * 0.5, false)
+		return
+	m.punhos = 0
+	var T: Dictionary = MON_T[m.t]
+	var chefe: bool = T.get("boss", false) or T.get("mestre", false)
+	if chefe and (m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto"] or float(m.z) > 0.0):
+		return
+	var lenda: bool = Loot.current.raridade("luvaambar") == "l"
+	m.pedra = (PEDRA_CHEFE if chefe else PEDRA_T) + ((0.6 if chefe else 1.0) if lenda else 0.0)
+	m.pedra_max = m.pedra
+	m.pedra_ate = time + (12.0 if chefe else float(m.pedra) + 1.0)
+	m.pedra_x = m.x
+	m.kvx = 0.0
+	m.kvy = 0.0
+	if floats:
+		floats.lvl_float("Petrificado!", Color("#ffd98a"), m.x, m.y - float(m.markZ) * 0.6, false)
+	if Vfx.current:
+		Vfx.current.spawn("bRing", m.x, m.y, 0, {"sc": 1.1 if not chefe else 2.0, "layer": "ground", "alpha": 0.8})
+		Vfx.current.spawn("bDust", m.x, m.y + 4.0, 0, {"sc": 1.0, "layer": "sorted", "alpha": 0.8})
+	_snd_slam(_vol(m.x, m.y) * 0.8)
+	if T.get("mestre", false):
+		return
+	var p := Sprite2D.new()                       # a casca de pedra por cima do bicho
+	p.centered = false
+	p.region_enabled = true
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://scripts/petrifica.gdshader")
+	p.material = mt
+	m.node.add_child(p)
+	m.pedra_spr = p
+
+
+func _pedra_passa(m: Dictionary, dt: float) -> void:
+	m.pedra = float(m.pedra) - dt
+	m.hurtT = 0.0
+	m.kvx = 0.0
+	m.kvy = 0.0
+	# no fim treme antes de quebrar
+	m.x = float(m.pedra_x) + (sin(time * 70.0) * 1.6 if float(m.pedra) < 0.45 else 0.0)
+	if float(m.pedra) <= 0.0:
+		m.x = m.pedra_x
+		_pedra_solta(m)
+		if Vfx.current:
+			for k in 3:
+				Vfx.current.spawn("bShatter", m.x + randf_range(-20, 20), m.y + 2.0, randf_range(0, 30), {"sc": 1.2, "layer": "sorted", "delay": 0.05 * k})
+		_snd_hit_mon(_vol(m.x, m.y), false)
+
+
+func _pedra_solta(m: Dictionary) -> void:
+	m.pedra = 0.0
+	if m.has("pedra_spr"):
+		if is_instance_valid(m.pedra_spr):
+			m.pedra_spr.queue_free()
+		m.erase("pedra_spr")
+
+
+func _pedra_desenha(m: Dictionary, spr: Sprite2D) -> void:
+	var p: Sprite2D = m.pedra_spr
+	p.visible = spr.visible
+	p.texture = spr.texture
+	p.region_rect = spr.region_rect
+	p.scale = spr.scale
+	p.offset = spr.offset
+	p.position = spr.position
+	p.modulate.a = spr.modulate.a
+	var u := 1.0 - float(m.pedra) / float(m.pedra_max)
+	p.material.set_shader_parameter("quanto", smoothstep(0.0, 0.10, u) if u < 0.5 else 1.0)
+	p.material.set_shader_parameter("t", time)
 
 
 # monHitArc(range, halfArc, dmg, kind, kb): golpe em arco à frente do Jin
@@ -572,17 +683,39 @@ func update(dt: float) -> void:
 		i -= 1
 	for m in list:
 		_draw_mon(m)
+	if fora:
+		gelo.chefe.desenha(dt)
 
 
 # um monstro; devolve true quando ele sai do jogo
 func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> bool:
 	var T: Dictionary = MON_T[m.t]
+	if float(m.get("pedra", 0.0)) > 0.0:
+		if not m.dead:
+			_pedra_passa(m, dt)
+			return false
+		_pedra_solta(m)
+	if float(m.get("tonto", 0.0)) > 0.0 and not m.dead:          # atordoado pelo rugido do leão
+		m.tonto = float(m.tonto) - dt
+		m.hurtT = 0.0
+		if absf(m.kvx) + absf(m.kvy) > 4.0:
+			move(m, m.kvx * dt, m.kvy * dt)
+		m.kvx *= maxf(0.0, 1.0 - dt * 6.0)
+		m.kvy *= maxf(0.0, 1.0 - dt * 6.0)
+		return false
 	m.at += dt
 	m.born = minf(1.0, m.born + dt * 2.0)
 	if T.get("boss", false):
 		if boss:
 			boss.step(m, dt)
 		return false
+	if T.get("mestre", false):
+		gelo.chefe.passo(dt, live)
+		return m.dead and m.fade <= 0.0
+	if m.get("recua", false):                 # o chefe da caverna chegou ou caiu: some sem lutar
+		m.fade -= dt * 1.2
+		if m.fade <= 0.0:
+			return true
 	if T.get("revive", false) and m.dead:
 		m.deadT += dt
 		if m.hurtT > 0.0:
@@ -967,6 +1100,7 @@ func _make_node(m: Dictionary) -> void:
 	n.add_child(spr)
 	if MON_T[m.t].get("boss", false):
 		var es := Sprite2D.new()
+		sh.texture = NightLights._radial(64, [[0.0, Color(0.03, 0.01, 0.0, 0.66)], [0.55, Color(0.03, 0.01, 0.0, 0.5)], [1.0, Color(0.03, 0.01, 0.0, 0)]])   # sombra de contato
 		es.centered = false
 		es.region_enabled = true
 		es.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1000,6 +1134,8 @@ static func dir8(dx: float, dy: float) -> int:
 
 func _draw_mon(m: Dictionary) -> void:
 	var T: Dictionary = MON_T[m.t]
+	if T.get("mestre", false):
+		return
 	var n: Node2D = m.node
 	var spr: Sprite2D = m.spr
 	var sk := sheet_key(m)
@@ -1028,12 +1164,16 @@ func _draw_mon(m: Dictionary) -> void:
 	m.shadow.visible = vis and T.has("shadow")
 	m.bar.visible = vis
 	if not vis:
+		if m.has("pedra_spr"):
+			m.pedra_spr.visible = false
 		return
 	var C: float = float(an.get("cell", me.cell))
 	var sc: float = float(T.sc) * float(an.get("sc", 1.0))
 	var once: bool = m.dead or m.an == T.a.attack or (T.a.has("wake") and m.an == T.a.wake) or (m.an == T.a.hurt and T.a.hurt != T.a.idle)
 	var fps: float = float(an.get("fps", T.fps))
 	var f := int(floor(m.at * fps))
+	if m.has("passo") and m.an == T.a.walk:              # o quadro segue o chão andado: a perna nunca escorrega
+		f = int(floor(fposmod(float(m.passo), 1.0) * int(an.n)))
 	f = mini(int(an.n) - 1, f) if once else f % int(an.n)
 	var col: int = int(an.seq[f]) if an.has("seq") else int(an.get("c0", 0)) + f
 	var row := 0
@@ -1041,7 +1181,7 @@ func _draw_mon(m: Dictionary) -> void:
 	if T.kind == "dir4":
 		row = (3 if m.fx > 0 else 2) if absf(m.fx) > absf(m.fy) else (1 if m.fy < 0 else 0)
 	elif T.kind == "dir8":
-		row = dir8(m.fx, m.fy if (m.fx != 0.0 or m.fy != 0.0) else 1.0)
+		row = int(m.lado) if m.has("lado") else dir8(m.fx, m.fy if (m.fx != 0.0 or m.fy != 0.0) else 1.0)
 	elif T.kind != "one":
 		flip = m.fx < 0
 	var gy: float = float(an.get("ground", T.get("ground", me.get("ground", C))))
@@ -1053,13 +1193,15 @@ func _draw_mon(m: Dictionary) -> void:
 	spr.offset = Vector2(-cx, -gy)
 	spr.position = Vector2(0, -z)
 	spr.modulate.a = a
+	if m.has("pedra_spr"):
+		_pedra_desenha(m, spr)
 	if m.has("emit"):
 		if boss:
 			boss.emit(m, spr, m.emit, a)
 	if T.has("shadow"):
 		var sr: float = float(T.shadow) * (0.8 if T.has("fly") else 1.0)
-		m.shadow.position = Vector2(0, 1)
-		m.shadow.scale = Vector2(sr * 2.0 / 64.0, float(T.shadow) * 0.64 / 21.0)
+		m.shadow.position = Vector2(0, -20.0 * sc / 1.35 if T.get("boss", false) else 1.0)
+		m.shadow.scale = Vector2(sr * 2.0 / 64.0, float(T.shadow) * 0.64 / 21.0) if not T.get("boss", false) else Vector2(sr * 2.7, sr * 0.95) / 64.0
 		m.shadow.modulate.a = a
 	# monHalo: brilho do contorno no ataque (laranja) ou nos que brilham (âmbar)
 	var hc = null
@@ -1136,7 +1278,7 @@ func gsh_cast(sp: ShadowPass) -> void:
 		var spr: Sprite2D = m.spr
 		if not spr.visible:
 			continue
-		sp.add_sprite(m.node, spr, m.y, spr.modulate.a, false, true)
+		sp.add_sprite(m.node, spr, m.y - (16.0 if m.t == "besouro" else 0.0), spr.modulate.a, false, true)
 		sp.add_owner(m.node, m.x, m.y, [spr])
 
 
