@@ -308,6 +308,13 @@ func _ready() -> void:
 	monsters.jupiter = jupiter
 	monsters.ysort = _ysort
 	monsters.main = self
+	desmaio = Desmaio.new()
+	desmaio.name = "Desmaio"
+	desmaio.main = self
+	desmaio.player = player
+	desmaio.vitals = hud.vitals
+	player.desmaio = desmaio
+	add_child(desmaio)
 	monsters.gelo = Gelo.new()
 	monsters.gelo.mon = monsters
 	monsters.gelo.name = "Gelo"
@@ -604,6 +611,10 @@ func _ready() -> void:
 			add_child(bt)
 		elif a == "--passostest":
 			add_child(load("res://scripts/passostest.gd").new())
+		elif a.begins_with("--desmaiotest="):
+			var dt_: Node = load("res://scripts/desmaiotest.gd").new()
+			dt_.out = a.substr(14)
+			add_child(dt_)
 		elif a == "--raiztest":
 			add_child(load("res://scripts/raiztest.gd").new())
 		elif a.begins_with("--trechofoto="):
@@ -1369,6 +1380,7 @@ var sky_fx: SkyFx
 var floats: FloatText
 var levels: Levels
 var monsters: Monsters
+var desmaio: Desmaio
 var feral: Feral
 var lobo: Lobo
 var passivas: Passivas

@@ -66,6 +66,7 @@ var _jump_tex: Texture2D
 var _cast_idle: Texture2D
 var _cast_walk: Texture2D
 var knock = null                # {vx, vy, t}: empurrão de um golpe (player.knock da v508)
+var desmaio: Desmaio = null
 var frio := 0.0                 # atingido por gelo: anda devagar e fica azulado
 var _azul := 0.0
 var stagger := 0.0              # tonto depois do golpe: sem andar, pular, lançar
@@ -552,6 +553,8 @@ func _update_halo() -> void:
 func _update_sprite() -> void:
 	_spr.position.y = -roundf(jump_z)
 	var tp = train.pose() if train and special else null
+	if tp == null and desmaio:
+		tp = desmaio.pose()
 	if tp != null:   # cena do despertar (feralCol / feralRoarPose)
 		_set_frame(tp.tex, tp.cols, tp.rows, tp.frame)
 		_spr.scale = Vector2(SCALE * tp.k, SCALE * tp.k)

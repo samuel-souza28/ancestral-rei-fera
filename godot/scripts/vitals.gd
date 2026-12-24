@@ -1,7 +1,7 @@
 class_name Vitals
 extends Node
 # Vida e mana do Jin (vitalV468js da v508): golpe de monstro tira pow/20 (ou o dano do nível); a vida
-# volta 3% por segundo 5 s depois do último golpe; a mana volta 5% por segundo; zero de vida não mata.
+# volta 3% por segundo 5 s depois do último golpe; a mana volta 5% por segundo; com zero de vida o Jin desmaia (desmaio.gd).
 # Habilidades 1–5 custam mana; sem mana a habilidade não sai e a curva azul pisca.
 
 const COST := {"garras": 12, "rugido": 20, "olhar": 15, "punhos": 18, "pisadas": 22}

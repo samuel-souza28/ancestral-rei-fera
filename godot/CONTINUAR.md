@@ -177,6 +177,10 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `--menutest=pasta` fotografa cinco horas do dia; com MENUFILME=1 grava os quadros do dia passando.
 - Opcional: galho de âmbar no canto de cima à esquerda (prompt 2 do Samuel não veio com a árvore).
 
+## 0.9.68 (código 77): o Jin desmaia com a vida em zero (aprovado)
+- `scripts/desmaio.gd`: usa só as colunas 0 a 4 de `assets/feral/feral.png` (pedido do Samuel: nada da transformação), mostra "Você desmaiou" e acorda no tapete do Salão da Torre com 60% da vida. Trocar `ACORDA` quando existir o andar dos quartos. Teste: `-- --desmaiotest=pasta`.
+- Próximo: chefe da caverna, mistura de slime com caranguejo (mais slime); arte no Gemini em peças, com a geleia de referência. Depois, andar dos quartos na Torre.
+
 ## 0.9.67 (código 76): fase 3 da Catarata, slimes de cristal e geleia (aprovado)
 - `tools/arte_slimes_cristal.py modelo.pth` faz as duas a partir da slime de âmbar (pedido do Samuel: iguais às de âmbar, bem mais fortes) e os efeitos `assets/vfx/gelo_*`.
 - `scripts/gelo.gd`: onde nascem (`NASCE`), estilhaços, onda de espinhos, espinhos do corpo, geleia que se parte em duas, lentidão (`player.frio`). `Monsters.MON_T.slimecristal/geleiacristal`: vida, força e nível (`mais`). As da clareira só depois da memória.
