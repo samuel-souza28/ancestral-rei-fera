@@ -177,7 +177,7 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `--menutest=pasta` fotografa cinco horas do dia; com MENUFILME=1 grava os quadros do dia passando.
 - Opcional: galho de âmbar no canto de cima à esquerda (prompt 2 do Samuel não veio com a árvore).
 
-## Ressonância do Leão, Botas de Cristal, Colar da Noite e novo despertar (0.9.72 e 0.9.73, 24/12; falta o Samuel aprovar)
+## Ressonância do Leão, Botas de Cristal, Colar da Noite e novo despertar (0.9.72 e 0.9.73, 24/12; aprovado)
 - Drops do Cristalizador (`loot.gd: DO_CRISTALIZADOR`): dois anéis, botas (+15% de passo), colar (magia à noite) e núcleo (duplicata com a vida em 50%). 12 espaços.
 - Ressonância com 11 lendárias: `leao.gd` (o Jin fica no CENTRO do leão: corpo atrás, véu na frente), `onda_leao.gdshader`. Teste: 5 toques no retrato do Jin (`Loot.teste_leao`; tirar depois de aprovado).
 - Conjunto da mesma cor: 11 peças épicas/lendárias -> `Loot.tema()` (cor do conjunto `cj` com mais peças); `jin_shade.gdshader: pinta_tema`, `roupa.gd: _pinta`.
@@ -188,7 +188,7 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Desmaio: acorda EM PÉ no tapete, de olhos fechados (`tools/arte_olhos.py`), e abre coçando a cabeça. O quadro sentado saiu.
 - Faltam lendárias: elmo, armadura, manto, varinha e grimório. Teste: `--leaotest=pasta` (LUZ=night para a noite).
 
-## 0.9.71 (código 80): Luvas e Ombreira de Âmbar, raridades, cajado e Ignis teleguiado (arte aprovada; versão aguarda aprovação)
+## 0.9.71 (código 80): Luvas e Ombreira de Âmbar, raridades, cajado e Ignis teleguiado (arte aprovada; aprovado)
 - Arte: `tools/ambar_pose.py` (acha mãos, braceletes e ombreira), `ambar_pinta.py` (pinta por cima do desenho do próprio Jin), `arte_ambar.py`
   (~9 min; `pontos` refaz só os pontos de luz) -> `assets/jin/ambar_*.webp` e `data/ambar.json`. No jogo: `scripts/roupa.gd`. Cajado: `tools/arte_cajado.py`.
 - Raridades (`loot.gd`: q = c, a, e, l): só as peças do Besouro são épicas ou lendárias; 25% de lendária por peça, certa no 3º Besouro sem sorte
@@ -201,14 +201,14 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
   e de onde caem. A arte do leão vem de prompt para o Gemini.
 - Próximo: drops do Cristalizador de Gel; depois o andar dos quartos da Torre.
 
-## 0.9.70 — caminhar e luz dos veios do Besouro de Âmbar (aguarda aprovação)
+## 0.9.70 — caminhar e luz dos veios do Besouro de Âmbar (aprovado)
 - `tools/arte_besouro.py` recorta as pernas do quadro parado e refaz caminhar (8 quadros), respiração, tonto e queda nas 8 direções: `besouro_r8/r16.png`; e a luz dos veios `assets/boss/emit_r0/r8/r16.png` (metade do tamanho, `veios.gdshader`).
 - `boss.gd`: `_anda` (o quadro segue o chão andado, `PASSADA`), `_vira` (vira aos poucos e só troca de direção bem depois do meio), contorna pedras quando fica preso. Teste: `-- --besourotest=pasta` (LUZ=night).
 - Nos shaders de canvas, `COLOR` no `fragment()` já vem multiplicado pela textura: usar a cor do `vertex()` (era o que escurecia o gel do chefe da caverna).
 - O Jin Feral certo é o de `assets/feral/v510/` (o de `feralSk*.png`, ruivo e magro, é antigo: o Samuel reprovou). `feral.skv_tex(..., ja)` espera a folha certa carregar em vez de mostrar a antiga (entra na próxima versão).
 - Próximo: drops do Besouro (Luvas de Âmbar: 3 golpes dos Punhos Escaldantes petrificam e atordoam; Ombreira de Âmbar: defesa física e mágica), as duas visíveis no Jin; arte vem do Gemini. Depois, drops do Cristalizador de Gel.
 
-## 0.9.69 — chefe da Caverna dos Cristais (aguarda aprovação)
+## 0.9.69 — chefe da Caverna dos Cristais (aprovado)
 - `scripts/chefe_cristal.gd` (ChefeCristal, dentro de `Gelo.chefe`): boneco articulado com as peças de `assets/boss/cristal/`, cortadas das duas imagens do Samuel por `tools/arte_chefe_cristal.py` (origem em `tools/chefe/`). Nome dado pelo Samuel: Cristalizador de Gel (`NOME`).
 - Só à noite: perto do poço a água treme, ele sai e salta para o chão; as slimes da caverna somem. Vencido, volta depois de 30 minutos (`VOLTA`, `user://chefe_cristal.json`).
 - Golpes: pinça, martelo, leque, salto; casca a cada quarto de vida (12% do dano) e depois núcleo exposto (170%); furioso abaixo de 35%.
@@ -315,3 +315,4 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Vigor = 20 s com +25% de velocidade e dano (não há barra de vigor; talvez num modo difícil).
 - Ícones: `tools/arte_loja.py`. Teste: `--lojatest=pasta` (LUZ=night para a noite).
 - 0.9.75: a moeda gira de verdade: vídeo do Gemini `tools/loja/moeda_giro.mp4` -> `tools/arte_moeda.py` -> `moeda_giro.png` (32 quadros de mesmo ângulo) e `moeda_giro_p.png` (luz da noite); `Loot.giro`, `InvUi.moeda`.
+- Tirar na próxima versão: os 5 toques no retrato do Jin que ligam a Ressonância do Leão (só para teste, `Loot.teste_leao`).
