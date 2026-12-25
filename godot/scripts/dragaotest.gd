@@ -43,18 +43,13 @@ func _corre() -> void:
 	hud._drag_btn.pressed.emit()
 	await _dorme(0.3)
 	await _fala()
-	_ok(D.estado == "voo", "o voo começou")
-	for k in 5:
-		await _dorme(0.98)
-		await _foto("01_voo_%d" % k)
-	await _ate("vem")
-	for k in 6:
-		await _dorme(0.62)
-		await _foto("02_vem_%d" % k)
-	await _ate("sobe")
-	for k in 4:
-		await _dorme(0.3)
-		await _foto("03_sobe_%d" % k)
+	_ok(D.estado == "chega", "a chegada começou")
+	var ck := 0
+	while D.estado == "chega":
+		await get_tree().process_frame
+		if D.te >= 0.9 + ck * (0.2 if OS.get_environment("PASSO") == "" else float(OS.get_environment("PASSO"))):
+			await _foto("03_chega_%02d" % ck)
+			ck += 1
 	await _ate("rugido")
 	await _dorme(1.5)
 	await _foto("04_rugido")
@@ -64,6 +59,20 @@ func _corre() -> void:
 	_ok(D.estado == "luta" and not jin.special, "a luta começou")
 	var v: Vitals = hud.vitals
 	v.v.hp = v.mx.hp
+	if OS.get_environment("SO") != "":                       # SO=6,8 filma só esses golpes (índices de ORDEM), 15 quadros por segundo
+		for n in OS.get_environment("SO").split(","):
+			D._n = int(n)
+			D.golpe = ""
+			D._pausa = 0.05
+			var i := 0
+			while D._n == int(n):
+				await get_tree().process_frame
+				_so_vida(v)
+				await _foto("f%02d_%03d" % [int(n), i])
+				i += 1
+		print("FIM erros=%d" % erros)
+		get_tree().quit()
+		return
 	var vistos := {}
 	var fps := 0.0
 	var pq := 0
@@ -116,9 +125,10 @@ func _corre() -> void:
 	await _ate("adeus")
 	await _dorme(0.4)
 	await _fala()
-	for k in 13:
-		await _dorme(0.55)
-		await _foto("13_parte_%d" % k)
+	await _ate("parte")
+	for k in 22:
+		await _dorme(0.25)
+		await _foto("13_parte_%02d" % k)
 	_ok(await _ate(""), "acabou")
 	await _dorme(0.6)
 	_ok(absf(jin._cam.zoom.x - z) < 0.01 and hud.visible and not jin.special, "a câmera e os botões voltaram")

@@ -371,3 +371,41 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Nome novo: **Labareda do Dragão** (chave no save continua `cachecolfogo`). +9 AGI, esquiva +8%, aquece o Jin.
 - Dano dos monstros de gelo -30% (`Loot.ANTIGELO`, em `Levels.dmg_in`).
 - `Loot.aquecido()`: hoje tira a lentidão de gelo (`player.frio`) e a aura acende (`Cachecol.calor`). Dias de geada/temperatura baixa e congelamento total AINDA NÃO EXISTEM no jogo: quando forem criados, têm que perguntar `Loot.aquecido()`. O clima real já traz a temperatura (`Weather.extra.temp`) e os códigos de neve.
+
+## 0.9.85 (code 94): Redemoinho de fogo na chegada e na despedida (25/12, APROVADA, com ajustes finos do Dragão para depois)
+- Pedido do Samuel: o Dragão surge de um redemoinho de fogo que gira (como um spawn) e some do mesmo jeito no final. O voo de longe e o pular a chegada com um toque saíram (era o que fazia ele brotar do nada).
+- `tools/arte_vortice.py` -> `data/vortice.bin/json`: partículas em 3D com o fogo de `fogo_real`; folha com chamas de trás (em cima) e da frente (embaixo). Tocado por um segundo `Filme` (`vort`), relógio `_gv`.
+- Chegada ("chega") e despedida ("parte") usam só o v6, sem emenda (na despedida, ao contrário). Filme novo "levanta": sai da reverência antes de decolar.
+- O golpe das bolas de fogo saiu: ele entortava a cabeça e o pescoço por código (cena "varre"), e o Samuel reprovou. Sopro só com o vídeo (v3). NÃO voltar a deformar o dragão por código.
+- Luz da noite: a ponta das asas abaixo da beirada, dos lados da colina, agora também é iluminada (`COLINA`).
+- O vídeo do Dragão passando ao fundo não é mais necessário para a chegada; só serviria para a rasante, que ainda usa `voo_lado.png`.
+
+## 0.9.84 (code 93): Dragão só em vídeo, contínuo (25/12, substituída pela 0.9.85)
+- O Samuel gostou do conceito da 0.9.83, mas achou travado e com trocas estranhas. Causas: 1 em cada 4 quadros do vídeo era pulado; no ar o corpo alternava entre boneco articulado e vídeo; parado rodava a 11 quadros/s.
+- `tools/arte_dragao_filmes.py` monta cada ação como um filme contínuo (lista de imagem + lugar, 30 quadros/s, todos os quadros), com intermediários de fluxo óptico nas emendas. Todo golpe começa e termina na pose A (idle 0). Decolagem = pouso do v6 ao contrário; voo parado = ciclo de asas do v4 (209-239). Entrada antiga: /home/claude/marcas/d983 (variável ANT).
+- `tools/confere_filmes.py` mede o salto entre quadros vizinhos: rodar depois de mexer.
+- `scripts/filme.gd`: abre ~14 quadros à frente e nunca pula; se atrasar, `falta` para o relógio do golpe (até 0,5 s). Duas texturas por tamanho, escreve na que não está na tela.
+- O boneco articulado (ar.png, dragao_ar.json, `_articula`) saiu do jogo.
+- Falta: vídeo novo do Dragão passando ao fundo da direita (embaixo) para a esquerda (em cima); imagem inicial e prompt já enviados. Entra no lugar do voo desenhado (`_voo`, estado "voo") e talvez da rasante.
+
+## 0.9.83 (code 92): Dragão com os vídeos do Samuel e fogo de verdade (25/12, substituída)
+- 4 vídeos do Gemini em `tools/dragao/v3..v6.mp4`; `tools/arte_dragao_fogo.py` tira o azul e o fogo de desenho e grava as cenas `fogo_c` (sopro na colina), `fogo_v` (sopro voando) e `chega` (vem de longe e agarra a beirada; também usada em todo pouso da luta). `ver` = só a prévia em /tmp/o.png.
+- `tools/fogo_real.py`: o fogo é uma simulação de partículas (cores de fogo quente), nasce no mesmo ponto da boca do vídeo e cobre SEMPRE a mesma área do fogo original (`corpo`), para o dragão nunca ter corte ou mordida. A folha tem sobra dos lados e embaixo (OX, OY) para o fogo acabar sozinho.
+- O vídeo da colina tem o dragão maior no quadro: escala 0,88 e deslocamento (-64,5, -39), em `_do_video` e em `qc`.
+- O forno pesa na memória: os quadros vão poucos por vez (`aos_poucos`). Leva uns 8 min.
+- Para caber em 400 MB, 6 cenários grandes (catarata, caverna, salão, jardim, paisagem, torre abaixo) são importados com perda 0,95 (diferença invisível). Jin e animais continuam sem perda.
+
+## 0.9.82 (code 91): Dragão mais vivo e com ataques novos (25/12, substituída)
+
+- Pedido dele (vídeo): voo "meio estático", sombra preta em alguns quadros, cabeça varrendo com o fogo e mais ataques.
+- Sombra preta = à noite o corpo articulado perdia a luz perto da beirada, e na troca de pose a imagem antiga (`filme.velha`) ficava sem luz. Agora as duas recebem (`night_lights_draw`).
+- Voo: `_dobra` (pescoço, cabeça, cauda e patas) e `_vive` (inclina para onde vai); chegada em curva, sem sair da tela.
+- Cena "varre" (59 quadros, `tools/arte_dragao_vira.py`): cabeça da esquerda à direita; o lado direito é o pescoço espelhado sobre o corpo. Rodar de novo se `arte_dragao.py` refizer o bin. A boca de cada quadro está em `cenas.varre.boca`.
+- 12 golpes (`ORDEM`): garra, sopro, bolas, vento, chuva, alto (sopro voando), varre (sopro com ida e volta), rasante (duas passadas).
+- O botão TREINAR some durante a prova. Teste curto: `SO=1,6 --dragaotest=pasta` filma só esses golpes.
+
+## Próximos passos combinados (25/12)
+
+1. Vídeos do Gemini do dragão soprando fogo (na colina e voando, fundo azul puro; imagens iniciais em `/home/claude/envio/video-*.png`): recortar, colocar no jogo e fazer o jato do vídeo queimar o chão e ferir o Jin.
+   Também um vídeo da chegada: vem pequeno de longe e pousa na colina (`video-3-*.png`, começo e fim).
+2. Depois: **Reino Nobre** COMPLETO, a pé (pedido do Samuel; ainda não se entra no castelo). A programação ele quer conversar antes.

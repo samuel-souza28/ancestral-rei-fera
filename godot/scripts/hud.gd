@@ -250,7 +250,7 @@ func _update_train() -> void:
 	if train == null or _train_btn == null:
 		return
 	var vs := get_viewport().get_visible_rect().size
-	var can: bool = train.can_start() and not (inv and inv.is_open()) and not (talk and (talk.open or talk.news_open()))
+	var can: bool = train.can_start() and not (Dragao.current and Dragao.current.ativo()) and not (inv and inv.is_open()) and not (talk and (talk.open or talk.news_open()))
 	if _train_btn.visible != can:
 		_train_btn.visible = can
 	if can:
