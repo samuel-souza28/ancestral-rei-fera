@@ -29,6 +29,7 @@ vec3 pinta_tema(vec3 c) {
 	vec3 e, m, k;
 	if (tema == 1) { e = vec3(0.13, 0.05, 0.02); m = vec3(0.86, 0.42, 0.08); k = vec3(1.0, 0.93, 0.66); }
 	else if (tema == 2) { e = vec3(0.03, 0.07, 0.17); m = vec3(0.17, 0.55, 0.88); k = vec3(0.90, 1.0, 1.0); }
+	else if (tema == 4) { e = vec3(0.15, 0.02, 0.03); m = vec3(0.80, 0.13, 0.08); k = vec3(1.0, 0.80, 0.42); }
 	else { e = vec3(0.09, 0.03, 0.20); m = vec3(0.47, 0.24, 0.88); k = vec3(0.95, 0.88, 1.0); }
 	vec3 o = l < 0.46 ? mix(e, m, smoothstep(0.02, 0.46, l)) : mix(m, k, smoothstep(0.46, 0.95, l));
 	return mix(c, o, couro ? 0.12 : 0.92);

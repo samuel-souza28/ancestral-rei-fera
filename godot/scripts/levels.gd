@@ -234,7 +234,7 @@ func atk(kind: String) -> Dictionary:
 # dmgIn(pow, m): dano que o Jin recebe (esquiva pela AGI, redução pela VIT)
 func dmg_in(pw: float, m = null) -> int:
 	var T := totals()
-	var dodge := minf(0.4, maxf(0.0, (T.AGI - 5) * 0.012)) + (0.03 if Passivas.tem("a2") else 0.0)
+	var dodge := minf(0.4, maxf(0.0, (T.AGI - 5) * 0.012)) + (0.03 if Passivas.tem("a2") else 0.0) + (0.08 if Loot.current and Loot.current.veste("cachecolfogo") else 0.0)
 	if randf() < dodge:
 		if Passivas.current:
 			Passivas.current.esquivou()
@@ -247,6 +247,8 @@ func dmg_in(pw: float, m = null) -> int:
 	if Loot.current:                                  # gelo e magia de pedra batem na defesa mágica; o resto, na física
 		var magico: bool = m is Dictionary and (Monsters.MON_T.get(m.get("t", ""), {}).has("gelo") or m.get("st", "") in ["cast", "fury", "mag"])
 		red *= 100.0 / (100.0 + 1.5 * float(Loot.current.defesa()[1 if magico else 0]))
+		if m is Dictionary and Loot.aquecido() and Monsters.MON_T.get(m.get("t", ""), {}).has("gelo"):
+			red *= Loot.ANTIGELO                      # Labareda do Dragão: proteção contra queimadura de gelo
 	return maxi(1, int(round(base * red)))
 
 

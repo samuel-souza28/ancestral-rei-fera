@@ -377,7 +377,9 @@ func hit_player(m: Dictionary, forca := -1.0) -> void:
 	if player.special or inv > 0.0 or player.jump_z > 22.0 or not active_zone() or (Passivas.current and Passivas.current.no_ar()):
 		return
 	inv = 1.1
-	if T.has("gelo"):
+	if T.has("gelo") and Loot.aquecido():      # a Labareda derrete o gelo antes de ele pegar
+		Cachecol.calor = 1.0
+	elif T.has("gelo"):
 		player.frio = maxf(player.frio, 1.6 + 0.6 * float(T.gelo))      # o gelo deixa o Jin lento
 	var pw := float(T.pow) if forca < 0.0 else forca
 	if vitals:
@@ -591,6 +593,8 @@ func hit_arc(rng: float, half_arc: float, dmg: float, kind: String, kb: float) -
 		n += boss.rune_arc(rng, half_arc, dmg, fa)
 	if onca:
 		n += onca.jin_arc(rng, half_arc, dmg, kind)
+	if Dragao.current:
+		n += Dragao.current.arco(rng)
 	return n
 
 
@@ -599,6 +603,8 @@ func fire_hit(b: Dictionary) -> bool:
 	if boss and boss.rune_fire(b):
 		return true
 	if onca and onca.fire_hit(b):
+		return true
+	if Dragao.current and Dragao.current.bola(b):
 		return true
 	for m in list:
 		if m.dead:

@@ -47,6 +47,7 @@ var _bag_btn: TextureButton
 var talk: TalkUi
 var pocoes: PocaoBar
 var _loja_btn: Button
+var _drag_btn: Button
 
 var _acc := 0.0
 var _frames := 0
@@ -177,6 +178,12 @@ func _ready() -> void:
 	_loja_btn.visible = false
 	_loja_btn.pressed.connect(func(): if ensure_inv(): inv.open_loja())
 	_root.add_child(_loja_btn)
+	_drag_btn = talk._btn.duplicate(0)
+	_drag_btn.name = "DragaoBtn"
+	_drag_btn.text = "A Prova do Dragão"
+	_drag_btn.visible = false
+	_drag_btn.pressed.connect(func(): Dragao.current.chama())
+	_root.add_child(_drag_btn)
 
 
 # trainUI da v508: botão TREINAR com o Lobo (direita, 34% da altura) e a barra de fôlego (topo, 92 px)
@@ -385,6 +392,8 @@ func _input(event: InputEvent) -> void:
 		var e := event as InputEventScreenTouch
 		if e.pressed and talk and talk.takes(e.position):
 			return
+		if e.pressed and _drag_btn and _drag_btn.visible and _drag_btn.get_global_rect().has_point(e.position):
+			return
 		if e.pressed and _loja_btn and _loja_btn.visible and _loja_btn.get_global_rect().has_point(e.position):
 			return
 		if e.pressed and pocoes and pocoes.acerta(e.position) != "":
@@ -470,6 +479,13 @@ func _ve_loja() -> void:
 		on = main.torre.interior.perto_coruja() and visible and not talk._panels_open()
 	if _loja_btn.visible != on:
 		_loja_btn.visible = on
+	var dr: bool = Dragao.current != null and visible and Dragao.current.pode() and not talk._panels_open()
+	if _drag_btn.visible != dr:
+		_drag_btn.visible = dr
+	if dr:
+		_drag_btn.reset_size()
+		var v2 := get_viewport().get_visible_rect().size
+		_drag_btn.position = Vector2(v2.x - 14.0 - _drag_btn.size.x, roundf(v2.y * (0.22 if _train_btn.visible else 0.34)))
 	if on:
 		_loja_btn.reset_size()
 		var vs := get_viewport().get_visible_rect().size

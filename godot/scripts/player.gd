@@ -180,7 +180,7 @@ func _physics_process(dt: float) -> void:
 	if hurt_flash > 0.0:
 		hurt_flash -= dt
 	if frio > 0.0:
-		frio = maxf(0.0, frio - dt)
+		frio = maxf(0.0, frio - dt) if not Loot.aquecido() else 0.0
 	if frio > 0.0 or _azul > 0.0:
 		_azul = move_toward(_azul, 1.0 if frio > 0.0 else 0.0, dt / 0.25)
 		if not special:

@@ -42,6 +42,7 @@ void fragment() {
 	perto /= 12.0;
 	vec4 c = textureLod(TEXTURE, UV, 0.0);
 	float veio = eu * smoothstep(0.34, 0.62, c.r - c.b);
+	if (tom == 3) veio = eu * smoothstep(0.30, 0.42, c.g - c.b) * smoothstep(0.80, 0.95, c.r);      // vermelho não é veio: só a brasa e a gema
 	vec3 o;
 	if (lenda) {
 		float pulso = 0.72 + 0.28 * sin(t * 2.6 - px.y * 0.09);
@@ -56,7 +57,8 @@ void fragment() {
 		o = vec3(0.60, 0.36, 1.0) * halo * (1.0 - eu) * 0.95 * pulso;
 		o += vec3(1.0, 0.55, 0.20) * veio * 0.26 * pulso;
 	}
-	if (tom > 0) {
+	if (tom == 3) o *= vec3(1.0, 0.62, 0.45);                       // brasa do dragão
+	else if (tom > 0) {
 		float b = max(o.r, max(o.g, o.b));                          // a mesma aura na cor da peça, sem tingir a prata e o couro
 		float vivo = eu * (tom == 1 ? smoothstep(0.30, 0.62, c.b - c.r) : smoothstep(0.24, 0.55, c.b - c.g));
 		vec3 fria = tom == 1 ? mix(vec3(0.08, 0.42, 1.0), vec3(0.62, 0.95, 1.0), clamp(b, 0.0, 1.0)) : mix(vec3(0.34, 0.10, 1.0), vec3(0.84, 0.66, 1.0), clamp(b, 0.0, 1.0));

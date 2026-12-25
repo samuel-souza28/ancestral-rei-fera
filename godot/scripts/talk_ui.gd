@@ -358,11 +358,28 @@ func start() -> void:
 	_show()
 
 
+# conversa de uma cena (Prova do Dragão): não depende de estar perto do Júpiter e avisa quando termina
+var _depois: Callable
+func fala_cena(linhas: Array, depois: Callable) -> void:
+	script_lines = linhas.duplicate()
+	historia = false
+	_depois = depois
+	open = true
+	li = 0
+	_show()
+
+
 func next_line() -> void:
 	if not open:
 		return
 	li += 1
 	if li >= script_lines.size():
+		if _depois.is_valid():
+			var d := _depois
+			_depois = Callable()
+			close()
+			d.call()
+			return
 		if historia:
 			main.torre._vista["colina_conversa"] = true
 			main.torre._grava()
@@ -373,6 +390,7 @@ func next_line() -> void:
 
 func close() -> void:
 	open = false
+	_depois = Callable()
 	var j := _jup()
 	evento = ""
 	if j:
@@ -430,11 +448,11 @@ func update() -> void:
 	if j == null or _player() == null:
 		return
 	var d: float = _player().global_position.distance_to(j.position)
-	if open and d > 170.0:
+	if open and d > 170.0 and not _depois.is_valid():
 		close()
 	if open and _box.visible:
 		_lay_box()
-	var show: bool = j.near() and not (main.get("train") and main.train.busy()) and not open and not news_open() and not _panels_open() and hud != null and hud.visible
+	var show: bool = j.near() and not (Dragao.current and Dragao.current.ativo()) and not (main.get("train") and main.train.busy()) and not open and not news_open() and not _panels_open() and hud != null and hud.visible
 	if _btn.visible != show:
 		_btn.visible = show
 	if show:

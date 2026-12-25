@@ -47,6 +47,7 @@ class Topo extends Node:
 
 
 var lobo: Lobo
+var dragao: Dragao
 var _casa = null                              # onde o Júpiter estava no Bosque
 var _forca := 1.0
 var _aceso := 0.0
@@ -79,6 +80,11 @@ func monta() -> void:
 	_monta_jardim()
 	_monta_colina()
 	_monta_lobo()
+	dragao = Dragao.new()
+	dragao.name = "Dragao"
+	dragao.jd = self
+	add_child(dragao)
+	it.main.night_lights.providers.append(dragao)
 
 
 func _planta(s: String, lista: Array) -> void:
@@ -282,6 +288,8 @@ func _monta_lobo() -> void:
 # entrou ou saiu de uma sala: o Júpiter vai para o alto da colina e volta para o Bosque depois
 func troca(s: String) -> void:
 	var j: Jupiter = it.main.jupiter
+	if dragao:
+		dragao.larga()
 	if lobo:
 		lobo.visible = false
 	if j == null:
@@ -311,12 +319,19 @@ func corpo(px: float, py: float) -> bool:
 
 func _personagens(q: Vector2, dt: float, view: Rect2) -> void:
 	var j: Jupiter = it.main.jupiter
-	var alvo := Interior.mundo("colina", JUPITER)
+	var alvo := Interior.mundo("colina", Dragao.JUP if dragao.ativo() and dragao.estado != "chamada" else JUPITER)
 	if j and j.position != alvo:              # um jogo salvo aqui pode ter recolocado o Júpiter no Bosque
-		_casa = j.position
+		if j.position.distance_to(Interior.COLINA) > 3000.0:
+			_casa = j.position
 		j.position = alvo
 	if j:
 		j.update()
+	if dragao.ativo():
+		_mat.set_shader_parameter("forca", _forca)
+		_mat_luz.set_shader_parameter("forca", _forca)
+		_petalas.colina.speed_scale = _forca
+		_forca = lerpf(_forca, 1.0, 1.0 - exp(-dt * 0.9))
+		return
 	if lobo.state != "absent" or q.y < 1010.0:
 		lobo.update(dt, view)
 	it.main.train.com(lobo)
@@ -511,6 +526,8 @@ func barra(s: String, q: Vector2) -> bool:
 		if Interior._seg(q, SOBE[0], SOBE[1]) < 34.0:
 			return false
 		return not Geometry2D.is_point_in_polygon(q, PackedVector2Array(GRAMA))
+	if dragao and dragao.lutando() and q.y > 1000.0:   # a prova é lá no alto
+		return true
 	if q.y > 1428.0:
 		return not (q.x > 170.0 and q.x < 470.0)
 	if absf(q.x - 1298.0) < 74.0 and q.y > 985.0 and q.y < 1190.0:                    # degraus
@@ -573,6 +590,7 @@ func update(view: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 		var talk = it.main.hud_node.talk         # na conversa a câmera desce: os dois aparecem acima da caixa de texto
 		_fala = lerpf(_fala, 1.0 if talk and talk.open else 0.0, 1.0 - exp(-dt * 2.4))
 		it.player.cam_extra = Vector2(0, lerpf(-128.0 * _olha, 2.0, _fala))
+		dragao.update(view, dt)
 		for i in _escuras.size():
 			var f: Sprite2D = _escuras[i]
 			var larg := f.texture.get_width() * f.scale.x

@@ -271,6 +271,26 @@ func _ready() -> void:
 		pior = maxi(pior, sem)
 	_ok(pior <= 2 and n.e > n.l, "1500 Besouros: %d épicas, %d lendárias, no máximo %d seguidos sem lendária" % [n.e, n.l, pior])
 	DirAccess.remove_absolute(Loot.SORTE_FILE)
+	# a sorte não apaga a marca do chefe vencido, e arquivo estragado não tira a garantia
+	var antes := FileAccess.get_file_as_string(Besouro.SAVE) if FileAccess.file_exists(Besouro.SAVE) else ""
+	Besouro.current._set_beaten("teste")
+	var fs := FileAccess.open(Loot.SORTE_FILE, FileAccess.WRITE)
+	fs.store_string("-1798148965")
+	fs.close()
+	var pior2 := 0
+	sem = 0
+	for i in 60:
+		L.reset()
+		L.do_besouro(0, 0)
+		sem = 0 if L.drops.any(func(q): return q.q == "l") else sem + 1
+		pior2 = maxi(pior2, sem)
+	var jb = JSON.parse_string(FileAccess.get_file_as_string(Besouro.SAVE))
+	_ok(jb is Dictionary and jb.get("id") == "teste" and pior2 <= 2, "chefe vencido continua marcado; garantia com arquivo estragado: %d" % pior2)
+	DirAccess.remove_absolute(Loot.SORTE_FILE)
+	Besouro.current._set_beaten("")
+	if antes != "":
+		var fb := FileAccess.open(Besouro.SAVE, FileAccess.WRITE)
+		fb.store_string(antes)
 	L.reset()
 	print("FIM erros=", erros)
 	get_tree().quit()

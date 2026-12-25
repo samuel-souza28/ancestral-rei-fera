@@ -1172,20 +1172,9 @@ func _radar(r: Rect2) -> void:
 		_text(root, ATR_K[i], Vector2(p.x - float(lw[i]) / 2.0, _base(p.y - LH / 2.0, LH, 10, bold)), 10, Color("#f1d58b"), HORIZONTAL_ALIGNMENT_LEFT, -1, bold)
 
 
-var _toques := 0
-var _toque_t := -9.0
 func _atr_action(id: String) -> void:
 	if id == "arvore":
 		abre_arvore()
-		return
-	if id == "retrato":                              # teste: 5 toques seguidos ligam ou desligam a Ressonância do Leão
-		_toques = _toques + 1 if _clock - _toque_t < 1.2 else 1
-		_toque_t = _clock
-		if _toques >= 5:
-			_toques = 0
-			Loot.teste_leao = not Loot.teste_leao
-			_eq_msg = "Teste da Ressonância do Leão: " + ("ligado" if Loot.teste_leao else "desligado")
-			eq_sel = "_msg"
 		return
 	if id.begins_with("atab_"):
 		atr_tab = id.substr(5)

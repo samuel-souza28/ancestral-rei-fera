@@ -315,4 +315,59 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Vigor = 20 s com +25% de velocidade e dano (não há barra de vigor; talvez num modo difícil).
 - Ícones: `tools/arte_loja.py`. Teste: `--lojatest=pasta` (LUZ=night para a noite).
 - 0.9.75: a moeda gira de verdade: vídeo do Gemini `tools/loja/moeda_giro.mp4` -> `tools/arte_moeda.py` -> `moeda_giro.png` (32 quadros de mesmo ângulo) e `moeda_giro_p.png` (luz da noite); `Loot.giro`, `InvUi.moeda`.
-- Tirar na próxima versão: os 5 toques no retrato do Jin que ligam a Ressonância do Leão (só para teste, `Loot.teste_leao`).
+
+## 0.9.76 — A Prova do Dragão, na colina de Gaia (aguardando aprovação)
+- `scripts/dragao.gd` (cena e luta), `scripts/filme.gd` (quadros webp abertos em segundo plano), `tools/arte_dragao.py` (vídeos do Gemini -> `data/dragao.bin/json`, folhas de voo, chama, escama). Arte original em `tools/dragao/`.
+- Botão "A Prova do Dragão" perto do Júpiter, com o Sangue Feral desperto. Voo pelo Reino Nobre -> beirada -> conversa -> 8 golpes (garra: pular a onda; sopro: sair da faixa; vento: correr contra) -> chama âmbar -> primeiro golpe fere -> respeito -> 5 escamas -> vai embora. Ninguém vence nem perde: com pouca vida o Júpiter levanta o Jin.
+- As escamas ficam em `torre._vista["escamas_dragao"]`. Falta: ícones e efeitos das 5 peças lendárias (elmo, armadura, manto, varinha, grimório) e entregá-las a quem já tem a marca.
+- Medalhão vai para o canto durante a prova. Saiu o atalho de teste dos 5 toques no retrato (`Loot.teste_leao` continua só para os testes).
+- Teste: `--dragaotest=pasta` (LUZ=night para a noite).
+- APK: depois de exportar, rodar `python3 tools/apk_enxuga.py build/X.apk <keystore> <arquivo da senha> reifera` (comprime sem perda as folhas ETC2 do Jin parado, -51 MB; o envio aceita até 400 MB).
+
+## 0.9.77 — O voo do Dragão e as cinco peças lendárias (aguardando aprovação)
+- Voo articulado (asas, pescoço e cauda em malha): `tools/arte_dragao_voo.py` -> `assets/dragao/ar.png`, `data/dragao_ar.json`; `dragao.gd: _articula/_decola/_pouso`. Asas completas, garra inteira e patas sem sombra.
+- As escamas viram cinco peças só lendárias (`Loot.DO_DRAGAO`, `cj` "dragao", tema 4 = vermelho): cachecol (no lugar do elmo; esquiva +8%), peitoral (−15% dano), manto (mana +40%), varinha (fogo +25%), grimório (−20% de mana).
+  Quem já tinha as escamas (0.9.76) recebe as peças ao entrar na colina (`_vista["pecas_dragao"]`).
+- Cachecol no Jin: `tools/arte_cachecol.py` (volta do pescoço, atlas + âncoras em `data/dragao_jin.json`) e `scripts/cachecol.gd` (as pontas são pano simulado: vento, corrida, golpe das asas do dragão).
+- Falta: o peitoral no corpo do Jin (Gemini pinta por cima das folhas do Jin, como nas botas).
+- Teste: `--fogotest=pasta`. Depois de exportar, rodar `tools/apk_enxuga.py` (o envio aceita até 400 MiB).
+
+## 0.9.78 — Peitoral do Dragão no corpo do Jin, por código (aguardando aprovação)
+- O Samuel preferiu por código (como luvas e ombreira), não pelo Gemini. `tools/arte_peitoral.py` -> `assets/jin/dragao_peitoral.webp`, `data/dragao_peitoral.json` (~2,5 min): acha o tronco em cada quadro (gola, fivela, braços), dá a volta nele como cilindro e talha escamas, placas, veios, gema e frisos. A túnica azul vira pano vinho.
+- Desmaio (`feral.png`): gola e fivela marcadas à mão na tabela `CAI`. Modos: `seg`, `perto`, `todas`.
+- Conferência: restos de azul e saltos entre quadros (4 de 1708, todos em cast_idle, sob o cajado). Aura do peitoral a 55% e, no tom 3, só brasa e gema brilham (`aura_ambar.gdshader`).
+- **0.9.78 NÃO aprovada** (24/12): o Samuel circulou defeitos do peitoral (decote, cavas, couro escuro do flanco que parece buraco, restos cinza). Novo caminho: manequim de cores feito pelo Gemini sobre as poses do Jin; começar pelo PARADO, depois andar, correr, pulo.
+  Folhas enviadas em `tools/manequim/manequim-parado-1.png` (quadro 0) e `-2.png` (quadro 56): 4x2 células de 512 = 256 px da folha em 2x, direções 4 5 6 7 / 0 1 2 3, recorte centrado em (meio do contorno, pé - 116).
+- 24/12, 16h19: o Samuel mandou parar o peitoral por código (`tools/peitoral_manequim.py`, encaixe do manequim ~98%) e quer que o GEMINI pinte o peitoral. Enviadas `tools/manequim/jin-parado-1.png` (direções 4 5 / 6 7) e `-2.png` (0 1 / 2 3): 2x2 células de 1024 = 256 px da folha em 4x, recorte centrado em (meio do contorno, pé - 116). Depois: recortar o peitoral com as máscaras do manequim e levar para os 120 quadros com `quadro()`.
+- 24/12: o Gemini devolveu o peitoral pintado no Jin em pé (`tools/manequim/peitoral-parado-1.jpg`, `-2.jpg`), ótimo. `tools/peitoral_gemini.py` encaixa (ECC ~0,98), recorta com o manequim e veste. Coçando a cabeça tem partes que o braço escondia: pedidas ao Gemini as folhas `jin-cabeca-1.png` e `-2.png` (quadro 56, mesmo formato 2x2).
+
+
+## 0.9.79 — Sem sprite de peitoral no corpo do Jin (aguardando aprovação)
+- 24/12: o Samuel REPROVOU todas as versões do peitoral vestido (por código, Gemini com emenda e Gemini sem os braços) e mandou RETIRAR o sprite do jogo. O Peitoral do Dragão fica só como ícone e equipamento (`peitoralfogo`: -15% de dano). Não desenhar de novo sem ele pedir.
+- Defeito antigo (desde a 0.9.75) corrigido: a sorte do Besouro e o "chefe vencido" (`boss.gd: SAVE`) gravavam no mesmo `besouro.json`. A sorte agora fica em `besouro_sorte.json`, limitada a 0..2. Teste no `--ambartest`.
+- `--leaotest` de dia usa a hora real: ao anoitecer o "Colar: magia" acusa valor entre 1.0 e 1.25; não é defeito.
+- `Roupa.PECAS` não tem mais "peitoral"; saíram `dragao_peitoral.webp/.json`. O cachecol, as luvas, a ombreira, as botas e o colar continuam aparecendo. Ferramentas e artes guardadas fora do repositório, em `/home/claude/guardado-peitoral`.
+
+## 0.9.80 — Cachecol do Dragão de fogo (substituído pela 0.9.81)
+- Volta do pescoço DESENHADA em cima do pescoço, quadro a quadro (`tools/cachecol_pescoco.py`): `LIN` = beirada de cima (anda com o queixo) e de baixo (anda com o tronco), traçadas à mão por direção. Colar uma imagem pronta (Gemini ou 3D, `tools/cachecol3d.py`) foi REPROVADO: ficava estranho de lado e correndo. SEM garra (pedido do Samuel).
+- `tools/arte_cachecol.py`: atlas de todas as animações; `beirada()` = contorno escuro contínuo onde a cabeça encosta no pano (ajuste fino marcado por ele); `rosto()`, `topos()`, `base_de()` seguem queixo e tronco; `tools/dragao/pescoco_parado.json` = tronco medido no parado. Jin caído não tem cachecol. A ponta é `cachecol3d.tira()`.
+- `scripts/cachecol.gd`: pontas longas com física de pano, chamas baixas (`cachecol_chama.gdshader`), brasas e cinzas. `cachecol_pano.gdshader` = material do Jin + brasa nos veios + consumo (`vida`).
+- Desmaio com o cachecol: fase nova "apaga" (1,75 s, o Jin DE PÉ, o pano queima da franja ao pescoço e vira cinza), depois cai; em "acorda" (de pé) volta numa labareda mansa (`cachecol_labareda.gdshader`). Sem o cachecol, nada muda.
+- Filmar: `--cachetest=pasta` com `--fixed-fps 24` (CURTO=1 para poucas direções). O ícone da mochila ainda tem a garra.
+- `--chefetest` com o cachecol vestido pode acusar "pinça acerta": é a esquiva de +8%.
+
+## Histórico (24/12, noite) — ajustes finos do cachecol, depois da 0.9.80
+- O Samuel riscou as folhas 1 a 4 (`/home/claude/marcas/m1..m4.jpg`). Riscos aplicados em `cachecol_pescoco.RISCO` (beirada de cima por direção, uma linha só; a cabeça não corta mais o pano em parado/andar/correr/magia: `livre` em `arte_cachecol.pinta`).
+- Esperando os riscos dele nas imagens SEM cachecol: idle_1 (0 e 56), idle_5 (56), pulo (d 5,6,7,1,2,3, quadro d*4+1) e habilidades do Feral. Geometria para ler os riscos: `/home/claude/marcas/geometria.json` (escala s, cordão L no centro x e 52% da altura; imagens individuais têm 100 px de título em cima).
+- O atlas do jogo ainda NÃO foi refeito com isso; falta rodar `python3 tools/arte_cachecol.py`, testar e gerar a 0.9.81.
+
+## 0.9.81 (code 90): Labareda do Dragão, a aura em forma de cachecol (APROVADO em 25/12)
+
+- Samuel decidiu: o cachecol é uma AURA transparente de fogo e luz em forma de cachecol, por código e efeitos (não quis a pintura cheia do Gemini; ela está em `/home/claude/marcas/fogo-pintado`).
+- `scripts/cachecol_fogo.gdshader`: véu macio, 4 fios de luz que se cruzam e correm, bordas de chama, halo no pescoço. Vale para a volta (`ponta=false`) e para as duas pontas (`ponta=true`). Na duplicata de cristal a chama é gelada (tema 2).
+- `tools/cachecol_fogo.py` gera o caminho por direção (`cachecol_fogo_volta.png`: u, altura, halo, força), a partir dos riscos dele (`VOLTA`), um pouco maior que eles. `tools/arte_cachecol.py` gera o recorte por quadro: cabelo, juba, ombreira, mãos e rosto sempre na frente. `data/dragao_jin.json` ganhou "anel" (âncora, direção, escala).
+- Não usa mais: pano pintado (`cachecol_pano.gdshader`, `cachecol_ponta.png`).
+- Ícone: MEDALHÃO de ouro velho com a escama do dragão esculpida (arte do Samuel, `tools/dragao/medalhao.png`, recorte em `tools/arte_medalhao.py`). Ao equipar, a Labareda acende no pescoço.
+- Nome novo: **Labareda do Dragão** (chave no save continua `cachecolfogo`). +9 AGI, esquiva +8%, aquece o Jin.
+- Dano dos monstros de gelo -30% (`Loot.ANTIGELO`, em `Levels.dmg_in`).
+- `Loot.aquecido()`: hoje tira a lentidão de gelo (`player.frio`) e a aura acende (`Cachecol.calor`). Dias de geada/temperatura baixa e congelamento total AINDA NÃO EXISTEM no jogo: quando forem criados, têm que perguntar `Loot.aquecido()`. O clima real já traz a temperatura (`Weather.extra.temp`) e os códigos de neve.

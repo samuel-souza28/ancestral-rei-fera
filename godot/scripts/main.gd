@@ -604,6 +604,18 @@ func _ready() -> void:
 			var stt: Node = load("res://scripts/stuttertest.gd").new()
 			stt.out = a.substr(14)
 			add_child(stt)
+		elif a.begins_with("--cachetest="):
+			var cct: Node = load("res://scripts/cachetest.gd").new()
+			cct.dir = a.trim_prefix("--cachetest=")
+			add_child(cct)
+		elif a.begins_with("--fogotest="):
+			var fgt: Node = load("res://scripts/fogotest.gd").new()
+			fgt.dir = a.trim_prefix("--fogotest=")
+			add_child(fgt)
+		elif a.begins_with("--dragaotest="):
+			var drt: Node = load("res://scripts/dragaotest.gd").new()
+			drt.out = a.trim_prefix("--dragaotest=")
+			add_child(drt)
 		elif a.begins_with("--lojatest="):
 			var lt: Node = load("res://scripts/lojatest.gd").new()
 			lt.out = a.trim_prefix("--lojatest=")

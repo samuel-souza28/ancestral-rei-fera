@@ -7,6 +7,7 @@ extends Node
 const ACORDA := ["salao", Vector2(672, 492)]      # sala e ponto na arte dela
 const FOLHA := "res://assets/feral/feral.png"     # 8 direções × 8 quadros: 0-3 cai; os outros não entram aqui
 const CAI := 1.9
+const APAGA := 1.75             # com a Labareda do Dragão, ele só cai depois que o pano vira cinza
 const ESCURO := 3.3
 const PARADO := "res://assets/jin/idle_4.webp"      # o parado de frente: 36-83 é ele coçando a cabeça
 const QPS := 12.0
@@ -19,7 +20,7 @@ const VIDA := 0.6
 var main: Node
 var player: Node2D
 var vitals: Vitals
-var fase := ""                   # "", cai, escuro, dorme, acorda
+var fase := ""                   # "", apaga (de pé, o cachecol se consome), cai, escuro, dorme, acorda
 var t := 0.0
 var _folha: Texture2D
 var _parado: Texture2D
@@ -34,6 +35,7 @@ func _process(dt: float) -> void:
 	if player == null or vitals == null:
 		return
 	if fase == "":
+		Cachecol.inteiro()
 		if vitals.v.hp <= 0.0 and not vitals.fighting_train and not player.special and player.skill == null and player.dash == null and player.jump_z <= 0.0 and player.jump_v <= 0.0:
 			_cai()
 		return
@@ -41,12 +43,19 @@ func _process(dt: float) -> void:
 	player.special = true
 	vitals.last_hit = vitals.clock           # nada de vida voltando no escuro
 	match fase:
+		"apaga":
+			Cachecol.consome(t)
+			if t >= APAGA:
+				_vai("cai")
+				_som()
 		"cai":
+			Cachecol.some()
 			_preto.color.a = smoothstep(0.9, CAI, t)
 			if t >= CAI:
 				_vai("escuro")
 				_leva()
 		"escuro":
+			Cachecol.some()
 			_preto.color.a = 1.0
 			_msg.modulate.a = smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(ESCURO - 0.7, ESCURO - 0.1, t))
 			if t >= ESCURO:
@@ -56,6 +65,7 @@ func _process(dt: float) -> void:
 			if t >= DORME:
 				_vai("acorda")
 		"acorda":
+			Cachecol.renasce(t)
 			_preto.color.a = 0.0
 			if t >= (FIM - COCA) / QPS:
 				_levanta()
@@ -68,7 +78,7 @@ func _vai(f: String) -> void:
 
 
 func _cai() -> void:
-	_vai("cai")
+	_vai("apaga" if Loot.current and Loot.current.veste("cachecolfogo") else "cai")
 	if _folha == null:
 		_folha = load(FOLHA)
 	player.special = true
@@ -95,6 +105,11 @@ func _cai() -> void:
 	_msg.add_theme_color_override("font_color", Color(0.96, 0.84, 0.58))
 	_msg.modulate.a = 0.0
 	_tela.add_child(_msg)
+	if fase == "cai":
+		_som()
+
+
+func _som() -> void:
 	if GameAudio.current:
 		GameAudio.current.tone(240, 70, 0.9, 0.06, "sine")
 		get_tree().create_timer(0.62).timeout.connect(func():
@@ -163,7 +178,9 @@ func pose():
 		return null
 	if fase in ["dorme", "acorda"]:
 		return {"tex": _parado, "cols": 12, "rows": 10, "frame": _quadro(), "k": 1.0, "jin": true}
-	var c := 3
+	var c := 0
+	if fase in ["escuro", "cai"]:
+		c = 3
 	if fase == "cai":
 		c = 0 if t < 0.12 else (1 if t < 0.32 else (2 if t < 0.75 else 3))
 	return {"tex": _folha, "cols": 8, "rows": 8, "frame": int(player.dir) * 8 + c, "k": 1.0}

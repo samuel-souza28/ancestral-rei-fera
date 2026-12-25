@@ -27,7 +27,7 @@ func _process(dt: float) -> void:
 	if v.hp < mx.hp and clock - last_hit > HP_DELAY - (2.0 if Passivas.tem("f6") else 0.0):
 		v.hp = minf(mx.hp, v.hp + HP_REGEN * mx.hp / 100.0 * dt)
 	if v.mp < mx.mp:
-		v.mp = minf(mx.mp, v.mp + MP_REGEN * mx.mp / 100.0 * dt * (Passivas.current.mana_volta() if Passivas.current else 1.0))
+		v.mp = minf(mx.mp, v.mp + MP_REGEN * mx.mp / 100.0 * dt * (Passivas.current.mana_volta() if Passivas.current else 1.0) * (1.4 if Loot.current and Loot.current.veste("mantofogo") else 1.0))
 	for s in ["hp", "mp"]:
 		var target: float = v[s]
 		var sh: float = show[s]
@@ -55,6 +55,8 @@ func hurt(pow: float, m = null) -> int:
 		dmg = int(dmg_in.call(pow, m))
 	if Passivas.current and dmg > 0:
 		dmg = Passivas.current.recebe(dmg)
+	if dmg > 0 and Loot.current and Loot.current.veste("peitoralfogo"):
+		dmg = maxi(1, int(round(dmg * 0.85)))
 	if dmg <= 0:
 		return 0
 	v.hp = maxf(0.0, v.hp - dmg)
@@ -68,7 +70,7 @@ func hurt(pow: float, m = null) -> int:
 
 
 static func custo(k: String) -> float:
-	return roundf(float(COST.get(k, 0)) * (0.88 if Passivas.tem("m9") else 1.0))
+	return roundf(float(COST.get(k, 0)) * (0.88 if Passivas.tem("m9") else 1.0) * (0.8 if Loot.current and Loot.current.veste("grimoriofogo") else 1.0))
 
 
 func can_cast(k: String) -> bool:

@@ -58,6 +58,17 @@ const IT := {
 		"c": "", "cl": "O Jin anda e corre 15% mais rápido."},
 	"colarnoite": {"cj": "cristal", "n": "Colar da Noite", "nl": "Colar da Noite", "s": "amuleto", "at": "INT", "v": {"l": 10},
 		"c": "", "cl": "À noite: magia até +25% e +3 em tudo."},
+	# do Dragão Vermelho: as cinco escamas da Prova (só lendárias)
+	"cachecolfogo": {"cj": "dragao", "n": "Labareda do Dragão", "nl": "Labareda do Dragão", "s": "elmo", "at": "AGI", "v": {"l": 9}, "def": {"l": 6},
+		"c": "", "cl": "Esquiva +8%. Imune ao frio. Dano de gelo -30%."},
+	"peitoralfogo": {"cj": "dragao", "n": "Peitoral do Dragão", "nl": "Peitoral do Dragão", "s": "armadura", "at": "VIT", "v": {"l": 10}, "def": {"l": 16},
+		"c": "", "cl": "O Jin sofre 15% menos dano."},
+	"mantofogo": {"cj": "dragao", "n": "Manto do Dragão", "nl": "Manto do Dragão", "s": "manto", "at": "DES", "v": {"l": 8}, "def": {"l": 8},
+		"c": "", "cl": "A mana volta 40% mais rápido."},
+	"varinhafogo": {"cj": "dragao", "n": "Varinha da Brasa", "nl": "Varinha da Brasa", "s": "varinha", "at": "INT", "v": {"l": 10},
+		"c": "", "cl": "Magia de fogo +25%."},
+	"grimoriofogo": {"cj": "dragao", "n": "Grimório do Dragão", "nl": "Grimório do Dragão", "s": "grimorio", "at": "INT", "v": {"l": 8},
+		"c": "", "cl": "Habilidades gastam 20% menos mana."},
 	# poções (loja da coruja): ficam juntas num espaço só, com "n" = quantas
 	"pvida": {"n": "Poção de Vida", "s": "pocao", "at": "", "c": "Recupera metade da vida."},
 	"pmana": {"n": "Poção de Mana", "s": "pocao", "at": "", "c": "Recupera boa parte da mana."},
@@ -66,6 +77,8 @@ const IT := {
 		"c": "", "cl": "Vida em 50%: a duplicata vem ajudar."},
 }
 const DO_CRISTALIZADOR := ["anelforca", "anelcristal", "botacristal", "colarnoite", "nucleocristal"]
+const DO_DRAGAO := ["cachecolfogo", "peitoralfogo", "mantofogo", "varinhafogo", "grimoriofogo"]
+const ANTIGELO := 0.70             # Labareda do Dragão: quanto do dano de gelo ainda passa
 const RESSOA := 11                 # peças lendárias para a Ressonância do Leão (são 12 espaços)
 const RESSOA_BONUS := 5
 static var teste_leao := false     # só para testar: liga a ressonância sem as peças (tocar 5 vezes no retrato do Jin)
@@ -73,7 +86,7 @@ static var teste_leao := false     # só para testar: liga a ressonância sem as
 const COR := {"c": Color("#fff3c4"), "a": Color("#ffcf5c"), "e": Color("#c9a0ff"), "l": Color("#ffa42e")}
 const ORDEM := {"l": 0, "e": 1, "a": 2, "c": 3}
 const LENDA := 0.25                # chance de cada peça do Besouro vir lendária
-const SORTE_FILE := "user://besouro.json"
+const SORTE_FILE := "user://besouro_sorte.json"      # separado do besouro.json, que guarda o chefe vencido (boss.gd)
 const KEYS := ["elmo", "armadura", "manto", "botas", "amuleto", "varinha", "grimorio", "anelredemoinho", "aneltrancado"]
 const SLOTS := ["luvas", "ombreira", "elmo", "armadura", "manto", "botas", "amuleto", "varinha", "grimorio", "anel", "anel2", "nucleo"]
 
@@ -179,8 +192,8 @@ func lendarias() -> int:
 
 
 # conjunto da mesma cor: com 11 peças épicas ou lendárias, todas tomam a cor do conjunto com mais peças
-# (empate: o que tiver mais lendárias). 0 = cada uma na sua cor; 1 = âmbar; 2 = cristal
-const TEMAS := ["", "ambar", "cristal"]
+# (empate: o que tiver mais lendárias). 0 = cada uma na sua cor; 1 = âmbar; 2 = cristal; 4 = dragão (3 é o tom do Colar da Noite)
+const TEMAS := ["", "ambar", "cristal", "noite", "dragao"]
 func tema() -> int:
 	var tot := 0
 	var c := {}
@@ -216,6 +229,8 @@ func dano(kind: String) -> float:
 		x *= 1.20
 	if kind == "fogo" and veste("colarnoite"):
 		x *= 1.0 + 0.25 * noite()
+	if kind == "fogo" and veste("varinhafogo"):
+		x *= 1.25
 	if Pocoes.current:
 		x *= Pocoes.current.dano()
 	return x
@@ -265,6 +280,11 @@ func onde(k: String) -> String:
 	return ""
 
 
+# Labareda do Dragão: aquece o Jin. Nada de lentidão de gelo; geada, congelamento e queimadura de gelo devem perguntar aqui
+static func aquecido() -> bool:
+	return current != null and current.veste("cachecolfogo")
+
+
 func veste(k: String) -> bool:
 	return onde(k) != ""
 
@@ -287,10 +307,20 @@ func tem(k: String) -> bool:
 	return false
 
 
+# as escamas do Dragão viram cinco peças; com a mochila cheia, o resto fica no chão
+func do_dragao(x: float, y: float) -> void:
+	var i := 0
+	for k in DO_DRAGAO:
+		if not tem(k) and add_to_bag({"k": k, "q": "l"}) < 0:
+			var d = drop({"t": "besouro", "x": x - 60.0 + 30.0 * i, "y": y + 22.0}, k)
+			d.q = "l"
+		i += 1
+
+
 # o Besouro caiu: o que o Jin ainda não tem vem com certeza; repetido, às vezes
 func do_besouro(x: float, y: float) -> void:
 	derrama(x, y + 10.0, 150 + 3 * _nivel(), 14)
-	var sem := int(FileAccess.get_file_as_string(SORTE_FILE)) if FileAccess.file_exists(SORTE_FILE) else 0
+	var sem := clampi(int(FileAccess.get_file_as_string(SORTE_FILE)), 0, 2) if FileAccess.file_exists(SORTE_FILE) else 0      # arquivo estragado não tira a garantia
 	var veio := false
 	var i := 0
 	for k in ["luvaambar", "ombreiraambar"]:
