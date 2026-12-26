@@ -41,7 +41,7 @@ func _ready() -> void:
 	m.solar.set_mode("day")
 	m.torre._vista = {"mirante": true, "salao": true, "lab": true, "jardim": true, "colina": true, "colina_conversa": true, "trilha": true, "catarata": true, "caverna": true}
 	for q in [["bosque", "", Vector2(5500, 1650), "R088"], ["bosque", "", Vector2(7600, 1500), "R088"], ["torre", "", Torre.ORIGEM + Vector2(2560, 2300), "R054"], ["salao", "salao", Interior.mundo("salao", Vector2(560, 560)), "R054"], ["salao", "salao", Interior.mundo("salao", Vector2(1120, 340)), "R054"], ["lab", "lab", Interior.mundo("lab", Vector2(1500, 1000)), "R054"], ["jardim", "jardim", Interior.mundo("jardim", Vector2(671, 470)), "R054"], ["colina", "colina", Interior.mundo("colina", Vector2(1300, 900)), "R054"],
-			["catarata", "catarata", Interior.mundo("catarata", Vector2(300, 1270)), "R154"], ["catarata", "catarata", Interior.mundo("catarata", Vector2(2060, 1120)), "R154"], ["caverna", "caverna", Interior.mundo("caverna", Vector2(700, 1100)), "R154"], ["bosque", "", Vector2(1200, 900), "R088"]]:
+			["reino", "reino", Interior.REINO + Vector2(8000, 8300), "R128"], ["catarata", "catarata", Interior.mundo("catarata", Vector2(300, 1270)), "R154"], ["catarata", "catarata", Interior.mundo("catarata", Vector2(2060, 1120)), "R154"], ["caverna", "caverna", Interior.mundo("caverna", Vector2(700, 1100)), "R154"], ["bosque", "", Vector2(1200, 900), "R088"]]:
 		jin.global_position = q[2]
 		m.torre.sincroniza()
 		jin._cam.reset_smoothing()

@@ -22,6 +22,7 @@ var _ov_rects: Array = []        # [Rect2 destino (relativo ao Jin), Rect2 orige
 func _ready() -> void:
 	var data: Array = JSON.parse_string(FileAccess.open("res://data/mountains.json", FileAccess.READ).get_as_text())
 	data.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/torre_montanha.json")))   # pico da Torre
+	data.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_montanha.json")))   # colina do castelo (tools/gerar_reino_colina.py)
 	data.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/outeiro.json")))   # elevação perto de onde o Jin nasce: só níveis, a arte vai no chão (tools/rio)
 	for d in data:
 		var f := FileAccess.open("res://data/mtn_%s.bin" % d.name, FileAccess.READ)
@@ -31,6 +32,8 @@ func _ready() -> void:
 	for b in JSON.parse_string(FileAccess.open("res://data/mtn_blocos.json", FileAccess.READ).get_as_text()):
 		_arte[Vector2i(int(b[0]), int(b[1]))] = true
 	for b in JSON.parse_string(FileAccess.get_file_as_string("res://data/torre_blocos.json")):
+		_arte[Vector2i(int(b[0]), int(b[1]))] = true
+	for b in JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_blocos.json")):
 		_arte[Vector2i(int(b[0]), int(b[1]))] = true
 	_ov = Node2D.new()
 	_ov.name = "PedraDaMontanha"

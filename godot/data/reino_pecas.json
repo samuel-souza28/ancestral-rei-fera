@@ -1,0 +1,822 @@
+{
+"bandeira_flamula": [
+265,
+305
+],
+"bandeira_mastro": [
+255,
+589
+],
+"bandeira_parede": [
+233,
+522
+],
+"bandeira_real": [
+294,
+517
+],
+"bandeira_rua": [
+219,
+570
+],
+"bandeira_varal": [
+317,
+305
+],
+"casas_dupla_costas": [
+1285,
+1337
+],
+"casas_dupla_diagonal": [
+1340,
+1455
+],
+"casas_dupla_frente": [
+1022,
+1454
+],
+"casas_dupla_frente_b": [
+1346,
+1337
+],
+"casas_dupla_lado": [
+1255,
+1300
+],
+"casas_madeira_costas": [
+1071,
+1204
+],
+"casas_madeira_diagonal": [
+1147,
+1214
+],
+"casas_madeira_frente": [
+1106,
+1301
+],
+"casas_madeira_frente_b": [
+1082,
+1230
+],
+"casas_madeira_lado": [
+766,
+1258
+],
+"casas_palha_costas": [
+1132,
+1048
+],
+"casas_palha_diagonal": [
+1176,
+1124
+],
+"casas_palha_frente": [
+1014,
+1198
+],
+"casas_palha_frente_b": [
+1121,
+1185
+],
+"casas_palha_lado": [
+688,
+1238
+],
+"casas_telha_costas": [
+974,
+1356
+],
+"casas_telha_diagonal": [
+1139,
+1411
+],
+"casas_telha_frente": [
+934,
+1484
+],
+"casas_telha_frente_b": [
+974,
+1332
+],
+"casas_telha_lado": [
+686,
+1577
+],
+"castelo_m0": [
+509,
+470
+],
+"castelo_m1": [
+813,
+439
+],
+"castelo_m10": [
+509,
+470
+],
+"castelo_m2": [
+303,
+434
+],
+"castelo_m2b": [
+303,
+434
+],
+"castelo_m3": [
+813,
+439
+],
+"castelo_m4": [
+509,
+470
+],
+"castelo_m6": [
+509,
+470
+],
+"castelo_m7": [
+813,
+439
+],
+"castelo_m8": [
+925,
+434
+],
+"castelo_m9": [
+813,
+439
+],
+"castelo_portao": [
+628,
+687
+],
+"castelo_rei_frente": [
+2748,
+2169
+],
+"castelo_t0": [
+214,
+653
+],
+"castelo_t1": [
+214,
+653
+],
+"castelo_t10": [
+214,
+653
+],
+"castelo_t11": [
+214,
+653
+],
+"castelo_t2": [
+214,
+653
+],
+"castelo_t3": [
+214,
+653
+],
+"castelo_t4": [
+214,
+653
+],
+"castelo_t5": [
+214,
+653
+],
+"castelo_t6": [
+214,
+653
+],
+"castelo_t7": [
+214,
+653
+],
+"castelo_t8": [
+214,
+653
+],
+"castelo_t9": [
+214,
+653
+],
+"equip_alfaiate_diagonal": [
+1076,
+1385
+],
+"equip_alfaiate_frente": [
+1014,
+1525
+],
+"equip_armas_diagonal": [
+1072,
+1401
+],
+"equip_armas_frente": [
+1020,
+1530
+],
+"equip_joias_diagonal": [
+1018,
+1476
+],
+"equip_joias_frente": [
+1010,
+1577
+],
+"guilda_bar_costas": [
+1525,
+1635
+],
+"guilda_bar_diagonal": [
+1729,
+1815
+],
+"guilda_bar_frente": [
+1762,
+1623
+],
+"guilda_bar_lado": [
+1679,
+1646
+],
+"guilda_guilda_costas": [
+1672,
+1778
+],
+"guilda_guilda_diagonal": [
+1796,
+1997
+],
+"guilda_guilda_frente": [
+1652,
+1667
+],
+"guilda_guilda_lado": [
+1821,
+1781
+],
+"hera_c0": [
+400,
+240
+],
+"hera_c1": [
+260,
+180
+],
+"hera_c2": [
+520,
+160
+],
+"hera_s0": [
+380,
+540
+],
+"hera_s1": [
+300,
+400
+],
+"hera_s2": [
+480,
+340
+],
+"hera_s3": [
+240,
+570
+],
+"hera_t0": [
+140,
+460
+],
+"hera_t1": [
+168,
+340
+],
+"lojas_alquimia_costas": [
+1018,
+1292
+],
+"lojas_alquimia_diagonal": [
+1119,
+1344
+],
+"lojas_alquimia_frente": [
+1098,
+1602
+],
+"lojas_alquimia_lado": [
+1005,
+1281
+],
+"lojas_geral_costas": [
+961,
+1241
+],
+"lojas_geral_diagonal": [
+1115,
+1423
+],
+"lojas_geral_frente": [
+1096,
+1542
+],
+"lojas_geral_lado": [
+939,
+1276
+],
+"lojas_padaria_costas": [
+980,
+1338
+],
+"lojas_padaria_diagonal": [
+1048,
+1483
+],
+"lojas_padaria_frente": [
+1098,
+1514
+],
+"lojas_padaria_lado": [
+932,
+1346
+],
+"mansoes_azul_diagonal": [
+2374,
+2426
+],
+"mansoes_azul_frente": [
+1816,
+2252
+],
+"mansoes_azul_lado": [
+1829,
+2068
+],
+"mansoes_dourada_diagonal": [
+2338,
+2402
+],
+"mansoes_dourada_frente": [
+1892,
+2346
+],
+"mansoes_dourada_lado": [
+2441,
+2034
+],
+"muralha_d34": [
+524,
+929
+],
+"muralha_d59": [
+332,
+1057
+],
+"muralha_diagonal": [
+695,
+1112
+],
+"muralha_diagonal_meio": [
+695,
+1112
+],
+"muralha_escada": [
+963,
+936
+],
+"muralha_junta_16_a": [
+395,
+1232
+],
+"muralha_junta_16_b": [
+395,
+1232
+],
+"muralha_junta_16c_a": [
+395,
+1232
+],
+"muralha_junta_16c_b": [
+395,
+1232
+],
+"muralha_junta_34_a": [
+395,
+1232
+],
+"muralha_junta_34_b": [
+395,
+1232
+],
+"muralha_junta_34c_a": [
+395,
+1232
+],
+"muralha_junta_34c_b": [
+395,
+1232
+],
+"muralha_junta_59_a": [
+395,
+1232
+],
+"muralha_junta_59_b": [
+395,
+1232
+],
+"muralha_portao": [
+1517,
+1233
+],
+"muralha_reta": [
+790,
+845
+],
+"muralha_topo_p0": [
+395,
+600
+],
+"muralha_topo_p17": [
+395,
+600
+],
+"muralha_topo_p38": [
+395,
+600
+],
+"muralha_topo_p60": [
+395,
+600
+],
+"muralha_torre": [
+395,
+1232
+],
+"muralha_torre_p0": [
+395,
+1232
+],
+"muralha_torre_p17": [
+395,
+1232
+],
+"muralha_torre_p38": [
+395,
+1232
+],
+"muralha_torre_p60": [
+395,
+1232
+],
+"muro_m16": [
+2812,
+854
+],
+"muro_m34": [
+2194,
+920
+],
+"muro_m59": [
+1270,
+1122
+],
+"muro_passeio_a": [
+300,
+1737
+],
+"muro_passeio_b": [
+300,
+1502
+],
+"muro_portao": [
+1208,
+1280
+],
+"muro_quadrada": [
+500,
+1440
+],
+"muro_reta": [
+990,
+848
+],
+"muro_reta_p": [
+405,
+848
+],
+"muro_t16": [
+412,
+1256
+],
+"muro_t34": [
+412,
+1256
+],
+"muro_t59": [
+412,
+1256
+],
+"muro_torre_lisa": [
+412,
+1256
+],
+"muro_torre_n": [
+412,
+1256
+],
+"norte_escada": [
+678,
+1264
+],
+"norte_meio": [
+293,
+1071
+],
+"norte_ponta": [
+293,
+150
+],
+"norte_ponta_q": [
+293,
+150
+],
+"norte_ponta_r": [
+293,
+150
+],
+"norte_porta": [
+442,
+1834
+],
+"norte_sul": [
+299,
+1258
+],
+"oficinas_carpinteiro_costas": [
+1077,
+1211
+],
+"oficinas_carpinteiro_diagonal": [
+1103,
+1410
+],
+"oficinas_carpinteiro_frente": [
+1120,
+1399
+],
+"oficinas_carroceiro_costas": [
+1041,
+1120
+],
+"oficinas_carroceiro_diagonal": [
+1090,
+1355
+],
+"oficinas_carroceiro_frente": [
+1120,
+1275
+],
+"oficinas_ferreiro_costas": [
+1054,
+1210
+],
+"oficinas_ferreiro_diagonal": [
+1091,
+1420
+],
+"oficinas_ferreiro_frente": [
+1122,
+1437
+],
+"pe_0": [
+320,
+104
+],
+"pe_1": [
+320,
+104
+],
+"pe_2": [
+320,
+104
+],
+"pe_d": [
+320,
+104
+],
+"pe_e": [
+320,
+104
+],
+"pe_ed": [
+320,
+104
+],
+"pe_s": [
+320,
+104
+],
+"pe_t": [
+300,
+170
+],
+"pe_ts": [
+300,
+170
+],
+"praca_banco": [
+359,
+228
+],
+"praca_barraca_barro": [
+429,
+440
+],
+"praca_barraca_frutas": [
+429,
+443
+],
+"praca_barraca_peixe": [
+429,
+453
+],
+"praca_carroca": [
+395,
+297
+],
+"praca_estatua": [
+294,
+681
+],
+"praca_fonte": [
+727,
+636
+],
+"praca_poco": [
+509,
+597
+],
+"praca_poste": [
+153,
+495
+],
+"praca_quadro": [
+560,
+565
+],
+"predios_banco_costas": [
+1166,
+1348
+],
+"predios_banco_diagonal": [
+1207,
+1518
+],
+"predios_banco_frente": [
+1180,
+1412
+],
+"predios_banco_lado": [
+1150,
+1388
+],
+"predios_quartel_costas": [
+1146,
+1249
+],
+"predios_quartel_diagonal": [
+1211,
+1443
+],
+"predios_quartel_frente": [
+1168,
+1326
+],
+"predios_quartel_lado": [
+1172,
+1248
+],
+"predios_templo_costas": [
+1148,
+1814
+],
+"predios_templo_diagonal": [
+1219,
+1754
+],
+"predios_templo_frente": [
+1134,
+1989
+],
+"predios_templo_lado": [
+1186,
+1813
+],
+"ricos_azul_costas": [
+1401,
+1731
+],
+"ricos_azul_diagonal": [
+1390,
+1957
+],
+"ricos_azul_frente": [
+1286,
+1726
+],
+"ricos_azul_lado": [
+952,
+1898
+],
+"ricos_dourada_costas": [
+1280,
+1852
+],
+"ricos_dourada_diagonal": [
+1351,
+1998
+],
+"ricos_dourada_frente": [
+1277,
+1864
+],
+"ricos_dourada_lado": [
+1277,
+1847
+],
+"ricos_tijolo_costas": [
+1316,
+1772
+],
+"ricos_tijolo_diagonal": [
+1345,
+1944
+],
+"ricos_tijolo_frente": [
+1154,
+1714
+],
+"ricos_tijolo_lado": [
+866,
+1928
+],
+"rua_barril": [
+129,
+175
+],
+"rua_bueiro": [
+171,
+112
+],
+"rua_caixas": [
+196,
+182
+],
+"rua_cerca": [
+196,
+119
+],
+"rua_degraus": [
+215,
+129
+],
+"rua_feno": [
+177,
+135
+],
+"rua_grade": [
+188,
+136
+],
+"rua_lenha": [
+197,
+127
+],
+"rua_murinho": [
+196,
+103
+],
+"rua_placa": [
+131,
+213
+],
+"rua_ponte": [
+246,
+147
+],
+"rua_sacos": [
+201,
+146
+],
+"rua_varal": [
+267,
+190
+],
+"rua_vaso": [
+122,
+179
+]
+}

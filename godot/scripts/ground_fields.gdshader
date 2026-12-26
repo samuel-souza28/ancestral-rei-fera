@@ -15,6 +15,7 @@ uniform int tree_count = 0;
 uniform sampler2D river_field : filter_nearest;
 uniform bool has_river = false;
 uniform int which = 0;
+uniform float verde = 0.0;                  // mais grama e menos terra nua (Reino Nobre)
 
 #include "res://scripts/ground_common.gdshaderinc"
 
@@ -38,7 +39,7 @@ void fragment() {
 			float e = s * s * (3.0 - 2.0 * s);
 			if (e > best) best = e;
 		}
-		a = enc(biome_at(w.x, w.y)); b = enc(best);
+		a = enc(clamp(biome_at(w.x, w.y) + verde, 0.0, 1.0)); b = enc(best);
 	} else if (which == 1) {
 		a = enc((gnoise(w.x, w.y, 19.0, 3102) * 0.34 + gnoise(w.x, w.y, 57.0, 3103) * 0.20) / 0.54);
 		b = enc(gnoise(w.x, w.y, 13.0, 3105));

@@ -10,6 +10,8 @@ const LUGARES := {
 		["", Vector2(53760, 1800), "torre"], ["Portal do Bosque", Vector2(53040, 3190), "bosque"]]},
 	"catarata": {"rect": Rect2(76000, 0, 2266.88, 1275.12), "hex": 42.24, "z": 0.46, "zmax": 1.4, "nome": "Catarata de Cristal", "marcas": [
 		["Caverna dos Cristais", Vector2(76750, 534), "mina"], ["Trilha do Bosque", Vector2(76090, 1168), "bosque"], ["Clareira", Vector2(77880, 980)]]},
+	"reino": {"rect": Rect2(90112, 0, 16000, 12800), "hex": 150.0, "z": 0.12, "zmax": 0.5, "nome": "Reino Nobre", "marcas": [
+		["Castelo", Vector2(98112, 3900), "capital"], ["Guilda", Vector2(96752, 7500), "marco"], ["Praça da Fonte", Vector2(98112, 7950)], ["Bar da Cidade", Vector2(99460, 7500)], ["Ferreiro", Vector2(102112, 6500), "mina"], ["Portão", Vector2(98112, 11000), "portao"], ["Templo", Vector2(97412, 3200)], ["Banco", Vector2(98812, 3200)]]},
 	# plantas (tools/mapa_de_dentro.py): "sala" = [cy, ky], a pintura em perspectiva "deitada"; marcas na unidade da arte
 	"salao": {"rect": Rect2(-828, -760, 3000, 1500), "hex": 45.0, "z": 0.42, "zmax": 1.1, "nome": "Salão da Torre", "sala": [484.0, 2.27], "marcas": [
 		["Jardim Escondido", Vector2(672, 268), "floresta"], ["Escada do Laboratório", Vector2(1030, 370)], ["Saída", Vector2(672, 742)]]},

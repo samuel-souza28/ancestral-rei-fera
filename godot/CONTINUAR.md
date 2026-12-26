@@ -372,6 +372,14 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Dano dos monstros de gelo -30% (`Loot.ANTIGELO`, em `Levels.dmg_in`).
 - `Loot.aquecido()`: hoje tira a lentidão de gelo (`player.frio`) e a aura acende (`Cachecol.calor`). Dias de geada/temperatura baixa e congelamento total AINDA NÃO EXISTEM no jogo: quando forem criados, têm que perguntar `Loot.aquecido()`. O clima real já traz a temperatura (`Weather.extra.temp`) e os códigos de neve.
 
+## Reino Nobre a pé: plano (25/12)
+- Pedido do Samuel: casas simples, de ricos, mansões, lojas, ferreiro, oficinas, guilda, peças de estrada e rua de paralelepípedo. **Chão (gramado, terra, bordas) por código**; plantas com os sprites que o jogo já tem. É um kit para reaproveitar nas outras cidades (Uz, Thorium...).
+- As imagens vêm do Gemini (fundo magenta), com 13 pedidos numa página publicada (fonte em /home/claude/envio/reino/index.html) e a folha de estilo `tools/reino_nobre/folha_de_estilo.png` (Jin = régua; porta = 1,3 Jin = ~150 px do mundo).
+- Mesma cidade vista do mirante: muralha redonda, castelo no morro do centro (só por fora), rio a leste com ponte, portão ao sul. Praça da fonte, lojas a oeste, oficinas e ferreiro a leste, bairro nobre em volta do castelo, casas simples junto da muralha.
+- Do livro: torres douradas, bar da cidade (Lila e Bartolomeu), túneis de esgoto que saem no fosso, Guarda Real, rei Saul, Nebu, Cavaleiros de Ébano; rei David meio homem, meio leão (estátua da praça).
+- Pedido dele: cada residência e edifício também em outras posições: frente, de lado, diagonal e de costas (4 imagens; o espelho por código dá 6 direções). Os pedidos já estão na página.
+- Falta decidir com ele: como o Jin chega lá.
+
 ## 0.9.85 (code 94): Redemoinho de fogo na chegada e na despedida (25/12, APROVADA, com ajustes finos do Dragão para depois)
 - Pedido do Samuel: o Dragão surge de um redemoinho de fogo que gira (como um spawn) e some do mesmo jeito no final. O voo de longe e o pular a chegada com um toque saíram (era o que fazia ele brotar do nada).
 - `tools/arte_vortice.py` -> `data/vortice.bin/json`: partículas em 3D com o fogo de `fogo_real`; folha com chamas de trás (em cima) e da frente (embaixo). Tocado por um segundo `Filme` (`vort`), relógio `_gv`.
@@ -409,3 +417,52 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 1. Vídeos do Gemini do dragão soprando fogo (na colina e voando, fundo azul puro; imagens iniciais em `/home/claude/envio/video-*.png`): recortar, colocar no jogo e fazer o jato do vídeo queimar o chão e ferir o Jin.
    Também um vídeo da chegada: vem pequeno de longe e pousa na colina (`video-3-*.png`, começo e fim).
 2. Depois: **Reino Nobre** COMPLETO, a pé (pedido do Samuel; ainda não se entra no castelo). A programação ele quer conversar antes.
+
+### Reino Nobre: primeiras folhas (25/12)
+- Folhas do Samuel em `tools/reino_nobre/*.jpg`. `tools/arte_reino_pecas.py [folha]` recorta em `assets/reino/<família>_<peça>_<posição>.webp` (2 px por px de mundo, tamanhos em `data/reino_pecas.json`); `tools/arte_reino_chao.py` faz `rua.webp` e `terra.webp` sem emenda. `tools/reino_nobre/cena_teste.py` monta a prova parada (/tmp/cena.jpg): escala da porta com o Jin conferida.
+- Já temos: casas (4 posições + frente_b), ricos (4), mansões (frente, lado, diagonal), lojas (4), equip (frente, diagonal). Faltam: mansoes_costas, equip_lado, equip_costas e os conjuntos 8 a 13. Ao chegar família nova, pôr nomes em NOM e escala em ESC (porta = 150 de mundo).
+- Achado: prédio ao sul da rua tapa ~675 de mundo para cima; recuar da rua ou deixar translúcido quando o Jin passa atrás. `casas_telha_lado`, `ricos_azul_lado` e `ricos_dourada_lado` vieram com o telhado na mesma direção da frente; servem como parede lateral sem porta.
+
+## 0.9.92 (código 101): prédios novos do Samuel, luz janela por janela e música da noite (APROVADA em 25/12; inclui 0.9.86 a 0.9.91)
+- Artes `tools/reino_nobre/predio_07..18.jpg`. Ordem: `reino_predios.py <guias>` -> `reino_predios_arte.py <guias>` (alinha cada prédio, mantém a proporção da arte, `FAT` iguala as portas) -> `reino_luz.py` -> `reino_mapa.py` -> `reino_importa.py`. Só frente e `_lado` (empena para a rua); `arte_reino_luz.py` ficou para trás.
+- `data/reino_predios.json`: por prédio, `luz` (recorte de cada janela), `fumo`, `portas` (x e largura, para entrar depois) e `pe` (altura da parede acima da escada: fila de profundidade, sombra e colisão usam). Na cidade: `_janelas_de()`, `luz()`; cada janela acende na sua hora, 20% ficam apagadas, some atrás de copa e enfraquece com o Jin na frente. Lampião com vidro e chama (`luz/praca_poste.webp`). Tochas nas torres da muralha e do castelo.
+- Música da cidade à noite: `reinoNoiteA/B.mp3` (Moonlit Medieval Lullaby). `reinotest` SO=placa confere a troca.
+- APK: wolves, leao e passivas com perda 0,95.
+
+## 0.9.91 (código 100): portão e muro reto do Samuel em tamanho real (falta ele aprovar; inclui 0.9.86 a 0.9.90)
+- `arte_muro_6.jpg` (folha 6) -> `muro_portao`, `muro_reta`, `muro_reta_p`, `muro_torre_lisa`.
+- Pedido dele: os EDIFÍCIOS estavam cada um numa câmera; refazer todos em top-down igual à muralha. `tools/reino_3d.py` (modelo, F = 0,42), `tools/reino_predios.py <pasta>` (26 prédios e castelo em desenho, 12 folhas `guia-07` a `guia-18`, encaixe em `tools/reino_nobre/predios.json`, marca de cada prédio em /tmp/marca_pNN.png), `tools/reino_desenho.py <saida>` (planta da cidade com os desenhos, sem mexer no jogo; já troca diagonal por `_lado`, põe templo em 6300 e banco em 9700). Nada de quina nem de costas. Quando as artes chegarem: alinhar como `reino_encaixa.py`, cortar pela marca, 2 px por px de mundo, e levar para `reino_mapa.py` as trocas de `reino_desenho.py`. Refazer também as luzes das janelas (`arte_reino_luz.py`), FUMO e bandeiras presas.
+
+- Na 0.9.91 saíram da cidade todos os prédios de lado, de quina e `_b`, a casa dourada de rico (de vez, também dos desenhos) e o carroceiro (volta com a arte nova). Prédios com folga: `FOLGA`/`DES` em `poe()`; um nunca cobre o outro nem o castelo. Página do kit agora só com os 12 pedidos de prédios (gerada por script; cópia em /home/claude/marcas/kit-reino-predios.html).
+
+## 0.9.90 (código 99): acertos que o Samuel circulou (falta ele aprovar; inclui 0.9.86 a 0.9.89)
+- Topo das torres redondas estava cortado (janela de 580 px; agora 628), passeio encosta na torre quadrada, terra do pé acaba em ponta (`pe_e/d/ed`), capim só onde a grama chega na parede, hera em fatias finas (não cobre o Jin).
+- Guia 6 (`guia-6-portao`): portão da cidade, muro reto e torre em tamanho real; hoje o portão e o reto vêm da volta do castelo ampliada. Quando a arte chegar: incluir em `reino_encaixa.py` e `reino_corta.py`. A cidade inteira numa imagem só não dá: 14600 px de mundo de largura.
+
+## 0.9.89 (código 98): a muralha do Samuel no jogo, em trechos inteiros (falta ele aprovar; inclui 0.9.86 a 0.9.88)
+- Arte dele: `tools/reino_nobre/arte_muro_1..5.jpg` (1 a 4 chegaram com 1344 px ou menos; ampliadas). Ordem: `reino_guias.py <pasta>` (guia e marca de cada torre e muro) -> `reino_encaixa.py <pasta>` (alinha ao guia; sobra média de 1 a 2 px) -> `reino_corta.py` (peças `muro_*` e `castelo_*`, `data/reino_muro.json`) -> `reino_mapa.py` -> `reino_importa.py`. Os lados de 16 graus ganharam torre no meio; portão, reto e torre lisa da cidade saem da volta do castelo.
+- Natureza na muralha (pedido dele): `tools/reino_hera.py` pinta a hera (`hera_s*` sobe, `hera_c*` cai da cornija, `hera_t*` nas torres) e a transição do chão (`pe_*` terra com sombra, `pe_s`/`pe_ts` só sombra onde o capim chega na parede; tipo 'g' da cidade). Capim alto e plantas do Bosque no pé dos muros, do castelo e dos prédios: `verde()` em `reino_mapa.py`, moitas por ruído (`MOITA`). Rodar `reino_hera.py` antes de `reino_mapa.py`.
+- As peças `muralha_*` e `norte_*` antigas saíram do APK (`tools/reino_nobre/pecas`). A escadaria encostada no muro do norte saiu junto.
+- Música do Reino Nobre: `reinoA/B.mp3` (The Noble Town, takes A e B), de dia, de noite e na chuva; combate continua por cima.
+- `_ret()` da cidade usa a caixa certa dos muros compridos (`d.tam`).
+
+## 0.9.88 (código 97): encontros da muralha com as torres (falta o Samuel aprovar; inclui a 0.9.87)
+- Ele riscou: ameia do passeio encostada na torre, ameias com volume e fiada de pedra no pé da porta (curva na redonda, reta na quadrada). Peças `norte_ponta_r/q`, `muralha_topo_*` (fiada) e `muralha_junta_*_a/b` (parapeito de perto entrando no cilindro; `estica()` repete a conta de `anel()` para as ameias caírem no lugar).
+- Guias novos (pedido dele: desenho chapado como na Torre Ancestral, sem sprite): `tools/reino_guias.py <pasta>` desenha um modelo 3D (chão F = 0,42; 2,05 px por px de mundo, castelo 1,40), encaixe em `tools/reino_nobre/guias.json` (escala, origem, folha). As artes que vierem encaixam por ele; `reino_trechos.py` ficou para trás.
+- Pedidos 17 a 21: IMAGEM 1 = `guia-N` (desenho); IMAGEM 2 = `referencia-de-arte.png` (o portão dele) para volume, perspectiva e pintura. Teste dele do trecho 1 (sem profundidade): `tools/reino_nobre/trecho_1_teste.jpg`.
+
+## 0.9.87 (código 96): muralha em tamanho real (falta o Samuel aprovar; inclui a 0.9.86)
+- Arte dele em cima dos moldes: `tools/reino_nobre/muro_*.jpg` -> `tools/reino_muros.py` (rodar depois de `arte_reino_pecas.py` e antes de `reino_mapa.py`). O molde das diagonais tinha uma ameia dobrada em cada emenda e o Gemini copiou; por isso `muralha_d34` e `muralha_d59` são montadas por código com a pedra do trecho reto novo (ameias com espessura, passeio do lado norte), já desinclinadas: o tipo 'a' da cidade inclina. O reto se repete a cada seis ameias. `muralha_escada` virou só a escadaria, encostada no muro. As diagonais do Gemini não são usadas; a de 34 graus nunca veio.
+- Correções que ele riscou: a torre quadrada do lado norte desce até o chão dos dois lados do passeio; as torres ganharam a porta por onde o passeio sai (`muralha_torre_p0/17/38/60`, com `muralha_topo_*` na frente do muro que chega).
+- Ideia dele em andamento: planta numerada + moldes de TRECHOS inteiros (torre, muro e encontro), `tools/reino_trechos.py <pasta>`, encaixe em `tools/reino_nobre/trechos.json`; pedidos 17 a 21 da página Kit do Reino Nobre. Quando os trechos chegarem: alinhar pelo molde, fatiar para a fila de profundidade e trocar as peças. Pelo chat as imagens chegaram com 1344 px; pedir pelo Drive no tamanho original.
+- Furo atrás do muro vale também no pedaço vizinho. APK de 399 para 383 MB: patos e folhas do lobo com perda leve (0,92).
+
+## 0.9.86 (código 95): Reino Nobre a pé (falta o Samuel aprovar)
+- Sala "reino" do Interior (x = 90112, 16000 x 12800): `scripts/cidade.gd`. Entra pela placa no Bosque (`Cidade.PLACA`, empurrar para cima) e volta andando para o sul pela estrada. Nada fica na memória fora dela (`liga(false)`); peças, árvores, plantas e chão entram por perto.
+- Ordem para refazer: `arte_reino_pecas.py [folha]` -> `arte_reino_chao.py` -> `arte_reino_luz.py` (janelas; só olha `assets/reino`) -> `gerar_reino_colina.py` (8 min; `--chao` refaz só o calçamento) -> `reino_mapa.py` (planta, colisão, mapa do medalhão; tira do APK as peças sem uso, para `tools/reino_nobre/pecas`) -> `reino_importa.py` -> importar no Godot.
+- Colina do castelo: três patamares pelo sistema dos paredões (`reino_montanha.json`, `mtn_reino.bin`, `reino_blocos.json`, em `mountains.gd`), sete escadas. Muralha da cidade em círculo de 16 lados e a do castelo com 12 (`anel()`), com muro inclinado por código, diagonais emendadas e o passeio que corre para o norte.
+- Calçamento em perspectiva (pedido do Samuel): fileiras a 45 graus, chão achatado a 0,60 e pedra com espessura; a mesma conta em `reino_rua.gdshader` e `tools/reino_calca.py`.
+- Gramado: `GroundBaker` do Bosque com `verde` 0,40. Furo macio quando o Jin passa atrás (`reino_peca.gdshader`). Bandeiras do leão com vento (`bandeira.gdshader`).
+- Teste: `--reinotest=pasta` com SO=anda|placa|fotos, PONTOS, LUZ, ZOOM; `--mundotest` inclui o reino.
+- Falta: moradores, interiores (lojas, guilda, bar), rio e ponte, música própria da cidade, portinhas da muralha abrindo, chegada pelo dragão.
+- Muralha em tamanho real (25/12, à noite): `tools/reino_moldes.py <pasta>` gera 7 moldes (portão, torre, reta, 16, 34 e 59 graus, norte) com as medidas do jogo; encaixe em `tools/reino_nobre/moldes.json` (px por px de mundo e origem na folha). Pedidos 17 a 23 na página Kit do Reino Nobre. Quando chegarem: alinhar com o molde, trocar as peças inclinadas por código e tirar as bandeiras lisas. Antes, enxugar o APK (399,5 MB de 400).

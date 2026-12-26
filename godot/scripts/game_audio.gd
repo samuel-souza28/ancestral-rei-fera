@@ -12,6 +12,8 @@ const SND_FOREST := ["autumnA", "autumnB"]
 const SND_NIGHT_MUS := ["nightA", "nightB"]
 const SND_RAIN_MUS := ["rainA", "rainB"]
 const SND_TORRE := ["torreA", "torreB"]    # Luminous Exploration (takes A e B), do Samuel: só no pico da Torre
+const SND_REINO := ["reinoA", "reinoB"]    # The Noble Town (takes A e B), do Samuel: Reino Nobre, de dia e de noite
+const SND_REINO_NOITE := ["reinoNoiteA", "reinoNoiteB"]    # Moonlit Medieval Lullaby (takes A e B), do Samuel: a cidade de noite
 const SND_CATARATA := ["catarataA", "catarataB"]    # Crystal Falls (takes A e B), do Samuel: Catarata de Cristal e caverna
 const SND_COMBAT_MUS := ["combatA", "combatB"]
 const SND_GAP := 3.0
@@ -35,6 +37,7 @@ var _water: AudioStreamPlayer
 var _water_v := 0.0
 var dentro := ""                # sala do interior da Torre
 var _cat_i := 0
+var _reino_i := 0
 var na_poca := false             # pé na água rasa da caverna
 var no_pico := false             # pico da Torre: vento no lugar dos bichos e do rio
 var _vento: AudioStreamPlayer
@@ -404,6 +407,7 @@ func piso() -> String:
 		"salao", "caverna": return "pedra"
 		"lab": return "madeira"
 		"jardim", "colina": return "grama"
+		"reino": return main.torre.interior.cidade.piso(p)
 		"catarata":
 			var q := Interior.na_arte("catarata", p)
 			if Geometry2D.is_point_in_polygon(q, PackedVector2Array(Catarata.PONTE)):
@@ -686,7 +690,7 @@ func _frame(dt: float) -> void:
 		_mus_night = _night >= 0.35 if _mus_night else _night > 0.6
 		var rain: bool = (solar.weather_code >= 51 and solar.weather_code <= 99) or solar.precip >= 0.2
 		var fight: bool = (fight_check.is_valid() and bool(fight_check.call())) or (Dragao.current != null and Dragao.current.lutando())
-		var mood := "combat" if fight else ("catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
+		var mood := "combat" if fight else ("reino_noite" if _mus_night else "reino") if dentro == "reino" else ("catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
 		if mood != _mood:
 			_mood = mood
 			if mood == "combat":
@@ -696,6 +700,12 @@ func _frame(dt: float) -> void:
 				if _cat_i % 2 == 1:
 					l.reverse()
 				_cat_i += 1
+				mus_seq(l, 1.0)
+			elif mood == "reino" or mood == "reino_noite":
+				var l := (SND_REINO if mood == "reino" else SND_REINO_NOITE).duplicate()
+				if _reino_i % 2 == 1:
+					l.reverse()
+				_reino_i += 1
 				mus_seq(l, 1.0)
 			elif mood == "pico":
 				# cada visita começa pela outra faixa; as duas se revezam enquanto ele estiver lá
@@ -713,7 +723,7 @@ func _frame(dt: float) -> void:
 		_vento.stream = _wav(_filter_loop(420.0, 3.0), true)
 	var raj := 0.55 + 0.30 * sin(now * 0.31) + 0.15 * sin(now * 0.83 + 1.0)
 	var alt := clampf(1.0 - (player.position.y - 2300.0) / 1600.0, 0.45, 1.0)
-	_vento_v += ((0.11 * raj * alt * (1.0 if dentro == "" else ({"catarata": 0.18, "lab": 0.22, "jardim": 0.30, "colina": 0.9}.get(dentro, 0.0))) if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
+	_vento_v += ((0.11 * raj * alt * (1.0 if dentro == "" else ({"catarata": 0.18, "lab": 0.22, "jardim": 0.30, "colina": 0.9, "reino": 0.12}.get(dentro, 0.0))) if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
 	if _vento.stream:
 		if _vento_v > 0.001 and not _vento.playing:
 			_vento.play()

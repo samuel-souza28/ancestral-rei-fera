@@ -1,0 +1,142 @@
+{
+"muro_torre_n": {
+"pe": 41.0
+},
+"muro_passeio_a": {
+"y": -330.0
+},
+"muro_quadrada": {},
+"muro_passeio_b": {
+"y": -329.5
+},
+"muro_m59": {
+"dx": -45.0,
+"dy": 179.7753,
+"incl": -1.6536
+},
+"muro_t59": {
+"pe": 41.0
+},
+"muro_m34": {
+"dx": -45.0,
+"dy": 82.0289,
+"incl": -0.6849
+},
+"muro_t34": {
+"pe": 41.0
+},
+"muro_m16": {
+"dx": -45.0,
+"dy": 46.1775,
+"incl": -0.2837
+},
+"muro_t16": {
+"pe": 41.0
+},
+"castelo_t0": {
+"pe": 32.8
+},
+"castelo_m0": {
+"dx": -355.6415,
+"dy": 249.9798,
+"incl": -0.596
+},
+"castelo_t1": {
+"pe": 32.8
+},
+"castelo_m1": {
+"dx": -589.6354,
+"dy": 142.4526,
+"incl": -0.1987
+},
+"castelo_t2": {
+"pe": 32.8
+},
+"castelo_m2": {
+"dx": -197.2415,
+"dy": 23.16,
+"incl": -0.0
+},
+"castelo_m2b": {
+"dx": -197.2415,
+"dy": 23.16,
+"incl": -0.0
+},
+"castelo_t3": {
+"pe": 32.8
+},
+"castelo_m3": {
+"dx": -589.6354,
+"dy": -91.8488,
+"incl": 0.1987
+},
+"castelo_t4": {
+"pe": 32.8
+},
+"castelo_m4": {
+"dx": -355.6415,
+"dy": -173.9804,
+"incl": 0.596
+},
+"castelo_t5": {
+"pe": 32.8
+},
+"castelo_t6": {
+"pe": 32.8
+},
+"castelo_m6": {
+"dx": -36.0,
+"dy": 59.4575,
+"incl": -0.596
+},
+"castelo_t7": {
+"pe": 32.8
+},
+"castelo_m7": {
+"dx": -36.0,
+"dy": 32.4545,
+"incl": -0.1987
+},
+"castelo_t8": {
+"pe": 32.8
+},
+"castelo_m8": {
+"dx": -36.0,
+"dy": 23.16,
+"incl": 0.0
+},
+"castelo_t9": {
+"pe": 32.8
+},
+"castelo_m9": {
+"dx": -36.0,
+"dy": 18.1493,
+"incl": 0.1987
+},
+"castelo_t10": {
+"pe": 32.8
+},
+"castelo_m10": {
+"dx": -36.0,
+"dy": 16.5419,
+"incl": 0.596
+},
+"castelo_t11": {
+"pe": 32.8
+},
+"castelo_portao": {
+"pe": 58.112
+},
+"muro_portao": {
+"pe": 74.0
+},
+"muro_torre_lisa": {
+"pe": 41.0
+},
+"muro_reta_p": {
+"dy": 28.2
+},
+"muro_reta": {
+"dy": 28.2
+}
+}
