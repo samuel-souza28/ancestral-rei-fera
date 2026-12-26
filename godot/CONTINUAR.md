@@ -475,3 +475,12 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - A seguir: NPCs parados atrás dos balcões, animados: Gilma (ferreiro), Umber (oficina), Lana (madeireira).
 - Visual pedido por ele: Gilma = homem grande, gordo e trabalhador; Umber = raça feral, linhagem do urso marrom, muito focado no serviço e honesto;
   Lana = 18 anos, loira de cabelo longo, muito inteligente, carpinteira por amor ao ofício.
+
+## 0.9.94 (código 103): Gilma, Umber e Lana nas oficinas (APROVADA em 26/12; faltou só o Gilma, transparente à noite)
+- Arte: `tools/reino_npc_molde.py <pasta>` desenha o molde de 8 poses por código; o Gemini pinta por cima (`tools/reino_npc/*.jpg`). Página dos pedidos: artifact "Donos das oficinas".
+- `tools/reino_npc.py` recorta e anima osso por osso (os ossos são os do molde): folha `npc_<nome>.webp`, a frente (bigorna, toco), a oficina acesa (`luz/interior_<nome>.webp`) e `data/reino_npcs.json`. Rodar depois de `reino_forja.py`.
+- `scripts/dono_oficina.gd`: trabalha, larga, descansa, cumprimenta (quando o Jin chega), pega de novo; faíscas, pó e lascas; som pela distância; luz da noite. A Cidade cria em `_nasce`.
+- Conversa: empurrar o balcão (duas falas cada, em `FALAS`). Teste: `SO=donos`, de dia e de noite.
+- APK: `tools/ctex_aperta.py` recomprime as texturas sem perder pixel (cache em /home/claude/cache_ctex); `apk_enxuga.py` troca dentro do APK.
+- Luzes (0.9.94): `Cidade.luz_atras` substitui o escurecimento da janela inteira quando o Jin passa na frente ou atrás: só o corpo dele (ou o furo da parede) tapa a luz.
+- ERRO corrigido: na 0.9.93 o `reino_mapa.py` tirou `forja_fogo.webp` do jogo (o APK foi sem a chama). Agora `npc_`, `forja_` e `fonte_` ficam sempre; o teste `donos` confere a chama. Conferir no APK as artes novas pelo nome.

@@ -64,6 +64,38 @@ func _corre() -> void:
 		return
 	it.vai("reino", o + Cidade.CHEGA, 0, Color(0, 0, 0), 0.3, 0.4)
 	_ok(await _espera("reino"), "no reino")
+	if so == "donos":                              # Gilma, Umber e Lana: trabalho, cumprimento e conversa
+		for q in [["gilma", 12000, 6609], ["lana", 12700, 6491], ["umber", 13900, 6523]]:
+			var g0 := DonoOficina.de("")
+			jin.global_position = o + Vector2(q[1] - 60, float(q[2]) + 330.0)
+			jin._cam.reset_smoothing()
+			await _cheia()
+			var dono: DonoOficina = null
+			for v in it.cidade._vivas.values():
+				if v.has("dono") and v.dono.quem == q[0]:
+					dono = v.dono
+			_ok(g0 == "" and dono != null and dono._corpo.texture != null, "%s no lugar" % q[0])
+			if dono == null:
+				continue
+			for v in it.cidade._vivas.values():
+				if v.nome == "oficinas_ferreiro_frente":
+					_ok(v.has("fogo") and v.fogo.texture != null, "a chama da forja existe")
+			_ok(await _vai(Vector2(dono.global_position.x, o.y + float(q[2]) + 26.0), 9.0), "chega na oficina de %s" % q[0])
+			var viu := {}
+			for k in 150:
+				await _dorme(0.066)
+				if k % 3 == 0 and (not viu.has(dono._estado) or viu[dono._estado] < (12 if dono._estado == "trab" else 2)):
+					viu[dono._estado] = int(viu.get(dono._estado, 0)) + 1
+					await _foto("%s_%02d_%s" % [q[0], k, dono._estado])
+			_ok(viu.has("acena"), "%s cumprimenta: %s" % [q[0], str(viu)])
+			hud.stick_vector = Vector2(0, -1)
+			await _dorme(1.6)
+			hud.stick_vector = Vector2.ZERO
+			_ok(hud._toast != null and str(hud._toast.text).to_lower().begins_with(q[0]), "%s fala" % q[0])
+			await _foto("%s_fala" % q[0])
+		print("FIM reino, erros: ", erros)
+		get_tree().quit()
+		return
 	if so == "fonte":                              # a base inteira barra o passo, e dá para passar em volta
 		var c := o + Vector2(8000, 7890)
 		for g in range(0, 360, 15):

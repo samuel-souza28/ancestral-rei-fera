@@ -51,6 +51,7 @@ var _lampiao: Texture2D
 var _mat_agua: ShaderMaterial
 var _quedas: MeshInstance2D
 var _tx_fogo: Texture2D
+var _donos := {}
 
 
 # as poucas coisas que existem desde o começo; o resto só quando o Jin chega
@@ -494,6 +495,15 @@ func _nasce(i: int, tx: Texture2D) -> void:
 						_monta_fumo(n, Vector2(sg * float(f[0]), pe.y - float(f[1]) - n.position.y), nome.begins_with("oficinas"))
 			if nome == "oficinas_ferreiro_frente":
 				_monta_forja(n, Vector2(-w / 4.0, pe.y - h / 2.0 - n.position.y), v)
+			var dono := DonoOficina.de(nome) if nome.begins_with("oficinas") else ""
+			if dono != "":
+				var g := DonoOficina.new()
+				n.add_child(g)
+				g.monta(dono, Vector2(-w / 4.0, pe.y - h / 2.0 - n.position.y), _mat_peca, _fumo)
+				v["dono"] = g
+				if not _donos.has(dono):                        # empurrar o balcão puxa conversa
+					_donos[dono] = {"pos": pe + Vector2(-w / 4.0 + float(g.m.x) / 2.0, -34.0), "rx": 92.0, "ry": 42.0, "fala": DonoOficina.FALAS[dono][0], "nome": dono, "e": 1.0, "solta": true}
+					it._pecas.reino.append(_donos[dono])
 	# sombra deitada para a direita
 	if tipo in ["o", "f", "d", "m", "a"] and not nome.begins_with("hera"):
 		var s := Sprite2D.new()
@@ -800,6 +810,10 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	_transparece(dt)
 	_capim.update(v, dt)
 	for i in _vivas:
+		if _vivas[i].has("dono"):
+			_vivas[i].dono.cor = _vivas[i].a
+			_vivas[i].dono.anda(dt, it.player.global_position)
+			_donos[_vivas[i].dono.quem].fala = DonoOficina.FALAS[_vivas[i].dono.quem][int(t / 14.0) % 2]
 		if _vivas[i].has("fogo"):
 			_vivas[i].fogo.region_rect = _quadro_fogo()
 			_vivas[i].fogo.self_modulate.a = _vivas[i].a
@@ -810,6 +824,38 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	it.player.cam_extra = Vector2.ZERO
 	if livre and q.y > SAI:
 		it.vai("bosque", PLACA_VOLTA, 4, Color(0.03, 0.025, 0.02), 0.5, 0.8)
+
+
+# uma luz e o Jin: na frente dela, só o corpo dele tapa; atrás do prédio, ela abre o mesmo furo macio da parede (a_peca). O resto continua aceso. r com largura negativa = espelhada
+static func luz_atras(onde: Interior, tx: Texture2D, r: Rect2, reg: Rect2, cor: Color, jin: Vector2, na_frente: bool, a_peca := 1.0) -> void:
+	var a := Rect2(r.position, r.size.abs())
+	var furo := clampf((1.0 - a_peca) / 0.6, 0.0, 1.0)
+	if not (na_frente and a.intersects(Rect2(jin + Vector2(-40, -136), Vector2(80, 144)))) and not (furo > 0.0 and a.intersects(Rect2(jin + Vector2(-118, -184), Vector2(236, 264)))):
+		onde._luz.draw_texture_rect_region(tx, r, reg, cor)
+		return
+	var nx := clampi(int(a.size.x / 9.0), 4, 40)
+	var ny := clampi(int(a.size.y / 9.0), 4, 28)
+	var pt := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var cs := PackedColorArray()
+	var ix := PackedInt32Array()
+	var tam := tx.get_size()
+	for y in ny + 1:
+		for x in nx + 1:
+			var f := Vector2(x / float(nx), y / float(ny))
+			var q := a.position + a.size * f
+			pt.append(q)
+			uv.append((reg.position + reg.size * Vector2(1.0 - f.x if r.size.x < 0.0 else f.x, f.y)) / tam)
+			var cabeca := ((q - jin - Vector2(0, -90)) / Vector2(29, 29)).length()
+			var corpo := ((q - jin - Vector2(0, -38)) / Vector2(27, 46)).length()
+			var m := smoothstep(0.82, 1.22, minf(cabeca, corpo)) if na_frente else 1.0
+			if furo > 0.0:
+				m *= 1.0 - 0.86 * furo * (1.0 - smoothstep(0.55, 1.0, ((q - jin + Vector2(0, 52)) / Vector2(118, 132)).length()))
+			cs.append(Color(cor, cor.a * m))
+			if x < nx and y < ny:
+				var i := y * (nx + 1) + x
+				ix.append_array(PackedInt32Array([i, i + 1, i + nx + 1, i + 1, i + nx + 2, i + nx + 1]))
+	RenderingServer.canvas_item_add_triangle_array(onde._luz.get_canvas_item(), ix, pt, cs, uv, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
 
 
 # janelas, lampiões e a forja, por cima da escuridão
@@ -823,7 +869,7 @@ func luz(n: float) -> void:
 		var v: Dictionary = _vivas[i]
 		if v.has("luz"):
 			for w in v.jan:
-				var k := smoothstep(float(w[3]), float(w[3]) + 0.10, n) * float(v.a)
+				var k := smoothstep(float(w[3]), float(w[3]) + 0.10, n)
 				if k <= 0.0:
 					continue
 				var u: float = w[7]
@@ -832,16 +878,15 @@ func luz(n: float) -> void:
 				else:                                  # vela e lamparina, quase paradas
 					k *= 0.965 + 0.035 * sin(t * (1.6 + u * 2.4) + u * 40.0)
 				var c: Vector2 = w[4]
-				# o Jin na frente da janela não fica com o vidro por cima dele
-				if p.y > c.y - 8.0 and p.y - 122.0 < c.y - float(w[6]) and p.y < c.y + 150.0:
-					k *= lerpf(0.30, 1.0, smoothstep(0.0, 34.0, absf(p.x - c.x) - float(w[5]) * 0.5 - 14.0))
 				var r: Rect2 = w[1]
 				if v.esp:
 					r = Rect2(r.position, Vector2(-r.size.x, r.size.y))      # largura negativa: espelha no lugar
-				it._luz.draw_texture_rect_region(v.luz, r, w[0], Color(1, 1, 1, k))
+				luz_atras(it, v.luz, r, w[0], Color(1, 1, 1, k), p, p.y > float(v.pe) - 4.0, float(v.a))
 				if float(w[6]) < 175.0 and v.tipo == "f":                  # clarão no chão, debaixo das janelas de baixo
 					var forte := 0.36 if int(w[2]) == 0 else 0.62
 					it._brilho(rad, c + Vector2(0, 30), float(w[5]) * 0.75 + 62.0, 46.0, Color(1.0, 0.86, 0.66, forte * k))
+		if v.has("dono"):                              # lamparina dentro da oficina: o dono trabalha até tarde
+			v.dono.acende(it, rad, p, n, i)
 		if v.nome == "praca_poste":
 			var c := Vector2((float(v.x0) + float(v.x1)) / 2.0, float(v.pe))
 			var f := 1.0 + 0.04 * sin(t * 8.0 + i * 2.0)
@@ -859,7 +904,7 @@ func luz(n: float) -> void:
 			it._brilho(rad, c + Vector2(0, -205), 170 * f, 170 * f, Color(1, 1, 1, 0.32 * ac))
 			it._brilho(rad, c + Vector2(0, 4), 290 * f, 130 * f, Color(1, 1, 1, 0.52 * ac))
 		elif v.nome == "oficinas_ferreiro_frente":
-			it._luz.draw_texture_rect_region(_tx_fogo, Rect2(v.fogo_em, Vector2(80, 64)), _quadro_fogo(), Color(1, 1, 1, 0.95 * n * float(v.a)))
+			luz_atras(it, _tx_fogo, Rect2(v.fogo_em, Vector2(80, 64)), _quadro_fogo(), Color(1, 1, 1, 0.95 * n), p, p.y > float(v.pe) - 4.0, float(v.a))
 			var c := Vector2(lerpf(float(v.x0), float(v.x1), 0.5), float(v.pe) + 10.0)
 			it._brilho(rad, c, 250, 90, Color(1.0, 0.62, 0.36, (0.50 + 0.10 * sin(t * 9.0)) * n))
 		elif v.nome == "praca_fonte":                 # a lua na água e o brilho das quedas

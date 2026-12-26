@@ -292,6 +292,7 @@ json.dump({'w': W, 'h': H, 'pes': {n: pes(n) for n in {p[0] for p in pecas if p[
 print(len(pecas), 'peças', len(postas), 'prédios', len(arv), 'árvores', len(plantas), 'plantas', len(tufos), 'tufos; blocos de rua', len(lado), 'sul', SUL)
 usadas = {p[0] for p in pecas} | {'rua', 'terra'}
 for g in glob.glob('assets/reino/*.webp'):
+    if os.path.basename(g).startswith(('npc_', 'forja_', 'fonte_')): continue          # usadas direto pelos scripts, não são peças do mapa
     n = os.path.basename(g)[:-5]
     if n not in usadas:
         shutil.move(g, RES + n + '.webp')

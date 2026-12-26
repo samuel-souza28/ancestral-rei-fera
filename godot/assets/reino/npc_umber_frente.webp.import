@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgtpmgbeqemr0"
-path="res://.godot/imported/forja_fogo.webp-c548c8304f5cdc69da9f4b9e91145c5b.ctex"
+uid="uid://bywqjl5moqf7y"
+path="res://.godot/imported/npc_umber_frente.webp-3778012d14bbba7a54d7e9191525851d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tools/reino_nobre/pecas/forja_fogo.webp"
-dest_files=["res://.godot/imported/forja_fogo.webp-c548c8304f5cdc69da9f4b9e91145c5b.ctex"]
+source_file="res://assets/reino/npc_umber_frente.webp"
+dest_files=["res://.godot/imported/npc_umber_frente.webp-3778012d14bbba7a54d7e9191525851d.ctex"]
 
 [params]
 
