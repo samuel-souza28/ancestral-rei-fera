@@ -48,6 +48,9 @@ var _empurra := 0.0
 var _luzes := {}
 var _fumo: Texture2D
 var _lampiao: Texture2D
+var _mat_agua: ShaderMaterial
+var _quedas: MeshInstance2D
+var _tx_fogo: Texture2D
 
 
 # as poucas coisas que existem desde o começo; o resto só quando o Jin chega
@@ -476,7 +479,7 @@ func _nasce(i: int, tx: Texture2D) -> void:
 			if par >= 0.0:
 				v.pe = pe.y - par
 			if nome == "praca_fonte":
-				n.position.y -= 58.0
+				n.position.y -= 100.0
 			it.ysort.add_child(n)
 			var s := _spr(tx, Rect2(0, 0, w, h), esp, n, Vector2(-w * e / 2.0, pe.y - h * e - n.position.y))
 			s.scale = Vector2(e, e)
@@ -489,6 +492,8 @@ func _nasce(i: int, tx: Texture2D) -> void:
 				for f in _pred[nome].fumo:
 					if nome.begins_with("oficinas") or _sorte(i, int(f[0])) > 0.22:      # algumas lareiras estão apagadas
 						_monta_fumo(n, Vector2(sg * float(f[0]), pe.y - float(f[1]) - n.position.y), nome.begins_with("oficinas"))
+			if nome == "oficinas_ferreiro_frente":
+				_monta_forja(n, Vector2(-w / 4.0, pe.y - h / 2.0 - n.position.y), v)
 	# sombra deitada para a direita
 	if tipo in ["o", "f", "d", "m", "a"] and not nome.begins_with("hera"):
 		var s := Sprite2D.new()
@@ -512,6 +517,48 @@ func _nasce(i: int, tx: Texture2D) -> void:
 		v["jan"] = _janelas_de(i, nome, pe, sg)
 		v["esp"] = esp
 	_vivas[i] = v
+
+
+# a chama da forja: 24 quadros (tools/reino_forja.py) sobre as brasas e fagulhas que sobem
+const FORJA := Vector2(416, 1044)              # canto do quadro na arte
+func _monta_forja(n: Node2D, canto: Vector2, v: Dictionary) -> void:
+	_tx_fogo = load("res://assets/reino/forja_fogo.webp")
+	var s := Sprite2D.new()
+	s.texture = _tx_fogo
+	s.centered = false
+	s.region_enabled = true
+	s.region_rect = Rect2(0, 0, 160, 128)
+	s.scale = Vector2(0.5, 0.5)
+	s.position = canto + FORJA / 2.0
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	n.add_child(s)
+	v["fogo"] = s
+	v["fogo_em"] = n.position + s.position
+	var f := CPUParticles2D.new()
+	f.texture = _fumo
+	f.position = s.position + Vector2(40, 50)
+	f.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	f.emission_rect_extents = Vector2(16, 2)
+	f.amount = 7
+	f.lifetime = 0.9
+	f.direction = Vector2(0, -1)
+	f.spread = 24.0
+	f.gravity = Vector2(0, -12)
+	f.initial_velocity_min = 16.0
+	f.initial_velocity_max = 38.0
+	var g := 1.0 / float(_fumo.get_width())
+	f.scale_amount_min = g * 1.6
+	f.scale_amount_max = g * 2.8
+	var r := Gradient.new()
+	r.set_color(0, Color(1.0, 0.86, 0.45, 1.0))
+	r.set_color(1, Color(1.0, 0.35, 0.08, 0.0))
+	f.color_ramp = r
+	n.add_child(f)
+
+
+func _quadro_fogo() -> Rect2:
+	var k := int(t * 15.0) % 24
+	return Rect2((k % 8) * 160, int(k / 8.0) * 128, 160, 128)
 
 
 func _sorte(i: int, j: int) -> float:
@@ -613,60 +660,110 @@ var _dados_arv: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("re
 
 
 # ---------------------------------------------------------------- água da fonte e fumaça
+# a fonte: espelhos d'água com a pedra por baixo (reino_agua), as quedas numa malha só (reino_queda) e os respingos. Medidas na arte, 727 x 636
 func _monta_fonte(n: Node2D, pe: Vector2) -> void:
 	_agua = Node2D.new()
-	_agua.position = pe
-	_agua.draw.connect(_desenha_agua.bind(_agua))
+	_agua.position = pe + Vector2(-727.0, -1272.0) / 4.0
+	_agua.scale = Vector2(0.5, 0.5)
 	n.add_child(_agua)
+	var ru: Texture2D = load("res://assets/ground/noise.png")
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/reino/praca_fonte.webp")
+	s.centered = false
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_mat_agua = ShaderMaterial.new()
+	_mat_agua.shader = load("res://scripts/reino_agua.gdshader")
+	_mat_agua.set_shader_parameter("mapa", load("res://assets/reino/fonte_agua.png"))
+	_mat_agua.set_shader_parameter("ruido", ru)
+	s.material = _mat_agua
+	_agua.add_child(s)
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var cor := PackedColorArray()
+	var ix := PackedInt32Array()
+	var bate := PackedVector2Array()
+	# do topo: brota, sobe um pouco e abre em volta da taça de cima (os de trás primeiro)
+	for g in [-90, -140, -40, 180, 0, 148, 32, 118, 62, 90]:
+		var a := deg_to_rad(g)
+		_fita(v, uv, cor, ix, Vector2(364, 8), Vector2(364 + 60 * cos(a), 74 + 21 * sin(a)), 30.0, 7.0, 12.0, 0.8 if g >= 0 else 0.45)
+	# da taça de cima para a do meio, pela beirada e pelo bico da frente
+	for g in [180, 0, 152, 28, 122, 58, 90]:
+		var a := deg_to_rad(g)
+		var b := Vector2(364 + 92 * cos(a), 184 + 30 * sin(a))
+		_fita(v, uv, cor, ix, Vector2(364 + 66 * cos(a), 76 + 25 * sin(a)), b, 5.0, 9.0 if g != 90 else 13.0, 13.0, 0.9)
+		if g in [152, 28, 90]:
+			bate.append(b)
+	# da taça do meio para a piscina: cinco bicos fortes e fios mais finos entre eles
+	for g in [180, 0, 158, 22, 135, 45, 112, 68, 90]:
+		var a := deg_to_rad(g)
+		var forte: bool = g % 45 == 0
+		var b := Vector2(364 + (178 if forte else 162) * cos(a), 351 + (102 if forte else 92) * sin(a))
+		_fita(v, uv, cor, ix, Vector2(364 + 122 * cos(a), 185 + 53 * sin(a)), b, 11.0, 15.0 if forte else 7.0, 27.0 if forte else 13.0, 1.0 if forte else 0.75)
+		bate.append(b)
+		if forte:
+			bate.append(b)
+	var ar := []
+	ar.resize(Mesh.ARRAY_MAX)
+	ar[Mesh.ARRAY_VERTEX] = v
+	ar[Mesh.ARRAY_TEX_UV] = uv
+	ar[Mesh.ARRAY_COLOR] = cor
+	ar[Mesh.ARRAY_INDEX] = ix
+	var ma := ArrayMesh.new()
+	ma.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
+	var q := MeshInstance2D.new()
+	q.mesh = ma
+	var mq := ShaderMaterial.new()
+	mq.shader = load("res://scripts/reino_queda.gdshader")
+	mq.set_shader_parameter("ruido", ru)
+	q.material = mq
+	_agua.add_child(q)
+	_quedas = q
+	# respingos: gotas que saltam e uma névoa rala onde a água bate
+	for nevoa in [true, false]:
+		var f := CPUParticles2D.new()
+		f.texture = _fumo
+		f.emission_shape = CPUParticles2D.EMISSION_SHAPE_POINTS
+		f.emission_points = bate
+		f.amount = 26 if nevoa else 54
+		f.lifetime = 1.1 if nevoa else 0.55
+		f.preprocess = 1.0
+		f.direction = Vector2(0, -1)
+		f.spread = 70.0 if nevoa else 30.0
+		f.gravity = Vector2(0, 0 if nevoa else 520)
+		f.initial_velocity_min = 6.0 if nevoa else 60.0
+		f.initial_velocity_max = 18.0 if nevoa else 125.0
+		var g0 := 2.0 / float(_fumo.get_width())
+		f.scale_amount_min = g0 * (11.0 if nevoa else 2.2)
+		f.scale_amount_max = g0 * (20.0 if nevoa else 4.2)
+		var rampa := Gradient.new()
+		rampa.set_color(0, Color(0.92, 0.98, 1.0, 0.0 if nevoa else 0.95))
+		rampa.add_point(0.25, Color(0.92, 0.98, 1.0, 0.30 if nevoa else 0.95))
+		rampa.set_color(rampa.get_point_count() - 1, Color(0.80, 0.94, 1.0, 0.0))
+		f.color_ramp = rampa
+		_agua.add_child(f)
 
 
-func _arco(n: Node2D, a: Vector2, b: Vector2, alto: float, fase: float, larg: float) -> void:
-	var ps := PackedVector2Array()
-	for i in 9:
-		var u := i / 8.0
-		ps.append(a.lerp(b, u) + Vector2(sin(t * 7.0 + u * 5.0 + fase) * 0.8 * u, -alto * 4.0 * u * (1.0 - u) * 0.5))
-	n.draw_polyline(ps, Color(0.62, 0.84, 0.95, 0.55), larg, true)
-	n.draw_polyline(ps, Color(1, 1, 1, 0.55), larg * 0.35, true)
-	var g := fposmod(t * 1.7 + fase, 1.0)
-	n.draw_circle(a.lerp(b, g) + Vector2(0, -alto * 2.0 * g * (1.0 - g)), 1.4, Color(1, 1, 1, 0.8), true, -1.0, true)
-
-
-# coordenadas em px de mundo a partir do pé da fonte (a peça tem 361 x 316)
-func _desenha_agua(n: Node2D) -> void:
-	var c := Vector2(0, -100)
-	var fora := PackedVector2Array()
-	for i in 40:
-		var a := i * TAU / 40.0
-		var q := Vector2(cos(a) * 146.0, sin(a) * 63.0)
-		fora.append(c + q)
-	# a bacia em volta do pedestal: dois meios anéis, para não pintar por cima dele
-	for lado in [-1.0, 1.0]:
-		var pol := PackedVector2Array()
-		for i in 21:
-			var a := PI * (0.5 - i / 20.0) if lado > 0.0 else PI * (0.5 + i / 20.0)
-			pol.append(c + Vector2(cos(a) * 146.0, sin(a) * 63.0))
-		for i in 21:
-			var a := PI * (-0.5 + i / 20.0) if lado > 0.0 else PI * (1.5 - i / 20.0)
-			pol.append(c + Vector2(cos(a) * 47.0, 2.0 + sin(a) * 22.0))
-		n.draw_colored_polygon(pol, Color(0.20, 0.50, 0.64, 0.70))
-	for i in 5:                                   # ondas que se abrem
-		var u := fposmod(t * 0.33 + i * 0.2, 1.0)
-		var q := PackedVector2Array()
-		for k in 41:
-			var a := k * TAU / 40.0
-			q.append(c + Vector2(cos(a) * lerpf(56.0, 143.0, u), 2.0 + sin(a) * lerpf(25.0, 61.0, u)))
-		n.draw_polyline(q, Color(0.86, 0.97, 1.0, 0.34 * sin(u * PI)), 1.5, true)
-	for i in 9:                                   # brilhos do sol na água
-		var a := i * 2.4 + 0.4
-		var f := pow(maxf(0.0, sin(t * 1.4 + i * 1.9)), 6.0)
-		var q := c + Vector2(cos(a) * (88.0 + 40.0 * sin(i * 3.1)), 4.0 + sin(a) * (40.0 + 14.0 * sin(i * 3.1)))
-		n.draw_line(q - Vector2(5, 0), q + Vector2(5, 0), Color(1, 1, 1, 0.75 * f), 1.6, true)
-	for i in 6:                                   # da taça de cima para a do meio
-		var x := -30.0 + 12.0 * i
-		_arco(n, Vector2(x, -274 + absf(x) * -0.05), Vector2(x * 1.45, -222), 7.0, i * 0.17, 2.4)
-	for i in 8:                                   # da taça do meio para a bacia
-		var x := -61.0 + 17.4 * i
-		_arco(n, Vector2(x, -203 + (61.0 - absf(x)) * 0.16), Vector2(x * 1.42, -92 + (61.0 - absf(x)) * 0.46), 9.0, i * 0.13, 3.0)
+# uma fita de a até b: alto é quanto ela sobe antes de cair; l0 e l1, a largura na saída e na chegada
+func _fita(v: PackedVector3Array, uv: PackedVector2Array, cor: PackedColorArray, ix: PackedInt32Array, a: Vector2, b: Vector2, alto: float, l0: float, l1: float, forte: float) -> void:
+	var n := 14
+	var base := v.size()
+	var pt := func(u: float) -> Vector2: return Vector2(lerpf(a.x, b.x, u), a.y + (b.y - a.y) * u * u - alto * 4.0 * u * (1.0 - u))
+	var tinta := Color(_sorte(base, 7), clampf(a.distance_to(b) / 190.0, 0.2, 1.0), forte)
+	for i in n + 1:
+		var u := i / float(n)
+		var p: Vector2 = pt.call(u)
+		var t2: Vector2 = pt.call(minf(1.0, u + 0.02)) - pt.call(maxf(0.0, u - 0.02))
+		var nr := Vector2(-t2.y, t2.x).normalized() * lerpf(l0, l1, u) * 0.5
+		if nr.x > 0.0:
+			nr = -nr
+		for g in 2:
+			var q := p + nr * (1.0 if g == 0 else -1.0)
+			v.append(Vector3(q.x, q.y, 0))
+			uv.append(Vector2(g, u))
+			cor.append(tinta)
+		if i < n:
+			var k := base + i * 2
+			ix.append_array(PackedInt32Array([k, k + 1, k + 2, k + 1, k + 3, k + 2]))
 
 
 func _monta_fumo(n: Node2D, pos: Vector2, forja: bool) -> void:
@@ -702,10 +799,14 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	_poe_arvores(v, dt)
 	_transparece(dt)
 	_capim.update(v, dt)
+	for i in _vivas:
+		if _vivas[i].has("fogo"):
+			_vivas[i].fogo.region_rect = _quadro_fogo()
+			_vivas[i].fogo.self_modulate.a = _vivas[i].a
 	var n := float(it.solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
 	_mat_som.set_shader_parameter("forca", 0.42 * (1.0 - 0.75 * n))
 	if is_instance_valid(_agua) and _agua.is_inside_tree():
-		_agua.queue_redraw()
+		_mat_agua.set_shader_parameter("noite", n)
 	it.player.cam_extra = Vector2.ZERO
 	if livre and q.y > SAI:
 		it.vai("bosque", PLACA_VOLTA, 4, Color(0.03, 0.025, 0.02), 0.5, 0.8)
@@ -758,5 +859,11 @@ func luz(n: float) -> void:
 			it._brilho(rad, c + Vector2(0, -205), 170 * f, 170 * f, Color(1, 1, 1, 0.32 * ac))
 			it._brilho(rad, c + Vector2(0, 4), 290 * f, 130 * f, Color(1, 1, 1, 0.52 * ac))
 		elif v.nome == "oficinas_ferreiro_frente":
+			it._luz.draw_texture_rect_region(_tx_fogo, Rect2(v.fogo_em, Vector2(80, 64)), _quadro_fogo(), Color(1, 1, 1, 0.95 * n * float(v.a)))
 			var c := Vector2(lerpf(float(v.x0), float(v.x1), 0.5), float(v.pe) + 10.0)
 			it._brilho(rad, c, 250, 90, Color(1.0, 0.62, 0.36, (0.50 + 0.10 * sin(t * 9.0)) * n))
+		elif v.nome == "praca_fonte":                 # a lua na água e o brilho das quedas
+			var c := Vector2((float(v.x0) + float(v.x1)) / 2.0, float(v.pe) - 132.0)
+			var br := 1.0 + 0.06 * sin(t * 1.7)
+			it._brilho(flo, c, 215, 104, Color(0.20, 0.42, 0.62, 0.34 * n * br))
+			it._brilho(flo, c + Vector2(0, -78), 74, 130, Color(0.34, 0.50, 0.66, 0.24 * n * br))

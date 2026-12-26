@@ -64,6 +64,14 @@ func _corre() -> void:
 		return
 	it.vai("reino", o + Cidade.CHEGA, 0, Color(0, 0, 0), 0.3, 0.4)
 	_ok(await _espera("reino"), "no reino")
+	if so == "fonte":                              # a base inteira barra o passo, e dá para passar em volta
+		var c := o + Vector2(8000, 7890)
+		for g in range(0, 360, 15):
+			var a := deg_to_rad(g)
+			_ok(it.cidade.barra(c + Vector2(172 * cos(a), 90 * sin(a)) - o) and not it.cidade.barra(c + Vector2(204 * cos(a), 122 * sin(a)) - o), "fonte, angulo %d" % g)
+		print("FIM reino, erros: ", erros)
+		get_tree().quit()
+		return
 	if so == "anda":
 		for q in [Vector2(8000, 11250), Vector2(8000, 10950), Vector2(8000, 8500), Vector2(7740, 8180), Vector2(7740, 7700), Vector2(8000, 7600), Vector2(8000, 6700), Vector2(7826, 6300), Vector2(7826, 6236), Vector2(7670, 5990), Vector2(7760, 5720), Vector2(7782, 5662), Vector2(7640, 5430), Vector2(7824, 5010), Vector2(7824, 4980), Vector2(7690, 4760), Vector2(7990, 4720), Vector2(8000, 4500), Vector2(8000, 4160)]:
 			hud.run_held = true

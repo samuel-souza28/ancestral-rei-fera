@@ -165,7 +165,7 @@ def obj(n, x, y, rx, ry, e=0, fala='', forca=False):
     if rx: elipse(solido, x, y - ry * .8, rx, ry); elipse(cheio, x, y - ry * .8, rx + 24, ry + 16)
     if fala: toca.append([x, y - ry * .8, rx, ry, fala])
     return True
-obj('praca_fonte', CX, 7990, 176, 62, 0, 'A água da fonte é fresca. No fundo brilham moedas de quem fez um pedido.')
+pecas.append(['praca_fonte', CX, 7990, 0, 'o', 0]); elipse(solido, CX, 7890, 178, 96); elipse(cheio, CX, 7890, 204, 116); toca.append([CX, 7890, 178, 96, 'A água da fonte é fresca. No fundo brilham moedas de quem fez um pedido.'])      # a base inteira (pedido do Samuel)
 obj('praca_estatua', 8180, 6640, 76, 26, 0, 'Rei Davi, metade homem e metade leão. O primeiro a unir os povos de Gaia.')
 obj('praca_quadro', 7290, 8200, 120, 14, 0, 'O quadro de missões da guilda. Ainda não há nenhum pedido para Jin.')
 for s in (-1, 1): obj('praca_poco', CX + s * 5250 + 150, 6760, 92, 34, 0, 'Um poço fundo. O balde volta cheio de água gelada.')

@@ -466,3 +466,12 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Teste: `--reinotest=pasta` com SO=anda|placa|fotos, PONTOS, LUZ, ZOOM; `--mundotest` inclui o reino.
 - Falta: moradores, interiores (lojas, guilda, bar), rio e ponte, música própria da cidade, portinhas da muralha abrindo, chegada pelo dragão.
 - Muralha em tamanho real (25/12, à noite): `tools/reino_moldes.py <pasta>` gera 7 moldes (portão, torre, reta, 16, 34 e 59 graus, norte) com as medidas do jogo; encaixe em `tools/reino_nobre/moldes.json` (px por px de mundo e origem na folha). Pedidos 17 a 23 na página Kit do Reino Nobre. Quando chegarem: alinhar com o molde, trocar as peças inclinadas por código e tirar as bandeiras lisas. Antes, enxugar o APK (399,5 MB de 400).
+
+## 0.9.93 (código 102): fonte viva e fogo da forja (APROVADA em 26/12)
+- Fonte: `tools/reino_fonte.py` faz `fonte_agua.png` (onde há água, beirada, qual bacia). `scripts/reino_agua.gdshader` = espelho d'água (a pedra torcida por baixo);
+  `scripts/reino_queda.gdshader` = quedas, numa malha só montada em `cidade.gd: _monta_fonte/_fita`; respingos em CPUParticles2D. Desenho pedido por ele: brota no topo,
+  cai na taça de cima, na do meio e em arcos na piscina. Colisão = base inteira (elipse em (8000, 7890), 178 x 96, em `reino_mapa.py`). Teste: `SO=fonte` (24 ângulos).
+- Forja: `tools/reino_forja.py` tira a chama pintada da arte e gera `forja_fogo.webp` (24 quadros, 15 por segundo). Rodar com `--de-novo` depois de `reino_predios_arte.py` e antes de `reino_luz.py`.
+- A seguir: NPCs parados atrás dos balcões, animados: Gilma (ferreiro), Umber (oficina), Lana (madeireira).
+- Visual pedido por ele: Gilma = homem grande, gordo e trabalhador; Umber = raça feral, linhagem do urso marrom, muito focado no serviço e honesto;
+  Lana = 18 anos, loira de cabelo longo, muito inteligente, carpinteira por amor ao ofício.
