@@ -100,7 +100,7 @@ func _corre() -> void:
 	await _vai(Interior.mundo("salao", Vector2(672, 420)))
 	await _vai(Interior.mundo("salao", Vector2(610, 390)))
 	await _dorme(1.8)
-	_ok(it.perto_coruja() and hud._loja_btn.visible, "o botão da loja apareceu")
+	_ok(it.perto_coruja() and hud.com_quem() == "coruja" and hud.balao, "o balão da coruja apareceu")
 	await _foto("6_coruja")
 	for k in ["elmo", "manto", "amuleto", "varinha"]:
 		L.give(k, "c")
@@ -110,7 +110,7 @@ func _corre() -> void:
 	L.give("botas", "c")
 	L.bag[L.bag.find(L.bag.filter(func(x): return x != null and x.k == "botas")[0])].f = true
 	L.ganha(160)
-	hud._loja_btn.pressed.emit()
+	hud.toca_balao()
 	await _dorme(0.4)
 	await _foto("7_comprar")
 	var d := L.moedas

@@ -35,9 +35,9 @@ func _process(dt: float) -> void:
 	elif step == 1 and t > 3.0:
 		step = 2
 		print("contexto ", talk.context())
-		print("botão visível ", talk._btn.visible, " ", talk._btn.get_global_rect())
+		print("botão visível ", m.hud_node.balao, " ", m.hud_node._btn.magic.get_global_rect())
 		_shot("0_botao")
-		var c: Vector2 = talk._btn.get_global_rect().get_center()
+		var c: Vector2 = m.hud_node._btn.magic.get_global_rect().get_center()
 		_tap(t + 0.1, c)
 		q.append([t + 0.6, "shot:1_fala1"])
 		q.append([t + 0.7, "next"])

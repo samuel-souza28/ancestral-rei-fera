@@ -103,7 +103,20 @@ func _ready() -> void:
 		hud.action_released.connect(func(id): if id == "magic": mag_release())
 
 
+# entrou na cidade: apaga o Ignis e solta a mão
+func guarda() -> void:
+	mag.down = false
+	mag.rel = false
+	mag.h = 0.0
+	player.torch_hold = 0.0
+	if torch.on:
+		torch_toggle()
+
+
 func mag_press() -> void:
+	if hud and hud.balao:                     # perto de alguém o botão é de conversa
+		hud.toca_balao()
+		return
 	mag.down = true
 	mag.h = 0.0
 	mag.used = false

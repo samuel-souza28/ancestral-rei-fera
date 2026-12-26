@@ -3,6 +3,8 @@ extends Control
 # Mapa do medalhão: o lugar em que o Jin está, em hexágonos como o Mapa de Gaia, com cara de satélite (tools/mapa_hex.py). Arrasta com um dedo, pinça para
 # aproximar; o botão da mira volta ao Jin, a bússola mostra o lugar inteiro, o do tempo abre as informações. O retrato marca o ponto exato.
 
+const FUNDO_LOJA := {"loja_emporio": "#7d8f52", "loja_padaria": "#d9b36a", "loja_armas": "#7c4a45", "loja_alquimia": "#b7a6dc", "loja_joias": "#cfd8e6", "loja_alfaiate": "#d8b9a0", "loja_bar": "#d6b06a", "loja_guilda": "#3d5f94", "loja_banco": "#5c7a4e",
+	"loja_ferreiro": "#d08a4a", "loja_oficina": "#6f8f9a", "loja_madeireira": "#a9c08a"}
 const LUGARES := {
 	"bosque": {"rect": Rect2(0, -960, 9300, 5560), "hex": 90.0, "z": 0.19, "zmax": 0.62, "nome": "Bosque de Âmbar", "marcas": [
 		["Portal da Torre", Vector2(7480, -724), "torre"], ["Angelim Gigante", Vector2(5604, 3028), "floresta"], ["Pedras Rúnicas", Vector2(5517, 3590), "pedra_runica"], ["Catarata de Cristal", Vector2(8925, 2960), "catarata"], ["Colina", Vector2(6480, 400), "marco"]]},
@@ -11,7 +13,7 @@ const LUGARES := {
 	"catarata": {"rect": Rect2(76000, 0, 2266.88, 1275.12), "hex": 42.24, "z": 0.46, "zmax": 1.4, "nome": "Catarata de Cristal", "marcas": [
 		["Caverna dos Cristais", Vector2(76750, 534), "mina"], ["Trilha do Bosque", Vector2(76090, 1168), "bosque"], ["Clareira", Vector2(77880, 980)]]},
 	"reino": {"rect": Rect2(90112, 0, 16000, 12800), "hex": 150.0, "z": 0.12, "zmax": 0.5, "nome": "Reino Nobre", "marcas": [
-		["Castelo", Vector2(98112, 3900), "capital"], ["Guilda", Vector2(96752, 7500), "marco"], ["Praça da Fonte", Vector2(98112, 7950)], ["Bar da Cidade", Vector2(99460, 7500)], ["Ferreiro", Vector2(102112, 6500), "mina"], ["Portão", Vector2(98112, 11000), "portao"], ["Templo", Vector2(97412, 3200)], ["Banco", Vector2(98812, 3200)]]},
+		["Castelo", Vector2(98112, 3900), "capital"], ["Praça da Fonte", Vector2(98112, 7950)], ["Portão", Vector2(98112, 11000), "portao"], ["Templo", Vector2(97412, 3200)]]},
 	# plantas (tools/mapa_de_dentro.py): "sala" = [cy, ky], a pintura em perspectiva "deitada"; marcas na unidade da arte
 	"salao": {"rect": Rect2(-828, -760, 3000, 1500), "hex": 45.0, "z": 0.42, "zmax": 1.1, "nome": "Salão da Torre", "sala": [484.0, 2.27], "marcas": [
 		["Jardim Escondido", Vector2(672, 268), "floresta"], ["Escada do Laboratório", Vector2(1030, 370)], ["Saída", Vector2(672, 742)]]},
@@ -503,10 +505,14 @@ func _desenha() -> void:
 		cv.draw_circle(q, 2.4, Color("#ffd34d"), true, -1.0, true)
 	var jp := _tela(_onde().ponto)
 	_hexagono()
-	for m in LUGARES[lugar].marcas:
+	var marcas: Array = LUGARES[lugar].marcas
+	if lugar == "reino":
+		marcas = marcas + _comercios()
+	for m in marcas:
 		if m.size() > 2:
 			_medalhao(m[2], _marca(m[1]), 15.0)
-	for m in LUGARES[lugar].marcas:                 # o nome desvia do retrato do Jin e não sai cortado na beira
+	var escritos: Array = []
+	for m in marcas:                 # o nome desvia do retrato do Jin e não sai cortado na beira
 		var q := _marca(m[1])
 		if not Rect2(Vector2.ZERO, size).grow(30.0).has_point(q):
 			continue
@@ -516,6 +522,11 @@ func _desenha() -> void:
 		q.x = clampf(q.x, w + 10.0, size.x - w - 10.0)
 		if absf(q.x - jp.x) < w + 26.0 and q.y > jp.y - 56.0 and q.y < jp.y + 36.0:
 			q.y = jp.y + 38.0
+		if lugar == "reino":                       # de longe, nome por cima de nome não: aparece quando aproxima
+			var cx := Rect2(q.x - w - 3.0, q.y - 13.0, w * 2.0 + 6.0, 17.0)
+			if escritos.any(func(e): return e.intersects(cx)) or marcas.any(func(n): return n.size() > 2 and n != m and cx.grow(-2.0).intersects(Rect2(_marca(n[1]) - Vector2(13, 13), Vector2(26, 26)))):
+				continue
+			escritos.append(cx)
 		_texto(m[0], q, 13, TINTA)
 	var ju = main.get("jupiter")
 	if ju is Node2D and ju.is_visible_in_tree() and _ju_aqui(ju.global_position):
@@ -524,6 +535,15 @@ func _desenha() -> void:
 		cv.draw_circle(q, 4.4, Color("#7fc0ff"), true, -1.0, true)
 		_texto("Júpiter", q + Vector2(0, 20), 12, Color("#bfe0ff"))
 	pino(cv, _tela(_onde().ponto), _retrato, 19.0, t, _onde().dir)
+
+
+# lojas, oficinas, guilda, bar e banco: a porta de cada um (tools/reino_marcas.py)
+var _com: Array = []
+func _comercios() -> Array:
+	if _com.is_empty():
+		for q in JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_marcas.json")):
+			_com.append([q[0], Vector2(LUGARES.reino.rect.position) + Vector2(q[1], q[2]), q[3]])
+	return _com
 
 
 func _ju_aqui(p: Vector2) -> bool:
@@ -561,7 +581,7 @@ func _medalhao(tipo: String, p: Vector2, r: float) -> void:
 	for k in ["arte_" + tipo, "anel"]:
 		if not _rosa.has(k):
 			_rosa[k] = load("res://assets/mapa/icones/%s.png" % k)
-	var fundo := Color(MapaMundo.COR_FUNDO.get(tipo, "#867352"))
+	var fundo := Color(FUNDO_LOJA.get(tipo, MapaMundo.COR_FUNDO.get(tipo, "#867352")))
 	_sobre.draw_circle(p + Vector2(0, r * 0.14), r * 0.98, Color(0, 0, 0, 0.4), true, -1.0, true)
 	_sobre.draw_circle(p, r * 0.88, fundo.darkened(0.25), true, -1.0, true)
 	_sobre.draw_circle(p - Vector2(r, r) * 0.09, r * 0.74, fundo.lightened(0.06))

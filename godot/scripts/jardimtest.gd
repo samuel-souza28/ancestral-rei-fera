@@ -92,7 +92,7 @@ func _corre() -> void:
 	await _foto("20_os_dois")
 	_ok(await _vai(_p("colina", 1290, 800)), "chegou perto do Júpiter")
 	await _dorme(0.6)
-	_ok(jp.near() and hud.talk._btn.visible, "botão de falar")
+	_ok(jp.near() and hud.com_quem() == "jupiter" and hud.balao, "botão de falar")
 	await _foto("21_botao")
 	for d in [Vector2(-1, -0.4), Vector2(0, -1)]:
 		await _empurra(d, 0.9)

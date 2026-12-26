@@ -1007,11 +1007,18 @@ func onde_jin() -> Dictionary:
 	var s: String = torre.interior.sala if torre.ativo else ""
 	var fora := "bosque" if not torre.ativo else ("catarata" if s == "catarata" or s == "caverna" else ("reino" if s == "reino" else "torre"))
 	var p: Vector2 = j.global_position
+	var casa := ""
+	if s == "loja":                          # no mapa, quem está numa casa aparece na porta dela
+		fora = "reino"
+		casa = Loja.CASAS[torre.interior.loja.nome][3]
+		p = torre.interior.loja.saida()
 	var o := {"lugar": fora, "ponto": p, "dentro": DENTRO.get(s, ""), "dir": (j.dir - 2) * PI / 4.0}
 	if o.dentro != "":
 		o.lugar = s
 		o.ponto = MapaLugar.no_mapa(s, p)
 		p = Interior.mundo("catarata", Catarata.BOCA) if s == "caverna" else Torre.ORIGEM + Vector2(2560, 1800)
+	if casa != "":
+		o.dentro = casa
 	var r: Rect2 = MapaLugar.LUGARES[fora].rect
 	var g: Array = REGIOES[fora]
 	var f: Vector2 = ((p - r.position) / r.size).clamp(Vector2.ZERO, Vector2.ONE) - Vector2(0.5, 0.5)

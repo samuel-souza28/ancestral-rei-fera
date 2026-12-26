@@ -46,7 +46,6 @@ var _train_bar: Control
 var _bag_btn: TextureButton
 var talk: TalkUi
 var pocoes: PocaoBar
-var _loja_btn: Button
 var _drag_btn: Button
 
 var _acc := 0.0
@@ -172,12 +171,6 @@ func _ready() -> void:
 	talk.main = main
 	talk.hud = self
 	_root.add_child(talk)
-	_loja_btn = talk._btn.duplicate(0)              # o mesmo botão da conversa com o Júpiter
-	_loja_btn.name = "LojaBtn"
-	_loja_btn.text = "Loja da Coruja"
-	_loja_btn.visible = false
-	_loja_btn.pressed.connect(func(): if ensure_inv(): inv.open_loja())
-	_root.add_child(_loja_btn)
 	_drag_btn = talk._btn.duplicate(0)
 	_drag_btn.name = "DragaoBtn"
 	_drag_btn.text = "A Prova do Dragão"
@@ -370,6 +363,69 @@ func _press_btn(id: String, on: bool) -> void:
 	b.scale = Vector2(0.95, 0.95) if on else Vector2.ONE
 
 
+# o botão de ataque vira o balão de conversa: sempre na cidade, e em qualquer lugar quando há alguém por perto
+var conversa := false                          # estou na cidade
+var balao := false                             # o que o botão mostra agora
+func modo_conversa(on: bool) -> void:
+	conversa = on
+	if on and main and main.get("fire"):
+		main.fire.guarda()
+	_troca_balao(on)
+
+
+func _troca_balao(on: bool) -> void:
+	if balao == on:
+		return
+	balao = on
+	var nome := "talk" if on else "magic"
+	var b: TextureRect = _btn.magic
+	b.set_meta("tex", load("res://assets/hud/btn_%s.png" % nome))
+	b.set_meta("tex_press", load("res://assets/hud/btn_%s_press.png" % nome))
+	_btn_id.magic = -1
+	magic_held = false
+	_press_btn("magic", false)
+
+
+# com quem dá para falar agora: "" ninguém, "fala" conversa aberta, "gente" cidade e lojas, "coruja", "jupiter"
+func com_quem() -> String:
+	if talk and talk.open:
+		return "fala"
+	if not (main and main.get("torre") and main.torre and main.torre.interior):
+		return ""
+	if main.torre.interior.alguem_perto() != null:
+		return "gente"
+	if main.torre.interior.perto_coruja() and visible and not talk._panels_open():
+		return "coruja"
+	return "jupiter" if talk and talk.perto else ""
+
+
+func toca_balao() -> void:
+	match com_quem():
+		"fala":
+			talk.next_line()
+		"gente":
+			main.torre.interior.conversa()
+		"coruja":
+			if ensure_inv():
+				inv.open_loja()
+		"jupiter":
+			talk.start()
+
+
+# com alguém por perto o balão acende e respira; quem está carregando a magia só troca depois de soltar
+func _ve_conversa() -> void:
+	if _btn_id.magic >= 0:
+		return
+	var tem := com_quem() != ""
+	_troca_balao(conversa or tem)
+	if not balao:
+		return
+	var b: TextureRect = _btn.magic
+	b.texture = b.get_meta("tex_press") if tem else b.get_meta("tex")
+	b.modulate.a = move_toward(b.modulate.a, 1.0 if tem else 0.6, 0.06)
+	b.scale = Vector2.ONE * (1.0 + (0.035 * sin(Time.get_ticks_msec() * 0.005) + 0.03 if tem else 0.0))
+
+
 func _stick_move(p: Vector2) -> void:
 	var r := _stick.get_global_rect()
 	var d := p - r.get_center()
@@ -393,8 +449,6 @@ func _input(event: InputEvent) -> void:
 		if e.pressed and talk and talk.takes(e.position):
 			return
 		if e.pressed and _drag_btn and _drag_btn.visible and _drag_btn.get_global_rect().has_point(e.position):
-			return
-		if e.pressed and _loja_btn and _loja_btn.visible and _loja_btn.get_global_rect().has_point(e.position):
 			return
 		if e.pressed and pocoes and pocoes.acerta(e.position) != "":
 			pocoes.aperta(pocoes.acerta(e.position), self)
@@ -425,9 +479,12 @@ func _input(event: InputEvent) -> void:
 						_press_btn(id, true)
 						if id == "jump":
 							jump_requested = true
-						else:
+						elif not balao:
 							magic_held = true
-						action_pressed.emit(id)
+						if id == "magic" and balao:
+							toca_balao()
+						else:
+							action_pressed.emit(id)
 						get_viewport().set_input_as_handled()
 						break
 		else:
@@ -473,12 +530,7 @@ func _release(index: int) -> void:
 
 
 # loboToast: aviso no alto da tela por 5,2 s
-func _ve_loja() -> void:
-	var on := false
-	if main and main.get("torre") and main.torre and main.torre.interior:
-		on = main.torre.interior.perto_coruja() and visible and not talk._panels_open()
-	if _loja_btn.visible != on:
-		_loja_btn.visible = on
+func _ve_prova() -> void:
 	var dr: bool = Dragao.current != null and visible and Dragao.current.pode() and not talk._panels_open()
 	if _drag_btn.visible != dr:
 		_drag_btn.visible = dr
@@ -486,15 +538,24 @@ func _ve_loja() -> void:
 		_drag_btn.reset_size()
 		var v2 := get_viewport().get_visible_rect().size
 		_drag_btn.position = Vector2(v2.x - 14.0 - _drag_btn.size.x, roundf(v2.y * (0.22 if _train_btn.visible else 0.34)))
-	if on:
-		_loja_btn.reset_size()
-		var vs := get_viewport().get_visible_rect().size
-		_loja_btn.position = Vector2(vs.x - 14.0 - _loja_btn.size.x, roundf(vs.y * 0.40))
 
 
 var _toast: Label
 var _toast_t := 0.0
-func toast(text: String, alto := false) -> void:   # alto: logo abaixo do medalhão, sem tapar o Jin
+# faixa livre embaixo, entre o analógico e os botões (ou a barra de habilidades): lugar de todas as falas. x = meio, y = largura
+func faixa() -> Vector2:
+	var vs := get_viewport().get_visible_rect().size
+	var a := _stick.get_global_rect().end.x + 10.0
+	var b: float = _btn.run.position.x - 10.0
+	if skills and skills.shown():
+		var th := deg_to_rad(-49.0)
+		b = minf(b, skills.center.x - skills.bw / 2.0 * cos(th) - skills.bw * 0.162 * absf(sin(th)) - 6.0)
+	if b - a < 250.0:                          # tela em pé
+		return Vector2(vs.x / 2.0, minf(560.0, vs.x * 0.86))
+	return Vector2((a + b) / 2.0, minf(560.0, b - a))
+
+
+func toast(text: String, alto := false) -> void:   # alto: aviso de combate, logo abaixo do medalhão; o resto fica embaixo
 	# #loboToast da v508: embaixo (bottom 22%), até min(560, 86vw), fundo azul-noite e borda dourada, 14 px
 	if _toast == null:
 		_toast = Label.new()
@@ -521,15 +582,16 @@ func toast(text: String, alto := false) -> void:   # alto: logo abaixo do medalh
 	var vs := get_viewport().get_visible_rect().size
 	_toast.text = text
 	var f: Font = _root.get_theme_default_font()
-	var maxw := minf(560.0, vs.x * 0.86)
+	var fx := Vector2(vs.x / 2.0, minf(560.0, vs.x * 0.86)) if alto else faixa()
+	var maxw := fx.y
 	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 32.0 + 2.0
 	var w := minf(maxw, tw)
 	var th := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, w - 32.0, 14).y + 20.0 + 2.0
 	_toast.custom_minimum_size = Vector2(w, th)
 	_toast.size = Vector2(w, th)
 	_toast_wh = Vector2(w, th)
-	_toast_y = vs.y * 0.225 if alto else vs.y * 0.78 - th
-	_toast.position = Vector2((vs.x - w) / 2.0, _toast_y + 8.0)
+	_toast_y = vs.y * 0.225 if alto else vs.y * 0.965 - th
+	_toast.position = Vector2(roundf(fx.x - w / 2.0), _toast_y + 8.0)
 	_toast.visible = true
 	_toast.modulate.a = 0.0
 	_toast_t = 5.2
@@ -542,9 +604,10 @@ var _toast_wh := Vector2.ZERO
 var _sk_shown := false
 func _process(dt: float) -> void:
 	_update_train()
+	_ve_conversa()
 	if talk:
 		talk.update()
-	_ve_loja()
+	_ve_prova()
 	if _toast_t > 0.0 or (_toast and _toast.visible):
 		_toast_t -= dt
 		# entra e sai em 0,8 s (opacidade e 8 px para cima)

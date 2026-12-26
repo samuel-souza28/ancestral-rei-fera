@@ -429,17 +429,17 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Música da cidade à noite: `reinoNoiteA/B.mp3` (Moonlit Medieval Lullaby). `reinotest` SO=placa confere a troca.
 - APK: wolves, leao e passivas com perda 0,95.
 
-## 0.9.91 (código 100): portão e muro reto do Samuel em tamanho real (falta ele aprovar; inclui 0.9.86 a 0.9.90)
+## 0.9.91 (código 100): portão e muro reto do Samuel em tamanho real (aprovada junto com a 0.9.92; inclui 0.9.86 a 0.9.90)
 - `arte_muro_6.jpg` (folha 6) -> `muro_portao`, `muro_reta`, `muro_reta_p`, `muro_torre_lisa`.
 - Pedido dele: os EDIFÍCIOS estavam cada um numa câmera; refazer todos em top-down igual à muralha. `tools/reino_3d.py` (modelo, F = 0,42), `tools/reino_predios.py <pasta>` (26 prédios e castelo em desenho, 12 folhas `guia-07` a `guia-18`, encaixe em `tools/reino_nobre/predios.json`, marca de cada prédio em /tmp/marca_pNN.png), `tools/reino_desenho.py <saida>` (planta da cidade com os desenhos, sem mexer no jogo; já troca diagonal por `_lado`, põe templo em 6300 e banco em 9700). Nada de quina nem de costas. Quando as artes chegarem: alinhar como `reino_encaixa.py`, cortar pela marca, 2 px por px de mundo, e levar para `reino_mapa.py` as trocas de `reino_desenho.py`. Refazer também as luzes das janelas (`arte_reino_luz.py`), FUMO e bandeiras presas.
 
 - Na 0.9.91 saíram da cidade todos os prédios de lado, de quina e `_b`, a casa dourada de rico (de vez, também dos desenhos) e o carroceiro (volta com a arte nova). Prédios com folga: `FOLGA`/`DES` em `poe()`; um nunca cobre o outro nem o castelo. Página do kit agora só com os 12 pedidos de prédios (gerada por script; cópia em /home/claude/marcas/kit-reino-predios.html).
 
-## 0.9.90 (código 99): acertos que o Samuel circulou (falta ele aprovar; inclui 0.9.86 a 0.9.89)
+## 0.9.90 (código 99): acertos que o Samuel circulou (aprovada junto com a 0.9.92; inclui 0.9.86 a 0.9.89)
 - Topo das torres redondas estava cortado (janela de 580 px; agora 628), passeio encosta na torre quadrada, terra do pé acaba em ponta (`pe_e/d/ed`), capim só onde a grama chega na parede, hera em fatias finas (não cobre o Jin).
 - Guia 6 (`guia-6-portao`): portão da cidade, muro reto e torre em tamanho real; hoje o portão e o reto vêm da volta do castelo ampliada. Quando a arte chegar: incluir em `reino_encaixa.py` e `reino_corta.py`. A cidade inteira numa imagem só não dá: 14600 px de mundo de largura.
 
-## 0.9.89 (código 98): a muralha do Samuel no jogo, em trechos inteiros (falta ele aprovar; inclui 0.9.86 a 0.9.88)
+## 0.9.89 (código 98): a muralha do Samuel no jogo, em trechos inteiros (aprovada junto com a 0.9.92; inclui 0.9.86 a 0.9.88)
 - Arte dele: `tools/reino_nobre/arte_muro_1..5.jpg` (1 a 4 chegaram com 1344 px ou menos; ampliadas). Ordem: `reino_guias.py <pasta>` (guia e marca de cada torre e muro) -> `reino_encaixa.py <pasta>` (alinha ao guia; sobra média de 1 a 2 px) -> `reino_corta.py` (peças `muro_*` e `castelo_*`, `data/reino_muro.json`) -> `reino_mapa.py` -> `reino_importa.py`. Os lados de 16 graus ganharam torre no meio; portão, reto e torre lisa da cidade saem da volta do castelo.
 - Natureza na muralha (pedido dele): `tools/reino_hera.py` pinta a hera (`hera_s*` sobe, `hera_c*` cai da cornija, `hera_t*` nas torres) e a transição do chão (`pe_*` terra com sombra, `pe_s`/`pe_ts` só sombra onde o capim chega na parede; tipo 'g' da cidade). Capim alto e plantas do Bosque no pé dos muros, do castelo e dos prédios: `verde()` em `reino_mapa.py`, moitas por ruído (`MOITA`). Rodar `reino_hera.py` antes de `reino_mapa.py`.
 - As peças `muralha_*` e `norte_*` antigas saíram do APK (`tools/reino_nobre/pecas`). A escadaria encostada no muro do norte saiu junto.
@@ -484,3 +484,35 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - APK: `tools/ctex_aperta.py` recomprime as texturas sem perder pixel (cache em /home/claude/cache_ctex); `apk_enxuga.py` troca dentro do APK.
 - Luzes (0.9.94): `Cidade.luz_atras` substitui o escurecimento da janela inteira quando o Jin passa na frente ou atrás: só o corpo dele (ou o furo da parede) tapa a luz.
 - ERRO corrigido: na 0.9.93 o `reino_mapa.py` tirou `forja_fogo.webp` do jogo (o APK foi sem a chama). Agora `npc_`, `forja_` e `fonte_` ficam sempre; o teste `donos` confere a chama. Conferir no APK as artes novas pelo nome.
+
+## 0.9.95 (código 104): Gilma inteiro à noite (APROVADA em 26/12) e moldes dos interiores
+- A luz da oficina agora é um desenho só (`scripts/oficina_luz.gdshader`): parede, dono na frente, bigorna ou toco na frente dele. Antes a parede somava por cima do Gilma e ele ficava transparente.
+- Interiores (pedido do Samuel): cinco salões padrão reaproveitados. `tools/reino_sala_molde.py <pasta>` desenha os moldes e grava `salas.json` (balcão, prateleiras, porta, em px do mundo). Página: artifact "Salões do Reino Nobre".
+  loja-madeira = empório e padaria; loja-pedra = armas e alquimia; loja-fina = joias e alfaiate; salao-madeira = bar e guilda; salao-nobre = banco. Prateleiras vazias: produtos, mobília e gente entram depois.
+- Regra dele para os próximos cidadãos: sempre partir do esqueleto desenhado por código (tamanho, idade, corpo).
+
+## 0.9.96 (código 105): dentro dos comércios, com donos e mobília (APROVADA em 26/12)
+- Entrar: empurrar para cima na porta (`Cidade.PORTAS`, `_entra_em_casa`); a porta abre, a sala "loja" (x = 108000) é montada por `scripts/loja.gd`: `CASAS` diz salão, espelho, cor, nome e frase. A cidade continua na memória.
+- Donos: `tools/reino_npc_molde2.py` (molde) -> `tools/reino_npc/*.jpg` (arte dele) -> `tools/reino_npc2.py [nome]` (`LACOS` = quadro e pose; troca de pose seca no meio, camada do braço por diferença que aceita deslocamento) -> `npc_<nome>.webp` e `data/reino_lojistas.json`. `scripts/dono_loja.gd` estende DonoOficina (falas em `DIZ`, sons). Dália empório, Otto padaria, Brena armas, Zaira alquimia, Serena joias, Fausto alfaiate, Aurélio banco (sentado alto, atrás da grade), Magno bar, Íris guilda.
+- Mobília: `tools/reino_mobilia_molde.py` -> `tools/reino_mobilia/*.jpg` -> `tools/reino_mobilia.py` (dicionário `L`: prateleiras, balcão, parede, vidro e chão com colisão) -> `mob_<comércio>.webp` e `data/reino_mobilia.json`. Itens do balcão ficam no MEIO do tampo (risco do Samuel). Forno, caldeirão e velas têm vida.
+- Câmera da loja olha para cima perto do balcão. Teste: `SO=casas`, LUZ=day|night.
+- A seguir (pedido dele): 20 cidadãos (crianças, adultos comuns, realeza) e 10 soldados (general, tenente, patrulha), com caminhada e parado nas OITO direções: moldes por código já andando, 5 direções desenhadas e 3 espelhadas.
+
+## 0.9.97 (código 106): braços dos donos, trabalho à vista e comércios no mapa (APROVADA em 26/12)
+- Braços: `tools/reino_npc_recortes.py` tem os recortes feitos à mão por pose (braço, antebraço `ANT`, ferramenta `FER`, juntas `J`, cor da manga `COR`, laço). `reino_npc2.py` monta corpo inteiro por trás e três peças rígidas (braço, antebraço, mão) que só giram, com encaixe redondo nas juntas. O jeito antigo por diferença saiu.
+- Donos mais altos atrás do balcão, para as mãos aparecerem. Gilma, Umber e Lana também subiram (`LUG` em `reino_npc.py`): ferro na bigorna, roda no toco, tábua clara (`tabua()`) na bancada.
+- Mapa do reino: `tools/reino_marcas.py` -> `data/reino_marcas.json` e `assets/mapa/icones/arte_loja_*.png`; `mapa_lugar.gd: _comercios()`. De longe, nomes que se atropelam somem.
+- Testes novos em `reinotest.gd`: SO=perto (cada dono de perto, um laço inteiro) e SO=mapa.
+
+## 0.9.98 (código 107): aceno dos doze donos (APROVADA em 26/12)
+- `acena()` em `reino_npc.py` foi refeita: tudo sai da pose 2; `ACENO`/`ACENO_P` dizem o cotovelo e o contorno da mão, e `torce()` gira em volta do cotovelo com o ângulo crescendo pela distância (não corta nem estica). Antes os dedos ficavam parados no corpo.
+- `SO=perto` agora fotografa também o aceno inteiro.
+
+## 0.9.99 (código 108): banqueiro e balão de conversa (APROVADA em 26/12)
+- `so_trabalha` em `dono_oficina.gd`: o Aurélio não acena nem larga o serviço. Lateral do colete refeita em `corpo()` de `reino_npc2.py`. GIF de um dono: `SO=perto PONTOS=<casa>` grava `gif_*.png`.
+- Aurélio só conta moedas; quando o Jin puxa conversa ele termina o gesto (`termina`), olha para o Jin, fala e gesticula (`fala`, 24 quadros de `conversa()` em `reino_npc2.py`: rosto da pose de frente no corpo do serviço) e volta a contar do mesmo ponto.
+- Na cidade e nas casas o botão de magia vira o balão (`tools/btn_conversa.py`, `hud.gd: modo_conversa`, `_ve_conversa`); Ignis e bola de fogo não funcionam ali (`fire_magic.gd: guarda`). O balão acende perto de alguém (`Interior.alguem_perto`, peças com "falas") e cada toque dá a próxima fala. Os próximos cidadãos só precisam entrar em `_pecas` com "falas".
+- Teste: `SO=conversa` (PONTOS=gif grava os quadros).
+- Falas: `hud.gd: faixa()` dá a faixa livre embaixo, entre o analógico e os botões (ou a barra de habilidades). `toast()` e o quadro do Júpiter (`talk_ui.gd`) usam essa faixa. `toast(x, true)` = aviso de combate no alto (chefe de cristal e dragão), só esses.
+- Júpiter: depois do despertar (luta com o Lobo) sai do Bosque (`lobo_train.gd: JUP_LONGE`) e só aparece na colina da Torre. A arte é uma só (`assets/jup/jupiter.png`). Teste: `SO=jupiter`.
+- Balão em todo o jogo: `hud.gd: com_quem()` ("gente", "coruja", "jupiter", "fala"); perto de alguém o botão de ataque vira o balão (`balao`), longe volta. Os botões de texto "Falar com Júpiter" e "Loja da Coruja" saíram. Um personagem novo fora da cidade precisa entrar em `com_quem()` e `toca_balao()`.

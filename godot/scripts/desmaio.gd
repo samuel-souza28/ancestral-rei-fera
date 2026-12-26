@@ -155,7 +155,7 @@ func _levanta() -> void:
 	player.idle_t = FIM / QPS                    # o parado continua de onde a cena parou
 	player.special = false
 	main.hud_node.visible = true
-	main.hud_node.toast("Você acordou no Salão da Torre Ancestral.", true)
+	main.hud_node.toast("Você acordou no Salão da Torre Ancestral.")
 
 
 func _quadro() -> int:

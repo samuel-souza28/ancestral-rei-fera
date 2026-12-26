@@ -12,7 +12,7 @@ const EYES := [[193.7, 300.0], [219.3, 321.5], [124.4, 279.7], [140.4, 224.1], [
 const STAND := 4
 const HOWL := 16
 const FERAL_SHEET := "res://assets/feral/feral.png"
-const JUP_HILL := Vector2(6680, 199)   # jupHillSpot(): patamar mais alto, sem escada e sem colisão
+const JUP_LONGE := Vector2(-20000, -20000)   # fora do Bosque: depois do despertar ele fica só na Torre (jardim.gd: troca)
 
 var lobo: Lobo
 var player: Node2D
@@ -459,10 +459,10 @@ func _cut_update(dt: float) -> void:
 		get_tree().create_timer(2.6).timeout.connect(func(): lobo.toast("after", "O lobo encosta o focinho na mão de Jin. Agora você conhece melhor tudo o que é.", 1))
 
 
-# jupRelocateToHill: depois do despertar, o Júpiter espera no topo da colina
+# depois do despertar o Júpiter deixa o Bosque: só se encontra com ele no alto da Torre Ancestral (pedido do Samuel)
 func relocate_jupiter() -> void:
 	if jupiter:
-		jupiter.position = JUP_HILL
+		jupiter.position = JUP_LONGE
 
 
 # ---------- quadro (trainUpdate) ----------

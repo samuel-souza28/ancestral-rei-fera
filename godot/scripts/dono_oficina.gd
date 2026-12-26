@@ -26,7 +26,8 @@ var _visto := -99.0
 var _pisca := 2.0
 var _relogio := 0.0
 var _saiu := false
-var _tx_luz: Texture2D
+var so_trabalha := false                        # nunca larga o serviço nem acena (o banqueiro)
+var _luz: Sprite2D
 
 
 static func de(oficina: String) -> String:
@@ -150,6 +151,28 @@ func _muda(e: String) -> void:
 	_t = 0.0
 
 
+# o Jin puxou conversa: larga o serviço e olha para ele; o banqueiro tem animação própria (tools/reino_npc2.py: conversa)
+var _papo := -99.0
+func conversa() -> void:
+	_visto = _relogio
+	_papo = _relogio
+	_saiu = false
+	match _estado:
+		"trab":
+			if so_trabalha:
+				_de = maxi(_q, 0)
+				_muda("termina")
+			else:
+				_muda("larga")
+		"pega":
+			_muda("descansa")
+		"descansa":
+			_t = 0.0
+		"fala":
+			_t = fmod(_t, 2.0)
+
+
+var _de := 0
 # jin: onde ele está
 func anda(dt: float, jin: Vector2) -> void:
 	if _corpo.texture == null:
@@ -172,7 +195,9 @@ func anda(dt: float, jin: Vector2) -> void:
 				i -= trab
 				_t -= trab / 24.0
 				_voltas += 1
-				if perto and _saiu and _relogio - _visto > 18.0:
+				if so_trabalha:
+					pass
+				elif perto and _saiu and _relogio - _visto > 18.0:
 					_visto = _relogio
 					_saiu = false
 					_muda("larga_oi")
@@ -180,9 +205,20 @@ func anda(dt: float, jin: Vector2) -> void:
 					_muda("larga")
 			_golpe(i, jin)
 			_q = i
+		"termina":                                # acaba o gesto depressa, até a mão ficar livre
+			var falta := posmod(int(m.fala_de) - _de, trab)
+			i = (_de + mini(int(_t * 72.0), falta)) % trab
+			if int(_t * 72.0) >= falta:
+				_muda("fala")
+		"fala":
+			i = trab + 2 + int(_t * 12.0) % int(m.fala_n)
+			if _t > 2.0 * float(m.fala_n) / 12.0:
+				_muda("trab")
+				_t = float(m.fala_de) / 24.0
+				_q = int(m.fala_de)
 		"larga", "larga_oi":
-			i = trab + 2 + int(m.sobe) + int(m.acena) + mini(int(_t * 20.0), 2)
-			if _t > 0.15:
+			i = trab + 2 + int(m.sobe) + int(m.acena) + mini(int(_t * 50.0), 2)
+			if _t > 0.05:            # quase um corte: devagar, apareciam quatro braços
 				_muda("sobe" if _estado == "larga_oi" else "descansa")
 				_alvo = 0
 		"sobe":
@@ -206,11 +242,11 @@ func anda(dt: float, jin: Vector2) -> void:
 				_visto = _relogio
 				_saiu = false
 				_muda("sobe")
-			elif _t > 3.6:
+			elif _t > (5.0 if _relogio - _papo < 6.0 else 3.6):
 				_muda("pega")
 		"pega":
-			i = trab + 2 + int(m.sobe) + int(m.acena) + 2 - mini(int(_t * 20.0), 2)
-			if _t > 0.15:
+			i = trab + 2 + int(m.sobe) + int(m.acena) + 2 - mini(int(_t * 50.0), 2)
+			if _t > 0.05:            # quase um corte: devagar, apareciam quatro braços
 				_muda("trab")
 				_voltas = 0
 				_alvo = 5 + randi() % 6
@@ -227,30 +263,49 @@ func anda(dt: float, jin: Vector2) -> void:
 		_frente.self_modulate.a = cor
 
 
-# à noite: clarão quente na oficina e o próprio desenho somado por cima da escuridão, da mesa para cima
+# à noite: a oficina inteira acesa por cima da escuridão, com o dono na frente da parede
 func acende(it: Interior, rad: Texture2D, jin: Vector2, n: float, i: int) -> void:
 	if _corpo.texture == null or n < 0.03:
+		if _luz:
+			_luz.visible = false
 		return
 	var k := smoothstep(0.12, 0.5, n) * (0.95 + 0.04 * sin(_relogio * 6.3 + i) + 0.03 * sin(_relogio * 11.7))
 	var c := global_position
-	if _tx_luz == null:
-		_tx_luz = load("res://assets/reino/luz/interior_%s.webp" % quem)
-	var l: Array = m.luz
-	Cidade.luz_atras(it, _tx_luz, Rect2(c + Vector2(float(l[0]) - m.x, float(l[1]) - m.y) / 2.0, Vector2(l[2], l[3]) / 2.0), Rect2(Vector2.ZERO, _tx_luz.get_size()), Color(1, 1, 1, 0.74 * k), jin, jin.y > c.y, cor)
+	if _luz == null:
+		_luz = Sprite2D.new()
+		_luz.texture = load("res://assets/reino/luz/interior_%s.webp" % quem)
+		_luz.centered = false
+		_luz.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_luz.position = c + Vector2(float(m.luz[0]) - m.x, float(m.luz[1]) - m.y) / 2.0
+		_luz.scale = Vector2(m.luz[2], m.luz[3]) / 2.0 / _luz.texture.get_size()
+		var mt := ShaderMaterial.new()
+		mt.shader = load("res://scripts/oficina_luz.gdshader")
+		mt.set_shader_parameter("dono", _corpo.texture)
+		mt.set_shader_parameter("pe", c)
+		if _frente:
+			mt.set_shader_parameter("frente", _frente.texture)
+			var t := _frente.texture.get_size() / 2.0
+			mt.set_shader_parameter("caixa_f", Vector4(_frente.position.x, _frente.position.y, t.x, t.y))
+		_luz.material = mt
+		it._luz.add_child(_luz)
+	_luz.visible = true
+	var u: ShaderMaterial = _luz.material
+	var r := _corpo.region_rect
+	var tam := _corpo.texture.get_size()
+	u.set_shader_parameter("quadro", Vector4(r.position.x / tam.x, r.position.y / tam.y, r.size.x / tam.x, r.size.y / tam.y))
+	u.set_shader_parameter("caixa", Vector4(-float(m.px) * _corpo.scale.x, -float(m.py) * _corpo.scale.y, r.size.x * _corpo.scale.x, r.size.y * _corpo.scale.y))
+	u.set_shader_parameter("jin", jin)
+	u.set_shader_parameter("na_frente", 1.0 if jin.y > c.y else 0.0)
+	u.set_shader_parameter("furo", clampf((1.0 - cor) / 0.6, 0.0, 1.0))
+	u.set_shader_parameter("forca", 0.74 * k)
 	if quem != "gilma":
 		it._brilho(rad, c + Vector2(50, 40), 230, 70, Color(1.0, 0.78, 0.52, 0.34 * k))
-	var baixo := float(_frente.position.y) + 14.0 if _frente else 0.0
-	if absf(jin.x - c.x) < 74.0 and jin.y > c.y:            # o Jin na frente fica por cima
-		baixo = minf(baixo, jin.y - c.y - 104.0)
-	var r := _corpo.region_rect
-	var alt := clampf(float(m.py) + baixo * 2.0, 0.0, r.size.y)
-	var y0 := 0.0
-	var cr := c - Vector2(m.px, m.py) / 2.0
-	for f in 9:                                            # some aos poucos na beirada de baixo
-		var y1 := maxf(alt - 40.0 + f * 5.0, 0.0)
-		if y1 > y0:
-			it._luz.draw_texture_rect_region(_corpo.texture, Rect2(cr + Vector2(0, y0 / 2.0), Vector2(r.size.x, y1 - y0) / 2.0), Rect2(r.position + Vector2(0, y0), Vector2(r.size.x, y1 - y0)), Color(1.0, 0.80, 0.56, 0.50 * k * cor * (1.0 - f / 9.0)))
-		y0 = maxf(y1, y0)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_luz):
+		_luz.queue_free()
+	_luz = null
 
 
 func _golpe(i: int, jin: Vector2) -> void:

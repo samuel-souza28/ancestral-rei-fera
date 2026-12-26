@@ -11,6 +11,7 @@ const COLINA := Vector2(72000, 0)
 const CATARATA := Vector2(76000, 0)           # Catarata de Cristal e a caverna atrás da queda: catarata.gd
 const CAVERNA := Vector2(82000, 0)
 const REINO := Vector2(90112, 0)              # Reino Nobre a pé: cidade.gd
+const LOJA := Vector2(108000, 0)              # dentro dos prédios do reino: loja.gd
 const EH := 1.15
 const EQ := 0.88
 const EK := 0.72
@@ -23,7 +24,7 @@ const TAM_S := Vector2(1344, 756)
 const TAM_L := Vector2(2576, 1449)
 const TAM_J := Vector2(1344, 756)
 const TAM_C := Vector2(2576, 1449)
-const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)]}
+const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)], "loja": [LOJA, 1.0, Vector2(1800, 1100)]}
 const ENTRADA := Vector2(672, 668)
 const TOPO := Vector2(940, 142)              # onde o Jin reaparece quando desce do laboratório
 const ALCAPAO := [Vector2(1672, 1082), Vector2(1872, 1000), Vector2(2095, 1130), Vector2(1893, 1215)]      # esquerda, cima, direita, baixo: entra pelo lado do meio da sala
@@ -65,10 +66,11 @@ var sala := ""                               # "", "salao", "lab", "jardim", "co
 var jardim: Jardim
 var catarata: Catarata
 var cidade: Cidade
+var loja: Loja
 var arte: Dictionary
 var t := 0.0
 var _salas := {}                             # nome: [Node2D do chão, nós na ordem do Jin]
-var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": []}       # {no, spr, pos, rx, ry, fala, nome, e}
+var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": [], "loja": []}       # {no, spr, pos, rx, ry, fala, nome, e}
 var _luz: Node2D                             # por cima da escuridão
 var _preto: ColorRect
 var _passa := {}                             # {t, fase, sala, pos, dir}
@@ -131,6 +133,11 @@ func _ready() -> void:
 	cidade.it = self
 	add_child(cidade)
 	cidade.monta()
+	loja = Loja.new()
+	loja.name = "Loja"
+	loja.it = self
+	add_child(loja)
+	loja.monta()
 	await main._respira()
 	_luz = Node2D.new()
 	Torre._soma(_luz)
@@ -659,6 +666,9 @@ func _barra(sala: String, px: float, py: float) -> bool:
 			return true
 	elif sala == "reino":
 		return cidade.barra(q)
+	elif sala == "loja":
+		if loja.barra(Vector2(px, py)):
+			return true
 	elif sala == "salao":
 		if na_escada(q) or (absf(q.x - 1160.0) < 44.0 and q.y > 400.0 and q.y < 470.0):
 			return false
@@ -709,7 +719,7 @@ func _anda_passagem(dt: float) -> void:
 	var v: float = _passa.t
 	if int(_passa.fase) == 0:
 		var ida: float = _passa.ida
-		_preto.color.a = smoothstep(0.0 if ida < 1.0 else ida * 0.38, ida, v)
+		_preto.color.a = smoothstep(0.0 if ida < 0.8 else ida * 0.38, ida, v)
 		if v >= ida + 0.04:
 			player.global_position = _passa.pos
 			player.dir = _passa.dir
@@ -739,6 +749,12 @@ func _anda_passagem(dt: float) -> void:
 
 
 func _apresenta() -> void:
+	if sala == "loja":                       # o nome da casa, uma vez para cada
+		if not torre._vista.has(loja.nome):
+			torre._vista[loja.nome] = true
+			torre._grava()
+			torre._mostra_nome(Loja.CASAS[loja.nome][3], Loja.CASAS[loja.nome][4])
+		return
 	if sala == "" or torre._vista.has(sala):
 		return
 	torre._vista[sala] = true
@@ -770,7 +786,11 @@ func poe(s: String) -> void:
 		for o in _salas[n][1]:
 			o.visible = n == s
 	jardim.troca(s)
-	cidade.liga(s == "reino")
+	if s != "loja":
+		cidade.liga(s == "reino")               # dentro de uma casa a cidade fica na memória
+	loja.liga(s == "loja")
+	if main.hud_node:                         # na cidade não se usa o Ignis: o botão vira o balão de conversa
+		main.hud_node.modo_conversa(s == "reino" or s == "loja")
 	_luz.visible = s != ""
 	catarata._tras.visible = s == "catarata" or s == "caverna"
 	if s != "catarata":
@@ -782,11 +802,11 @@ func poe(s: String) -> void:
 		jardim._lume[n].visible = false
 	torre._cena(s)
 	if main.sky_fx and main.sky_fx.moon_layer:
-		main.sky_fx.moon_layer.visible = s != "salao" and s != "caverna"
+		main.sky_fx.moon_layer.visible = s != "salao" and s != "caverna" and s != "loja"
 	if main.fire:
 		main.fire.luz_fixa = []
 		main.fire.penumbra = 0.55 if s == "salao" or s == "caverna" else 0.0
-	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else (3 if s == "caverna" else (4 if s == "catarata" or s == "reino" else 0)))
+	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else (3 if s == "caverna" else (4 if s == "catarata" or s == "reino" else (5 if s == "loja" else 0))))
 	for k in catarata._po:
 		catarata._po[k].visible = false
 	if GameAudio.current:
@@ -809,6 +829,8 @@ func poe(s: String) -> void:
 	cam.limit_top = int(fo.position.y + sobe)
 	cam.limit_bottom = int(fo.end.y + sobe)
 	player.cam_extra = Vector2.ZERO
+	if s == "loja":
+		loja.camera()
 
 
 # ---------------------------------------------------------------- quadro
@@ -839,6 +861,8 @@ func update(view: Rect2, dt: float) -> void:
 		catarata.update(view, q, livre, dt)
 	elif sala == "reino":
 		cidade.update(view, q, livre, dt)
+	elif sala == "loja":
+		loja.update(p, livre, dt)
 	else:
 		_livro.queue_redraw()
 		_nuvem.region_rect = Rect2(t * 7.0, 2, 3400, 500)
@@ -876,7 +900,46 @@ func _examina(p: Vector2, dt: float) -> void:
 	_forca += dt
 	if alvo.fala != "" and _forca > 0.45 and t - float(_ult_fala.get(alvo.fala, -99.0)) > 9.0:
 		_ult_fala[alvo.fala] = t
-		main.hud_node.toast(alvo.fala, true)
+		main.hud_node.toast(alvo.fala)
+		if alvo.has("falas"):
+			_dono_conversa(alvo.nome)
+
+
+# botão do balão, só na cidade e dentro das casas: quem está perto o bastante para conversar
+func alguem_perto():
+	var melhor = null
+	var md := 1.0
+	if (sala == "reino" or sala == "loja") and _passa.is_empty():
+		for pc in _pecas[sala]:
+			if pc.has("falas"):
+				var d: float = ((pc.pos - player.global_position) / Vector2(pc.rx + 60.0, pc.ry + 78.0)).length_squared()
+				if d < md:
+					md = d
+					melhor = pc
+	return melhor
+
+
+func conversa() -> void:
+	var pc = alguem_perto()
+	if pc == null:
+		return
+	pc.vez = int(pc.get("vez", -1)) + 1            # cada toque, a próxima fala
+	var f: String = pc.falas[int(pc.vez) % pc.falas.size()]
+	for g in pc.falas:
+		_ult_fala[g] = t                             # empurrar o balcão não repete logo em seguida
+	main.hud_node.toast(f)            # embaixo, para não tapar o rosto do dono
+	if not player.moving:
+		player.dir = 0
+	_dono_conversa(pc.nome)
+
+
+func _dono_conversa(q: String) -> void:
+	if sala == "loja":
+		loja.dono.conversa()
+		return
+	for v in cidade._vivas.values():
+		if v.has("dono") and v.dono.quem == q:
+			v.dono.conversa()
 
 
 func _nicho(q: Vector2, dt: float) -> void:
@@ -887,7 +950,7 @@ func _nicho(q: Vector2, dt: float) -> void:
 		_abre = true
 		torre._vista["estante"] = true
 		torre._grava()
-		main.hud_node.toast("A estante se move! Há uma porta branca escondida atrás dela.", true)
+		main.hud_node.toast("A estante se move! Há uma porta branca escondida atrás dela.")
 		_aviso = t
 		var au := GameAudio.current
 		if au:
@@ -933,7 +996,9 @@ func _velas(l: Node2D, n: int, f: float, larg: float) -> void:
 		if a < 0.01:
 			continue
 		_brilho(rad, c + Vector2(0, -4), 15, 15, Color(1, 1, 1, 0.55 * a))
-		_luz.draw_colored_polygon(PackedVector2Array([c + Vector2(-2.3, -2), c + Vector2(-1.6, -5), c + Vector2(tr, -11.5 - tr * 0.5), c + Vector2(1.6, -5), c + Vector2(2.3, -2), c + Vector2(0, 0.5)]), Color(1.0, 0.66, 0.24, 0.95 * a))
+		_luz.draw_set_transform(c)
+		_luz.draw_colored_polygon(PackedVector2Array([Vector2(-2.3, -2), Vector2(-1.6, -5), Vector2(tr, -11.5 - tr * 0.5), Vector2(1.6, -5), Vector2(2.3, -2), Vector2(0, 0.5)]), Color(1.0, 0.66, 0.24, 0.95 * a))
+		_luz.draw_set_transform(Vector2.ZERO)
 		_luz.draw_circle(c + Vector2(0, -3.4), 1.5, Color(1, 0.95, 0.75, 0.9 * a), true, -1.0, true)
 
 
@@ -970,6 +1035,8 @@ func _desenha_luz() -> void:
 		catarata.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
 	elif sala == "reino":
 		cidade.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
+	elif sala == "loja":
+		loja.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
 	else:
 		var noite := float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
 		var base := 0.35 + 0.65 * noite

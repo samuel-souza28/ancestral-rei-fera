@@ -418,7 +418,10 @@ func _show() -> void:
 
 func _lay_box() -> void:
 	var vs := get_viewport_rect().size
-	var w := minf(560.0, vs.x - 24.0)
+	var fx := Vector2(vs.x / 2.0, minf(560.0, vs.x - 24.0))
+	if hud and hud.visible and hud.has_method("faixa"):      # entre o analógico e os botões, como todas as falas
+		fx = hud.faixa()
+	var w := fx.y
 	_box.custom_minimum_size = Vector2(w, 0)
 	# a altura do texto com quebra: medida aqui para o quadro não esperar um ciclo de layout
 	var f := _font()
@@ -427,7 +430,7 @@ func _lay_box() -> void:
 	_text.custom_minimum_size = Vector2(w - 36.0, lines * f.get_height(15) + (lines - 1) * _line_gap(15, 1.4))
 	_box.reset_size()
 	_box.size = Vector2(w, _box.get_combined_minimum_size().y)
-	_box.position = Vector2((vs.x - w) / 2.0, vs.y - 14.0 - _box.size.y)
+	_box.position = Vector2(roundf(fx.x - w / 2.0), vs.y - 14.0 - _box.size.y)
 
 
 func _panels_open() -> bool:
@@ -443,6 +446,7 @@ func _panels_open() -> bool:
 	return inv != null and inv.is_open()
 
 
+var perto := false
 func update() -> void:
 	var j := _jup()
 	if j == null or _player() == null:
@@ -453,12 +457,7 @@ func update() -> void:
 	if open and _box.visible:
 		_lay_box()
 	var show: bool = j.near() and not (Dragao.current and Dragao.current.ativo()) and not (main.get("train") and main.train.busy()) and not open and not news_open() and not _panels_open() and hud != null and hud.visible
-	if _btn.visible != show:
-		_btn.visible = show
-	if show:
-		_btn.reset_size()
-		var vs := get_viewport_rect().size
-		_btn.position = Vector2(vs.x - 14.0 - _btn.size.x, roundf(vs.y * 0.46))
+	perto = show                              # quem abre a conversa é o balão da HUD (hud.gd: com_quem)
 
 
 # a HUD não deve tratar como analógico/botão um toque que caiu na caixa da conversa ou na placa aberta

@@ -52,6 +52,9 @@ var _mat_agua: ShaderMaterial
 var _quedas: MeshInstance2D
 var _tx_fogo: Texture2D
 var _donos := {}
+var _abre := {}                               # índice da casa -> quanto a porta está aberta
+var _quer := {}                               # portas que devem ficar abertas até quando
+var _bate := 0.0
 
 
 # as poucas coisas que existem desde o começo; o resto só quando o Jin chega
@@ -152,6 +155,128 @@ func barra(q: Vector2) -> bool:
 	return (_solido[y * _larg + (x >> 3)] >> (x & 7)) & 1 == 1
 
 
+# ---------------------------------------------------------------- portas: [esquerda, topo, direita, soleira na arte, arco, dobradiça (-1 esquerda, 1 direita, 0 duas folhas)]
+const PORTAS := {
+	"lojas_geral_frente": [299, 1166, 426, 1411, 0, -1], "lojas_padaria_frente": [278, 1121, 406, 1382, 1, -1], "equip_armas_frente": [276, 1147, 392, 1402, 1, -1],
+	"lojas_alquimia_frente": [286, 1245, 413, 1491, 0, -1], "equip_joias_frente": [262, 1235, 380, 1492, 1, -1], "equip_alfaiate_frente": [262, 1183, 381, 1435, 0, -1],
+	"guilda_bar_frente": [1015, 1302, 1176, 1533, 0, 1], "guilda_guilda_frente": [701, 1356, 955, 1562, 0, 0], "predios_banco_frente": [508, 1017, 677, 1289, 1, 0]}
+
+
+# o meio da soleira, no mundo
+func porta_em(i: int) -> Vector2:
+	var p: Array = d.pecas[i]
+	var a: Array = PORTAS[p[0]]
+	var tam: Vector2 = _tam_porta(p[0])
+	var e := float(d.esc.get(p[0], 0.5))
+	return o + Vector2(float(p[1]) + (-1.0 if int(p[3]) == 1 else 1.0) * ((float(a[0]) + float(a[2])) / 2.0 - tam.x / 2.0) * e, float(p[2]))
+
+
+var _tams := {}
+func _tam_porta(n: String) -> Vector2:
+	if not _tams.has(n):
+		_tams[n] = (load("res://assets/reino/%s.webp" % n) as Texture2D).get_size()
+	return _tams[n]
+
+
+func _monta_porta(n: Node2D, i: int, tx: Texture2D, sg: float, base: float) -> void:
+	var nome: String = d.pecas[i][0]
+	var a: Array = PORTAS[nome]
+	var c := Node2D.new()
+	c.scale = Vector2(sg * 0.5, 0.5)
+	c.position = Vector2(0, base)
+	n.add_child(c)
+	var meio := Vector2(tx.get_width() / 2.0, tx.get_height())
+	c.draw.connect(func():
+		var k: float = _abre.get(i, 0.0)
+		if k < 0.004:
+			return
+		var x0: float = a[0]
+		var x1: float = a[2]
+		var y0: float = a[1]
+		var y1: float = a[3]
+		var forma := PackedVector2Array()              # o vão
+		if int(a[4]) == 1:
+			var m := (x1 - x0) / 2.0
+			for j in 17:
+				var g := PI + PI * j / 16.0
+				forma.append(Vector2(x0 + m + cos(g) * m, y0 + m + sin(g) * m) - meio)
+		else:
+			forma.append(Vector2(x0, y0) - meio)
+			forma.append(Vector2(x1, y0) - meio)
+		forma.append(Vector2(x1, y1) - meio)
+		forma.append(Vector2(x0, y1) - meio)
+		var cs := PackedColorArray()
+		var no := float(it.solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
+		for q in forma:                                # lá dentro: claro perto do chão, escuro em cima
+			cs.append(Color(0.13, 0.08, 0.05).lerp(Color(0.55, 0.36, 0.20).lerp(Color(0.95, 0.62, 0.30), no), smoothstep(y0, y1, q.y + meio.y) * 0.8))
+		c.draw_polygon(forma, cs)
+		var folhas := [[x0, x1, int(a[5])]] if int(a[5]) != 0 else [[x0, (x0 + x1) / 2.0, -1], [(x0 + x1) / 2.0, x1, 1]]
+		for f in folhas:                               # a folha gira para dentro: encolhe na direção da dobradiça e a ponta some para o fundo
+			var fx := 1.0 - 0.80 * k
+			var esq: bool = f[2] < 0
+			var gx: float = f[0] if esq else f[1]
+			var pt := PackedVector2Array()
+			var uv := PackedVector2Array()
+			var co := PackedColorArray()
+			for j in 13:                               # contorno de cima, seguindo o arco
+				var x := lerpf(f[0], f[1], j / 12.0)
+				var y := y0
+				if int(a[4]) == 1:
+					var m := (x1 - x0) / 2.0
+					y = y0 + m - sqrt(maxf(0.0, m * m - pow(x - x0 - m, 2.0)))
+				_canto(pt, uv, co, x, y, gx, fx, k, (y0 + y1) / 2.0, f, meio, tx)
+			for x in [f[1], f[0]]:
+				_canto(pt, uv, co, x, y1, gx, fx, k, (y0 + y1) / 2.0, f, meio, tx)
+			c.draw_polygon(pt, co, uv, tx))
+	_vivas[i]["porta"] = c
+
+
+func _canto(pt: PackedVector2Array, uv: PackedVector2Array, co: PackedColorArray, x: float, y: float, gx: float, fx: float, k: float, ym: float, f: Array, meio: Vector2, tx: Texture2D) -> void:
+	var longe: float = absf(x - gx) / (float(f[1]) - float(f[0]))
+	pt.append(Vector2(gx + (x - gx) * fx, ym + (y - ym) * (1.0 - 0.10 * k * longe)) - meio)
+	uv.append(Vector2(x, y) / tx.get_size())
+	var s := 1.0 - 0.42 * k * (0.4 + 0.6 * longe)
+	co.append(Color(s, s, s))
+
+
+# empurrar a porta entra na casa
+func _entra_em_casa(livre: bool, dt: float) -> void:
+	var p := it.player.global_position
+	var s: Vector2 = it.main.hud_node.stick_vector
+	var qual := -1
+	for i in _vivas:
+		if not PORTAS.has(d.pecas[i][0]):
+			continue
+		var c := porta_em(i)
+		var a: Array = PORTAS[d.pecas[i][0]]
+		if absf(p.x - c.x) < (float(a[2]) - float(a[0])) * 0.25 + 14.0 and p.y > c.y - 70.0 and p.y < c.y + 34.0:
+			qual = i
+		var alvo := 1.0 if t < float(_quer.get(i, -1.0)) else 0.0
+		var k := move_toward(float(_abre.get(i, 0.0)), alvo, dt / (0.34 if alvo > 0.0 else 0.6))
+		if k != float(_abre.get(i, 0.0)):
+			_abre[i] = k
+			if _vivas[i].has("porta"):
+				_vivas[i].porta.queue_redraw()
+	_bate = _bate + dt if qual >= 0 and livre and s.y < -0.45 and absf(s.x) < 0.75 else 0.0
+	if _bate > 0.12:
+		_bate = 0.0
+		_quer[qual] = t + 1.6
+		som_porta(true)
+		it.vai("loja", it.loja.entrada(qual), 0, Color(0.03, 0.025, 0.02), 0.85, 0.45)
+		it.torre._vista["loja_qual"] = qual
+		it.torre._grava()
+
+
+func som_porta(abrindo: bool) -> void:
+	var au := GameAudio.current
+	if au == null:
+		return
+	au.hit(0.07, 0.10, 620.0, 260.0, 1.6)             # o trinco
+	au.tone(210.0 if abrindo else 170.0, 262.0 if abrindo else 120.0, 0.30, 0.010, "sawtooth")
+	if not abrindo:
+		au._later(0.26, func(): au.hit(0.12, 0.16, 240.0, 90.0, 1.0, "lowpass"))
+
+
 func bate_placa(px: float, py: float) -> bool:
 	return absf(px - PLACA.x) < 26.0 and absf(py - PLACA.y + 4.0) < 13.0
 
@@ -176,7 +301,7 @@ func no_bosque(dt: float) -> void:
 	var antes := _empurra
 	_empurra += dt
 	if antes < 0.25 and _empurra >= 0.25:
-		it.main.hud_node.toast("Estrada para o Reino Nobre.", true)
+		it.main.hud_node.toast("Estrada para o Reino Nobre.")
 	if _empurra > 1.1:
 		_empurra = 0.0
 		it.vai("reino", o + CHEGA, 0, Color(0.03, 0.025, 0.02), 0.6, 0.9)
@@ -502,7 +627,7 @@ func _nasce(i: int, tx: Texture2D) -> void:
 				g.monta(dono, Vector2(-w / 4.0, pe.y - h / 2.0 - n.position.y), _mat_peca, _fumo)
 				v["dono"] = g
 				if not _donos.has(dono):                        # empurrar o balcão puxa conversa
-					_donos[dono] = {"pos": pe + Vector2(-w / 4.0 + float(g.m.x) / 2.0, -34.0), "rx": 92.0, "ry": 42.0, "fala": DonoOficina.FALAS[dono][0], "nome": dono, "e": 1.0, "solta": true}
+					_donos[dono] = {"pos": pe + Vector2(-w / 4.0 + float(g.m.x) / 2.0, -34.0), "rx": 92.0, "ry": 42.0, "fala": DonoOficina.FALAS[dono][0], "falas": DonoOficina.FALAS[dono], "nome": dono, "e": 1.0, "solta": true}
 					it._pecas.reino.append(_donos[dono])
 	# sombra deitada para a direita
 	if tipo in ["o", "f", "d", "m", "a"] and not nome.begins_with("hera"):
@@ -527,6 +652,8 @@ func _nasce(i: int, tx: Texture2D) -> void:
 		v["jan"] = _janelas_de(i, nome, pe, sg)
 		v["esp"] = esp
 	_vivas[i] = v
+	if PORTAS.has(nome):
+		_monta_porta(nos[0], i, tx, sg, pe.y - (nos[0] as Node2D).position.y)
 
 
 # a chama da forja: 24 quadros (tools/reino_forja.py) sobre as brasas e fagulhas que sobem
@@ -822,6 +949,7 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	if is_instance_valid(_agua) and _agua.is_inside_tree():
 		_mat_agua.set_shader_parameter("noite", n)
 	it.player.cam_extra = Vector2.ZERO
+	_entra_em_casa(livre, dt)
 	if livre and q.y > SAI:
 		it.vai("bosque", PLACA_VOLTA, 4, Color(0.03, 0.025, 0.02), 0.5, 0.8)
 
@@ -885,6 +1013,14 @@ func luz(n: float) -> void:
 				if float(w[6]) < 175.0 and v.tipo == "f":                  # clarão no chão, debaixo das janelas de baixo
 					var forte := 0.36 if int(w[2]) == 0 else 0.62
 					it._brilho(rad, c + Vector2(0, 30), float(w[5]) * 0.75 + 62.0, 46.0, Color(1.0, 0.86, 0.66, forte * k))
+		if v.has("porta") and float(_abre.get(i, 0.0)) > 0.0:      # a luz de dentro sai pela porta aberta
+			var a: Array = PORTAS[v.nome]
+			var c := porta_em(i)
+			var k: float = _abre[i] * n
+			var m := Vector2(float(a[2]) - float(a[0]), float(a[3]) - float(a[1])) * 0.25
+			var y := c.y - (_tam_porta(v.nome).y - float(a[3])) * 0.5
+			it._brilho(flo, Vector2(c.x, y - m.y * 0.8), m.x * 1.1, m.y * 1.5, Color(1.0, 0.66, 0.32, 0.60 * k))
+			it._brilho(rad, Vector2(c.x, y + 34.0), 120, 60, Color(1.0, 0.80, 0.55, 0.60 * k))
 		if v.has("dono"):                              # lamparina dentro da oficina: o dono trabalha até tarde
 			v.dono.acende(it, rad, p, n, i)
 		if v.nome == "praca_poste":
@@ -898,7 +1034,9 @@ func luz(n: float) -> void:
 			var fl := c + Vector2(0.4, -196.5)            # a chama dentro do vidro
 			var alt := 12.0 + 1.6 * sin(t * 7.0 + u * 30.0) + 0.9 * sin(t * 12.3 + u * 50.0)
 			var vx := 0.9 * sin(t * 5.1 + u * 20.0)
-			it._luz.draw_colored_polygon(PackedVector2Array([fl + Vector2(-2.6, -1.6), fl + Vector2(-2.0, -5.6), fl + Vector2(vx, -alt), fl + Vector2(2.0, -5.6), fl + Vector2(2.6, -1.6), fl + Vector2(0, 0.6)]), Color(1.0, 0.72, 0.30, 0.9 * ac))
+			it._luz.draw_set_transform(fl)                 # perto do zero: longe assim a conta do triângulo falha
+			it._luz.draw_colored_polygon(PackedVector2Array([Vector2(-2.6, -1.6), Vector2(-2.0, -5.6), Vector2(vx, -alt), Vector2(2.0, -5.6), Vector2(2.6, -1.6), Vector2(0, 0.6)]), Color(1.0, 0.72, 0.30, 0.9 * ac))
+			it._luz.draw_set_transform(Vector2.ZERO)
 			it._luz.draw_circle(fl + Vector2(0, -3.0), 1.7, Color(1, 0.96, 0.8, 0.9 * ac), true, -1.0, true)
 			it._brilho(flo, c + Vector2(0, -202), 40 * f, 40 * f, Color(1.0, 0.76, 0.42, 0.26 * ac))
 			it._brilho(rad, c + Vector2(0, -205), 170 * f, 170 * f, Color(1, 1, 1, 0.32 * ac))

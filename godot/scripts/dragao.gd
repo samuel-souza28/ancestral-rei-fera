@@ -242,7 +242,7 @@ func _entrega() -> void:
 	it.torre._vista["pecas_dragao"] = true
 	var p: Vector2 = it.player.global_position
 	it.main.loot.do_dragao(p.x, p.y)
-	it.main.hud_node.toast("As cinco escamas viraram peças lendárias. Elas estão na mochila.", true)
+	it.main.hud_node.toast("As cinco escamas viraram peças lendárias. Elas estão na mochila.")
 	_tom(523, 1047, 0.8, 0.05)
 
 

@@ -408,6 +408,7 @@ func piso() -> String:
 		"lab": return "madeira"
 		"jardim", "colina": return "grama"
 		"reino": return main.torre.interior.cidade.piso(p)
+		"loja": return str(main.torre.interior.loja.s.get("piso", "madeira"))
 		"catarata":
 			var q := Interior.na_arte("catarata", p)
 			if Geometry2D.is_point_in_polygon(q, PackedVector2Array(Catarata.PONTE)):
@@ -690,7 +691,7 @@ func _frame(dt: float) -> void:
 		_mus_night = _night >= 0.35 if _mus_night else _night > 0.6
 		var rain: bool = (solar.weather_code >= 51 and solar.weather_code <= 99) or solar.precip >= 0.2
 		var fight: bool = (fight_check.is_valid() and bool(fight_check.call())) or (Dragao.current != null and Dragao.current.lutando())
-		var mood := "combat" if fight else ("reino_noite" if _mus_night else "reino") if dentro == "reino" else ("catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
+		var mood := "combat" if fight else ("reino_noite" if _mus_night else "reino") if dentro in ["reino", "loja"] else ("catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
 		if mood != _mood:
 			_mood = mood
 			if mood == "combat":
@@ -723,7 +724,7 @@ func _frame(dt: float) -> void:
 		_vento.stream = _wav(_filter_loop(420.0, 3.0), true)
 	var raj := 0.55 + 0.30 * sin(now * 0.31) + 0.15 * sin(now * 0.83 + 1.0)
 	var alt := clampf(1.0 - (player.position.y - 2300.0) / 1600.0, 0.45, 1.0)
-	_vento_v += ((0.11 * raj * alt * (1.0 if dentro == "" else ({"catarata": 0.18, "lab": 0.22, "jardim": 0.30, "colina": 0.9, "reino": 0.12}.get(dentro, 0.0))) if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
+	_vento_v += ((0.11 * raj * alt * (1.0 if dentro == "" else ({"catarata": 0.18, "lab": 0.22, "jardim": 0.30, "colina": 0.9, "reino": 0.12, "loja": 0.0}.get(dentro, 0.0))) if no_pico else 0.0) - _vento_v) * (1.0 - exp(-dt / 0.8))
 	if _vento.stream:
 		if _vento_v > 0.001 and not _vento.playing:
 			_vento.play()

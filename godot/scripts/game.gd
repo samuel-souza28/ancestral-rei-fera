@@ -405,7 +405,7 @@ func _process(dt: float) -> void:
 			if h:
 				h.visible = true
 				if _parou != "":
-					h.toast("O último carregamento parou em \"%s\". Você voltou ao começo do Bosque." % _parou, true)
+					h.toast("O último carregamento parou em \"%s\". Você voltou ao começo do Bosque." % _parou)
 					_parou = ""
 	if _playing and menus:
 		_save_t += dt

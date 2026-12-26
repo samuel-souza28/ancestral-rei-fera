@@ -281,7 +281,7 @@ func _monta_lobo() -> void:
 	lobo.night_lights = it.main.night_lights
 	lobo.main = it.main
 	lobo.force = true                         # aqui ele está sempre
-	lobo.on_toast = func(x): it.main.hud_node.toast(x, true)
+	lobo.on_toast = func(x): it.main.hud_node.toast(x)
 	it.ysort.add_child(lobo)
 
 
@@ -597,7 +597,7 @@ func update(view: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 			f.position = Vector2(view.position.x + fposmod(i * 430.0 + t * 5.0, view.size.x + larg) - larg, it.torre.horizonte(view) - 215.0 - 26.0 * (i % 2))
 		if livre and q.y < 1000.0 and not _viu:
 			_viu = true
-			it.main.hud_node.toast("Lá está o reino de Gaia, bem ao longe. As flores balançam, como se escutassem.", true)
+			it.main.hud_node.toast("Lá está o reino de Gaia, bem ao longe. As flores balançam, como se escutassem.")
 		elif q.y > 1200.0:
 			_viu = false
 		if livre and q.y > 1424.0:

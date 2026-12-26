@@ -731,7 +731,7 @@ func sincroniza() -> void:
 
 # o que se vê do pico: tudo lá fora, só a paisagem na cúpula do laboratório, nada no salão
 func _cena(s: String) -> void:
-	_raiz.visible = ativo and not s in ["salao", "jardim", "catarata", "caverna", "reino"]
+	_raiz.visible = ativo and not s in ["salao", "jardim", "catarata", "caverna", "reino", "loja"]
 	for n in _so_pico:
 		n.visible = s == ""
 	for n in _objs:
@@ -1001,7 +1001,7 @@ func _fala_mirante() -> void:
 	if not _vista.has("mirante"):
 		_vista["mirante"] = true
 		_grava()
-		main.hud_node.toast("Lá embaixo, entre as nuvens, está o reino nobre de Gaia.", true)
+		main.hud_node.toast("Lá embaixo, entre as nuvens, está o reino nobre de Gaia.")
 		return
 	var hora := "dia"
 	if float(solar.state.get("nightness", 0.0)) > 0.55:
@@ -1013,7 +1013,7 @@ func _fala_mirante() -> void:
 	if hash(l[i]) == _frase:
 		i = (i + 1) % l.size()
 	_frase = hash(l[i])
-	main.hud_node.toast(l[i], true)
+	main.hud_node.toast(l[i])
 
 
 # não há chão aqui: só a paisagem, muito abaixo

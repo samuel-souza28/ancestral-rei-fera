@@ -454,7 +454,7 @@ func no_bosque(view: Rect2, dt: float) -> void:
 		_aviso = true
 		it.torre._vista["trilha"] = true
 		it.torre._grava()
-		it.main.hud_node.toast("Cristais azuis nascem na beira da água e seguem rente ao paredão, para o sul...", true)
+		it.main.hud_node.toast("Cristais azuis nascem na beira da água e seguem rente ao paredão, para o sul...")
 	if livre and p.x > 9040.0 and p.x < 9700.0 and p.y > 2200.0:
 		it.vai("catarata", Interior.mundo("catarata", CHEGA), 2, Color(0.86, 0.94, 1.0), 0.7, 1.1)
 
