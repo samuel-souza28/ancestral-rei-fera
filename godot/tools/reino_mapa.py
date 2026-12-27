@@ -176,7 +176,7 @@ for s in (-1, 1):
     for y in np.arange(8560, SUL - 200, 440):
         obj('praca_poste', CX + s * 196, y, 12, 6); obj('bandeira_rua', CX + s * 204, y + 220, 26, 10)
     for x, y in ((700, 7560), (760, 8240), (430, 6480)): obj('praca_poste', CX + s * x, y, 12, 6)
-    obj('praca_poste', CX + s * 215, SUL + 165, 12, 6, 0, '', True); obj('praca_poste', CX + s * 215, SUL + 480, 12, 6, 0, '', True); obj('bandeira_mastro', CX + s * 330 - 50, SUL + 210, 12, 6); obj('bandeira_mastro', CX + s * 330 - 50, SUL + 420, 12, 6)
+    obj('praca_poste', CX + s * 215, SUL + 165, 12, 6, 0, '', True); obj('praca_poste', CX + s * 215, SUL + 480, 12, 6, 0, '', True); obj('bandeira_mastro', CX + s * 435 + 55, SUL + 210, 12, 6); obj('bandeira_mastro', CX + s * 435 + 55, SUL + 420, 12, 6)
     for n, x, y in (('praca_poste', 300, 4235), ('praca_poste', 700, 4250), ('praca_poste', 205, 4735), ('praca_poste', 390, 6330)): obj(n, CX + s * x, y, 12, 6, 0, '', True)
 obj('bandeira_varal', 7560, 8130, 0, 0); obj('bandeira_varal', 8420, 8110, 0, 0)
 for k in range(8):                                             # postes no lado de baixo das ruas
