@@ -806,6 +806,8 @@ func _notification(what: int) -> void:
 					_ground_spr[k].queue_free()
 				_ground_spr.erase(k)
 				_ground_used.erase(k)
+		if torre and torre.interior and torre.interior.cidade and torre.interior.cidade.pronta:
+			torre.interior.cidade.repinta()
 
 
 func _view_rect() -> Rect2:
@@ -831,6 +833,11 @@ func _process(dt: float) -> void:
 	if prof_on: _mark(3)
 	if torre:
 		torre.update(view, dt)
+		torre._branco.visible = torre._branco.color.a > 0.002      # uma folha transparente do tamanho da tela também custa
+		if torre.interior and torre.interior._preto:
+			torre.interior._preto.visible = torre.interior._preto.color.a > 0.002
+		atmosphere.lugar_de_nevoa = not torre.ativo or (torre.interior != null and torre.interior.sala in ["reino", "catarata"])
+		_bosque_dorme(dorme_liga and torre.ativo and torre.interior != null and torre.interior.sala in ["reino", "loja"], dt)
 		if torre.ativo:
 			_quadro_torre(_view_rect(), dt)
 			return
@@ -955,6 +962,44 @@ func _process(dt: float) -> void:
 
 
 # no pico da Torre só roda o que existe lá: luz, sombra do Jin, paredões, magia e o clima acima das nuvens
+# com o Jin no Reino Nobre, o Bosque fica a dezenas de milhares de passos: chão, rio, árvores e plantas (uns 2.500 desenhos) saem da lista de desenho e voltam na saída
+var _dormindo := []
+var dorme_liga := true           # reinotest SO=peso compara com e sem
+var _dorme_t := 0.0
+func _bosque_dorme(sim: bool, dt: float) -> void:
+	if sim == _dormindo.is_empty():
+		if sim:
+			var longe: float = torre.interior.cidade.o.x - 3000.0
+			for n in [get_node_or_null("Ground"), river, river_life]:
+				if n and n.visible:
+					n.visible = false
+					_dormindo.append(n)
+			for n in _ysort.get_children():
+				if n is CanvasItem and n.visible and n.get_script() == null and n.global_position.x < longe:
+					n.visible = false
+					_dormindo.append(n)
+		else:
+			for n in _dormindo:
+				if is_instance_valid(n):
+					n.visible = true
+			_dormindo.clear()
+		return
+	if not sim:
+		return
+	_dorme_t -= dt
+	if _dorme_t > 0.0:
+		return
+	_dorme_t = 0.25
+	var x0: float = torre.interior.cidade.o.x - 3000.0      # um efeito reaproveitado na cidade volta a aparecer
+	for i in range(_dormindo.size() - 1, 2, -1):
+		var n = _dormindo[i]
+		if not is_instance_valid(n):
+			_dormindo.remove_at(i)
+		elif not n is Sprite2D and n.global_position.x > x0:
+			n.visible = true
+			_dormindo.remove_at(i)
+
+
 func _quadro_torre(view: Rect2, dt: float) -> void:
 	if shadows:
 		shadows.clock = foliage_clock
@@ -1193,6 +1238,7 @@ func _jin_shade() -> void:
 
 # ---------- chão: blocos de 512 pintados pelo shader da v508, os mais perto primeiro ----------
 func _stream_ground(view: Rect2) -> void:
+	baker.vista = view
 	var m := float(GCHUNK)
 	var x0 := maxi(0, int(floor((view.position.x - m) / GCHUNK)))
 	var x1 := int(floor(minf(WORLD_W - 1, view.end.x + m) / GCHUNK))
@@ -1279,7 +1325,7 @@ func _apply_sway_band() -> void:
 	var low_auto: bool = game != null and game.adaptive_low
 	for v in _sway_mats:
 		var m: ShaderMaterial = _sway_mats[v]
-		var normal := 7.0 if v >= AMBER_V0 else 6.0
+		var normal := 7.0 if v is int and v >= AMBER_V0 else 6.0
 		var b := normal
 		match q_motion:
 			"baixa":

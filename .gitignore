@@ -1,2 +1,6 @@
 godot/build/
 __pycache__/
+
+# arte de terceiros (SovDigital): a licença não deixa repassar as imagens, e este repositório é público
+godot/assets/reino/sold_*
+godot/assets/reino/sombra/sold_*

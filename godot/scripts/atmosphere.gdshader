@@ -37,6 +37,14 @@ uniform vec4 th5 = vec4(0.0);
 uniform vec4 th6 = vec4(0.0);
 uniform vec4 th7 = vec4(0.0);
 
+// névoa da noite (Nevoa): dois lençóis que correm em sentidos diferentes e manchas grandes; presa ao chão do mundo, não à tela
+uniform sampler2D ruido : filter_linear, repeat_enable;
+uniform float nevoa = 0.0;           // 0 a 1
+uniform float nevoa_noite = 0.0;     // escurece junto com a noite
+uniform vec2 nv1 = vec2(0.0);        // origem de cada lençol, já em voltas da textura
+uniform vec2 nv2 = vec2(0.0);
+uniform vec2 nv3 = vec2(0.0);
+
 float torch_hole(vec2 p, vec4 h) {
 	if (h.w == 0.0 || h.z <= 0.0) return 0.0;
 	float t = length(p - h.xy) / h.z;
@@ -120,6 +128,18 @@ void fragment() {
 			float ga = t < 0.34 ? mix(alpha, alpha * 0.48, t / 0.34) : mix(alpha * 0.48, 0.0, (t - 0.34) / 0.66);
 			acc = over(acc, c, ga);
 		}
+	}
+	if (nevoa > 0.004) {
+		float a1 = texture(ruido, p * vec2(1.0, 1.7) / 1150.0 + nv1).r;
+		float a2 = texture(ruido, p * vec2(1.0, 1.5) / 520.0 + nv2).r;
+		float a3 = texture(ruido, p * vec2(1.0, 1.3) / 3100.0 + nv3).r;
+		float d = smoothstep(0.34, 0.68, a1 * 0.50 + a2 * 0.20 + a3 * 0.30);
+		float a = nevoa * mix(0.13, 0.60, d) * mix(1.10, 0.92, SCREEN_UV.y);
+		a *= 1.0 - 0.94 * (1.0 - smoothstep(70.0, 330.0, length((p - player_pos + vec2(0.0, 40.0)) * vec2(1.0, 1.2))));      // o Jin nunca some
+		float fogo = min(1.0, max(max(torch_hole(p, th0), torch_hole(p, th1)), max(torch_hole(p, th2), torch_hole(p, th3))));
+		vec3 c = mix(vec3(212, 219, 226), vec3(84, 101, 132), nevoa_noite) / 255.0;
+		c = mix(c, vec3(196, 142, 96) / 255.0, clamp(fogo, 0.0, 1.0) * 0.45 * nevoa_noite);
+		acc = over(acc, c * mix(0.92, 1.06, a2), clamp(a, 0.0, 0.80));
 	}
 	COLOR = acc;
 }

@@ -16,6 +16,7 @@ var river_chunks := {}
 var _field_vps: Array[SubViewport] = []
 var _field_mats: Array[ShaderMaterial] = []
 var _free_slots: Array = []    # {vp, mat}
+var reserva := 99               # telas de pintura guardadas para o próximo bloco
 var _slots := {}               # Vector2i -> slot
 var _queue: Array[Vector2i] = []
 var _queued := {}
@@ -121,6 +122,8 @@ func release(key: Vector2i) -> void:
 	if _slots.has(key) and not (_stage != 0 and _cur == key):
 		_free_slots.append(_slots[key])
 		_slots.erase(key)
+		while _free_slots.size() > reserva:
+			_free_slots.pop_back().vp.queue_free()
 
 
 # depois de o Android pausar o app, o conteúdo das texturas pode se perder: repinta tudo
@@ -176,7 +179,7 @@ func _slot() -> Dictionary:
 	var s := Sprite2D.new()
 	s.centered = false
 	vp.add_child(s)
-	return {vp = vp, mat = m, rel = s}
+	return {vp = vp, mat = m, rel = s, tela = r}
 
 
 # imagem do relevo do bloco: null enquanto carrega (o bloco espera a vez, o jogo não para)
@@ -196,10 +199,15 @@ func _rel_pega(key: Vector2i) -> Texture2D:
 
 
 var _has_trees := false
+var vista := Rect2()            # tela de agora: bloco à vista é pintado de uma vez; os outros, em faixas, uma por quadro, para o jogo não engasgar
+const FAIXA := SIZE / 4
+var _linha := 0
 var sem_relevo := false         # groundtest: só o chão, para pintar o relevo por cima
 
 
-func _process(_dt: float) -> void:
+var _dtm := 0.03
+func _process(dt: float) -> void:
+	_dtm = lerpf(_dtm, dt, 0.1)
 	match _stage:
 		0:
 			if _queue.is_empty():
@@ -214,19 +222,38 @@ func _process(_dt: float) -> void:
 			var s := _slot()
 			var m: ShaderMaterial = s.mat
 			m.set_shader_parameter("chunk_origin", _cur)
-			m.set_shader_parameter("band_y", 0)
-			m.set_shader_parameter("band_h", SIZE)
 			m.set_shader_parameter("f_bs", _field_vps[0].get_texture())
 			m.set_shader_parameter("f_nc", _field_vps[1].get_texture())
 			m.set_shader_parameter("f_lr", _field_vps[2].get_texture())
 			m.set_shader_parameter("has_trees", _has_trees)
 			s.rel.texture = _rel_pega(_cur)
-			s.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 			_slots[_cur] = s
+			_linha = 0
+			s.vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+			_pinta_faixa(s)
 			_stage = 2
 		2:
+			if _linha < SIZE:
+				_slots[_cur].vp.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
+				_pinta_faixa(_slots[_cur])
+				return
 			_stage = 0
 			chunk_ready.emit(_cur, _slots[_cur].vp.get_texture())
+
+
+func _pinta_faixa(s: Dictionary) -> void:
+	# pressa: este bloco ou o próximo da fila (o mais perto) já está chegando na tela. Aparelho lento pinta faixas maiores, para o chão não atrasar
+	var perto := vista.grow(100.0)
+	var tb := Vector2(SIZE, SIZE)
+	var pressa := vista.has_area() and (Rect2(Vector2(_cur), tb).intersects(perto) or (not _queue.is_empty() and Rect2(Vector2(_queue[0]), tb).intersects(perto)))
+	var alto := SIZE - _linha if pressa else mini(SIZE - _linha, FAIXA * (1 if _dtm < 0.036 else 2))
+	s.mat.set_shader_parameter("band_y", _linha)
+	s.mat.set_shader_parameter("band_h", alto)
+	s.tela.position = Vector2(0, _linha)
+	s.tela.size = Vector2(SIZE, alto)
+	_linha += alto
+	s.rel.visible = _linha >= SIZE                # o relevo entra por cima, com o bloco completo
+	s.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 # Pinta um bloco e devolve a imagem (só para os testes no computador).

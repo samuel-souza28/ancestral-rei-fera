@@ -19,6 +19,13 @@ var _mat: ShaderMaterial
 
 var _vp: SubViewport
 var _view: TextureRect
+var _conta := 0
+var nevoa := 0.0                 # quanto há de névoa agora (a cidade usa para o halo dos lampiões)
+var lugar_de_nevoa := true       # Bosque, Reino Nobre e Catarata; salas, caverna e o alto da Torre não
+var _corre := 0.0
+var _tinha := false
+var folga := true                # reinotest SO=peso compara com e sem
+var _onde := Vector2.INF
 var veu_fundo: ShaderMaterial    # pico da Torre: véu que tira do fundo a luz do Ignis (torre.gd)
 const RES := 0.25            # a v508 desenha estas camadas em meia resolução; gradientes suaves aguentam 1/4
 
@@ -28,12 +35,13 @@ func _ready() -> void:
 	_vp = SubViewport.new()
 	_vp.transparent_bg = true
 	_vp.disable_3d = true
-	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_vp)
 	_rect = ColorRect.new()
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://scripts/atmosphere.gdshader")
+	_mat.set_shader_parameter("ruido", load("res://assets/menu/vivo/ruido.png"))
 	_rect.material = _mat
 	_vp.add_child(_rect)
 	_view = TextureRect.new()
@@ -49,13 +57,21 @@ func _ready() -> void:
 	add_child(_view)
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if solar == null:
 		return
+	_nevoa(dt)
 	var s: Dictionary = solar.state
 	var vp := get_viewport()
 	var screen := vp.get_visible_rect().size
 	var small := Vector2i(maxi(8, int(screen.x * RES)), maxi(8, int(screen.y * RES)))
+	# luz do céu: muda devagar e fica presa à tela, então de dia basta um quadro em cada três; à noite acompanha a câmera, porque o clarão da tocha anda com o Jin
+	_conta += 1
+	var onde: Vector2 = vp.get_canvas_transform().origin
+	var noite := float(s.nightness) > 0.02 or dentro != 0 or nevoa > 0.0
+	if not folga or _vp.size != small or _conta % (2 if noite else 3) == 0 or (noite and onde != _onde):
+		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_onde = onde
 	if _vp.size != small:
 		_vp.size = small
 		_rect.size = Vector2(small)
@@ -87,6 +103,34 @@ func _process(_dt: float) -> void:
 	# drawSunbeams: opacidade min(1, raios * (.42 + .58 * ambiente)); inclinação acompanha o sol
 	_mat.set_shader_parameter("beam_op", minf(1.0, s.sunbeamOpacity * (0.42 + 0.58 * s.ambient)) * (0.38 if dentro == 4 else 1.0) if lit else 0.0)
 	_mat.set_shader_parameter("beam_phase", -0.30 + s.progress * 0.60)
+
+
+# horários do Samuel: leve às 18h, mais forte às 19h, intensa das 21h às 5h, leve de novo às 6h e some às 6h30
+const NEVOA := [[0.0, 1.0], [5.0, 1.0], [5.9, 0.32], [6.05, 0.30], [6.5, 0.0], [18.0, 0.0], [18.2, 0.30], [18.85, 0.33], [19.1, 0.54], [20.6, 0.60], [21.05, 1.0], [24.0, 1.0]]
+static func nevoa_da_hora(h: float) -> float:
+	for i in NEVOA.size() - 1:
+		if h <= NEVOA[i + 1][0]:
+			return lerpf(NEVOA[i][1], NEVOA[i + 1][1], smoothstep(0.0, 1.0, (h - NEVOA[i][0]) / (NEVOA[i + 1][0] - NEVOA[i][0])))
+	return 1.0
+
+
+func _nevoa(dt: float) -> void:
+	var alvo := nevoa_da_hora(Rotina.hora(solar)) if lugar_de_nevoa else 0.0
+	nevoa = (move_toward(nevoa, alvo, dt * 0.35) if _tinha else alvo) if lugar_de_nevoa else 0.0      # trocou a hora no menu: ela chega e vai embora aos poucos
+	_tinha = lugar_de_nevoa
+	_mat.set_shader_parameter("nevoa", nevoa)
+	if nevoa <= 0.0:
+		return
+	_corre += minf(dt, 0.1)
+	var o := view.position
+	_mat.set_shader_parameter("nevoa_noite", clampf(float(solar.state.nightness) * 1.1, 0.0, 1.0) if Solar.lighting else 0.0)
+	_mat.set_shader_parameter("nv1", _volta(o * Vector2(1.0, 1.7) / 1150.0 + Vector2(-0.0120, 0.0030) * _corre))
+	_mat.set_shader_parameter("nv2", _volta(o * Vector2(1.0, 1.5) / 520.0 + Vector2(0.0160, -0.0050) * _corre))
+	_mat.set_shader_parameter("nv3", _volta(o * Vector2(1.0, 1.3) / 3100.0 + Vector2(-0.0020, 0.0010) * _corre))
+
+
+func _volta(q: Vector2) -> Vector2:
+	return Vector2(fposmod(q.x, 1.0), fposmod(q.y, 1.0))
 
 
 # drawSkyCover (celular): cobertura suavizada escolhe o par de texturas e o peso (em 24 passos)

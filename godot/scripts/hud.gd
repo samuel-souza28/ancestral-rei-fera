@@ -642,6 +642,6 @@ func _process(dt: float) -> void:
 			draw_size = game.world_vp.size
 		_label.text = "FPS %d  ·  %.1f ms  ·  pior quadro %.0f ms (5 s)\nJin %s  ·  desenho %d×%d  ·  Rei Fera Godot %s" % [
 			Engine.get_frames_per_second(), avg_ms, worst * 1000.0, state,
-			draw_size.x, draw_size.y, ProjectSettings.get_setting("application/config/version")]
+			draw_size.x, draw_size.y, Atualiza.versao()]
 		_acc = 0.0
 		_frames = 0

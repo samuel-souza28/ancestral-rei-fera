@@ -33,6 +33,8 @@ var _tx: Texture2D
 var _tarde := 0.0
 var dono: DonoLoja
 var _balcao := {}
+var fregueses := {}                             # quem veio para o bar à noite: nome -> Cidadao
+var _fechou := false
 var _mob := {}                                  # peças, prateleiras, parede e chão deste comércio (tools/reino_mobilia.py)
 var _todas := {}
 var _forno: Sprite2D
@@ -81,6 +83,9 @@ func liga(sim: bool) -> void:
 	_forno = null
 	_velas.clear()
 	it._pecas.loja.clear()
+	fregueses.clear()
+	if not sim:
+		Magno.recomeca()
 	if not sim:
 		return
 	it.main.weather_fx.seco = true               # aqui não chove
@@ -153,11 +158,36 @@ func liga(sim: bool) -> void:
 	_nos.append(dono)
 	_balcao = {"pos": meio - Vector2(0, 34), "rx": 92.0, "ry": 42.0, "fala": DonoLoja.DIZ[dono.quem][0], "falas": DonoLoja.DIZ[dono.quem], "nome": dono.quem, "e": 1.0, "solta": true}
 	it._pecas.loja.append(_balcao)
+	_fechou = false
 	_mobilia(raiz)
+	if nome == "guilda_bar_frente":
+		_enche_o_bar()
 	for l in s.luzes:
 		_lampiao(em(l[0], l[1]))
 	if not s.lareira.is_empty():
 		_lareira()
+
+
+# passou da hora de fechar, mas o Jin já estava dentro
+func fora_de_hora() -> bool:
+	return nome != "" and not Rotina.aberta(nome, Rotina.hora(it.solar))
+
+
+# no bar, das 18h em diante: [x, y no salão, vista]. Quem está atrás da mesa aparece da cintura para cima
+const MESAS := {"bento": [160, 366, 0], "damiao": [760, 476, 0], "otaviano": [1060, 506, 0], "kael": [500, 268, 5], "tomas": [420, 440, 7], "celeste": [1030, 330, 6]}
+func _enche_o_bar() -> void:
+	var h := Rotina.hora(it.solar)
+	for q in MESAS:
+		if not Rotina.no_bar(q, h):
+			continue
+		var g := Cidadao.new()
+		g.position = em(MESAS[q][0], MESAS[q][1])
+		it.ysort.add_child(g)
+		g.monta(q, MESAS[q][2], load("res://assets/reino/povo_%s.webp" % q), it.torre._floco)
+		_nos.append(g)
+		fregueses[q] = g
+		var fl: Array = Rotina.COPO[q][1 if fora_de_hora() else 0]
+		it._pecas.loja.append({"pos": g.position, "rx": 13.0, "ry": 6.0, "fala": fl[0], "falas": fl, "nome": q, "e": 1.0, "solta": true})
 
 
 func _vidro(j: Array) -> PackedVector2Array:
@@ -300,6 +330,15 @@ func _mobilia(raiz: Node2D) -> void:
 		it.ysort.add_child(m)
 		_nos.append(m)
 		var k: String = MOB[nome] + ":" + str(q[0])
+		if k == "bar:m0":                         # uma vela no meio de cada mesa
+			_velas.append(m.position + Vector2(0, -62))
+			var ve := Node2D.new()
+			ve.draw.connect(func():
+				ve.draw_rect(Rect2(-2.6, -59, 5.2, 11), Color(0.36, 0.27, 0.18))
+				ve.draw_rect(Rect2(-2.0, -59, 4.0, 10.4), Color(0.95, 0.90, 0.76))
+				ve.draw_rect(Rect2(0.6, -59, 1.4, 10.4), Color(0.80, 0.70, 0.52))
+				ve.draw_line(Vector2(0, -59), Vector2(0, -61.5), Color(0.15, 0.10, 0.08), 1.0))
+			m.add_child(ve)
 		if k == "padaria:m0":                     # o forno aceso
 			_forno = Sprite2D.new()
 			_forno.texture = load("res://assets/reino/forja_fogo.webp")
@@ -358,6 +397,9 @@ func barra(p: Vector2) -> bool:
 	for b in s.balcao:
 		if q.x > float(b[0]) - 14.0 and q.x < float(b[0]) + float(b[2]) + 14.0 and q.y > float(b[1]) - 34.0 and q.y < float(b[1]) + 9.0:
 			return true
+	for g in fregueses.values():
+		if ((p - g.position) / Vector2(22, 13)).length_squared() < 1.0 and (p - g.position).length() <= (it.player.global_position - g.position).length():
+			return true
 	for m in _mob.chao:
 		var a: Array = _mob.pecas[m[0]]
 		var mx: float = p.x - em(m[1], 0).x
@@ -398,7 +440,21 @@ func update(p: Vector2, livre: bool, dt: float) -> void:
 	var n := float(it.solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
 	if dono:
 		dono.anda(dt, p)
-		_balcao.fala = DonoLoja.DIZ[dono.quem][int(t / 9.0) % 2]
+		var fora := fora_de_hora()
+		if dono.quem == "magno":
+			var ola: Array = Magno.OLA["depois" if fora else ("noite" if Rotina.hora(it.solar) >= 18.0 else "dia")]
+			_balcao.fala = ola[int(t / 9.0) % 2]
+		else:
+			_balcao.falas = DonoLoja.TARDE[dono.quem] if fora else DonoLoja.DIZ[dono.quem]
+			_balcao.fala = _balcao.falas[int(t / 9.0) % _balcao.falas.size()]
+		if fora and not _fechou:                    # deu a hora com o Jin aqui dentro
+			_fechou = true
+			for pc in it._pecas.loja:
+				if fregueses.has(pc.nome):
+					pc.falas = Rotina.COPO[pc.nome][1]
+					pc.fala = pc.falas[0]
+	for q in fregueses:
+		fregueses[q].anda(dt, p)
 	for v in _vidros:
 		v.color.a = 0.80 * n
 	if _fogo:
@@ -415,7 +471,10 @@ func update(p: Vector2, livre: bool, dt: float) -> void:
 			f.append([em(910, 80), 400.0 + 9.0 * sin(t * 8.3) + 6.0 * sin(t * 13.1), 0.88 * smoothstep(0.02, 0.5, n)])
 		if _forno:
 			f.append([_forno.global_position + Vector2(30, 60), 260.0 + 7.0 * sin(t * 8.3), 0.80 * smoothstep(0.02, 0.5, n)])
-		for i in range(1, _velas.size(), 3):
+		if nome == "guilda_bar_frente":
+			for i in _velas.size():
+				f.append([_velas[i] + Vector2(0, 26), 215.0 + 5.0 * sin(t * 6.3 + i * 1.9), 0.74 * smoothstep(0.02, 0.5, n)])
+		for i in range(1, _velas.size() if nome != "guilda_bar_frente" else 0, 3):
 			f.append([_velas[i] + Vector2(0, 90), 190.0 + 4.0 * sin(t * 7.1 + i), 0.60 * smoothstep(0.02, 0.5, n)])
 	it.main.fire.luz_fixa = f
 	if livre and p.y > o.y + float(s.d) + 26.0:

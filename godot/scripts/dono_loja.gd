@@ -15,6 +15,12 @@ const DIZ := {
 	"aurelio": ["Aurélio: Trezentas e doze, trezentas e treze... Agora perdi a conta. Pois não?", "Aurélio: O ouro do reino dorme aqui. E eu durmo pouco."],
 	"magno": ["Magno: Senta, viajante. Aqui a caneca é cheia e a conversa é livre.", "Magno: Quem chega com sede sai com história."],
 	"iris": ["Íris: Assina aqui, carimba ali, e boa sorte lá fora. Próximo!", "Íris: Tem trabalho para garras, espadas e até para quem só sabe correr."]}
+# passou da hora de fechar e o Jin ainda está dentro
+const TARDE := {
+	"dalia": ["Dália: Já virei a placa, meu filho. Mas pode terminar de olhar com calma."], "otto": ["Otto: O forno já foi dormir... e eu acordo às quatro!"],
+	"brena": ["Brena: Loja fechada. Se sair, só amanhã cedo."], "zaira": ["Zaira: Depois das sete, os frascos começam a cochichar. Melhor não ficar."],
+	"serena": ["Serena: Já guardei as pedras no cofre. A luz delas também precisa dormir."], "fausto": ["Fausto: Costurar no escuro? Só se você quiser três mangas."],
+	"aurelio": ["Aurélio: O banco fechou às cinco. Às CINCO! Agora perdi a conta de novo."], "iris": ["Íris: Expediente encerrado! Carimbo guardado! Até amanhã!"]}
 static var _gente := {}
 
 
@@ -23,7 +29,8 @@ func atende(casa: String, pos: Vector2, floco: Texture2D) -> void:
 		_gente = JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_lojistas.json"))
 	quem = DE[casa]
 	m = _gente[quem]
-	position = pos
+	scale = Vector2(1.14, 1.14)                 # adulto perto do Jin, que tem 14 anos
+	position = pos + Vector2(0, 45.0 * 0.14)     # cresce a partir das mãos, que continuam no balcão
 	_relogio = randf() * 5.0
 	_t = randf() * 0.8
 	_alvo = 2 + randi() % 3

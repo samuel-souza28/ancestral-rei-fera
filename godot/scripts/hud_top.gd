@@ -138,6 +138,12 @@ func _spr(n: Node2D, k: String, x: float, y: float, a := 1.0) -> void:
 	n.draw_texture_rect_region(_atlas, Rect2(roundf(x), roundf(y), p[2], p[3]), Rect2(p[0], p[1], p[2], p[3]), Color(1, 1, 1, a))
 
 
+# o céu e os morros redondos: centrados no furo da moldura e um pouco maiores que ele, para entrar por baixo dela em toda a volta (antes caíam meio ponto para a direita e abria um vão)
+func _redondo(n: Node2D, k: String, a: float) -> void:
+	var p: Array = POS[k]
+	n.draw_texture_rect_region(_atlas, Rect2(9, 9, 46, 46), Rect2(p[0], p[1], p[2], p[3]), Color(1, 1, 1, a))
+
+
 static func _sm(x: float) -> float:
 	x = clampf(x, 0.0, 1.0)
 	return x * x * (3.0 - 2.0 * x)
@@ -176,7 +182,7 @@ func _draw_scene(n: Node2D) -> void:
 		if w <= 0.0:
 			continue
 		acc += w
-		_spr(n, pair[0], 10.5, 10.5, w / acc)
+		_redondo(n, pair[0], w / acc)
 	# 2) estrelas
 	if night > 0.05:
 		var i := 0
@@ -195,7 +201,7 @@ func _draw_scene(n: Node2D) -> void:
 	for pair in [["mtnD", w_dusk * (1 - night)], ["mtnN", nN]]:
 		if pair[1] <= 0.02:
 			continue
-		_spr(n, pair[0], 10.5, 10.5, minf(1.0, pair[1] * 3.0))
+		_redondo(n, pair[0], minf(1.0, pair[1] * 3.0))
 	# 4) nuvens da fase
 	var cw := [["D", w_day * (1 - night)], ["A", w_dawn * (1 - night)], ["S", w_dusk * (1 - night)], ["N", night]]
 	for cl in [[16.0, 0.0, 1], [25.0, 0.5, 2]]:

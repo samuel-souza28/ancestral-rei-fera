@@ -665,7 +665,7 @@ func _barra(sala: String, px: float, py: float) -> bool:
 		if catarata.barra(sala, q):
 			return true
 	elif sala == "reino":
-		return cidade.barra(q)
+		return cidade.barra(q) or cidade.gente(Vector2(px, py))
 	elif sala == "loja":
 		if loja.barra(Vector2(px, py)):
 			return true
@@ -892,7 +892,7 @@ func _examina(p: Vector2, dt: float) -> void:
 		for pc in _pecas[sala]:
 			var d: Vector2 = pc.pos - p
 			var q := d / Vector2(pc.rx + 16.0, pc.ry + 13.0)
-			if q.length_squared() < 1.0 and d.normalized().dot(s.normalized()) > 0.45:
+			if q.length_squared() < 1.0 and _presente(pc) and d.normalized().dot(s.normalized()) > 0.45:
 				alvo = pc
 	if alvo == null:
 		_forca = 0.0
@@ -911,12 +911,17 @@ func alguem_perto():
 	var md := 1.0
 	if (sala == "reino" or sala == "loja") and _passa.is_empty():
 		for pc in _pecas[sala]:
-			if pc.has("falas"):
+			if pc.has("falas") and _presente(pc):
 				var d: float = ((pc.pos - player.global_position) / Vector2(pc.rx + 60.0, pc.ry + 78.0)).length_squared()
 				if d < md:
 					md = d
 					melhor = pc
 	return melhor
+
+
+# um cidadão só conversa se estiver mesmo ali (à noite muitos foram embora)
+func _presente(pc: Dictionary) -> bool:
+	return sala != "reino" or not cidade._lugar.has(pc.nome) or cidade.povo.has(pc.nome)
 
 
 func conversa() -> void:
@@ -925,17 +930,28 @@ func conversa() -> void:
 		return
 	pc.vez = int(pc.get("vez", -1)) + 1            # cada toque, a próxima fala
 	var f: String = pc.falas[int(pc.vez) % pc.falas.size()]
+	if pc.nome == "magno":
+		f = Magno.diz(Rotina.hora(solar), loja.fora_de_hora())
 	for g in pc.falas:
 		_ult_fala[g] = t                             # empurrar o balcão não repete logo em seguida
 	main.hud_node.toast(f)            # embaixo, para não tapar o rosto do dono
 	if not player.moving:
 		player.dir = 0
+		if cidade.povo.has(pc.nome) or sala == "loja" and loja.fregueses.has(pc.nome):                 # o Jin olha para o cidadão (dir: 0 norte, no sentido do relógio)
+			var d: Vector2 = pc.pos - player.global_position
+			player.dir = posmod(int(round((d.angle() + PI / 2.0) / (PI / 4.0))), 8)
 	_dono_conversa(pc.nome)
 
 
 func _dono_conversa(q: String) -> void:
+	if cidade.povo.has(q) and sala == "reino":
+		cidade.povo[q].conversa(player.global_position)
+		return
 	if sala == "loja":
-		loja.dono.conversa()
+		if loja.fregueses.has(q):
+			loja.fregueses[q].conversa(player.global_position)
+		else:
+			loja.dono.conversa()
 		return
 	for v in cidade._vivas.values():
 		if v.has("dono") and v.dono.quem == q:

@@ -22,15 +22,15 @@ var _grade := {}                              # Vector2i -> [índices em pecas] 
 var _vivas := {}                              # índice -> {nos, som, luz, a, r}
 var _carrega := {}                            # caminho -> verdadeiro (pedido)
 var _grade_arv := {}
-var _mat_pano: ShaderMaterial
+const PANOS := {"bandeira_rua": [0, 0.235], "bandeira_parede": [0, 0.065], "bandeira_flamula": [1, 0.14], "bandeira_mastro": [1, 0.11], "bandeira_varal": [2, 0.10]}      # modo da onda e onde o pano prende
+var _mat_band := {}                            # um material por tipo: só o pano se mexe
+var _tapa := {}                                # tools/reino_tapa.py: o que fica na frente de cada luz
 var _mat_peca: ShaderMaterial
-var _mat_mastro: ShaderMaterial
 var _arv := {}                                # índice -> nó
 var _solido: PackedByteArray
 var _larg := 0
 var _baker: GroundBaker
 var _chao: Node2D
-var _ruas: Node2D
 var _blocos := {}
 var _usos := {}
 var _uso := 0
@@ -39,7 +39,14 @@ var _nos_plantas := {}
 var _capim: TallGrass
 var _mat_rua: ShaderMaterial
 var _mat_som: ShaderMaterial
-var _nos_ruas := {}
+var _mat_pe: ShaderMaterial                    # sombra de contato, mais escura e presa ao pé das peças
+var _pes := {}
+var _assa := []                                # calçamento e gramado de cada bloco viram uma imagem só (2 px por ponto): [bloco, textura do gramado]
+var _assando: Dictionary = {}
+var _fornos := []                              # SubViewports livres
+var _forno_de := {}                            # bloco -> SubViewport em uso
+var _pecas_em := Vector2.INF                   # onde a tela estava na última busca de prédios
+var _pecas_falta := true
 var _tem_rua := {}
 var _agua: Node2D
 var _img: Image                               # mapa das ruas, para o som dos passos
@@ -52,6 +59,13 @@ var _mat_agua: ShaderMaterial
 var _quedas: MeshInstance2D
 var _tx_fogo: Texture2D
 var _donos := {}
+var povo := {}                                # nome -> Cidadao vivo (só perto da tela)
+var _rondas := {}                             # quem anda pela cidade: caminho (tools/reino_rondas.py), quanto já andou, ida ou volta
+var _treino: Array = []
+var _lugar := {}                              # nome -> peça para barrar o passo e conversar
+var _povo_tx := {}
+var hora := 12.0
+var _aviso := -99.0
 var _abre := {}                               # índice da casa -> quanto a porta está aberta
 var _quer := {}                               # portas que devem ficar abertas até quando
 var _bate := 0.0
@@ -102,9 +116,6 @@ func _prepara() -> void:
 	_chao = Node2D.new()
 	_chao.z_index = -20
 	r.add_child(_chao)
-	_ruas = Node2D.new()
-	_ruas.z_index = -20                          # depois do gramado e por baixo da rocha da colina
-	r.add_child(_ruas)
 	_mat_rua = ShaderMaterial.new()
 	_mat_rua.shader = load("res://scripts/reino_rua.gdshader")
 	var tx: Texture2D = load("res://assets/reino/ruas.png")
@@ -117,12 +128,18 @@ func _prepara() -> void:
 	_mat_rua.set_shader_parameter("tam", Vector2(d.w, d.h))
 	_mat_peca = ShaderMaterial.new()
 	_mat_peca.shader = load("res://scripts/reino_peca.gdshader")
-	_mat_pano = ShaderMaterial.new()
-	_mat_pano.shader = load("res://scripts/bandeira.gdshader")
-	_mat_mastro = _mat_pano.duplicate()
-	_mat_mastro.set_shader_parameter("mastro", true)
+	_tapa = JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_tapa.json"))
+	for b in PANOS:
+		var mb := ShaderMaterial.new()
+		mb.shader = load("res://scripts/bandeira.gdshader")
+		mb.set_shader_parameter("pano", _tx_pano(b))
+		mb.set_shader_parameter("modo", PANOS[b][0])
+		mb.set_shader_parameter("preso", PANOS[b][1])
+		_mat_band[b] = mb
 	_mat_som = ShaderMaterial.new()
 	_mat_som.shader = load("res://scripts/reino_sombra.gdshader")
+	_mat_pe = _mat_som.duplicate()
+	_pes = JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_pes.json"))
 	var arvores := []
 	for a in d.arvores:
 		arvores.append({"x": o.x + float(a[1]), "y": o.y + float(a[2]), "w": float(a[3]) * 0.9, "h": float(a[3]), "v": int(a[4]), "poly": []})
@@ -130,6 +147,7 @@ func _prepara() -> void:
 	add_child(_baker)
 	_baker.setup({"trees": arvores})
 	_baker.river_chunks = {}
+	_baker.reserva = 3
 	for m in _baker._field_mats:                  # gramado mais fechado que o do Bosque, com menos terra nua
 		m.set_shader_parameter("verde", 0.40)
 	_baker.chunk_ready.connect(_bloco_pronto)
@@ -140,6 +158,24 @@ func _prepara() -> void:
 	add_child(_capim)
 	for q in d.toca:
 		it._pecas.reino.append({"pos": o + Vector2(q[0], q[1]), "rx": float(q[2]) + 4.0, "ry": float(q[3]) + 3.0, "fala": q[4], "nome": "praça", "e": 1.0, "solta": true})
+	for q in Cidadao.dados():
+		var l: Array = Cidadao.dados()[q].pontos[0]
+		_lugar[q] = {"pos": o + Vector2(l[0], l[1]), "rx": 13.0, "ry": 6.0, "fala": Cidadao.falas(q, 12.0)[0], "falas": Cidadao.falas(q, 12.0), "nome": q, "e": 1.0, "solta": true}
+		it._pecas.reino.append(_lugar[q])
+	var rd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_rondas.json"))
+	for q in rd.treino:
+		_treino.append(o + Vector2(q[0], q[1]))
+	for q in rd.ronda:
+		var pts := PackedVector2Array()
+		var ate := PackedFloat32Array([0.0])
+		for w in rd.ronda[q]:
+			pts.append(o + Vector2(w[0], w[1]))
+			if pts.size() > 1:
+				ate.append(ate[-1] + pts[-1].distance_to(pts[-2]))
+		if not _lugar.has(q):
+			_lugar[q] = {"pos": pts[0], "rx": 34.0, "ry": 14.0, "fala": Cidadao.falas(q, 12.0)[0], "falas": Cidadao.falas(q, 12.0), "nome": q, "e": 1.0, "solta": true}
+			it._pecas.reino.append(_lugar[q])
+		_rondas[q] = {"p": pts, "ate": ate, "s": randf() * ate[-1], "ida": true, "treina": false}
 	_fumo = it.torre._floco
 	_lampiao = load("res://assets/reino/luz/praca_poste.webp")
 
@@ -153,6 +189,16 @@ func barra(q: Vector2) -> bool:
 	if q.x < 0.0 or q.y < 0.0 or q.x >= float(d.w) or q.y >= float(d.h):
 		return true
 	return (_solido[y * _larg + (x >> 3)] >> (x & 7)) & 1 == 1
+
+
+# um cidadão no caminho (quem já está em cima dele consegue sair)
+func gente(p: Vector2) -> bool:
+	for q in povo:
+		var c: Vector2 = povo[q].position
+		var k := Vector2(22.0, 13.0)
+		if ((p - c) / k).length_squared() < 1.0 and (p - c).length() <= (it.player.global_position - c).length():
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- portas: [esquerda, topo, direita, soleira na arte, arco, dobradiça (-1 esquerda, 1 direita, 0 duas folhas)]
@@ -189,6 +235,8 @@ func _monta_porta(n: Node2D, i: int, tx: Texture2D, sg: float, base: float) -> v
 	c.draw.connect(func():
 		var k: float = _abre.get(i, 0.0)
 		if k < 0.004:
+			if not Rotina.aberta(nome, hora):
+				_plaquinha(c, Vector2((float(a[0]) + float(a[2])) / 2.0, lerpf(float(a[1]), float(a[3]), 0.40)) - meio, sg)
 			return
 		var x0: float = a[0]
 		var x1: float = a[2]
@@ -231,6 +279,24 @@ func _monta_porta(n: Node2D, i: int, tx: Texture2D, sg: float, base: float) -> v
 	_vivas[i]["porta"] = c
 
 
+# tabuleta de madeira pendurada na porta fora do horário
+func _plaquinha(c: Node2D, p: Vector2, sg: float) -> void:
+	c.draw_set_transform(p, 0.0, Vector2(sg, 1.0))            # o texto nunca sai espelhado
+	var r := Rect2(-39, -13, 78, 27)
+	for x in [-26.0, 26.0]:
+		c.draw_line(Vector2(x, -13), Vector2(0, -34), Color(0.22, 0.15, 0.09), 2.2, true)
+	c.draw_circle(Vector2(0, -35), 3.4, Color(0.20, 0.19, 0.20), true, -1.0, true)
+	c.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.30))
+	c.draw_rect(r, Color(0.16, 0.09, 0.05))
+	c.draw_rect(r.grow(-2.0), Color(0.55, 0.36, 0.20))
+	c.draw_rect(Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, 3)), Color(0.68, 0.48, 0.28))
+	c.draw_line(r.position + Vector2(3, 17), r.position + Vector2(r.size.x - 3, 18), Color(0.44, 0.27, 0.14), 1.4, true)
+	var f: Font = it.main.hud_node._root.get_theme_default_font()
+	var tw := f.get_string_size("FECHADO", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	c.draw_string(f, Vector2(-tw / 2.0, 6.5), "FECHADO", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.97, 0.89, 0.70))
+	c.draw_set_transform(Vector2.ZERO)
+
+
 func _canto(pt: PackedVector2Array, uv: PackedVector2Array, co: PackedColorArray, x: float, y: float, gx: float, fx: float, k: float, ym: float, f: Array, meio: Vector2, tx: Texture2D) -> void:
 	var longe: float = absf(x - gx) / (float(f[1]) - float(f[0]))
 	pt.append(Vector2(gx + (x - gx) * fx, ym + (y - ym) * (1.0 - 0.10 * k * longe)) - meio)
@@ -251,6 +317,11 @@ func _entra_em_casa(livre: bool, dt: float) -> void:
 		var a: Array = PORTAS[d.pecas[i][0]]
 		if absf(p.x - c.x) < (float(a[2]) - float(a[0])) * 0.25 + 14.0 and p.y > c.y - 70.0 and p.y < c.y + 34.0:
 			qual = i
+		var ab: bool = Rotina.aberta(d.pecas[i][0], hora)
+		if _vivas[i].get("ab", null) != ab:             # abriu ou fechou: põe ou tira a tabuleta
+			_vivas[i]["ab"] = ab
+			if _vivas[i].has("porta"):
+				_vivas[i].porta.queue_redraw()
 		var alvo := 1.0 if t < float(_quer.get(i, -1.0)) else 0.0
 		var k := move_toward(float(_abre.get(i, 0.0)), alvo, dt / (0.34 if alvo > 0.0 else 0.6))
 		if k != float(_abre.get(i, 0.0)):
@@ -258,7 +329,16 @@ func _entra_em_casa(livre: bool, dt: float) -> void:
 			if _vivas[i].has("porta"):
 				_vivas[i].porta.queue_redraw()
 	_bate = _bate + dt if qual >= 0 and livre and s.y < -0.45 and absf(s.x) < 0.75 else 0.0
-	if _bate > 0.12:
+	if _bate > 0.12 and not Rotina.aberta(d.pecas[qual][0], hora):      # bate na porta e ninguém atende
+		_bate = 0.0
+		if t - _aviso > 3.5:
+			_aviso = t
+			it.main.hud_node.toast(Rotina.aviso(d.pecas[qual][0]))
+			var au := GameAudio.current
+			if au:
+				for j in 3:
+					au._later(0.17 * j, func(): au.hit(0.07, 0.15, 330.0, 150.0, 1.2))
+	elif _bate > 0.12:
 		_bate = 0.0
 		_quer[qual] = t + 1.6
 		som_porta(true)
@@ -319,6 +399,12 @@ func liga(sim: bool) -> void:
 		return
 	for i in _vivas.keys():
 		_solta(i)
+	for q in povo.keys():
+		povo[q].queue_free()
+	povo.clear()
+	_povo_tx.clear()
+	for q in _lugar:                              # na próxima visita, todos em outro lugar
+		_muda_lugar(q, Rect2())
 	for i in _arv.keys():
 		_arv[i].queue_free()
 	_arv.clear()
@@ -328,14 +414,38 @@ func liga(sim: bool) -> void:
 	_nos_plantas.clear()
 	_capim.limpa()
 	_baker.cancel_all()
-	for k in _blocos:
-		_blocos[k].queue_free()
-		_baker.release(k)
-	_blocos.clear()
+	repinta()
+	for f in _fornos:                             # a memória do calçamento volta inteira
+		f.vp.queue_free()
+	_fornos.clear()
+	_pecas_em = Vector2.INF
+	_folhas.clear()
+
+
+# solta todos os blocos do chão: na saída da cidade, ou quando o Android apaga as imagens pintadas com o jogo em segundo plano
+func repinta() -> void:
+	for k in _blocos.keys():
+		_solta_bloco(k)
 	_usos.clear()
-	for k in _nos_ruas:
-		_nos_ruas[k].queue_free()
-	_nos_ruas.clear()
+	for a in _assa:
+		_baker.release(a[0])
+	_assa.clear()
+	if not _assando.is_empty():
+		_baker.release(_assando.k)
+		_fornos.append(_assando.f)
+		_assando = {}
+
+
+func _solta_bloco(k: Vector2i) -> void:
+	_blocos[k].queue_free()
+	_blocos.erase(k)
+	_usos.erase(k)
+	_baker.release(k)
+	if _forno_de.has(k):
+		_fornos.append(_forno_de[k])
+		_forno_de.erase(k)
+		while _fornos.size() > 2:                 # reserva curta: cada forno segura 8 MB
+			_fornos.pop_back().vp.queue_free()
 
 
 func progresso(v: Rect2) -> float:
@@ -367,45 +477,106 @@ func _pinta_chao(v: Rect2) -> void:
 	_uso += 1
 	var quer := []
 	var c := v.get_center()
-	var todos := _chaves(v, 400.0)
+	var todos := _chaves(v, 300.0)
 	for k in todos:
-		var g := Vector2i((k.x - int(o.x)) / BLOCO, k.y / BLOCO)
-		if _tem_rua.has(g) and not _nos_ruas.has(k):
-			var r := ColorRect.new()
-			r.position = Vector2(k)
-			r.size = Vector2(BLOCO, BLOCO)
-			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			r.material = _mat_rua
-			_ruas.add_child(r)
-			_nos_ruas[k] = r
 		if _blocos.has(k):
 			_usos[k] = _uso
 		else:
 			quer.append([(Vector2(k) + Vector2(256, 256)).distance_squared_to(c), k])
 	quer.sort_custom(func(a, b): return a[0] < b[0])
+	_baker.vista = v
 	_baker.cancel_all()
 	for q in quer:
 		_baker.request(q[1])
-	var lim := maxi(24, todos.size() + 4)
+	var lim := todos.size() + 2
 	if _blocos.size() > lim:
 		var ks := _blocos.keys()
 		ks.sort_custom(func(a, b): return _usos.get(a, 0) < _usos.get(b, 0))
 		for k in ks.slice(0, _blocos.size() - lim):
-			_blocos[k].queue_free()
-			_blocos.erase(k)
-			_usos.erase(k)
-			_baker.release(k)
-	for k in _nos_ruas.keys():
-		if not k in todos:
-			_nos_ruas[k].queue_free()
-			_nos_ruas.erase(k)
+			_solta_bloco(k)
+	_assa_ruas(v)
 
 
 func _bloco_pronto(k: Vector2i, tx: Texture2D) -> void:
 	if _blocos.has(k) or it.sala != "reino":
 		return
+	if _tem_rua.has(Vector2i((k.x - int(o.x)) / BLOCO, k.y / BLOCO)):
+		_assa.append([k, tx])
+		return
+	_poe_bloco(k, tx, 1.0)
+
+
+# o calçamento é caro (nove leituras de textura por ponto): em vez de refazer a tela inteira a cada quadro, cada bloco é pintado uma vez, um por quadro
+func _assa_ruas(v: Rect2) -> void:
+	if not _assando.is_empty():
+		if _assando.faixa < 4:                     # uma faixa por quadro, para não engasgar; com o bloco quase na tela, o resto vai de uma vez
+			var ate: int = 4 if _pressa(_assando.k, v) else mini(4, _assando.faixa + (1 if _baker._dtm < 0.036 else 2))
+			var fo: Dictionary = _assando.f
+			fo.chao.visible = false                # o gramado já ficou, na primeira faixa
+			fo.vp.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER
+			fo.rua.position = Vector2(_assando.k) + Vector2(0, _assando.faixa * BLOCO / 4)
+			fo.rua.size = Vector2(BLOCO, (ate - _assando.faixa) * BLOCO / 4)
+			fo.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			_assando.faixa = ate
+			return
+		_assando.n -= 1
+		if _assando.n > 0:
+			return
+		var k: Vector2i = _assando.k
+		_forno_de[k] = _assando.f
+		_poe_bloco(k, _assando.f.vp.get_texture(), 0.5)
+		_baker.release(k)                          # o gramado já está dentro da imagem nova
+		_assando = {}
+	if _assa.is_empty():
+		return
+	var a: Array = _assa.pop_front()
+	var f: Dictionary = _fornos.pop_back() if not _fornos.is_empty() else _novo_forno()
+	f.vp.canvas_transform = Transform2D(0.0, Vector2(2, 2), 0.0, -2.0 * Vector2(a[0]))
+	f.chao.texture = a[1]
+	f.chao.position = Vector2(a[0])
+	f.rua.position = Vector2(a[0])
+	f.chao.visible = true
+	var n := 4 if _pressa(a[0], v) else (1 if _baker._dtm < 0.036 else 2)
+	f.rua.size = Vector2(BLOCO, n * BLOCO / 4)
+	f.vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
+	f.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_assando = {"k": a[0], "f": f, "n": 2, "faixa": n}
+
+
+# este bloco, ou outro que espera a vez, já está chegando na tela
+func _pressa(k: Vector2i, v: Rect2) -> bool:
+	var perto := v.grow(100.0)
+	if Rect2(Vector2(k), Vector2(BLOCO, BLOCO)).intersects(perto):
+		return true
+	for a in _assa:
+		if Rect2(Vector2(a[0]), Vector2(BLOCO, BLOCO)).intersects(perto):
+			return true
+	return false
+
+
+func _novo_forno() -> Dictionary:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(BLOCO, BLOCO) * 2
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(vp)
+	var c := Sprite2D.new()
+	c.centered = false
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vp.add_child(c)
+	var r := ColorRect.new()
+	r.size = Vector2(BLOCO, BLOCO)
+	r.material = _mat_rua
+	vp.add_child(r)
+	return {"vp": vp, "chao": c, "rua": r}
+
+
+func _poe_bloco(k: Vector2i, tx: Texture2D, e: float) -> void:
 	var s := Sprite2D.new()
 	s.texture = tx
+	s.scale = Vector2(e, e)
+	if e < 1.0:
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	s.centered = false
 	s.position = Vector2(k)
 	_chao.add_child(s)
@@ -462,9 +633,22 @@ func _perto(v: Rect2) -> Array:
 	return r
 
 
+var _arte := {}
+func _tem_arte(n: String) -> bool:          # a arte da guarda não vai para o repositório público
+	if not _arte.has(n):
+		_arte[n] = ResourceLoader.exists("res://assets/reino/%s.webp" % n)
+	return _arte[n]
+
+
 func _poe_pecas(v: Rect2) -> void:
+	if not _pecas_falta and v.position.distance_squared_to(_pecas_em) < 1600.0:      # a folga é de 330: com a tela parada não há o que procurar
+		return
+	_pecas_em = v.position
+	_pecas_falta = false
 	var quer := {}
 	for i in _perto(v.grow(330.0)):
+		if str(d.pecas[i][0]).begins_with("sold_") and not _tem_arte(d.pecas[i][0]):
+			continue
 		quer[i] = true
 	for i in _vivas.keys():
 		if not quer.has(i) and not _ret(i).intersects(v.grow(620.0)):
@@ -475,6 +659,7 @@ func _poe_pecas(v: Rect2) -> void:
 		usadas[c] = true
 		if _vivas.has(i):
 			continue
+		_pecas_falta = true
 		if not _carrega.has(c):
 			if _carrega.size() < 6 or _ret(i).intersects(v):
 				_carrega[c] = null
@@ -522,6 +707,15 @@ func _fatias(nos: Array, tx: Texture2D, pe: Vector2, ref: Vector2, ex: Vector2, 
 		var s := _spr(tx, Rect2(a, 0, b - a, h), false, g, Vector2.ZERO)
 		s.transform = Transform2D(ex, ey, pe + ex * (a - ref.x) - ey * ref.y - g.position - Vector2(0, sobe))
 		nos.append(g)
+
+
+func _sombra_pe(qual: String, pai: Node) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/reino/sombra/%s.png" % qual)
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	s.material = _mat_pe
+	pai.add_child(s)
+	return s
 
 
 func _nasce(i: int, tx: Texture2D) -> void:
@@ -591,10 +785,10 @@ func _nasce(i: int, tx: Texture2D) -> void:
 			n.position = Vector2(pe.x, o.y + float(p[6]))
 			it.ysort.add_child(n)
 			var mastro := nome == "bandeira_flamula"
-			var s := _spr(tx, Rect2(0, 0, w, h), esp, n, Vector2(-w * e / 2.0, pe.y - n.position.y - (h * e if mastro else 0.0)))
+			var s := _spr(tx, Rect2(0, 0, w, float(p[7]) if p.size() > 7 else h), esp, n, Vector2(-w * e / 2.0, pe.y - n.position.y - (h * e if mastro else 0.0)))      # o pé da flâmula some atrás da ameia
 			s.scale = Vector2(e, e)
 			if nome.begins_with("bandeira"):
-				s.material = _mat_mastro if mastro else _mat_pano
+				s.material = _mat_band[nome]
 			nos.append(n)
 			v.pe = o.y + float(p[6])
 			v.topo = pe.y - 60.0
@@ -610,7 +804,7 @@ func _nasce(i: int, tx: Texture2D) -> void:
 			var s := _spr(tx, Rect2(0, 0, w, h), esp, n, Vector2(-w * e / 2.0, pe.y - h * e - n.position.y))
 			s.scale = Vector2(e, e)
 			if nome.begins_with("bandeira"):
-				s.material = _mat_mastro if nome == "bandeira_mastro" else _mat_pano
+				s.material = _mat_band[nome]
 			nos.append(n)
 			if nome == "praca_fonte":
 				_monta_fonte(n, Vector2(0, pe.y - n.position.y))
@@ -632,7 +826,8 @@ func _nasce(i: int, tx: Texture2D) -> void:
 	# sombra deitada para a direita
 	if tipo in ["o", "f", "d", "m", "a"] and not nome.begins_with("hera"):
 		var s := Sprite2D.new()
-		s.texture = tx
+		s.texture = load("res://assets/reino/sombra/%s.png" % nome)
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		s.centered = false
 		s.flip_h = esp and tipo != "a"
 		s.material = _mat_som
@@ -644,8 +839,23 @@ func _nasce(i: int, tx: Texture2D) -> void:
 			s.transform = Transform2D(ex, Vector2(-0.48, 0.30) * e, pe - ex * ref.x + Vector2(0.48, -0.30) * e * h - Vector2(0, alt))
 		else:
 			s.transform = Transform2D(Vector2(e, 0), Vector2(-0.48, 0.30) * e, pe + Vector2(-w * e / 2.0 + 0.48 * h * e, -0.30 * h * e - alt))
+		s.transform = s.transform * Transform2D(0.0, tx.get_size() / s.texture.get_size(), 0.0, Vector2.ZERO)
 		raiz.add_child(s)
 		v["som"] = s
+		if tipo == "o":                            # o pé pesa no chão
+			for q in _pes.get(nome, []):
+				var c := _sombra_pe("contato", raiz)
+				var l := (float(q[2]) * e * 1.32 + 12.0) / 256.0
+				c.scale = Vector2(l, l * (0.92 if float(q[2]) < 130.0 else 0.62))
+				c.position = pe + Vector2(sg * (float(q[0]) - w / 2.0) * e + 3.0, (float(q[1]) - h) * e - minf(7.0, float(q[2]) * e * 0.10))
+				c.z_index = -11
+				v.get_or_add("pes", []).append(c)
+	if nome == "bandeira_flamula":                 # no piso da torre, atrás da haste
+		var c := _sombra_pe("piso_" + str(p[8]), nos[0])      # já recortada pelas ameias da frente (tools/reino_bandeiras.py)
+		(nos[0] as Node2D).move_child(c, 0)
+		c.centered = false
+		c.scale = Vector2(p[11], p[11])
+		c.position = o + Vector2(p[9], p[10]) - (nos[0] as Node2D).position
 	var cl := "res://assets/reino/luz/%s.webp" % nome
 	if _pred.has(nome) and ResourceLoader.exists(cl):
 		v["luz"] = load(cl)
@@ -725,22 +935,167 @@ func _janelas_de(i: int, nome: String, pe: Vector2, sg: float) -> Array:
 					if o.y + float(q[2]) > pe.y and absf(o.x + float(q[1]) - c.x) < h * 0.40 and o.y + float(q[2]) - h * 0.95 < pe.y - alto - 10.0:
 						tapada = true
 		if not tapada:
-			r.append([Rect2(l[0], l[1], l[2], l[3]), dst, tipo, (0.16 + 0.44 * _sorte(i, j + 50)) if tipo == 0 else 0.12, c, float(l[8]), alto, _sorte(j, i)])
+			r.append([Rect2(l[0], l[1], l[2], l[3]), dst, tipo, (0.16 + 0.44 * _sorte(i, j + 50)) if tipo == 0 else 0.12, c, float(l[8]), alto, _sorte(j, i), j])
 	return r
 
 
 func _solta(i: int) -> void:
+	for n in _vivas[i].get("tapadas", {}).values():
+		n.queue_free()
 	for n in _vivas[i].nos:
 		n.queue_free()
+	for c in _vivas[i].get("pes", []):
+		c.queue_free()
 	if _vivas[i].has("som"):
 		_vivas[i].som.queue_free()
 	_vivas.erase(i)
 
 
+# fora da vista, o cidadão segue a vida: da próxima vez está em outro ponto da vizinhança dele. Os pontos já vêm conferidos (tools/reino_povo_lugares.py): só na rua,
+# longe de árvore, banco, fonte, barraca, poste, porta e parede. Aqui falta só não ser na frente do Jin nem em cima de outro cidadão.
+func _muda_lugar(q: String, v: Rect2) -> void:
+	if _rondas.has(q):
+		return
+	var l: Array = Cidadao.dados()[q].pontos.duplicate()
+	l.shuffle()
+	var ja: Array = _lugar[q].get("ja", [])          # os últimos lugares dele não se repetem
+	for w in l:
+		var p := o + Vector2(w[0], w[1])
+		if p == _lugar[q].pos or ja.has(p) or v.grow(270.0).has_point(p):
+			continue
+		var livre := true
+		for g in _lugar:
+			if g != q and _lugar[g].pos.distance_to(p) < 90.0:
+				livre = false
+		if livre:
+			ja.append(_lugar[q].pos)
+			if ja.size() > 3:
+				ja.pop_front()
+			_lugar[q].ja = ja
+			_lugar[q].pos = p
+			return
+
+
+# folhas das animações da tropa: pedidas em segundo plano na primeira vez; ficam enquanto o Jin está na cidade
+var _folhas := {}
+func folha_da_tropa(c: String) -> Texture2D:
+	if _folhas.has(c):
+		if _folhas[c] == null and ResourceLoader.load_threaded_get_status(c) == ResourceLoader.THREAD_LOAD_LOADED:
+			_folhas[c] = ResourceLoader.load_threaded_get(c)
+		return _folhas[c]
+	_folhas[c] = null
+	if ResourceLoader.exists(c):
+		ResourceLoader.load_threaded_request(c)
+	return null
+
+
+func _na_ronda(r: Dictionary) -> Array:      # [onde está, para que lado]
+	var i := clampi(r.ate.bsearch(r.s) - 1, 0, r.p.size() - 2)
+	var a: Vector2 = r.p[i]
+	var b: Vector2 = r.p[i + 1]
+	return [a.lerp(b, (r.s - r.ate[i]) / maxf(0.001, r.ate[i + 1] - r.ate[i])), (b - a).normalized() * (1.0 if r.ida else -1.0)]
+
+
+# a ronda anda mesmo longe da vista. Para quando conversa, quando o Jin ou alguém está no caminho e quando há luta
+func _anda_rondas(v: Rect2, dt: float) -> void:
+	var jin := it.player.global_position
+	var aula := hora >= 9.0 and hora < 11.0 or hora >= 15.0 and hora < 17.0      # o Sargento Brás treina o Vito no pátio do quartel
+	for q in _rondas:
+		var r: Dictionary = _rondas[q]
+		var g: Cidadao = povo.get(q)
+		if (q == "bras" or q == "vito") and aula != r.treina:
+			var onde: Vector2 = _treino[0 if q == "bras" else 1]
+			if not v.grow(150.0).has_point(_lugar[q].pos) and not v.grow(150.0).has_point(onde if aula else _na_ronda(r)[0]):      # troca sem ninguém ver
+				r.treina = aula
+				_lugar[q].pos = onde if aula else _na_ronda(r)[0]
+				if g:
+					g.queue_free()
+					povo.erase(q)
+					_povo_tx.erase(q)
+					continue
+		if r.treina:
+			if g:
+				_lugar[q].pos = g.position
+				var par: Soldado = povo.get("vito" if q == "bras" else "bras")
+				(g as Soldado).parceiro = par if _rondas["vito" if q == "bras" else "bras"].treina else null
+			continue
+		var vel: float = Cavaleiro.PASSO if q == "cavalo" else Soldado.PASSO
+		if g is Soldado:
+			g.parceiro = null
+			if g.estado == "caido" and g._ta > 11.0:      # refeito, retoma a ronda
+				g.queue_free()
+				povo.erase(q)
+				_povo_tx.erase(q)
+				continue
+			if not g.estado in ["posto", "ronda"]:
+				_lugar[q].pos = g.position
+				continue
+			g.estado = "ronda"
+		var a := _na_ronda(r)
+		if g:
+			var fr: float = 96.0 if q == "cavalo" else 52.0
+			var para := g._papo > 0.0
+			for z in [jin] + povo.values().filter(func(w): return w != g).map(func(w): return w.position):
+				var d: Vector2 = z - a[0]
+				if d.length() < fr and d.normalized().dot(a[1]) > 0.35:
+					para = true
+			r["parado"] = float(r.get("parado", 0.0)) + dt if para else 0.0
+			if para and (g._papo > 0.0 or float(r.parado) < 4.0 or a[0].distance_to(jin) < fr):
+				if g is Soldado:
+					g._respira(dt)
+				continue
+		r.s += vel * dt * (1.0 if r.ida else -1.0)
+		if r.s >= r.ate[-1] or r.s <= 0.0:
+			r.s = clampf(r.s, 0.0, r.ate[-1])
+			r.ida = not r.ida
+		a = _na_ronda(r)
+		_lugar[q].pos = a[0]
+		if g and g._papo <= 0.0:
+			g.marcha(a[0], a[1], dt)
+
+
+# cidadãos: nascem com a folha já carregada, um por quadro, e somem longe da tela
+func _poe_povo(v: Rect2, dt: float) -> void:
+	var nasceu := false
+	_anda_rondas(v, dt)
+	for q in _lugar:
+		var p: Vector2 = _lugar[q].pos
+		if povo.has(q):
+			if not v.grow(420.0).has_point(p):
+				povo[q].queue_free()
+				povo.erase(q)
+				_povo_tx.erase(q)
+				_muda_lugar(q, v)
+			else:
+				povo[q].anda(dt, it.player.global_position)
+		elif v.grow(260.0).has_point(p) and Rotina.na_rua(q, hora):      # quem está à vista não some de repente: só não volta
+			var tropa := Cidadao.TROPA.has(q)
+			var c := "res://assets/reino/sold_cavalo.webp" if q == "cavalo" else "res://assets/reino/sold_corpo.webp" if tropa else "res://assets/reino/povo_%s.webp" % q
+			if tropa and not ResourceLoader.exists(c):      # a arte dos soldados não vai para o repositório público
+				continue
+			if not _povo_tx.has(q):
+				_povo_tx[q] = true
+				ResourceLoader.load_threaded_request(c)
+			elif ResourceLoader.load_threaded_get_status(c) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				_povo_tx.erase(q)                       # a folha da tropa é uma só: outro soldado já levou o pedido
+			elif not nasceu and ResourceLoader.load_threaded_get_status(c) == ResourceLoader.THREAD_LOAD_LOADED:
+				nasceu = true
+				var g: Cidadao = Cavaleiro.new() if q == "cavalo" else Soldado.new() if tropa else Cidadao.new()
+				if tropa:
+					g.cidade = self
+				g.position = p
+				it.ysort.add_child(g)
+				g.monta(q, 0 if not Cidadao.dados().has(q) else int(Cidadao.dados()[q].vista) if p == o + Vector2(Cidadao.dados()[q].pontos[0][0], Cidadao.dados()[q].pontos[0][1]) else [0, 0, 1, 7, 2, 6][randi() % 6], ResourceLoader.load_threaded_get(c), _fumo)
+				povo[q] = g
+				var fl := Cidadao.falas(q, hora)
+				_lugar[q].falas = fl
+				_lugar[q].fala = fl[0]
+
+
 # atrás de um prédio, da muralha ou de uma árvore: fica translúcido para o Jin aparecer
 func _transparece(dt: float) -> void:
 	var p := it.player.global_position
-	for mt in [_mat_peca, _mat_pano, _mat_mastro]:
+	for mt in [_mat_peca] + _mat_band.values():
 		mt.set_shader_parameter("jin", p)
 	for i in _vivas:
 		var v: Dictionary = _vivas[i]
@@ -930,9 +1285,11 @@ func _monta_fumo(n: Node2D, pos: Vector2, forja: bool) -> void:
 # ---------------------------------------------------------------- quadro
 func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	t += dt
+	hora = Rotina.hora(it.solar)
 	_pinta_chao(v)
 	_poe_plantas(v)
 	_poe_pecas(v)
+	_poe_povo(v, dt)
 	_poe_arvores(v, dt)
 	_transparece(dt)
 	_capim.update(v, dt)
@@ -946,6 +1303,7 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 			_vivas[i].fogo.self_modulate.a = _vivas[i].a
 	var n := float(it.solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
 	_mat_som.set_shader_parameter("forca", 0.42 * (1.0 - 0.75 * n))
+	_mat_pe.set_shader_parameter("forca", 0.66 * (1.0 - 0.35 * n))
 	if is_instance_valid(_agua) and _agua.is_inside_tree():
 		_mat_agua.set_shader_parameter("noite", n)
 	it.player.cam_extra = Vector2.ZERO
@@ -954,12 +1312,81 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 		it.vai("bosque", PLACA_VOLTA, 4, Color(0.03, 0.025, 0.02), 0.5, 0.8)
 
 
+func _tx_pano(b: String) -> Texture2D:
+	return load("res://assets/reino/pano/%s.webp" % b.trim_prefix("bandeira_"))
+
+
+var _pede := {}
+# a tela própria de uma luz que tem poste, bandeira, muro ou casa na frente; null = nada na frente (ou a peça da frente ainda carrega)
+func _tela_de(i: int, j: int) -> Node2D:
+	var lista = _tapa.get(str(i), {}).get(str(j))
+	if lista == null:
+		return null
+	var v: Dictionary = _vivas[i]
+	if not v.has("tapadas"):
+		v["tapadas"] = {}
+	if v.tapadas.has(j):
+		return v.tapadas[j]
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://scripts/luz_tapada.gdshader")
+	var c := Vector2(float(d.pecas[i][1]), float(d.pecas[i][2]))      # contas perto do zero, no mapa da cidade
+	var mx := PackedVector3Array()
+	var my := PackedVector3Array()
+	var pan := PackedVector4Array()
+	for l in lista:
+		var p: Array = d.pecas[int(l[0])]
+		var cam := "res://assets/reino/%s.webp" % p[0]
+		var tx: Texture2D = _carrega.get(cam)
+		if tx == null:                             # a peça da frente ainda não chegou perto da tela: pede a arte dela só para o recorte
+			if _carrega.has(cam):
+				return null
+			if not _pede.has(cam):
+				_pede[cam] = ResourceLoader.load_threaded_request(cam) == OK
+			if ResourceLoader.load_threaded_get_status(cam) != ResourceLoader.THREAD_LOAD_LOADED:
+				return null
+			tx = ResourceLoader.load_threaded_get(cam)
+			_pede.erase(cam)
+		var k := pan.size()
+		mt.set_shader_parameter("t%d" % k, tx)
+		mx.append(Vector3(l[1], l[2], float(l[1]) * c.x + float(l[2]) * c.y + float(l[3])))
+		my.append(Vector3(l[4], l[5], float(l[4]) * c.x + float(l[5]) * c.y + float(l[6])))
+		if PANOS.has(p[0]):
+			mt.set_shader_parameter("p%d" % k, _tx_pano(p[0]))
+			var e := 0.5 * (float(p[5]) if p[4] == "b" else 1.0)
+			var z := o + Vector2(float(p[1]) - tx.get_width() * e / 2.0, float(p[2]) - (0.0 if p[0] == "bandeira_parede" else tx.get_height() * e))
+			pan.append(Vector4(PANOS[p[0]][0], PANOS[p[0]][1], fmod(z.x * 0.021 + z.y * 0.013, 62.8318531), float(p[7]) / tx.get_height() if p[4] == "b" and p.size() > 7 else 1.0))
+		else:
+			pan.append(Vector4(-1, 0, 0, 1))
+	mt.set_shader_parameter("quantos", pan.size())
+	while pan.size() < 3:
+		mx.append(Vector3.ZERO)
+		my.append(Vector3.ZERO)
+		pan.append(Vector4(-1, 0, 0, 1))
+	mt.set_shader_parameter("mx", mx)
+	mt.set_shader_parameter("my", my)
+	mt.set_shader_parameter("pan", pan)
+	var n := Node2D.new()
+	n.position = o + c
+	n.material = mt
+	it._luz.add_child(n)
+	v.tapadas[j] = n
+	return n
+
+
 # uma luz e o Jin: na frente dela, só o corpo dele tapa; atrás do prédio, ela abre o mesmo furo macio da parede (a_peca). O resto continua aceso. r com largura negativa = espelhada
-static func luz_atras(onde: Interior, tx: Texture2D, r: Rect2, reg: Rect2, cor: Color, jin: Vector2, na_frente: bool, a_peca := 1.0) -> void:
+static func luz_atras(onde: Interior, tx: Texture2D, r: Rect2, reg: Rect2, cor: Color, jin: Vector2, na_frente: bool, a_peca := 1.0, tela: Node2D = null, gente := []) -> void:
 	var a := Rect2(r.position, r.size.abs())
+	var rid: RID = (tela if tela else onde._luz).get_canvas_item()
+	var zero := tela.position if tela else Vector2.ZERO
+	if tela:
+		RenderingServer.canvas_item_clear(rid)
+	var perto := []                                 # quem está na frente desta luz: [pé, tamanho em relação ao Jin]
+	for g in gente:
+		if a.intersects(Rect2(g[0] + Vector2(-40, -136) * float(g[1]), Vector2(80, 144) * float(g[1]))):
+			perto.append(g)
 	var furo := clampf((1.0 - a_peca) / 0.6, 0.0, 1.0)
-	if not (na_frente and a.intersects(Rect2(jin + Vector2(-40, -136), Vector2(80, 144)))) and not (furo > 0.0 and a.intersects(Rect2(jin + Vector2(-118, -184), Vector2(236, 264)))):
-		onde._luz.draw_texture_rect_region(tx, r, reg, cor)
+	if perto.is_empty() and not (na_frente and a.intersects(Rect2(jin + Vector2(-40, -136), Vector2(80, 144)))) and not (furo > 0.0 and a.intersects(Rect2(jin + Vector2(-118, -184), Vector2(236, 264)))):
+		RenderingServer.canvas_item_add_texture_rect_region(rid, Rect2(r.position - zero, r.size), tx.get_rid(), reg, cor)
 		return
 	var nx := clampi(int(a.size.x / 9.0), 4, 40)
 	var ny := clampi(int(a.size.y / 9.0), 4, 28)
@@ -972,27 +1399,38 @@ static func luz_atras(onde: Interior, tx: Texture2D, r: Rect2, reg: Rect2, cor: 
 		for x in nx + 1:
 			var f := Vector2(x / float(nx), y / float(ny))
 			var q := a.position + a.size * f
-			pt.append(q)
+			pt.append(q - zero)
 			uv.append((reg.position + reg.size * Vector2(1.0 - f.x if r.size.x < 0.0 else f.x, f.y)) / tam)
 			var cabeca := ((q - jin - Vector2(0, -90)) / Vector2(29, 29)).length()
 			var corpo := ((q - jin - Vector2(0, -38)) / Vector2(27, 46)).length()
 			var m := smoothstep(0.82, 1.22, minf(cabeca, corpo)) if na_frente else 1.0
+			for g in perto:
+				var z: Vector2 = (q - g[0]) / float(g[1])
+				m = minf(m, smoothstep(0.82, 1.22, minf(((z - Vector2(0, -90)) / Vector2(27, 29)).length(), ((z - Vector2(0, -38)) / Vector2(27, 46)).length())))
 			if furo > 0.0:
 				m *= 1.0 - 0.86 * furo * (1.0 - smoothstep(0.55, 1.0, ((q - jin + Vector2(0, 52)) / Vector2(118, 132)).length()))
 			cs.append(Color(cor, cor.a * m))
 			if x < nx and y < ny:
 				var i := y * (nx + 1) + x
 				ix.append_array(PackedInt32Array([i, i + 1, i + nx + 1, i + 1, i + nx + 2, i + nx + 1]))
-	RenderingServer.canvas_item_add_triangle_array(onde._luz.get_canvas_item(), ix, pt, cs, uv, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+	RenderingServer.canvas_item_add_triangle_array(rid, ix, pt, cs, uv, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
 
 
 # janelas, lampiões e a forja, por cima da escuridão
 func luz(n: float) -> void:
+	for i in _vivas:
+		for c in _vivas[i].get("tapadas", {}).values():
+			c.visible = n >= 0.03
 	if n < 0.03:
 		return
 	var flo: Texture2D = it.torre._floco
 	var rad: Texture2D = it.torre._rad
 	var p := it.player.global_position
+	var nv: float = 1.0 + 0.30 * it.main.atmosphere.nevoa      # na névoa o halo do lampião cresce
+	var gente_luz := []
+	for q in povo:
+		var g: Cidadao = povo[q]
+		gente_luz.append([g.position, 1.3 * float(Soldado.PATENTES[q][4]) if Soldado.PATENTES.has(q) else float(g.m.alt) / 118.0])
 	for i in _vivas:
 		var v: Dictionary = _vivas[i]
 		if v.has("luz"):
@@ -1009,7 +1447,7 @@ func luz(n: float) -> void:
 				var r: Rect2 = w[1]
 				if v.esp:
 					r = Rect2(r.position, Vector2(-r.size.x, r.size.y))      # largura negativa: espelha no lugar
-				luz_atras(it, v.luz, r, w[0], Color(1, 1, 1, k), p, p.y > float(v.pe) - 4.0, float(v.a))
+				luz_atras(it, v.luz, r, w[0], Color(1, 1, 1, k), p, p.y > float(v.pe) - 4.0, float(v.a), _tela_de(i, w[8]), gente_luz.filter(func(g): return g[0].y > float(v.pe) - 4.0) if not gente_luz.is_empty() else gente_luz)
 				if float(w[6]) < 175.0 and v.tipo == "f":                  # clarão no chão, debaixo das janelas de baixo
 					var forte := 0.36 if int(w[2]) == 0 else 0.62
 					it._brilho(rad, c + Vector2(0, 30), float(w[5]) * 0.75 + 62.0, 46.0, Color(1.0, 0.86, 0.66, forte * k))
@@ -1030,17 +1468,32 @@ func luz(n: float) -> void:
 			var ac := smoothstep(0.10 + 0.12 * u, 0.20 + 0.12 * u, n)      # o acendedor passa de poste em poste
 			if ac <= 0.0:
 				continue
-			it._luz.draw_texture_rect(_lampiao, Rect2(c + Vector2(-38.25, -250.5 + 3.0), Vector2(76.5, 135)), false, Color(1, 1, 1, ac))
+			var tl := _tela_de(i, 0)
+			var rl := Rect2(c + Vector2(-38.25, -250.5 + 3.0), Vector2(76.5, 135))
+			if tl:                                         # lampião atrás de casa ou bandeira: o vidro some onde ela cobre e o clarão enfraquece junto
+				RenderingServer.canvas_item_clear(tl.get_canvas_item())
+				RenderingServer.canvas_item_add_texture_rect(tl.get_canvas_item(), Rect2(rl.position - tl.position, rl.size), _lampiao.get_rid(), false, Color(1, 1, 1, ac))
+			else:
+				it._luz.draw_texture_rect(_lampiao, rl, false, Color(1, 1, 1, ac))
 			var fl := c + Vector2(0.4, -196.5)            # a chama dentro do vidro
 			var alt := 12.0 + 1.6 * sin(t * 7.0 + u * 30.0) + 0.9 * sin(t * 12.3 + u * 50.0)
 			var vx := 0.9 * sin(t * 5.1 + u * 20.0)
-			it._luz.draw_set_transform(fl)                 # perto do zero: longe assim a conta do triângulo falha
-			it._luz.draw_colored_polygon(PackedVector2Array([Vector2(-2.6, -1.6), Vector2(-2.0, -5.6), Vector2(vx, -alt), Vector2(2.0, -5.6), Vector2(2.6, -1.6), Vector2(0, 0.6)]), Color(1.0, 0.72, 0.30, 0.9 * ac))
-			it._luz.draw_set_transform(Vector2.ZERO)
-			it._luz.draw_circle(fl + Vector2(0, -3.0), 1.7, Color(1, 0.96, 0.8, 0.9 * ac), true, -1.0, true)
-			it._brilho(flo, c + Vector2(0, -202), 40 * f, 40 * f, Color(1.0, 0.76, 0.42, 0.26 * ac))
-			it._brilho(rad, c + Vector2(0, -205), 170 * f, 170 * f, Color(1, 1, 1, 0.32 * ac))
-			it._brilho(rad, c + Vector2(0, 4), 290 * f, 130 * f, Color(1, 1, 1, 0.52 * ac))
+			if tl == null or float(_tapa[str(i)]["0"][0][7]) < 0.35:      # a chama não aparece quando a casa ou a bandeira cobre o vidro
+				it._luz.draw_set_transform(fl)                 # perto do zero: longe assim a conta do triângulo falha
+				it._luz.draw_colored_polygon(PackedVector2Array([Vector2(-2.6, -1.6), Vector2(-2.0, -5.6), Vector2(vx, -alt), Vector2(2.0, -5.6), Vector2(2.6, -1.6), Vector2(0, 0.6)]), Color(1.0, 0.72, 0.30, 0.9 * ac))
+				it._luz.draw_set_transform(Vector2.ZERO)
+				it._luz.draw_circle(fl + Vector2(0, -3.0), 1.7, Color(1, 0.96, 0.8, 0.9 * ac), true, -1.0, true)
+				it._brilho(flo, c + Vector2(0, -202), 40 * f, 40 * f, Color(1.0, 0.76, 0.42, 0.26 * ac))
+			var tc := _tela_de(i, -1)                     # o clarão no alto e no chão não passa por cima da torre, do muro ou da casa que está na frente
+			if tc:
+				var rc := tc.get_canvas_item()
+				RenderingServer.canvas_item_clear(rc)
+				for b in [[Vector2(0, -205), 170.0 * nv, 170.0 * nv, 0.32 * nv * nv], [Vector2(0, 4), 290.0, 130.0, 0.52]]:
+					var me := Vector2(b[1], b[2]) * f
+					RenderingServer.canvas_item_add_texture_rect(rc, Rect2(c + b[0] - me - tc.position, me * 2.0), rad.get_rid(), false, Color(1, 1, 1, float(b[3]) * ac))
+			else:
+				it._brilho(rad, c + Vector2(0, -205), 170 * f * nv, 170 * f * nv, Color(1, 1, 1, 0.32 * ac * nv * nv))
+				it._brilho(rad, c + Vector2(0, 4), 290 * f, 130 * f, Color(1, 1, 1, 0.52 * ac))
 		elif v.nome == "oficinas_ferreiro_frente":
 			luz_atras(it, _tx_fogo, Rect2(v.fogo_em, Vector2(80, 64)), _quadro_fogo(), Color(1, 1, 1, 0.95 * n), p, p.y > float(v.pe) - 4.0, float(v.a))
 			var c := Vector2(lerpf(float(v.x0), float(v.x1), 0.5), float(v.pe) + 10.0)

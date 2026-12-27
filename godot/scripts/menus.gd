@@ -334,6 +334,11 @@ func _build_title() -> void:
 		e.mouse_filter = Control.MOUSE_FILTER_STOP
 		_stage.add_child(e)
 		_entries.append(e)
+	_versao = _label("Versão " + Atualiza.versao(), 13, Color("#fff3d1"))      # sempre à vista, no canto de baixo à direita
+	_versao.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_versao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_versao.modulate.a = 0.88
+	_stage.add_child(_versao)
 	_build_info()
 	_build_opts()
 	_select(0)
@@ -376,6 +381,19 @@ func show_info(t: String, text: String) -> void:
 	_info_text.text = text
 	_info.visible = true
 	_layout()
+
+
+var _versao: Label
+var _fecha: Button
+func _atualiza() -> void:
+	Atualiza.escolhe(func(t: String, pronto: bool):
+		_opts.visible = false
+		show_info("Atualização", t)
+		if pronto and _fecha == null:
+			_fecha = _pick("Fechar o jogo", func(): get_tree().quit())
+			_fecha.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			_info.get_node("Card/VBoxContainer").add_child(_fecha)
+			_layout())
 
 
 func _build_opts() -> void:
@@ -467,6 +485,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func show_title() -> void:
+	Atualiza.abriu_bem()
 	title.visible = true
 	title.modulate.a = 1.0
 	_info.visible = false
@@ -853,6 +872,8 @@ func _settings_rows(in_title: bool) -> VBoxContainer:
 	var s := settings
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
+	if in_title:
+		_row(v, "Versão " + Atualiza.versao(), _pick("Atualizar", _atualiza))
 	_row(v, "Hora do bioma", _select_box(TIME_MODES, s.time_mode, func(x): _set_opt("time_mode", x)))
 	_row(v, "Zoom da câmera", _select_box([["0.8", "Perto"], ["0.7", "Médio"], ["0.6", "Longe"]], "%.1f" % s.zoom, func(x): _set_opt("zoom", float(x))))
 	_row(v, "Tela cheia imersiva", _toggle(s.fullscreen, func(x): _set_opt("fullscreen", x)))
@@ -936,6 +957,8 @@ func _layout() -> void:
 		e.size = Vector2(minf(vw * 0.36, 300.0), eh)
 		e.position = Vector2((vw - e.size.x) / 2.0, ey)
 		ey += eh * 1.12
+	_versao.size = Vector2(vw * 0.24, 20)
+	_versao.position = Vector2(vw * 0.85 - _versao.size.x / 2.0, vh * 0.90 - 10.0)
 	# Créditos e Opções do menu
 	var ic: Control = _info.get_node("Card")
 	var icw := minf(520.0, vw * 0.8)
