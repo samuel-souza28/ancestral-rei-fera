@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python3 /home/claude/samuel-souza28/ancestral-rei-fera/godot/tools/apksign_v2.py "$@"
