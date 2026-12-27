@@ -47,7 +47,13 @@ func _corre() -> void:
 	ms = m.missoes
 	ms.zera()
 	if OS.get_environment("SO") == "lugar":
-		for q in [[Vector2(5517, 3590), ""], [Interior.REINO + Vector2(10350, 11480), "reino"]]:
+		var lugares := [[Vector2(5517, 3590), ""], [Interior.REINO + Vector2(10350, 11480), "reino"]]
+		if OS.get_environment("PONTOS") != "":          # PONTOS="x,y,nome;x,y,nome" (no Reino: x e y da cidade)
+			lugares = []
+			for e in OS.get_environment("PONTOS").split(";"):
+				var c := e.split(",")
+				lugares.append([(Interior.REINO if c.size() > 2 and c[2].begins_with("r") else Vector2.ZERO) + Vector2(float(c[0]), float(c[1])), c[2] if c.size() > 2 else ""])
+		for q in lugares:
 			jin.global_position = q[0]
 			m.torre.sincroniza()
 			await _dorme(3.0)

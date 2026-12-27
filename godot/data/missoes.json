@@ -26,7 +26,11 @@
   "mapa": "Mapa Rabiscado",
   "insignia": "Insígnia da Guilda",
   "poteborboleta": "Pote de Borboletas",
-  "buque": "Buquê"
+  "buque": "Buquê",
+  "peca": "Peça da Armadura",
+  "damanoite": "Dama-da-noite",
+  "vasos": "Três vasos de flor",
+  "gato": "Gato da Major"
  },
  "cai": {
   "slime1": "gel",
@@ -203,7 +207,92 @@
       "pvida": 2,
       "pmana": 2
      }
+    },
+    {
+     "t": "Coleção da guilda",
+     "ic": "pote",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "butterfly",
+       "bee",
+       "dragonfly",
+       "firefly",
+       "grilo"
+      ],
+      "n": 4,
+      "difs": true,
+      "o": "Pegar insetos de 4 espécies diferentes"
+     },
+     "pede": "A guilda quer uma coleção viva para mostrar aos novatos. Quatro espécies diferentes de inseto. Depois a gente solta todos, prometo.",
+     "meio": "Libélula no rio, vaga-lume de noite, grilo na grama alta, abelha nas flores. Cada um tem a sua hora.",
+     "fim": "Quatro espécies! O Tomás quase desmaiou de alegria. Agora solte todos longe da cidade, senão a Rosa briga comigo.",
+     "moedas": 70,
+     "xp": 0.24
+    },
+    {
+     "t": "O gato da Major",
+     "ic": "insignia",
+     "alvo": {
+      "tipo": "acha",
+      "item": "gato",
+      "lugar": [
+       0,
+       0
+      ],
+      "o": "Achar o gato no telhado antes da Ivana"
+     },
+     "pede": "O gato da Major Ivana fugiu de novo. Ela já está subindo nos telhados atrás dele. Ache o bicho antes dela!",
+     "meio": "Gato gosta de telhado quente. Procure onde bate sol.",
+     "fim": "Achou! E a Major nem viu. Vamos devolver de fininho.",
+     "moedas": 60,
+     "xp": 0.22,
+     "falta": "arte"
+    },
+    {
+     "t": "Portal na hora errada",
+     "ic": "esporo",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "*"
+      ],
+      "n": 5,
+      "portal": true,
+      "o": "Derrotar o que sair dos portais das 19h"
+     },
+     "pede": "Toda noite, às sete, abrem portais no Bosque e saem fungos deles. Ninguém sabe quem abre. Fique lá na hora e derrube cinco do que sair.",
+     "meio": "Os portais fecham às oito. Se perder a hora, amanhã tem de novo.",
+     "fim": "Cinco! E viu alguém mexendo nos portais? Ninguém? Vou anotar no livro de mistérios da guilda. Um dia a gente descobre.",
+     "moedas": 85,
+     "xp": 0.28
+    },
+    {
+     "t": "Carimbo de Ouro",
+     "ic": "insignia",
+     "alvo": {
+      "tipo": "caca",
+      "o": "Seguir três rastros até a fera marcada"
+     },
+     "pede": "Para o Carimbo de Ouro não basta força. Tem de saber ler o chão. Siga três rastros até a fera marcada.",
+     "meio": "Pegada funda é bicho pesado. Pegada fresca tem borda úmida.",
+     "fim": "Você leu o Bosque como um livro. Carimbo de Ouro, e com a minha assinatura!",
+     "moedas": 120,
+     "xp": 0.34,
+     "premio": {
+      "pvida": 2,
+      "pmana": 2
+     },
+     "falta": "caca"
     }
+   ],
+   "g": "f",
+   "af": [
+    "Íris: Você já é um rosto conhecido na guilda.",
+    "Íris: Guardei a melhor mesa da guilda para você.",
+    "Íris: Segredo: o quadro tem uma missão que ninguém vê. Ainda não.",
+    "Íris: Se um dia eu sair em aventura, quero você do meu lado.",
+    "Íris: A guilda é a minha casa. E você já é da família."
    ]
   },
   "brena": {
@@ -354,7 +443,97 @@
       "pvida": 2,
       "pvigor": 1
      }
+    },
+    {
+     "t": "Couro e casco",
+     "ic": "casco",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "casco": 4
+      },
+      "o": "Trazer Cascos Roxos"
+     },
+     "pede": "Couro sozinho rasga. Com casco de caranguejo roxo por baixo, aguenta até mordida de lobo. Quatro Cascos Roxos.",
+     "meio": "Os roxos ficam na beira do rio, perto das pedras. Bata nas costas, não na pinça.",
+     "fim": "Grossos e sem rachadura. Você aprende rápido o que serve e o que não serve.",
+     "moedas": 75,
+     "xp": 0.25
+    },
+    {
+     "t": "Turno da noite",
+     "ic": "presa",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "fungomawcap",
+       "fungobloodstalker",
+       "fungodeathcap",
+       "fungolanterncap",
+       "fungoironcap",
+       "fungoblightbloat",
+       "fungothorncap",
+       "fungoghostcap",
+       "fungosporeshaman"
+      ],
+      "n": 8,
+      "h": [
+       20,
+       5
+      ],
+      "o": "Derrotar fungos depois das 20h"
+     },
+     "pede": "Os soldados reclamam do turno da noite. Quero ver se você reclama. Oito fungos, depois das oito da noite.",
+     "meio": "Fungo de noite é mais bravo. Levante a guarda e não fique parado no escuro.",
+     "fim": "Oito, no escuro, e ainda com cara de quem dormiu bem. Os soldados vão ouvir isso de mim amanhã.",
+     "moedas": 95,
+     "xp": 0.3
+    },
+    {
+     "t": "Rebite dourado",
+     "ic": "placadourada",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "placadourada": 3
+      },
+      "o": "Trazer Placas Douradas"
+     },
+     "pede": "A armadura precisa de rebites que não enferrujam. Placa Dourada, dos caranguejos dourados. Três.",
+     "meio": "O dourado é raro e foge rápido. Paciência de caçador.",
+     "fim": "Isto vale mais que o meu avental. Os rebites vão brilhar no seu peito.",
+     "moedas": 90,
+     "xp": 0.3
+    },
+    {
+     "t": "Inspeção do General",
+     "ic": "placadourada",
+     "alvo": {
+      "tipo": "leva",
+      "item": "peca",
+      "para": [
+       "augusto"
+      ],
+      "o": "Mostrar a peça ao General Augusto"
+     },
+     "pede": "A primeira peça da sua armadura está pronta. Mas quem diz se presta é o General Augusto. Leve até ele, perto do castelo, e ouça o que ele disser.",
+     "meio": "O General não gosta de esperar nem de bajulação. Entregue e fique quieto.",
+     "fim": "Ele disse que serve? Da boca do Augusto, isso é elogio de festa! Capítulo fechado, garoto.",
+     "moedas": 110,
+     "xp": 0.32,
+     "premio": {
+      "pvida": 2,
+      "pvigor": 1
+     }
     }
+   ],
+   "g": "f",
+   "af": [
+    "Brena: Você voltou. Isso já é mais que a maioria.",
+    "Brena: Pode sentar no banco da oficina. Só não mexa no martelo.",
+    "Brena: Meu pai dizia que armadura boa tem dono certo. Começo a acreditar.",
+    "Brena: Se alguém te machucar, me avise. Eu tenho um martelo grande.",
+    "Brena: Toda peça que eu fizer, de hoje em diante, leva um pouco de você."
    ]
   },
   "bento": {
@@ -509,7 +688,92 @@
      "premio": {
       "pvigor": 1
      }
+    },
+    {
+     "t": "O bigodudo da noite",
+     "ic": "bagre",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "bagre"
+      ],
+      "n": 2,
+      "h": [
+       20,
+       5
+      ],
+      "o": "Pescar bagres depois das 20h"
+     },
+     "pede": "Bagre é bicho da noite. De dia ele dorme no fundo; de noite sai procurando comida. Dois, depois das oito.",
+     "meio": "Bagre puxa para baixo, não para o lado. Segure firme.",
+     "fim": "Dois bigodudos! Isso dá uma moqueca. Não conte para a Dona Marta, ela quer sempre mandar na panela.",
+     "moedas": 80,
+     "xp": 0.26
+    },
+    {
+     "t": "Isca que brilha",
+     "ic": "potevagalume",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "firefly"
+      ],
+      "n": 5,
+      "o": "Pegar vaga-lumes fora da muralha"
+     },
+     "pede": "Ouvi dizer que vaga-lume no pote atrai peixe grande de noite. Cinco, lá fora da muralha.",
+     "meio": "Do lado de fora do portão, na grama. Ande devagar com a rede.",
+     "fim": "Hum... o peixe não veio. Mas que pote bonito! Vou deixar na janela.",
+     "moedas": 70,
+     "xp": 0.24
+    },
+    {
+     "t": "Dente afiado",
+     "ic": "traira",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "traira"
+      ],
+      "n": 1,
+      "o": "Pescar uma traíra sem arrebentar a linha"
+     },
+     "pede": "A traíra tem dente de serrote. Se você puxar com força, ela corta a linha. Uma, inteira. Ela aparece do fim da tarde até de manhã.",
+     "meio": "Quando a linha ficar vermelha, solte. Paciência ganha da traíra.",
+     "fim": "Inteirinha! Olha esses dentes... Já perdi três varas para uma dessas.",
+     "moedas": 85,
+     "xp": 0.28
+    },
+    {
+     "t": "Chuva boa",
+     "ic": "minhoca",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "*"
+      ],
+      "n": 3,
+      "chuva": true,
+      "o": "Pescar três peixes enquanto chove"
+     },
+     "pede": "Quando chove, o rio fica turvo e o peixe perde a vergonha. Pegue três debaixo de chuva. Só vale chuva de verdade!",
+     "meio": "Está seco? Então espere. A chuva vem, ela sempre vem.",
+     "fim": "Molhado até a alma e com três peixes. Isso é pescador! Leve isto para as próximas.",
+     "moedas": 100,
+     "xp": 0.32,
+     "premio": {
+      "pvida": 1,
+      "pvigor": 1
+     }
     }
+   ],
+   "g": "m",
+   "af": [
+    "Seu Bento: Já sabe a diferença entre mato e peixe. Parabéns.",
+    "Seu Bento: Um dia te levo no meu lugar secreto de pesca.",
+    "Seu Bento: Você é o único que acredita nas minhas histórias. Quase todas são verdade.",
+    "Seu Bento: Se eu tivesse um neto, queria que fosse assim.",
+    "Seu Bento: O rio é seu também, garoto. Cuide bem dele."
    ]
   },
   "rosa": {
@@ -662,7 +926,93 @@
      "premio": {
       "pvigor": 1
      }
+    },
+    {
+     "t": "Dama-da-noite",
+     "ic": "buque",
+     "alvo": {
+      "tipo": "acha",
+      "item": "damanoite",
+      "lugar": [
+       2480,
+       3320
+      ],
+      "h": [
+       20,
+       5
+      ],
+      "o": "Achar a flor que abre só depois das 20h"
+     },
+     "pede": "Minha avó dizia que, no Bosque, entre as árvores que brilham, nasce uma flor que só abre de noite. Dama-da-noite. Depois das oito, siga o perfume.",
+     "meio": "De dia ela fica fechadinha, nem dá para ver. Volte depois das oito.",
+     "fim": "Que perfume! Vou plantar uma muda no canteiro, para a praça cheirar assim toda noite.",
+     "moedas": 70,
+     "xp": 0.24
+    },
+    {
+     "t": "Lanternas vivas",
+     "ic": "potevagalume",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "firefly"
+      ],
+      "n": 6,
+      "o": "Pegar vaga-lumes"
+     },
+     "pede": "Quero iluminar o canteiro sem fogo. Seis vaga-lumes num pote, só por uma noite. Amanhã cedo eu solto todos.",
+     "meio": "Eles piscam e somem. Espere piscar de novo e chegue devagar.",
+     "fim": "Olha como brilha! Parece que o canteiro tem estrelas.",
+     "moedas": 75,
+     "xp": 0.25
+    },
+    {
+     "t": "Adubo especial",
+     "ic": "musgo",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "musgo": 4
+      },
+      "o": "Trazer Musgos de Casco"
+     },
+     "pede": "O segredo das minhas rosas? Musgo de casco de caranguejo verde. Quatro, bem verdinhos.",
+     "meio": "Os verdes se escondem no capim alto da beira do rio.",
+     "fim": "Cheira a rio e a terra boa. Em uma semana o canteiro vai estar outro.",
+     "moedas": 75,
+     "xp": 0.25
+    },
+    {
+     "t": "O jardim da Duquesa",
+     "ic": "cesta",
+     "alvo": {
+      "tipo": "leva",
+      "item": "vasos",
+      "para": [
+       "helena"
+      ],
+      "semcorrer": true,
+      "quebra": "Correu e os vasos quebraram! Volte à %s para buscar outros.",
+      "o": "Levar três vasos à Duquesa, sem correr"
+     },
+     "pede": "A Duquesa Helena encomendou três vasos para o jardim dela. São de barro fino: se você correr, quebram. Ande como quem carrega um bebê. Ela vai para casa às seis.",
+     "meio": "Devagar! A Duquesa repara em tudo, até em pétala torta.",
+     "fim": "Ela disse 'aceitável'? Da Duquesa, isso é quase um abraço! Leve isto, você mereceu.",
+     "moedas": 100,
+     "xp": 0.32,
+     "premio": {
+      "pvida": 1,
+      "pmana": 1
+     }
     }
+   ],
+   "g": "f",
+   "af": [
+    "Rosa: Você tem cheiro de mato. Gosto disso.",
+    "Rosa: Plantei uma flor com o seu nome no canteiro. Shh!",
+    "Rosa: Os insetos já nem fogem de você.",
+    "Rosa: Quando o canteiro florir inteiro, a primeira flor é sua.",
+    "Rosa: A praça voltou a ter vida. E foi você."
    ]
   }
  },
@@ -671,7 +1021,9 @@
   "otto": "Otto: Carta nova! Cuidado com a farinha... pronto, já sujei. Obrigado!",
   "brena": "Brena: Deixa em cima do balcão. Correndo com carta e sem elmo... Vai, vai!",
   "gilma": "Gilma: O molde da Brena! Faz anos que não vejo esta lâmina. Diga a ela que serve.",
-  "aurora": "Lady Aurora: Da Rosa? Que perfume! Diga a ela que vai para a janela do meu quarto."
+  "aurora": "Lady Aurora: Da Rosa? Que perfume! Diga a ela que vai para a janela do meu quarto.",
+  "augusto": "General Augusto: Hum. Rebite firme, encaixe justo. Diga à Brena que serve. E endireite essa coluna, rapaz.",
+  "helena": "Duquesa Helena: Três vasos e nenhuma rachadura. Aceitável. Diga à Rosa que a tulipa vai à esquerda."
  },
  "alvo": {
   "dalia": [
@@ -690,5 +1042,70 @@
    "Gilma",
    "Ferreiro"
   ]
+ },
+ "afinidade": {
+  "papo": 3,
+  "niveis": [
+   [
+    0,
+    "Conhecido",
+    "Conhecida"
+   ],
+   [
+    60,
+    "Colega",
+    "Colega"
+   ],
+   [
+    160,
+    "Amigo",
+    "Amiga"
+   ],
+   [
+    300,
+    "Próximo",
+    "Próxima"
+   ],
+   [
+    460,
+    "Confidente",
+    "Confidente"
+   ],
+   [
+    640,
+    "Melhor amigo",
+    "Melhor amiga"
+   ]
+  ],
+  "presentes": [
+   {},
+   {
+    "moedas": 20,
+    "pvida": 1
+   },
+   {
+    "moedas": 40,
+    "pmana": 1
+   },
+   {
+    "moedas": 60,
+    "pvida": 2
+   },
+   {
+    "moedas": 90,
+    "pvigor": 1
+   },
+   {
+    "moedas": 150,
+    "pvida": 2,
+    "pmana": 2
+   }
+  ]
+ },
+ "ic_itens": {
+  "damanoite": "buque",
+  "vasos": "cesta",
+  "peca": "placadourada",
+  "gato": "insignia"
  }
 }

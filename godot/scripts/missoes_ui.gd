@@ -18,6 +18,12 @@ var _feito := false                  # a entrega acabou de acontecer: mostra a r
 var _arma := ""                      # "largar" pede dois toques
 var _moeda: Texture2D
 var _u := 1.0                        # escala: a tela pequena encolhe tudo junto
+var _aba := ""                       # diário: "" missões, "amigos" afinidade
+const ROSA := Color("#f59ab0")
+const Barra := preload("res://scripts/barra_ui.gd")
+var _barras := {}                    # chave -> barra (shader); só existem com a tela aberta
+var _pedidos := []                   # o _draw pede, o _process põe (não se cria nó no meio do desenho)
+var _antes := {}                     # XP antes da entrega: {lv, xp}
 
 
 func _ready() -> void:
@@ -32,11 +38,46 @@ func _ready() -> void:
 		_fala = ms._m(id).pede
 	elif modo == "pronta":
 		_fala = ms._m(id).fim
-		ms.entrega(id)
-		_feito = true
+		_entrega(id)
+
+
+func _entrega(i: String) -> void:
+	var lv: Node = ms.main.levels
+	if lv:
+		_antes = {"lv": int(lv.lv), "xp": float(lv.xp) / float(lv.need(lv.lv))}
+	ms.entrega(i)
+	_feito = true
+
+
+func _poe_barras() -> void:
+	for b in _barras.values():
+		b.usado = false
+	for p in _pedidos:
+		var b = _barras.get(p.k)
+		if b == null:
+			b = Barra.new()
+			b.cor(p.cor)
+			add_child(b)
+			_barras[p.k] = b
+			if p.has("recebe"):
+				b.recebe(p.recebe[0], p.recebe[1], p.recebe[2], p.recebe[3])
+		b.poe(p.r, p.v, p.mais, p.ok)
+		b.visible = true
+	for k in _barras.keys():
+		if not _barras[k].usado:
+			_barras[k].queue_free()
+			_barras.erase(k)
+	_pedidos.clear()
+
+
+func _barra(k: String, r: Rect2, v: float, mais: float, cor: String, ok := false, extra := {}) -> void:
+	var p := {"k": k, "r": r, "v": v, "mais": mais, "cor": cor, "ok": ok}
+	p.merge(extra)
+	_pedidos.append(p)
 
 
 func _process(dt: float) -> void:
+	_poe_barras()
 	t += dt
 	size = get_viewport_rect().size
 	_u = clampf(size.y / 440.0, 0.78, 1.5)
@@ -75,6 +116,12 @@ func _gui_input(e: InputEvent) -> void:
 func _faz(a: String) -> void:
 	if a == "fecha":
 		fecha()
+	elif a.begins_with("abre:"):
+		ms.diario_aberta = a.substr(5)
+		_arma = ""
+	elif a == "aba":
+		_aba = "" if _aba == "amigos" else "amigos"
+		_arma = ""
 	elif a == "nao":
 		ms.cala(ms.dono(id))
 		fecha()
@@ -96,8 +143,7 @@ func _faz(a: String) -> void:
 		id = a.substr(8)
 		modo = "pronta"
 		_fala = ms._m(id).fim
-		ms.entrega(id)
-		_feito = true
+		_entrega(id)
 		t = 0.3
 
 
@@ -140,17 +186,44 @@ func _ic(k: String, c: Vector2, l: float, cor := Color.WHITE) -> void:
 	draw_texture_rect(ms.icone(k), Rect2(c - Vector2(l, l) * 0.5, Vector2(l, l)), false, cor)
 
 
-func _barra(r: Rect2, k: float, cheia: Color, fundo: Color) -> void:
-	_pilula(r, fundo)
-	if k > 0.0:
-		_pilula(Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * k), r.size.y)), cheia)
+func _coracao(c: Vector2, r: float, cor: Color, cheio := true) -> void:
+	var pt := PackedVector2Array()
+	for i in 40:
+		var a := TAU * i / 40.0
+		pt.append(c + Vector2(16.0 * pow(sin(a), 3), -(13.0 * cos(a) - 5.0 * cos(2 * a) - 2.0 * cos(3 * a) - cos(4 * a))) * r / 17.0)
+	if cheio:
+		draw_colored_polygon(pt, cor)
+	pt.append(pt[0])
+	draw_polyline(pt, Color(0.25, 0.08, 0.10, 0.9) if cheio else Color(cor, 0.7), maxf(1.0, 1.4 * _u), true)
 
 
-func _pilula(r: Rect2, c: Color) -> void:
-	var s := StyleBoxFlat.new()
-	s.bg_color = c
-	s.set_corner_radius_all(int(r.size.y * 0.5))
-	draw_style_box(s, r)
+func _coracoes(q: String, p: Vector2, r: float) -> float:   # um coração por nível; o do próximo enche aos poucos
+	var n: int = ms.nivel(q)
+	var tot: int = ms.d.afinidade.niveis.size() - 1
+	var x := p.x
+	for i in tot:
+		var c := Vector2(x + r, p.y)
+		if i < n:
+			_coracao(c, r, ROSA)
+		elif i == n:
+			_coracao(c, r, Color(ROSA, 0.25))
+			var k: float = ms.fracao(q)
+			if k > 0.0:
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				_coracao(c, r * (0.35 + 0.65 * k), Color(ROSA, 0.85))
+		else:
+			_coracao(c, r, Color(1, 1, 1, 0.35), false)
+		x += r * 2.35
+	return x - p.x
+
+
+func _rosto(q: String, c: Vector2, l: float) -> void:     # rosto do personagem; sem rosto, a inicial
+	if ms.rosto(q, "indiferente") != null:
+		_moldura(Rect2(c - Vector2(l, l) * 0.5, Vector2(l, l)), q, "alegre" if ms.nivel(q) >= 2 else "indiferente")
+		return
+	draw_circle(c, l * 0.5 + 2 * _u, Color("#c99a3c"), true, -1.0, true)
+	draw_circle(c, l * 0.5, Color(0.16, 0.12, 0.08), true, -1.0, true)
+	_esc(str(ms.d.quem[q].nome).trim_prefix("Seu ").substr(0, 1), Vector2(c.x - l, c.y), l * 0.5 / _u, AMBAR, HORIZONTAL_ALIGNMENT_CENTER, l * 2.0)
 
 
 # prêmios em linha: moedas, experiência e poções
@@ -160,13 +233,27 @@ func _premios(m: Dictionary, p: Vector2, cor: Color) -> void:
 	x += 24 * _u
 	_esc(str(int(m.moedas)), Vector2(x, p.y), 15, cor)
 	x += _larg(str(int(m.moedas)), 15) + 16 * _u
-	_esc("Experiência", Vector2(x, p.y), 14, cor)
-	x += _larg("Experiência", 14) + 14 * _u
+	if _feito and not _antes.is_empty():               # na recompensa, a barra de XP mostra o ganho entrando
+		var lv: Node = ms.main.levels
+		_esc("XP", Vector2(x, p.y), 15, Color("#8fe07a"))
+		x += _larg("XP", 15) + 8 * _u
+		var bw := 150 * _u
+		var agora := float(lv.xp) / float(lv.need(lv.lv))
+		_barra("premio_xp", Rect2(x, p.y - 7 * _u, bw, 14 * _u), agora, 0.0, "verde", false, {"recebe": [float(_antes.xp), float(m.xp), int(lv.lv) > int(_antes.lv), agora]})
+		x += bw + 8 * _u
+		_esc("+%d%%" % int(round(float(m.xp) * 100.0)), Vector2(x, p.y), 13.5, Color("#a9f09a"))
+		x += _larg("+00%", 13.5) + 14 * _u
+	else:
+		_esc("Experiência", Vector2(x, p.y), 14, cor)
+		x += _larg("Experiência", 14) + 14 * _u
 	for k in m.get("premio", {}):
 		draw_texture_rect(load("res://assets/ui/inv/it_%s.png" % k), Rect2(x, p.y - 12 * _u, 24 * _u, 24 * _u), false)
 		x += 26 * _u
 		_esc("x%d" % int(m.premio[k]), Vector2(x, p.y), 14, cor)
 		x += _larg("x0", 14) + 12 * _u
+	_coracao(Vector2(x + 9 * _u, p.y), 9 * _u, ROSA)
+	x += 22 * _u
+	_esc("+%d" % ms.xp_afin(id), Vector2(x, p.y), 14, ROSA)
 
 
 func _draw() -> void:
@@ -187,14 +274,25 @@ func _draw() -> void:
 func _conversa() -> void:
 	var q: Dictionary = ms.d.quem[ms.dono(id)]
 	var m: Dictionary = ms._m(id)
-	var w := minf(size.x * 0.80, 700 * _u)
+	var qq: String = ms.dono(id)
+	var tem_rosto: bool = ms.rosto(qq, "indiferente") != null
 	var h := (176.0 if modo != "cheio" else 118.0) * _u
+	var P := h - 24 * _u
+	var w := minf(size.x * (0.86 if tem_rosto else 0.80), (700.0 * _u + (P + 14 * _u if tem_rosto else 0.0)))
 	var r := Rect2((size.x - w) * 0.5, size.y - h - 12 * _u, w, h)
 	_caixa(r, Color(0.043, 0.082, 0.063, 0.97), Color("#c99a3c"), 14)
 	var x := r.position.x + 18 * _u
 	var y := r.position.y + 20 * _u
+	if tem_rosto:                                       # o rosto fica dentro da caixa, sem cobrir ninguém na cena
+		var ex := "satisfeito" if _feito else "indiferente"
+		_moldura(Rect2(r.position.x + 12 * _u, r.position.y + 12 * _u, P, P), qq, ex)
+		x += P + 6 * _u
+	w = r.end.x - x + 18 * _u
 	_esc(q.nome, Vector2(x, y), 17, Color("#e8c46a"))
-	_esc(q.onde, Vector2(r.position.x, y), 12, Color(TINTA, 0.55), HORIZONTAL_ALIGNMENT_RIGHT, w - 18 * _u)
+	var qx := x + _larg(q.nome, 17) + 12 * _u
+	var cw := _coracoes(ms.dono(id), Vector2(qx, y), 7 * _u)
+	_esc(ms.nome_nivel(ms.dono(id)), Vector2(qx + cw + 6 * _u, y), 12, Color(ROSA, 0.9))
+	_esc(q.onde, Vector2(x, y), 12, Color(TINTA, 0.55), HORIZONTAL_ALIGNMENT_RIGHT, r.end.x - 18 * _u - x)
 	var n := int(maxf(0.0, t - 0.15) * 62.0)          # a fala vai aparecendo
 	_par(_fala.substr(0, n), Rect2(x, y + 14 * _u, w - 36 * _u, 0), 15.5, Color("#fff6d9"))
 	var by := r.end.y - 43 * _u
@@ -217,8 +315,8 @@ func _conversa() -> void:
 
 # ---------------------------------------------------------------- diário
 func _diario() -> void:
-	var w := minf(size.x * 0.90, 860 * _u)
-	var h := minf(size.y * 0.92, 420 * _u)
+	var w := minf(size.x * 0.90, 880 * _u)
+	var h := minf(size.y * 0.94, 430 * _u)
 	var r := Rect2((size.x - w) * 0.5, (size.y - h) * 0.5, w, h)
 	_caixa(r, Color(0.10, 0.075, 0.055, 0.97), Color("#8a6a3e"), 18)
 	var x := r.position.x + 20 * _u
@@ -226,34 +324,38 @@ func _diario() -> void:
 	var nf: int = ms.feitas.size()
 	_esc("%d %s" % [nf, "missão cumprida" if nf == 1 else "missões cumpridas"], Vector2(x + _larg("Diário", 22) + 16 * _u, r.position.y + 28 * _u), 13, Color(TINTA, 0.6))
 	_botao(Rect2(r.end.x - 114 * _u, r.position.y + 10 * _u, 98 * _u, 32 * _u), "Fechar", "fecha", false)
+	_botao(Rect2(r.end.x - 252 * _u, r.position.y + 10 * _u, 128 * _u, 32 * _u), "Missões" if _aba == "amigos" else "Amizades", "aba", false)
+	if _aba == "amigos":
+		_amigos(r)
+		return
 	var lado := w * 0.62
-	var y := r.position.y + 54 * _u
-	var hc := (h - 54 * _u - 18 * _u - 16 * _u) / 3.0
-	for i in 3:
-		var c := Rect2(x, y + i * (hc + 8 * _u), lado - 20 * _u, hc)
-		if i >= ms.ativas.size():
-			_caixa(c, Color(1, 1, 1, 0.025), Color(1, 1, 1, 0.08), 12, 1)
-			if i == ms.ativas.size():
-				_esc("Procure quem tem a insígnia da guilda sobre a cabeça.", Vector2(c.position.x, c.get_center().y), 13, Color(TINTA, 0.45), HORIZONTAL_ALIGNMENT_CENTER, c.size.x)
-			continue
-		var a: Dictionary = ms.ativas[i]
-		var m: Dictionary = ms._m(a.id)
-		var cn: Array = ms.conta(a)
-		var ok: bool = cn[0] >= cn[1]
-		_caixa(c, Color(0.16, 0.125, 0.085, 0.95), Color("#c99a3c") if ok else Color(0.54, 0.42, 0.24, 0.6), 12, 2 if ok else 1)
-		_ic(m.ic, Vector2(c.position.x + 38 * _u, c.get_center().y), minf(60 * _u, hc * 0.72))
-		var tx := c.position.x + 76 * _u
-		_esc(m.t, Vector2(tx, c.position.y + 18 * _u), 16, AMBAR)
-		_esc("%s · %s" % [ms.d.quem[ms.dono(a.id)].nome, ms.d.quem[ms.dono(a.id)].onde] if ok else m.alvo.o, Vector2(tx, c.position.y + 38 * _u), 13, TINTA)
-		var by := c.end.y - 20 * _u
-		if ok:
-			_esc("Pronta! Volte ou entregue no quadro.", Vector2(tx, by), 13, Color("#a9e08a"))
+	var y := r.position.y + 52 * _u
+	var alto := r.end.y - 14 * _u - y
+	var g := 10 * _u
+	var hg := alto * 0.60
+	var hp := alto - hg - g
+	# a missão aberta em cima, as outras embaixo
+	var ids: Array = ms.ativas.map(func(a): return str(a.id))
+	if not ms.diario_aberta in ids:
+		ms.diario_aberta = ids[0] if not ids.is_empty() else ""
+	var outras: Array = ids.filter(func(i): return i != ms.diario_aberta)
+	var cg := Rect2(x, y, lado - 20 * _u, hg)
+	if ms.diario_aberta == "":
+		_caixa(cg, Color(1, 1, 1, 0.025), Color(1, 1, 1, 0.08), 14, 1)
+		_esc("Procure quem tem a insígnia da guilda sobre a cabeça.", Vector2(cg.position.x, cg.get_center().y), 14, Color(TINTA, 0.45), HORIZONTAL_ALIGNMENT_CENTER, cg.size.x)
+	else:
+		_cartao_grande(cg, ms.ativa(ms.diario_aberta))
+	var pw := (cg.size.x - g) * 0.5
+	var vazio := true
+	for i in 2:
+		var c := Rect2(x + i * (pw + g), y + hg + g, pw, hp)
+		if i < outras.size():
+			_cartao_pequeno(c, ms.ativa(outras[i]))
 		else:
-			_barra(Rect2(tx, by - 4 * _u, 150 * _u, 8 * _u), float(cn[0]) / maxf(1.0, float(cn[1])), AMBAR, Color(0, 0, 0, 0.45))
-			var rs: float = ms.resta(a)
-			_esc("%d/%d" % cn + ("   %d:%02d" % [int(rs) / 60, int(rs) % 60] if rs >= 0.0 else ""), Vector2(tx + 160 * _u, by), 13, TINTA)
-		var ac := "larga:" + str(a.id)
-		_botao(Rect2(c.end.x - 88 * _u, c.end.y - 34 * _u, 78 * _u, 26 * _u), "Certeza?" if _arma == ac else "Largar", ac, false)
+			_caixa(c, Color(1, 1, 1, 0.025), Color(1, 1, 1, 0.08), 12, 1)
+			if vazio and ms.diario_aberta != "":
+				_par("Procure quem tem a insígnia da guilda sobre a cabeça.", Rect2(c.position + Vector2(16, 0) * _u + Vector2(0, c.size.y * 0.5 - 16 * _u), Vector2(c.size.x - 32 * _u, 0)), 12.5, Color(TINTA, 0.45), 2)
+			vazio = false
 	# materiais
 	var mx := x + lado
 	_esc("Materiais", Vector2(mx, y + 8 * _u), 15, AMBAR)
@@ -270,7 +372,7 @@ func _diario() -> void:
 	# coleção: o que falta fica em silhueta
 	var y2 := y + 122 * _u
 	var ca: Dictionary = ms.main.captura.d
-	var tds: Array = ca.bichos.keys() + ca.peixes.keys().filter(func(k): return k != "bota")
+	var tds: Array = ca.bichos.keys() + ca.peixes.keys().filter(func(k): return not ca.peixes[k].get("missao", false))
 	var tenho: int = tds.filter(func(k): return ms.colecao.has(k)).size()
 	_esc("Coleção", Vector2(mx, y2), 15, AMBAR)
 	_esc("%d/%d" % [tenho, tds.size()], Vector2(mx + _larg("Coleção", 15) + 10 * _u, y2 + _u), 12.5, Color(TINTA, 0.6))
@@ -281,6 +383,144 @@ func _diario() -> void:
 		var tenho1: bool = ms.colecao.has(tds[i])
 		_caixa(c, Color(0, 0, 0, 0.28), Color(0.54, 0.42, 0.24, 0.55 if tenho1 else 0.22), 8, 1)
 		_ic(ca.bichos[tds[i]].ic if ca.bichos.has(tds[i]) else tds[i], c.get_center(), lc * 0.84, Color.WHITE if tenho1 else Color(0, 0, 0, 0.42))
+
+
+# rosto do NPC numa moldura dourada; sem rosto, o ícone da missão no lugar
+func _moldura(r: Rect2, q: String, ex: String, ic := "") -> void:
+	_caixa(r, Color(0.20, 0.15, 0.10), Color("#d9a441"), 12, int(maxf(2.0, 2.5 * _u)))
+	var tx: Texture2D = ms.rosto(q, ex)
+	var dentro := r.grow(-3.0 * _u)
+	if tx == null:
+		if ic != "":
+			_ic(ic, dentro.get_center(), dentro.size.y * 0.78)
+		return
+	var fundo := dentro.grow(-1.0)                       # luz suave atrás do rosto
+	draw_circle(fundo.get_center() + Vector2(0, -fundo.size.y * 0.08), fundo.size.y * 0.44, Color(1.0, 0.82, 0.5, 0.10), true, -1.0, true)
+	var ts := tx.get_size()
+	var k := dentro.size.y / ts.y                         # altura cheia, base do busto no pé
+	var lw := dentro.size.x / k                           # quanto da largura cabe
+	var src := Rect2((ts.x - minf(ts.x, lw)) * 0.5, 0, minf(ts.x, lw), ts.y)
+	var dw := src.size.x * k
+	draw_texture_rect_region(tx, Rect2(dentro.position.x + (dentro.size.x - dw) * 0.5, dentro.position.y, dw, dentro.size.y), src)
+
+
+func _cartao_grande(c: Rect2, a: Dictionary) -> void:
+	var m: Dictionary = ms._m(a.id)
+	var q: String = ms.dono(a.id)
+	var qd: Dictionary = ms.d.quem[q]
+	var cn: Array = ms.conta(a)
+	var ok: bool = cn[0] >= cn[1]
+	_caixa(c, Color(0.16, 0.125, 0.085, 0.95), Color("#c99a3c") if ok else Color(0.54, 0.42, 0.24, 0.7), 14, 2 if ok else 1)
+	var pad := 12 * _u
+	var P := minf(c.size.y * 0.56, 138 * _u)
+	var tem_rosto: bool = ms.rosto(q, "indiferente") != null
+	_moldura(Rect2(c.position + Vector2(pad, pad), Vector2(P, P)), q, ms.expressao(a), m.ic)
+	var tx := c.position.x + pad * 2 + P
+	var tw := c.end.x - pad - tx
+	_esc(m.t, Vector2(tx, c.position.y + pad + 12 * _u), 19, AMBAR)
+	_esc("%s · %s" % [qd.nome, qd.onde], Vector2(tx, c.position.y + pad + 34 * _u), 12.5, Color(TINTA, 0.62))
+	_par("“%s”" % str(m.meio), Rect2(tx, c.position.y + pad + 48 * _u, tw, 0), 13.5, Color("#fff3d6"), 3)
+	# linha de baixo: ícone, objetivo, barras, moedas e Largar
+	var yb := c.position.y + pad + P + 8 * _u
+	var I := c.end.y - pad - yb
+	var ix := c.position.x + pad
+	if tem_rosto:
+		var ib := Rect2(ix, yb, I, I)
+		_caixa(ib, Color(0.06, 0.045, 0.03, 0.9), Color(0.79, 0.60, 0.24, 0.55), 10, 1)
+		_ic(m.ic, ib.get_center(), I * 0.8)
+		ix += I + 14 * _u
+	var dir := 108 * _u                                    # moedas e botão
+	var bx := ix
+	var bw := c.end.x - pad - dir - bx - 46 * _u
+	var y1 := yb + I * 0.22
+	var ob: String = m.alvo.o if not ok else "Pronta! Entregue a %s ou no quadro." % qd.nome
+	var fo := clampf(13.5 * (bw + 30 * _u) / maxf(1.0, _larg(ob, 13.5)), 10.5, 13.5)
+	_esc(ob, Vector2(bx, y1 - 8 * _u), fo, TINTA if not ok else Color("#a9e08a"))
+	var rs: float = ms.resta(a)
+	_barra("g_prog", Rect2(bx, y1 + 4 * _u, bw, 14 * _u), float(cn[0]) / maxf(1.0, float(cn[1])), 0.0, "ambar", ok)
+	_esc("%d/%d" % cn, Vector2(bx + bw + 8 * _u, y1 + 11 * _u), 14, AMBAR)
+	if rs >= 0.0:
+		_esc("%d:%02d" % [int(rs) / 60, int(rs) % 60], Vector2(bx + bw + 8 * _u, y1 - 8 * _u), 12, Color(TINTA, 0.8))
+	var y2 := yb + I * 0.74
+	_esc("XP", Vector2(bx, y2), 15, Color("#8fe07a"))
+	var xw := _larg("XP", 15) + 8 * _u
+	var lv: Node = ms.main.levels
+	var atual := float(lv.xp) / float(lv.need(lv.lv)) if lv else 0.0
+	_barra("g_xp", Rect2(bx + xw, y2 - 7 * _u, bw - xw, 14 * _u), atual, float(m.xp), "verde")
+	_esc("+%d%%" % int(round(float(m.xp) * 100.0)), Vector2(bx + bw + 8 * _u, y2), 13.5, Color("#a9f09a"))
+	var rx := c.end.x - pad - dir
+	draw_texture_rect(_moeda, Rect2(rx + 26 * _u, y1 - 3 * _u - 11 * _u, 22 * _u, 22 * _u), false)
+	_esc(str(int(m.moedas)), Vector2(rx + 54 * _u, y1 - 3 * _u), 16, TINTA)
+	var ac := "larga:" + str(a.id)
+	_botao(Rect2(rx, y2 - 15 * _u, dir, 30 * _u), "Certeza?" if _arma == ac else "Largar", ac, false)
+
+
+func _cartao_pequeno(c: Rect2, a: Dictionary) -> void:
+	var m: Dictionary = ms._m(a.id)
+	var q: String = ms.dono(a.id)
+	var cn: Array = ms.conta(a)
+	var ok: bool = cn[0] >= cn[1]
+	var on: bool = _alvo == "abre:" + str(a.id)
+	_caixa(c, Color(0.19, 0.15, 0.10, 0.95) if on else Color(0.16, 0.125, 0.085, 0.95), Color("#c99a3c") if ok else Color(0.54, 0.42, 0.24, 0.6), 12, 2 if ok else 1)
+	var pad := 10 * _u
+	var P := minf(c.size.y - pad * 2, 86 * _u)
+	var pr := Rect2(c.position + Vector2(pad, (c.size.y - P) * 0.5), Vector2(P, P))
+	_moldura(pr, q, ms.expressao(a), m.ic)
+	if ms.rosto(q, "indiferente") != null:               # o ícone da missão no canto do rosto
+		var b := P * 0.46
+		var ib := Rect2(pr.end - Vector2(b * 0.62, b * 0.62), Vector2(b, b))
+		_caixa(ib, Color(0.06, 0.045, 0.03, 0.95), Color(0.79, 0.60, 0.24, 0.7), 8, 1)
+		_ic(m.ic, ib.get_center(), b * 0.8)
+	var tx := pr.end.x + 20 * _u
+	var tw := c.end.x - pad - tx
+	var th := _par(m.t, Rect2(tx, c.position.y + pad, tw, 0), 14, AMBAR, 2)
+	var st := "Pronta para entregar!" if ok else "%d/%d" % cn
+	var fs := clampf(13.0 * tw / maxf(1.0, _larg(st, 13)), 10.0, 13.0)
+	_esc(st, Vector2(tx, minf(c.position.y + pad + th + 12 * _u, c.end.y - pad - 30 * _u)), fs, Color("#a9e08a") if ok else TINTA)
+	_barra("p_" + str(a.id), Rect2(tx, c.end.y - pad - 13 * _u, tw, 11 * _u), float(cn[0]) / maxf(1.0, float(cn[1])), 0.0, "ambar", ok)
+	_hit.append([c, "abre:" + str(a.id)])
+
+
+# ---------------------------------------------------------------- amizades
+func _amigos(r: Rect2) -> void:
+	var qs: Array = ms.d.quem.keys()
+	var x0 := r.position.x + 20 * _u
+	var y0 := r.position.y + 54 * _u
+	var cols := 2
+	var g := 10 * _u
+	var cw := (r.size.x - 40 * _u - g) / cols
+	var lin := maxi(1, int(ceil(qs.size() / float(cols))))
+	var ch := minf(96 * _u, (r.end.y - 16 * _u - y0 - g * (lin - 1)) / lin)
+	for i in qs.size():
+		var q: String = qs[i]
+		var c := Rect2(x0 + (i % cols) * (cw + g), y0 + (i / cols) * (ch + g), cw, ch)
+		var sobe: bool = ms._subiu.get("q", "") == q and ms.t - float(ms._subiu.get("t", -99.0)) < 8.0
+		_caixa(c, Color(0.16, 0.125, 0.085, 0.95), Color(ROSA, 0.6 + 0.4 * sin(t * 4.0)) if sobe else Color(0.54, 0.42, 0.24, 0.55), 12, 2 if sobe else 1)
+		var l := minf(ch - 18 * _u, 64 * _u)
+		_rosto(q, Vector2(c.position.x + 12 * _u + l * 0.5, c.get_center().y), l)
+		var tx := c.position.x + 24 * _u + l
+		var qd: Dictionary = ms.d.quem[q]
+		_esc(qd.nome, Vector2(tx, c.position.y + 17 * _u), 16, AMBAR)
+		_esc(ms.nome_nivel(q), Vector2(tx + _larg(qd.nome, 16) + 10 * _u, c.position.y + 18 * _u), 13, ROSA)
+		_coracoes(q, Vector2(tx, c.get_center().y + 2 * _u), 8 * _u)
+		var n: int = ms.nivel(q)
+		var nv: Array = ms.d.afinidade.niveis
+		var feitas := 0
+		for k in ms.feitas:
+			feitas += 1 if ms.dono(str(k)) == q else 0
+		var pe := "%d/%d missões" % [feitas, qd.m.filter(func(m): return not m.get("falta", false)).size()]
+		if n < nv.size() - 1:
+			_esc("%s · próximo presente em %d" % [pe, int(nv[n + 1][0]) - int(ms.afin.get(q, 0))], Vector2(tx, c.end.y - 16 * _u), 12, Color(TINTA, 0.7))
+			var pr: Dictionary = ms.d.afinidade.presentes[n + 1]
+			var px := c.end.x - 12 * _u
+			for k in pr:
+				px -= 26 * _u
+				if k == "moedas":
+					draw_texture_rect(_moeda, Rect2(px, c.position.y + 8 * _u, 20 * _u, 20 * _u), false)
+				else:
+					draw_texture_rect(load("res://assets/ui/inv/it_%s.png" % k), Rect2(px - 2 * _u, c.position.y + 6 * _u, 24 * _u, 24 * _u), false)
+		else:
+			_esc("%s · amizade completa" % pe, Vector2(tx, c.end.y - 16 * _u), 12, Color(ROSA, 0.9))
 
 
 # ---------------------------------------------------------------- quadro da guilda

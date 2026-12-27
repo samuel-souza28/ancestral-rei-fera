@@ -590,10 +590,20 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - **1.1.6:** os medalhões dos portais não recebiam toque no celular: a camada nascia dentro do mundo (SubViewport sem toque), porque com `etapas` a HUD só entra na árvore no fim. Agora vai para junto da HUD ao abrir. **Todo teste de interface precisa rodar no jogo inteiro:** `JOGO=viagemtest -- --menutest=pasta` (abertura, menu, Novo Jogo e o teste dentro do mundo, com toque de dedo).
 
 
-## 1.2.0 (enviada; salva no GitHub a pedido dele em 27/12, ainda sem "aprovado"): missões, rede e pesca
+## 1.2.0 (aprovada em 27/12): missões, rede e pesca
 - **Missões** (`data/missoes.json`, `scripts/missoes.gd`, `scripts/missoes_ui.gd`): Íris, Brena, Rosa e Seu Bento com 8 cada. Capítulos de quatro, o seguinte abre com três prontas, até três ao mesmo tempo. Diário (insígnia ao lado da mochila), quadro ao lado da guilda (lê, entrega), insígnia sobre quem tem missão. Alvos: mata, tipos, traz, leva, fala, usa, acha (`solta` = soltar), quadro, captura (`calma`, `raro`), pesca (`ate` hora, `seguidos`). `da` dá a ferramenta. Guardado em `user://missoes.json` (Novo Jogo zera).
 - **Rede e vara** (`scripts/captura.gd`, `data/captura.json`): o botão do balão vira rede ou vara (`hud.icone_acao`, `btn_rede/btn_vara` de `tools/btn_conversa.py`). `Insects.calma` diminui o susto quando o Jin anda com a rede; `ins.preso` e `ins.pego` seguram e escondem o inseto. Peixes por hora e chuva. Só no rio do Bosque por enquanto (falta a Catarata: truta e peixe-cristal).
 - **Arte**: `tools/arte_ferramentas.py` monta `assets/jin/{rede,vara}_V.webp` dos vídeos (`/home/claude/missoes_video`), células 448 x 336, pé em 224,326, 12 quadros; ponta da vara em `data/ferramentas.json`. `player.ferramenta` mostra a pose.
 - **Sons**: `tools/sons_pesca.py`, do áudio do vídeo do Samuel.
 - **Testes** no jogo inteiro: `JOGO=missaotest` e `JOGO=captest` (`SO=pesca|noite`).
 - **Próximo**: missões 9 a 20 dos quatro e os outros personagens; caça com pegadas; vidas da Catarata.
+
+
+## 1.2.1 (atualização .pck sobre a 1.1.0; aprovada em 27/12): afinidade, rostos, Diário novo e barras
+- **Missões 9 a 12** da Íris, Brena, Rosa e Seu Bento em `data/missoes.json`. Campos novos: `h` [de, até] (passa da meia-noite), `chuva`, `portal` (fera saída de portal; `monsters.gd: _portal_emerge` marca `m.portal`), `difs` (espécies diferentes), `semcorrer` em `leva` (quebra se correr > 0,35 s), `falta` (missão escondida até existir a arte ou a mecânica: gato da Major e caça). `ic_itens` dá ícone a itens sem arte própria.
+- **Afinidade** (`missoes.gd`: `afin`, `ganha_afin`, `nivel`, `nome_nivel`): XP por missão (`af` ou 20 + 5 x capítulo) e +3 por conversa por dia; níveis e presentes em `afinidade` do json; gênero em `quem.g`. Aba "Amizades" no Diário.
+- **Rostos** (`assets/retratos/<nome>_<expressão>.png`, 256 px de altura, 33 personagens x 5): `tools/retratos.py` recorta as folhas magenta do Gemini (`--troca` corrige um rosto alinhando por ORB). Expressões: indiferente, pensativo, alegre, satisfeito, insatisfeito (`missoes.rosto`, falta → indiferente → só o ícone). Os 11 da guarda ficam só com o ícone (pedido dele). `zanga()` mostra o insatisfeito ao largar.
+- **Diário novo** (`missoes_ui.gd: _diario`, `_cartao_grande`, `_cartao_pequeno`): missão aberta grande, as outras pequenas; toque troca.
+- **Barras**: `scripts/barra_ui.gd` (preload, sem class_name) + `assets/ui/barra.gdshader` (SDF com fwidth). Âmbar = progresso, verde = XP, listrado = o que a missão dá. Abre 0→valor em 0,6 s, desliza ao trocar, pronta pulsa, `recebe()` enche o XP e passa de nível.
+- **Testes** no jogo inteiro: `JOGO=missaotest3`, `missaotest_rostos`, `missaotest_barras` (grava quadros), dia e noite: 0 erros. `rt.sh` aceita `RES` e `PONTOS`. `captest noite` (grilo) e `viagemtest` (12 erros) já falhavam igual antes.
+- **Gerar o .pck**: o `fakesdk` precisa de `platforms/android-36/android.jar` e `cmdline-tools/latest/bin/sdkmanager` (vazios) e da pasta `godot/build/`; rodar `tools/ctex_aperta.py` antes (sem ele o .pck dá 211 MB; com ele, 58,7 MB). `tools/passagem/t4.gd` confere a instalação.

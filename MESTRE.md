@@ -1,6 +1,6 @@
 # MD MESTRE: Ancestral: Rei Fera (para o Claude Duet continuar)
 
-Escrito em 27/12/2026, na versão **1.2.0**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
+Escrito em 27/12/2026, na versão **1.2.1**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
 
 ## 1. Quem é o Samuel e como trabalhar com ele
 - Criador do jogo e do livro (Wattpad). Fala português do Brasil. **Usa só o celular**: testa no aparelho e manda prints e vídeos. Nunca peça terminal, computador ou edição de arquivo.
@@ -106,15 +106,17 @@ Campos: `t` título, `ic` ícone (`assets/missoes/<ic>.png`), `alvo`, `pede`, `m
 Capítulos de 4; o seguinte abre com 3 prontas; até 3 missões ao mesmo tempo. Ponto de `acha`: conferir se dá para andar e se nenhuma árvore cobre (`SO=lugar` no `missaotest`).
 
 ## 8. Situação das versões
-- Aprovadas: até a **1.1.1**.
-- Enviadas e **ainda sem o "aprovado" dele**: 1.1.2 (soldados andando), 1.1.3 (revisão dos bichos), 1.1.4 (lobos e pássaros dos vídeos, placa oeste, portais com escolha), 1.1.5 (vida no Reino), 1.1.6 (medalhões), **1.2.0** (missões, rede, pesca). Estão neste repositório porque ele pediu para salvar na passagem.
-- Pergunte primeiro como a 1.2.0 ficou no celular: desempenho, tempo do anel e força dos peixes. O desempenho no aparelho **não foi medido**.
+- Aprovadas: até a **1.2.1** (1.2.0: "Ficou perfeito o sistema de missões"; 1.2.1 aprovada em 27/12). As 1.1.2 a 1.1.6 vieram junto, sem queixa.
+- 1.2.1 (atualização .pck sobre a 1.1.0): missões 9 a 12 dos quatro, afinidade, rostos dos NPCs, Diário novo e barras com shader. Detalhes em `godot/CONTINUAR.md`.
+- O desempenho no aparelho **não foi medido**.
 
 ## 9. O que falta, em ordem
-1. **Ouvir o Samuel sobre a 1.2.0** e corrigir.
-2. **Missões 9 a 20** da Íris, Brena, Rosa e Seu Bento (`docs/MISSOES-100.md`). Já prontas para usar: ícones de drops, 20 peixes e objetos em `assets/missoes/`.
+1. Feito na 1.2.1: missões 9 a 12 dos quatro (a 10ª e a 12ª da Íris esperam: gato da Major e caça).
+2. **Missões 13 a 20** da Íris, Brena, Rosa e Seu Bento (`docs/MISSOES-100.md`). Já prontas para usar: ícones de drops, 20 peixes e objetos em `assets/missoes/`.
    - Diferenças do que está no jogo: a 7ª da Íris é "Mapa rabiscado". "O gato da Major" ficou para depois porque falta a arte do gato.
-   - Precisa programar: missão de pescar com chuva, em faixa de horário e na Catarata; "sem levar golpe"; "sem correr"; contar por dia; presentes únicos (vara do Bento, rede de seda, peça da Brena, insígnia).
+   - Já existe: pesca com chuva e em faixa de horário (`h`, `chuva`), `semcorrer`, `portal`, `difs`, `falta` (esconde missão sem arte ou mecânica).
+   - Falta: pesca na Catarata; "sem levar golpe"; contar por dia; presentes únicos (vara do Bento, rede de seda, peça da Brena, insígnia).
+   - Pedido do gato ao Gemini já foi mandado (5 vistas, fundo verde); arte do Carimbo de Ouro recortada fora do repositório (`/home/claude/arte_in/carimbo.jpg` → `assets/missoes/carimbo_ouro.png`, `selo_ouro.png`, `marca_selo.png`), entra na próxima versão.
 3. **Zaira**, as 20 missões (já escritas no mesmo arquivo).
 4. **Pesca na Catarata de Cristal**: truta e peixe-cristal (hoje `captura.gd: _ve_agua` só olha o rio do Bosque). Pirarucu lendário e garrafa com carta.
 5. **Caça**: seguir pegadas, galhos quebrados e pelos até uma fera marcada, mais forte. Falta a arte das pegadas. É a única mecânica pedida que ainda não existe.

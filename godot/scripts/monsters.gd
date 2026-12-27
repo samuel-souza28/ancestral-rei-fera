@@ -1032,6 +1032,7 @@ func _portal_emerge(p: Dictionary) -> void:
 	var m := spawn(k, x, y)
 	if not m.is_empty():
 		m.born = 0.0
+		m.portal = true                     # missão "Portal na hora errada"
 
 
 func _portal_update(dt: float) -> void:

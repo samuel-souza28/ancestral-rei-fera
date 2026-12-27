@@ -17,6 +17,10 @@ var ativas: Array = []                 # {id, p: {...}}
 var itens := {}                        # material -> quantos
 var tem := {}                          # ferramentas: rede, vara
 var colecao := {}                      # bicho ou peixe -> [quantos, maior]
+var afin := {}                         # afinidade: pessoa -> xp
+var _papo := {}                        # pessoa -> dia da última conversa que contou
+var diario_aberta := ""                # missão que o diário mostra grande
+var _rostos := {}
 var ui: Control                        # tela aberta (missoes_ui.gd)
 var t := 0.0
 var _camada: CanvasLayer
@@ -38,6 +42,12 @@ func _ready() -> void:
 			itens = j.get("itens", {})
 			tem = j.get("tem", {})
 			colecao = j.get("colecao", {})
+			afin = j.get("afin", {})
+			_papo = j.get("papo", {})
+			if not j.has("afin"):              # jogo salvo antes da afinidade: conta as missões já feitas
+				for id in feitas:
+					if not _m(str(id)).is_empty():
+						afin[dono(str(id))] = int(afin.get(dono(str(id)), 0)) + xp_afin(str(id))
 			for a in j.get("ativas", []):
 				if a is Dictionary and not _m(str(a.get("id", ""))).is_empty():
 					ativas.append(a)
@@ -64,6 +74,8 @@ func zera() -> void:                   # Novo Jogo
 	itens = {}
 	tem = {}
 	colecao = {}
+	afin = {}
+	_papo = {}
 	_chao = []
 	grava()
 
@@ -71,12 +83,31 @@ func zera() -> void:                   # Novo Jogo
 func grava() -> void:
 	var f := FileAccess.open(FOLHA, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"feitas": feitas, "ativas": ativas, "itens": itens, "tem": tem, "colecao": colecao}))
+		f.store_string(JSON.stringify({"feitas": feitas, "ativas": ativas, "itens": itens, "tem": tem, "colecao": colecao, "afin": afin, "papo": _papo}))
+
+
+# rosto do NPC (assets/retratos/<nome>_<expressao>.png); falta a expressão: indiferente; falta tudo: null
+func rosto(q: String, ex: String) -> Texture2D:
+	var k := q + "_" + ex
+	if not _rostos.has(k):
+		var tx: Texture2D = null
+		for e in [ex, "indiferente"]:
+			var ar := "res://assets/retratos/%s_%s.png" % [q, e]
+			if ResourceLoader.exists(ar):
+				tx = load(ar)
+				break
+		_rostos[k] = tx
+	return _rostos[k]
+
+
+func expressao(a: Dictionary) -> String:
+	var c := conta(a)
+	return "alegre" if c[0] >= c[1] else ("pensativo" if c[0] > 0 else "indiferente")
 
 
 func icone(k: String) -> Texture2D:
-	if not _tx.has(k):
-		_tx[k] = load("res://assets/missoes/%s.png" % k)
+	if not _tx.has(k):                  # item sem desenho próprio usa o de outro (data/missoes.json: ic_itens)
+		_tx[k] = load("res://assets/missoes/%s.png" % str(d.get("ic_itens", {}).get(k, k)))
 	return _tx[k]
 
 
@@ -103,7 +134,7 @@ func ativa(id: String):
 func aberta(id: String) -> bool:
 	var q := dono(id)
 	var cap := int(id.trim_prefix(q)) / 4
-	if feitas.has(id) or ativa(id) != null:
+	if feitas.has(id) or ativa(id) != null or _m(id).get("falta", false):
 		return false
 	if cap == 0:
 		return true
@@ -184,6 +215,7 @@ func larga(id: String) -> void:
 		itens[v.item] = maxi(0, int(itens.get(v.item, 0)) - (v.para.size() - a.p.get("v", []).size()))
 	ativas.erase(a)
 	grava()
+	zanga(dono(id), "Missão largada: %s" % _m(id).t if ui != null else "")
 
 
 func entrega(id: String) -> void:
@@ -198,6 +230,7 @@ func entrega(id: String) -> void:
 		itens.erase(m.alvo.item)
 	ativas.erase(a)
 	feitas[id] = true
+	ganha_afin(dono(id), xp_afin(id))
 	grava()
 	if loot:
 		loot.ganha(int(m.moedas))
@@ -206,6 +239,59 @@ func entrega(id: String) -> void:
 	if main.levels:
 		main.levels.add_xp(maxi(5, int(round(float(m.xp) * main.levels.need(main.levels.lv)))), player.global_position.x, player.global_position.y - 90.0)
 	_som([[523.0, 523.0, 0.12], [659.0, 659.0, 0.12], [784.0, 784.0, 0.12], [1046.0, 1046.0, 0.34]])
+
+
+# ---------------------------------------------------------------- afinidade
+func xp_afin(id: String) -> int:          # cada capítulo vale mais
+	var m := _m(id)
+	return int(m.get("af", 20 + 5 * (int(id.trim_prefix(dono(id))) / 4)))
+
+
+func nivel(q: String) -> int:
+	var n := 0
+	var l: Array = d.afinidade.niveis
+	for i in l.size():
+		if int(afin.get(q, 0)) >= int(l[i][0]):
+			n = i
+	return n
+
+
+func nome_nivel(q: String, n := -1) -> String:
+	var k := nivel(q) if n < 0 else n
+	var e: Array = d.afinidade.niveis[k]
+	return str(e[2]) if d.quem.has(q) and d.quem[q].get("g", "") == "f" else str(e[1])
+
+
+func fracao(q: String) -> float:          # quanto falta para o próximo nível (0 a 1)
+	var l: Array = d.afinidade.niveis
+	var n := nivel(q)
+	if n >= l.size() - 1:
+		return 1.0
+	return clampf(float(int(afin.get(q, 0)) - int(l[n][0])) / float(int(l[n + 1][0]) - int(l[n][0])), 0.0, 1.0)
+
+
+func ganha_afin(q: String, n: int) -> void:
+	var antes := nivel(q)
+	afin[q] = int(afin.get(q, 0)) + n
+	var depois := nivel(q)
+	if main.loot and main.loot.floats and n >= 5:
+		main.loot.floats.lvl_float("+%d afinidade" % n, Color("#f59ab0"), player.global_position.x, player.global_position.y - 140.0, false)
+	if depois > antes and d.quem.has(q):
+		var pr: Dictionary = d.afinidade.presentes[depois]
+		if loot:
+			for k in pr:
+				if k == "moedas":
+					loot.ganha(int(pr[k]))
+				else:
+					loot.junta(k, int(pr[k]))
+		_subiu = {"q": q, "n": depois, "t": t}
+		var fl: Array = d.quem[q].get("af", [])
+		main.hud_node.toast("%s agora é %s do Jin!%s" % [d.quem[q].nome, nome_nivel(q).to_lower(), ("  " + str(fl[depois - 1])) if fl.size() >= depois else ""])
+		_som([[659.0, 659.0, 0.10], [880.0, 880.0, 0.10], [1175.0, 1175.0, 0.30]])
+	grava()
+
+
+var _subiu := {}
 
 
 func _som(ns: Array) -> void:
@@ -228,6 +314,19 @@ func _andou(a: Dictionary, ic := "") -> void:
 
 
 # ---------------------------------------------------------------- o que acontece no mundo
+func hora() -> float:
+	return main.captura.hora() if main.get("captura") and main.captura else Rotina.hora(main.solar)
+
+
+func na_hora(v: Dictionary) -> bool:      # "h": [de, até], pode passar da meia-noite
+	if not v.has("h"):
+		return true
+	var h := hora()
+	var a := float(v.h[0])
+	var b := float(v.h[1])
+	return h >= a and h < b if a < b else h >= a or h < b
+
+
 func _noite() -> String:                # a mesma noite vai do escurecer até a manhã seguinte
 	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system() + Time.get_time_zone_from_system().bias * 60 - 43200))
 
@@ -236,7 +335,7 @@ func morreu(m: Dictionary, kind: String) -> void:
 	var tp: String = str(m.t)
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
-		if v.tipo == "mata" and not pronta(a) and (tp in v.mon or "*" in v.mon) and (not v.has("com") or v.com == kind):
+		if v.tipo == "mata" and not pronta(a) and (tp in v.mon or "*" in v.mon) and (not v.has("com") or v.com == kind) and na_hora(v) and (not v.get("portal", false) or m.get("portal", false)):
 			if v.has("janela"):
 				var ts: Array = a.p.get("ts", [])
 				ts = ts.filter(func(x): return t - float(x) <= float(v.janela))
@@ -274,6 +373,10 @@ func _quer(k: String) -> bool:
 
 
 func conversou(q: String) -> void:
+	var hoje := Time.get_date_string_from_system()
+	if _papo.get(q, "") != hoje:
+		_papo[q] = hoje
+		ganha_afin(q, int(d.afinidade.get("papo", 3)))
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
 		if v.tipo == "fala" and q != dono(a.id) and not pronta(a):
@@ -292,8 +395,16 @@ func capturou(esp: String, calmo: bool, raro: bool) -> void:
 	_junta_col(esp, 0)
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
-		if v.tipo == "captura" and esp in v.esp and not pronta(a) and (calmo or not v.get("calma", false)) and (raro or not v.get("raro", false)):
-			a.p.n = int(a.p.get("n", 0)) + 1
+		if v.tipo == "captura" and esp in v.esp and not pronta(a) and (calmo or not v.get("calma", false)) and (raro or not v.get("raro", false)) and na_hora(v):
+			if v.get("difs", false):                # uma de cada espécie
+				var l: Array = a.p.get("v", [])
+				if esp in l:
+					continue
+				l.append(esp)
+				a.p.v = l
+				a.p.n = l.size()
+			else:
+				a.p.n = int(a.p.get("n", 0)) + 1
 			_andou(a)
 	grava()
 
@@ -304,7 +415,7 @@ func pescou(k: String, cm: int, ok: bool) -> bool:
 		var v: Dictionary = _m(a.id).alvo
 		if v.tipo != "pesca" or pronta(a):
 			continue
-		if ok and (k in v.peixes or "*" in v.peixes) and (not v.has("ate") or main.captura.hora() < float(v.ate)) and not (k == "bota" and not "bota" in v.peixes):
+		if ok and (k in v.peixes or "*" in v.peixes) and (not v.has("ate") or main.captura.hora() < float(v.ate)) and na_hora(v) and (not v.get("chuva", false) or main.captura.chove()) and not (bool(main.captura.d.peixes.get(k, {}).get("missao", false)) and not k in v.peixes):
 			a.p.n = int(a.p.get("n", 0)) + 1
 			_andou(a)
 		elif not ok and v.get("seguidos", false) and int(a.p.get("n", 0)) > 0:
@@ -376,7 +487,7 @@ func _ve_perto() -> void:
 	var P := player.global_position
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
-		if v.tipo == "acha" and not a.p.get("ok", false) and P.distance_to(Vector2(v.lugar[0], v.lugar[1])) < PEGA:
+		if v.tipo == "acha" and not a.p.get("ok", false) and na_hora(v) and P.distance_to(Vector2(v.lugar[0], v.lugar[1])) < PEGA:
 			_perto = {"tipo": "achado", "id": a.id}
 			return
 	var pc := _pessoa()
@@ -422,11 +533,7 @@ func age() -> void:
 func abre(modo: String, id := "") -> void:
 	if ui != null:
 		return
-	var pai: Node = main.hud_node.get_parent()
-	if _camada.get_parent() != pai:         # junto da interface, fora do mundo: lá o toque chega
-		if _camada.get_parent():
-			_camada.get_parent().remove_child(_camada)
-		pai.add_child(_camada)
+	_junto_da_hud()
 	ui = Ui.new()
 	ui.ms = self
 	ui.modo = modo
@@ -440,6 +547,76 @@ func fechou() -> void:
 	ui = null
 	player.special = false
 	main.hud_node.visible = true
+
+
+# o rosto insatisfeito aparece por uns dois segundos, junto do aviso
+var _zangado: Control = null
+func zanga(q: String, txt := "") -> void:
+	if rosto(q, "insatisfeito") == null or main.hud_node == null:
+		return
+	_junto_da_hud()
+	if is_instance_valid(_zangado):
+		_zangado.queue_free()
+	_zangado = Control.new()
+	_zangado.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zangado.set_meta("q", q)
+	_zangado.set_meta("txt", txt)
+	_zangado.set_meta("t0", t)
+	_zangado.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_zangado.draw.connect(_desenha_zanga.bind(_zangado))
+	_camada.add_child(_zangado)
+
+
+func _desenha_zanga(z: Control) -> void:
+	var idade: float = t - float(z.get_meta("t0"))
+	if idade > 2.4:
+		return
+	var al := smoothstep(0.0, 0.18, idade) * (1.0 - smoothstep(2.0, 2.4, idade))
+	var vs := z.get_viewport_rect().size
+	var u := clampf(vs.y / 440.0, 0.78, 1.5)
+	var l := 92.0 * u
+	var hud: Node = main.hud_node
+	var base: float = hud._toast_y if hud._toast_y > 0.0 and hud._toast != null and hud._toast.visible else vs.y * 0.80
+	var txt := str(z.get_meta("txt"))
+	var r := Rect2(vs.x * 0.5 - l * 0.5, base - l - 10.0 * u + (1.0 - al) * 10.0, l, l)
+	if txt != "":                                     # com uma tela aberta, o aviso vai junto do rosto, no meio
+		var f: Font = load("res://assets/menu/gaia.woff2")
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * u)).x + 28.0 * u
+		var bx := Rect2(vs.x * 0.5 - (l + tw) * 0.5 + l - 6.0 * u, vs.y * 0.5 - 22.0 * u, tw, 44.0 * u)
+		r = Rect2(bx.position.x - l + 6.0 * u, vs.y * 0.5 - l * 0.5 + (1.0 - al) * 10.0, l, l)
+		var sbt := StyleBoxFlat.new()
+		sbt.bg_color = Color(14 / 255.0, 20 / 255.0, 36 / 255.0, 0.94)
+		sbt.border_color = Color(233 / 255.0, 196 / 255.0, 106 / 255.0, 0.7)
+		sbt.set_border_width_all(1)
+		sbt.set_corner_radius_all(int(14 * u))
+		sbt.shadow_color = Color(0, 0, 0, 0.5)
+		sbt.shadow_size = int(10 * u)
+		z.draw_style_box(sbt, bx)
+		z.draw_string(f, Vector2(bx.position.x + 18.0 * u, bx.get_center().y + 5.0 * u), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * u), Color("#f6ecd0"))
+	z.modulate.a = al
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.20, 0.15, 0.10)
+	sb.border_color = Color("#d9a441")
+	sb.set_border_width_all(int(maxf(2.0, 2.5 * u)))
+	sb.set_corner_radius_all(int(12 * u))
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_size = int(8 * u)
+	sb.anti_aliasing_size = 1.0
+	z.draw_style_box(sb, r)
+	var tx := rosto(str(z.get_meta("q")), "insatisfeito")
+	var dentro := r.grow(-3.0 * u)
+	var ts := tx.get_size()
+	var k := dentro.size.y / ts.y
+	var src := Rect2((ts.x - minf(ts.x, dentro.size.x / k)) * 0.5, 0, minf(ts.x, dentro.size.x / k), ts.y)
+	z.draw_texture_rect_region(tx, Rect2(dentro.position.x + (dentro.size.x - src.size.x * k) * 0.5, dentro.position.y, src.size.x * k, dentro.size.y), src)
+
+
+func _junto_da_hud() -> void:
+	var pai: Node = main.hud_node.get_parent()
+	if _camada.get_parent() != pai:         # junto da interface, fora do mundo: lá o toque chega
+		if _camada.get_parent():
+			_camada.get_parent().remove_child(_camada)
+		pai.add_child(_camada)
 
 
 func cala(q: String) -> void:
@@ -458,6 +635,13 @@ func update(dt: float) -> void:
 			if float(a.p.seg) >= float(v.tempo):
 				larga(a.id)
 				main.hud_node.toast("O tempo acabou! Fale com %s para tentar de novo." % d.quem[dono(a.id)].nome)
+	_ve_corrida(dt)
+	if is_instance_valid(_zangado):
+		if t - float(_zangado.get_meta("t0")) > 2.4:
+			_zangado.queue_free()
+			_zangado = null
+		else:
+			_zangado.queue_redraw()
 	var P := player.global_position
 	for i in range(_chao.size() - 1, -1, -1):
 		var c: Dictionary = _chao[i]
@@ -476,6 +660,21 @@ func update(dt: float) -> void:
 				if v.tipo == "traz" and v.itens.has(c.k):
 					_andou(a, c.k)
 	_mundo.queue_redraw()
+
+
+var _correu := 0.0
+func _ve_corrida(dt: float) -> void:     # entrega frágil: correndo, quebra
+	_correu = _correu + dt if player.moving and player.running and not player.special else 0.0
+	if _correu < 0.35:
+		return
+	for i in range(ativas.size() - 1, -1, -1):
+		var a: Dictionary = ativas[i]
+		var v: Dictionary = _m(a.id).alvo
+		if v.get("semcorrer", false) and not pronta(a):
+			larga(a.id)
+			_som([[392.0, 262.0, 0.22]])
+			main.hud_node.toast(str(v.get("quebra", "Correu e quebrou! Fale com %s para tentar de novo.")).replace("%s", d.quem[dono(a.id)].nome))
+	_correu = 0.0
 
 
 func _marca(p: Vector2, tipo: String) -> void:       # insígnia sobre quem tem algo a dizer: dourada para oferta, com brilho quando está pronta
@@ -502,7 +701,7 @@ func _desenha() -> void:
 		_mundo.draw_texture_rect(icone(c.k), Rect2(c.x - 15.0, c.y - z - 23.0, 30, 30), false)
 	for a in ativas:
 		var al: Dictionary = _m(a.id).alvo
-		if al.tipo != "acha" or a.p.get("ok", false):
+		if al.tipo != "acha" or a.p.get("ok", false) or not na_hora(al):
 			continue
 		var p := Vector2(al.lugar[0], al.lugar[1])
 		if v.has_point(p):                                # o achado faísca no chão
