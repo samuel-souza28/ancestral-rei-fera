@@ -929,6 +929,8 @@ func conversa() -> void:
 	if pc == null:
 		return
 	pc.vez = int(pc.get("vez", -1)) + 1            # cada toque, a próxima fala
+	if main.missoes:
+		main.missoes.conversou(str(pc.nome))
 	var f: String = pc.falas[int(pc.vez) % pc.falas.size()]
 	if pc.nome == "magno":
 		f = Magno.diz(Rotina.hora(solar), loja.fora_de_hora())

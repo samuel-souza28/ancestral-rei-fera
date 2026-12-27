@@ -1,0 +1,694 @@
+{
+ "itens": {
+  "gel": "Gota de Gel",
+  "ossinho": "Ossinho Azul",
+  "brasa": "Brasa Viva",
+  "seiva": "Seiva de Âmbar",
+  "lasca": "Lasca de Cristal",
+  "pinca": "Pinça Rubra",
+  "casco": "Casco Roxo",
+  "placadourada": "Placa Dourada",
+  "perola": "Pérola Azul",
+  "musgo": "Musgo de Casco",
+  "presa": "Presa de Fungo",
+  "chapeu": "Chapéu Rubro",
+  "esporo": "Esporo Sombrio",
+  "fio": "Fio Luminoso",
+  "placaferro": "Placa de Ferro",
+  "bolsa": "Bolsa de Esporos",
+  "espinho": "Espinho Negro",
+  "veu": "Véu Fantasma",
+  "amuletoxama": "Amuleto do Xamã",
+  "coracao": "Coração de Madeira",
+  "carta": "Carta do Tomás",
+  "molde": "Molde da Lâmina",
+  "escudo": "Escudo do Vito",
+  "mapa": "Mapa Rabiscado",
+  "insignia": "Insígnia da Guilda",
+  "poteborboleta": "Pote de Borboletas",
+  "buque": "Buquê"
+ },
+ "cai": {
+  "slime1": "gel",
+  "slime2": "ossinho",
+  "slime3": "brasa",
+  "slimeambar": "seiva",
+  "slimecristal": "lasca",
+  "crabred": "pinca",
+  "crabpurple": "casco",
+  "crabgold": "placadourada",
+  "crabblue": "perola",
+  "crabgreen": "musgo",
+  "fungomawcap": "presa",
+  "fungobloodstalker": "chapeu",
+  "fungodeathcap": "esporo",
+  "fungolanterncap": "fio",
+  "fungoironcap": "placaferro",
+  "fungoblightbloat": "bolsa",
+  "fungothorncap": "espinho",
+  "fungoghostcap": "veu",
+  "fungosporeshaman": "amuletoxama",
+  "tronco": "coracao"
+ },
+ "quem": {
+  "iris": {
+   "nome": "Íris",
+   "onde": "Guilda dos Aventureiros",
+   "porta": [
+    6640,
+    7653
+   ],
+   "m": [
+    {
+     "t": "Assina aqui",
+     "ic": "insignia",
+     "alvo": {
+      "tipo": "quadro",
+      "o": "Ler o quadro ao lado da guilda"
+     },
+     "pede": "Cara nova! Quer trabalho? Regra da casa: primeiro se lê o quadro lá fora. Depois a gente conversa.",
+     "meio": "O quadro fica do lado de fora, à direita da porta. Ele não morde.",
+     "fim": "Leu tudo? Então assina aqui, carimba ali... Pronto! Você é um Novato da guilda.",
+     "moedas": 15,
+     "xp": 0.1
+    },
+    {
+     "t": "Conheça a vizinhança",
+     "ic": "insignia",
+     "alvo": {
+      "tipo": "fala",
+      "n": 5,
+      "o": "Conversar com moradores"
+     },
+     "pede": "Aventureiro que não conhece ninguém trabalha sozinho. Vá dar bom-dia a cinco pessoas da cidade.",
+     "meio": "Cinco pessoas diferentes, hein? Falar com o mesmo não vale.",
+     "fim": "Cinco! E o Tomás já veio me contar que você é educado. Notícia aqui corre.",
+     "moedas": 20,
+     "xp": 0.12
+    },
+    {
+     "t": "Trabalho de todo novato",
+     "ic": "gel",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "slime1",
+       "slime2",
+       "slime3",
+       "slimeambar",
+       "slimecristal"
+      ],
+      "n": 5,
+      "o": "Derrotar slimes"
+     },
+     "pede": "Todo novato começa pelos slimes. No Bosque tem de sobra: verde, caveira, brasa... Cinco de qualquer tipo.",
+     "meio": "Eles parecem gelatina, mas mordem. Cinco, no Bosque.",
+     "fim": "Cinco slimes! E voltou com as duas botas. Já passou na frente de muita gente.",
+     "moedas": 30,
+     "xp": 0.15
+    },
+    {
+     "t": "Carimbo de Bronze",
+     "ic": "carta",
+     "alvo": {
+      "tipo": "leva",
+      "item": "carta",
+      "para": [
+       "dalia",
+       "otto",
+       "brena"
+      ],
+      "tempo": 240,
+      "o": "Entregar as cartas do Tomás"
+     },
+     "pede": "O Tomás torceu o pé e deixou três cartas aqui. Para a Dália, o Otto e a Brena. Você tem quatro minutos. Valendo!",
+     "meio": "Empório, Padaria e Casa das Armas. Corre, que o relógio não espera!",
+     "fim": "Quatro minutos? Você fez parecer fácil. Ganhou o Carimbo de Bronze!",
+     "moedas": 50,
+     "xp": 0.22,
+     "premio": {
+      "pvida": 2
+     }
+    },
+    {
+     "t": "Barulho no Bosque",
+     "ic": "pinca",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "crab"
+      ],
+      "n": 8,
+      "o": "Derrotar caranguejos"
+     },
+     "pede": "Os pescadores reclamam de um tec-tec-tec na beira do rio do Bosque. São caranguejos. Oito já resolvem.",
+     "meio": "Beira do rio, no Bosque. Siga o tec-tec-tec.",
+     "fim": "Silêncio no rio! O Seu Bento mandou um peixe de presente. Eu comi. Obrigada.",
+     "moedas": 40,
+     "xp": 0.18
+    },
+    {
+     "t": "Amostra de cada cor",
+     "ic": "perola",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "pinca": 1,
+       "casco": 1,
+       "placadourada": 1,
+       "perola": 1,
+       "musgo": 1
+      },
+      "o": "Trazer uma parte de cada cor"
+     },
+     "pede": "A Zaira paga bem por partes de caranguejo, uma de cada cor. São cinco cores. Não me pergunte o que ela faz com isso.",
+     "meio": "Vermelho, roxo, dourado, azul e verde. Uma parte de cada.",
+     "fim": "As cinco! Olha que bonito enfileirado... Ai! Esse ainda se mexe!",
+     "moedas": 60,
+     "xp": 0.2
+    },
+    {
+     "t": "Mapa rabiscado",
+     "ic": "mapa",
+     "alvo": {
+      "tipo": "acha",
+      "item": "mapa",
+      "lugar": [
+       5397,
+       3590
+      ],
+      "o": "Achar o lugar do desenho"
+     },
+     "pede": "Encontrei este rabisco dentro de um livro: \"onde as pedras falam e ninguém responde\". Fica no Bosque. Descobre para mim?",
+     "meio": "Pedras que falam... No Bosque tem um lugar cheio de runas, não tem?",
+     "fim": "Então era um baú de recados antigos da guilda! Tem até reclamação de 1200 anos atrás.",
+     "moedas": 50,
+     "xp": 0.2
+    },
+    {
+     "t": "Carimbo de Prata",
+     "ic": "esporo",
+     "alvo": {
+      "tipo": "tipos",
+      "grupo": "fungo",
+      "n": 3,
+      "o": "Derrotar tipos diferentes de fungo na mesma noite"
+     },
+     "pede": "Agora é sério. De noite, os fungos saem dos portais. Derrote três tipos diferentes na mesma noite.",
+     "meio": "Três tipos, na mesma noite. Depois das sete eles aparecem.",
+     "fim": "Três tipos numa noite só... Estica o braço. Carimbo de Prata, e com gosto!",
+     "moedas": 90,
+     "xp": 0.3,
+     "premio": {
+      "pvida": 2,
+      "pmana": 2
+     }
+    }
+   ]
+  },
+  "brena": {
+   "nome": "Brena",
+   "onde": "Casa das Armas",
+   "porta": [
+    10180,
+    7640
+   ],
+   "m": [
+    {
+     "t": "Mostre a mão",
+     "ic": "gel",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "slime1"
+      ],
+      "n": 5,
+      "o": "Derrotar slimes verdes"
+     },
+     "pede": "Quer armadura minha? Todo mundo quer. Primeiro me mostre que sabe bater. Cinco slimes verdes.",
+     "meio": "Slime verde. No Bosque. Cinco. Não é difícil.",
+     "fim": "Hum. Mão firme, pé leve. Dá para trabalhar com isso.",
+     "moedas": 30,
+     "xp": 0.14
+    },
+    {
+     "t": "Sem elmo, sem conversa",
+     "ic": "escudo",
+     "alvo": {
+      "tipo": "usa",
+      "slot": "elmo",
+      "o": "Voltar usando um elmo"
+     },
+     "pede": "Está vendo esta cicatriz? Foi um dia sem elmo. Volte com um na cabeça e a gente continua.",
+     "meio": "Cadê o elmo? Os monstros deixam alguns pelo caminho.",
+     "fim": "Agora sim. Feio, mas a cabeça está inteira. É isso que importa.",
+     "moedas": 25,
+     "xp": 0.12
+    },
+    {
+     "t": "Casca grossa",
+     "ic": "pinca",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "pinca": 3
+      },
+      "o": "Trazer Pinças Rubras"
+     },
+     "pede": "Pinça de caranguejo vermelho, moída, deixa o aço mais duro. Preciso de três.",
+     "meio": "Caranguejo vermelho. Os de outra cor não servem.",
+     "fim": "Três pinças, e das boas. Sente o cheiro? É cheiro de aço bom.",
+     "moedas": 40,
+     "xp": 0.17
+    },
+    {
+     "t": "Recado para o ferreiro",
+     "ic": "molde",
+     "alvo": {
+      "tipo": "leva",
+      "item": "molde",
+      "para": [
+       "gilma"
+      ],
+      "o": "Levar o molde ao Gilma"
+     },
+     "pede": "Leve este molde ao Gilma, na ferraria do leste. E não deixe cair. É mais velho do que você.",
+     "meio": "A ferraria fica no leste da cidade. É só seguir a fumaça.",
+     "fim": "O Gilma gostou? Ele nunca elogia. Se resmungou, é porque gostou.",
+     "moedas": 35,
+     "xp": 0.16,
+     "premio": {
+      "pvigor": 1
+     }
+    },
+    {
+     "t": "Fogo no fogo",
+     "ic": "brasa",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "slime3"
+      ],
+      "n": 5,
+      "com": "fogo",
+      "o": "Derrotar Slimes de Brasa com o Ignis"
+     },
+     "pede": "Dizem que não se apaga fogo com fogo. Prove que estão errados: cinco Slimes de Brasa, só com o seu Ignis.",
+     "meio": "Só com o Ignis. Se usar a garra, não conta.",
+     "fim": "Queimou o que já era brasa. Você é teimoso. Gosto disso.",
+     "moedas": 50,
+     "xp": 0.2
+    },
+    {
+     "t": "Metal vivo",
+     "ic": "placaferro",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "placaferro": 3
+      },
+      "o": "Trazer Placas de Ferro"
+     },
+     "pede": "Existe um fungo que veste ferro. O metal dele não enferruja. Traga três placas. Ele só sai de noite.",
+     "meio": "Fungo de Ferro, depois do escuro. Bata forte.",
+     "fim": "Olha este brilho... Isto não veio de mina nenhuma. Vai virar o seu peitoral.",
+     "moedas": 70,
+     "xp": 0.24
+    },
+    {
+     "t": "O recruta perdido",
+     "ic": "escudo",
+     "alvo": {
+      "tipo": "acha",
+      "item": "escudo",
+      "lugar": [
+       100622,
+       11460
+      ],
+      "o": "Achar o escudo do Vito"
+     },
+     "pede": "O recruta Vito perdeu o escudo de novo. Ele jura que treinou fora do portão, para os lados do leste. Procure para mim.",
+     "meio": "Fora do portão, no gramado do leste. Escudo redondo, de madeira.",
+     "fim": "Achou! Vou pregar o nome dele nisto. Com letra grande.",
+     "moedas": 45,
+     "xp": 0.18
+    },
+    {
+     "t": "Cinco de uma vez",
+     "ic": "ossinho",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "*"
+      ],
+      "n": 5,
+      "janela": 60,
+      "o": "Derrotar inimigos em um minuto"
+     },
+     "pede": "Última prova por enquanto. Cinco inimigos em um minuto. Eu conto o tempo daqui, pelo barulho.",
+     "meio": "Um minuto. Cinco. Respira e vai.",
+     "fim": "Eu contei cinquenta e dois segundos! Está bem, rapaz. Vou começar a sua armadura.",
+     "moedas": 90,
+     "xp": 0.3,
+     "premio": {
+      "pvida": 2,
+      "pvigor": 1
+     }
+    }
+   ]
+  },
+  "bento": {
+   "nome": "Seu Bento",
+   "onde": "Praça da fonte",
+   "m": [
+    {
+     "t": "A primeira linha",
+     "ic": "vara",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "lambari"
+      ],
+      "n": 1,
+      "o": "Pescar um lambari no rio do Bosque"
+     },
+     "pede": "Tome, esta vara já foi minha. No rio do Bosque, chegue na beira e segure o arremesso. Traga um lambari!",
+     "meio": "Boia parada, coração parado. Boia afundou, puxa!",
+     "fim": "Olha só, um lambari! O meu primeiro era DESTE tamanho. Bom, quase.",
+     "moedas": 30,
+     "xp": 0.14,
+     "da": "vara"
+    },
+    {
+     "t": "Minhoca não falta",
+     "ic": "potegrilo",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "grilo"
+      ],
+      "n": 4,
+      "o": "Pegar grilos na grama"
+     },
+     "pede": "Minhoca é para principiante. Peixe esperto gosta de grilo. Leve esta rede velha e me traga quatro.",
+     "meio": "Eles pulam se você correr. Vá andando.",
+     "fim": "Escute só, estão cantando dentro do pote! O peixe vem até sem isca.",
+     "moedas": 35,
+     "xp": 0.16,
+     "da": "rede"
+    },
+    {
+     "t": "Peixe pequeno também é peixe",
+     "ic": "lambari",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "lambari"
+      ],
+      "n": 5,
+      "o": "Pescar lambaris"
+     },
+     "pede": "Quem desdenha do pequeno nunca pega o grande. Cinco lambaris, meu filho.",
+     "meio": "Já contou quantos tem no balde? Peixe foge de quem conta.",
+     "fim": "Cinco! Minha avó fritava assim, com a cabeça e tudo.",
+     "moedas": 40,
+     "xp": 0.18
+    },
+    {
+     "t": "A bota do Bento",
+     "ic": "bota",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "bota"
+      ],
+      "n": 1,
+      "o": "Fisgar a bota perdida no rio"
+     },
+     "pede": "Perdi uma bota no rio em... nem lembro. Sinto falta dela. É a do pé esquerdo.",
+     "meio": "Se puxar e parecer mato, não solte. Pode ser ela!",
+     "fim": "A minha bota! Ainda serve! E veio com um caranguejinho de presente.",
+     "moedas": 45,
+     "xp": 0.18,
+     "premio": {
+      "pvida": 1
+     }
+    },
+    {
+     "t": "Bom dia, tucunaré",
+     "ic": "tucunare",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "tucunare"
+      ],
+      "n": 1,
+      "o": "Pescar um tucunaré antes das 9h",
+      "ate": 9
+     },
+     "pede": "O tucunaré toma café cedo. Depois das nove ele some. Você acorda antes do sol?",
+     "meio": "De manhãzinha, entre as cinco e as nove. Depois disso, só amanhã.",
+     "fim": "Que beleza de peixe! Está vendo o olho na cauda? É para enganar os bobos.",
+     "moedas": 70,
+     "xp": 0.24
+    },
+    {
+     "t": "Pinça na linha",
+     "ic": "pinca",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "crab"
+      ],
+      "n": 6,
+      "o": "Derrotar caranguejos"
+     },
+     "pede": "Os caranguejos cortam a minha linha de propósito. Eu vi um rindo. Dê um jeito em seis.",
+     "meio": "Ficam na beira do rio, com cara de inocentes.",
+     "fim": "Agora a linha volta inteira. Obrigado, meu filho.",
+     "moedas": 55,
+     "xp": 0.22
+    },
+    {
+     "t": "Almoço da Dona Marta",
+     "ic": "tilapia",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "tilapia"
+      ],
+      "n": 2,
+      "o": "Pescar tilápias durante o dia"
+     },
+     "pede": "Prometi duas tilápias para a Dona Marta. Prometi ontem. Me salva?",
+     "meio": "Tilápia gosta de sol. De noite ela dorme.",
+     "fim": "Duas gordas! Vou levar agora e dizer que fui eu. Fica entre nós.",
+     "moedas": 60,
+     "xp": 0.22,
+     "premio": {
+      "pvida": 1
+     }
+    },
+    {
+     "t": "Silêncio na beira",
+     "ic": "boia",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "*"
+      ],
+      "n": 3,
+      "o": "Pescar três seguidos, sem deixar escapar",
+      "seguidos": true
+     },
+     "pede": "Pescador de verdade não perde a fisgada. Três peixes seguidos, sem deixar escapar nenhum.",
+     "meio": "Respire. Não puxe antes de a boia sumir.",
+     "fim": "Três seguidos! Está bom, admito: você tem mão de pescador.",
+     "moedas": 80,
+     "xp": 0.28,
+     "premio": {
+      "pvigor": 1
+     }
+    }
+   ]
+  },
+  "rosa": {
+   "nome": "Rosa",
+   "onde": "Praça da fonte",
+   "m": [
+    {
+     "t": "Asas na praça",
+     "ic": "poteborboleta",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "butterfly"
+      ],
+      "n": 2,
+      "o": "Pegar borboletas durante o dia"
+     },
+     "pede": "As borboletas sumiram do meu canteiro. Fique com esta rede! Chegue andando, sem correr, e feche no momento certo.",
+     "meio": "Elas voam de dia, perto das flores. De noite, descansam.",
+     "fim": "São lindas! Prometo que vão morar no canteiro, soltas.",
+     "moedas": 30,
+     "xp": 0.14,
+     "da": "rede"
+    },
+    {
+     "t": "Pisar leve",
+     "ic": "poteborboleta",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "butterfly"
+      ],
+      "n": 1,
+      "o": "Pegar uma borboleta sem assustá-la",
+      "calma": true
+     },
+     "pede": "Agora quero ver delicadeza. Pegue uma borboleta sem que ela perceba você chegar.",
+     "meio": "Se ela voar para longe, espere um pouco e tente outra vez.",
+     "fim": "Nem amassou a asinha! Você tem mãos de jardineiro.",
+     "moedas": 35,
+     "xp": 0.16
+    },
+    {
+     "t": "Quem faz o mel",
+     "ic": "poteabelha",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "bee"
+      ],
+      "n": 3,
+      "o": "Pegar abelhas durante o dia"
+     },
+     "pede": "Flor sem abelha não vira nada. Três abelhas, por favor. Com carinho, que elas também têm medo.",
+     "meio": "Escute o zumbido. Elas rodeiam sempre o mesmo lugar.",
+     "fim": "Zum, zum! Já estão trabalhando. O mel do ano que vem é seu.",
+     "moedas": 40,
+     "xp": 0.18
+    },
+    {
+     "t": "Canteiro novo",
+     "ic": "poteborboleta",
+     "alvo": {
+      "tipo": "acha",
+      "item": "poteborboleta",
+      "lugar": [
+       97632,
+       8452
+      ],
+      "solta": "Livres!",
+      "o": "Soltar os insetos no canteiro da praça"
+     },
+     "pede": "O canteiro está pronto. Leve o pote até as flores da praça e abra a tampa. Você merece ver.",
+     "meio": "É logo ali, ao lado da fonte. Vá, elas estão ansiosas!",
+     "fim": "Viu como subiram todas juntas? Eu choro toda vez.",
+     "moedas": 40,
+     "xp": 0.18,
+     "premio": {
+      "pvida": 1
+     }
+    },
+    {
+     "t": "Flor de âmbar",
+     "ic": "buque",
+     "alvo": {
+      "tipo": "acha",
+      "item": "buque",
+      "lugar": [
+       4300,
+       2300
+      ],
+      "o": "Achar a flor que só nasce no Bosque"
+     },
+     "pede": "Existe uma flor que só nasce onde as árvores são douradas. Nunca vi uma de perto. Procura para mim?",
+     "meio": "Lá no Bosque, no meio das folhas de âmbar. Ela brilha um pouquinho.",
+     "fim": "É morna! Parece que guarda o sol dentro. Obrigada.",
+     "moedas": 60,
+     "xp": 0.22
+    },
+    {
+     "t": "Pragas de gel",
+     "ic": "gel",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "slime1"
+      ],
+      "n": 6,
+      "o": "Derrotar slimes verdes"
+     },
+     "pede": "Os slimes verdes passam por cima dos brotos e fica tudo pegajoso. Seis a menos já ajuda.",
+     "meio": "Os verdes ficam no Bosque. Não os traga para cá!",
+     "fim": "Os brotos agradecem. E o meu avental também.",
+     "moedas": 50,
+     "xp": 0.2
+    },
+    {
+     "t": "Buquê para a Lady",
+     "ic": "buque",
+     "alvo": {
+      "tipo": "leva",
+      "item": "buque",
+      "para": [
+       "aurora"
+      ],
+      "o": "Levar o buquê à Lady Aurora"
+     },
+     "pede": "Este buquê é da Lady Aurora. Ela passeia pela cidade durante o dia. Não deixe amassar!",
+     "meio": "Procure um vestido elegante no caminho do castelo.",
+     "fim": "Ela sorriu? Então valeu cada espinho.",
+     "moedas": 45,
+     "xp": 0.18
+    },
+    {
+     "t": "Verde e azul",
+     "ic": "pote",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "dragonfly"
+      ],
+      "n": 2,
+      "o": "Pegar libélulas no Bosque durante o dia"
+     },
+     "pede": "As libélulas são as joias do rio. Quero desenhar duas. Depois você solta, combinado?",
+     "meio": "São desconfiadas. Vá bem devagar pela beira do rio do Bosque.",
+     "fim": "Fique quietinha... pronto! Desenhei. Olha que asas!",
+     "moedas": 80,
+     "xp": 0.28,
+     "premio": {
+      "pvigor": 1
+     }
+    }
+   ]
+  }
+ },
+ "recado": {
+  "dalia": "Dália: Uma carta do Tomás? Ele capricha na letra. Obrigada, meu filho!",
+  "otto": "Otto: Carta nova! Cuidado com a farinha... pronto, já sujei. Obrigado!",
+  "brena": "Brena: Deixa em cima do balcão. Correndo com carta e sem elmo... Vai, vai!",
+  "gilma": "Gilma: O molde da Brena! Faz anos que não vejo esta lâmina. Diga a ela que serve.",
+  "aurora": "Lady Aurora: Da Rosa? Que perfume! Diga a ela que vai para a janela do meu quarto."
+ },
+ "alvo": {
+  "dalia": [
+   "Dália",
+   "Empório"
+  ],
+  "otto": [
+   "Otto",
+   "Padaria"
+  ],
+  "brena": [
+   "Brena",
+   "Casa das Armas"
+  ],
+  "gilma": [
+   "Gilma",
+   "Ferreiro"
+  ]
+ }
+}

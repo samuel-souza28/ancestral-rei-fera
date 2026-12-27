@@ -44,6 +44,7 @@ var train: LoboTrain
 var _train_btn: Button
 var _train_bar: Control
 var _bag_btn: TextureButton
+var _dia_btn: TextureButton                    # diário das missões
 var talk: TalkUi
 var pocoes: PocaoBar
 var _drag_btn: Button
@@ -130,6 +131,16 @@ func _ready() -> void:
 	_anchor(_bag_btn, Vector2(1, 0), Vector2(-71 - 34, 10), Vector2(34, 34))
 	_bag_btn.pressed.connect(func(): if ensure_inv(): inv.toggle_bag())
 	_root.add_child(_bag_btn)
+	_dia_btn = TextureButton.new()
+	_dia_btn.texture_normal = load("res://assets/missoes/insignia.png")
+	_dia_btn.ignore_texture_size = true
+	_dia_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_dia_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_dia_btn.focus_mode = Control.FOCUS_NONE
+	_anchor(_dia_btn, Vector2(1, 0), Vector2(-71 - 34 - 48, 11), Vector2(34, 34))
+	_dia_btn.pressed.connect(func(): if main and main.missoes: main.missoes.abre("diario"))
+	_dia_btn.draw.connect(_desenha_diario)
+	_root.add_child(_dia_btn)
 	ensure_inv()
 	_build_train()
 	pocoes = PocaoBar.new()
@@ -365,6 +376,8 @@ func _press_btn(id: String, on: bool) -> void:
 
 # o botão de ataque vira o balão de conversa: sempre na cidade, e em qualquer lugar quando há alguém por perto
 var conversa := false                          # estou na cidade
+var icone_acao := ""                           # "rede" ou "vara": o que o balão vira perto de um inseto ou da água
+var _nome_btn := "magic"
 var balao := false                             # o que o botão mostra agora
 func modo_conversa(on: bool) -> void:
 	conversa = on
@@ -374,10 +387,11 @@ func modo_conversa(on: bool) -> void:
 
 
 func _troca_balao(on: bool) -> void:
-	if balao == on:
+	var nome := (icone_acao if icone_acao != "" else "talk") if on else "magic"
+	if balao == on and nome == _nome_btn:
 		return
 	balao = on
-	var nome := "talk" if on else "magic"
+	_nome_btn = nome
 	var b: TextureRect = _btn.magic
 	b.set_meta("tex", load("res://assets/hud/btn_%s.png" % nome))
 	b.set_meta("tex_press", load("res://assets/hud/btn_%s_press.png" % nome))
@@ -390,13 +404,23 @@ func _troca_balao(on: bool) -> void:
 func com_quem() -> String:
 	if talk and talk.open:
 		return "fala"
+	if main and main.get("captura") and main.captura.ocupado():
+		return "captura"
 	if not (main and main.get("torre") and main.torre and main.torre.interior):
 		return ""
-	if main.torre.interior.alguem_perto() != null:
+	if main.missoes and main.missoes.perto() and (talk == null or talk.placa_perto() < 0 or talk.placa_longe(talk.placa_perto()) > 62.0):
+		return "missao"
+	var pc = main.torre.interior.alguem_perto()
+	var pl: int = talk.placa_perto() if talk else -1
+	if pl >= 0 and (pc == null or talk.placa_longe(pl) < 62.0):      # encostado na placa, ela vem antes de quem passa
+		return "placa"
+	if pc != null:
 		return "gente"
 	if main.torre.interior.perto_coruja() and visible and not talk._panels_open():
 		return "coruja"
-	return "jupiter" if talk and talk.perto else ""
+	if talk and talk.perto:
+		return "jupiter"
+	return "captura" if main.get("captura") and main.captura.perto() else ""
 
 
 func toca_balao() -> void:
@@ -408,6 +432,12 @@ func toca_balao() -> void:
 		"coruja":
 			if ensure_inv():
 				inv.open_loja()
+		"placa":
+			talk.le_placa()
+		"missao":
+			main.missoes.age()
+		"captura":
+			main.captura.toque()
 		"jupiter":
 			talk.start()
 
@@ -416,7 +446,9 @@ func toca_balao() -> void:
 func _ve_conversa() -> void:
 	if _btn_id.magic >= 0:
 		return
-	var tem := com_quem() != ""
+	var cq := com_quem()
+	var tem := cq != ""
+	icone_acao = main.captura.icone() if cq == "captura" else ""
 	_troca_balao(conversa or tem)
 	if not balao:
 		return
@@ -602,7 +634,35 @@ var _toast_wh := Vector2.ZERO
 
 
 var _sk_shown := false
+# o progresso aparece ao lado da insígnia por três segundos; o ponto dourado avisa que há missão pronta
+func _desenha_diario() -> void:
+	var ms: Node = main.missoes if main else null
+	if ms == null:
+		return
+	for a in ms.ativas:
+		if ms.pronta(a):
+			_dia_btn.draw_circle(Vector2(31, 5), 5.5, Color("#2a1608"), true, -1.0, true)
+			_dia_btn.draw_circle(Vector2(31, 5), 4.0, Color("#ffcf5c"), true, -1.0, true)
+			break
+	var av: Dictionary = ms._aviso
+	if av.is_empty() or ms.t - float(av.t) > 3.0:
+		return
+	var q: float = ms.t - float(av.t)
+	var al := smoothstep(0.0, 0.2, q) * (1.0 - smoothstep(2.5, 3.0, q))
+	var f: Font = _root.get_theme_default_font()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.10, 0.075, 0.055, 0.88 * al)
+	sb.border_color = Color(Color("#c99a3c"), 0.7 * al)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(14)
+	_dia_btn.draw_style_box(sb, Rect2(-22, 40, 78, 30))
+	_dia_btn.draw_texture_rect(ms.icone(av.ic), Rect2(-17, 42, 26, 26), false, Color(1, 1, 1, al))
+	_dia_btn.draw_string(f, Vector2(14, 60), av.txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Color("#a9e08a") if av.ok else Color("#fff6d9"), al))
+
+
 func _process(dt: float) -> void:
+	if _dia_btn:
+		_dia_btn.queue_redraw()
 	_update_train()
 	_ve_conversa()
 	if talk:

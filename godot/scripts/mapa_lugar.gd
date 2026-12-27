@@ -7,13 +7,13 @@ const FUNDO_LOJA := {"loja_emporio": "#7d8f52", "loja_padaria": "#d9b36a", "loja
 	"loja_ferreiro": "#d08a4a", "loja_oficina": "#6f8f9a", "loja_madeireira": "#a9c08a"}
 const LUGARES := {
 	"bosque": {"rect": Rect2(0, -960, 9300, 5560), "hex": 90.0, "z": 0.19, "zmax": 0.62, "nome": "Bosque de Âmbar", "marcas": [
-		["Portal da Torre", Vector2(7480, -724), "torre"], ["Angelim Gigante", Vector2(5604, 3028), "floresta"], ["Pedras Rúnicas", Vector2(5517, 3590), "pedra_runica"], ["Catarata de Cristal", Vector2(8925, 2960), "catarata"], ["Colina", Vector2(6480, 400), "marco"]]},
+		["Portal do Norte", Vector2(7480, -724), "marco"], ["Portal do Morrinho", Vector2(1284, 790), "marco"], ["Estrada do Reino", Vector2(70, 905), "capital"], ["Angelim Gigante", Vector2(5604, 3028), "floresta"], ["Pedras Rúnicas", Vector2(5517, 3590), "pedra_runica"], ["Catarata de Cristal", Vector2(8925, 2960), "catarata"], ["Colina", Vector2(6480, 400), "marco"]]},
 	"torre": {"rect": Rect2(51580, 1000, 3500, 2960), "hex": 60.0, "z": 0.32, "zmax": 0.95, "nome": "Torre Ancestral", "marcas": [
-		["", Vector2(53760, 1800), "torre"], ["Portal do Bosque", Vector2(53040, 3190), "bosque"]]},
+		["", Vector2(53760, 1800), "torre"], ["Portal", Vector2(53040, 3190), "marco"]]},
 	"catarata": {"rect": Rect2(76000, 0, 2266.88, 1275.12), "hex": 42.24, "z": 0.46, "zmax": 1.4, "nome": "Catarata de Cristal", "marcas": [
 		["Caverna dos Cristais", Vector2(76750, 534), "mina"], ["Trilha do Bosque", Vector2(76090, 1168), "bosque"], ["Clareira", Vector2(77880, 980)]]},
 	"reino": {"rect": Rect2(90112, 0, 16000, 12800), "hex": 150.0, "z": 0.12, "zmax": 0.5, "nome": "Reino Nobre", "marcas": [
-		["Castelo", Vector2(98112, 3900), "capital"], ["Praça da Fonte", Vector2(98112, 7950)], ["Portão", Vector2(98112, 11000), "portao"], ["Templo", Vector2(97412, 3200)]]},
+		["Castelo", Vector2(98112, 3900), "capital"], ["Praça da Fonte", Vector2(98112, 7950)], ["Portão", Vector2(98112, 11000), "portao"], ["Portal", Vector2(99242, 11480), "marco"], ["Templo", Vector2(97412, 3200)]]},
 	# plantas (tools/mapa_de_dentro.py): "sala" = [cy, ky], a pintura em perspectiva "deitada"; marcas na unidade da arte
 	"salao": {"rect": Rect2(-828, -760, 3000, 1500), "hex": 45.0, "z": 0.42, "zmax": 1.1, "nome": "Salão da Torre", "sala": [484.0, 2.27], "marcas": [
 		["Jardim Escondido", Vector2(672, 268), "floresta"], ["Escada do Laboratório", Vector2(1030, 370)], ["Saída", Vector2(672, 742)]]},

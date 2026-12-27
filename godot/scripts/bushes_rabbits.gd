@@ -29,6 +29,7 @@ var mountains: Node = null      # cordilheiras e montanhas: nada de bicho ou arb
 var fruit: FruitTrees
 var view := Rect2()
 var bushes: Array = []
+var livre := Callable()         # em outra região (Reino Nobre): quem diz onde se pode ficar; os arbustos de lá são fixos
 var rabbits: Array = []
 var onca: Node = null           # onças (o coelho foge delas)
 var _hives: Array = []          # colmeias no chão (bloqueiam)
@@ -79,6 +80,8 @@ func _hive_blocked(x: float, y: float) -> bool:
 
 const ESCADA_LIVRE := Rect2(1410, 960, 150, 150)   # subida do morrinho: nada nasce na frente dos degraus
 func _grilo_spot_ok(x: float, y: float) -> bool:
+	if livre.is_valid():
+		return livre.call(x, y)
 	if x < 24 or y < 24 or x > MAP_W - 24 or y > MAP_H - 24:
 		return false
 	if river and river.zone_at(x, y) != 7:
@@ -360,6 +363,8 @@ func _update_rabbits(vr: float) -> void:
 		spr.visible = false
 		if r.state < 0 or (r.x - px) * (r.x - px) + (r.y - py) * (r.y - py) > far:
 			var first: bool = r.state < 0
+			if livre.is_valid() and randf() > 0.12:      # onde quase não há grama, não procura a cada quadro
+				continue
 			if not _place_around(r, 110.0 if first else vr * 0.8, vr * 0.9 if first else vr * 0.98, _rab_spot_ok):
 				continue
 			r.state = 0
@@ -414,14 +419,16 @@ func _update_rabbits(vr: float) -> void:
 		var mirror := false
 		if r.state == 1:
 			var p := minf(1.0, (_clock - r.t0) / r.dur)
-			frame = 1 if p < 0.15 else (2 if p < 0.6 else (3 if p < 0.85 else 5))
-			row = 1 if absf(r.vx) >= absf(r.vy) else (0 if r.vy > 0 else 2)
-			mirror = row == 1 and r.vx < 0
+			frame = 2 if p < 0.14 or p > 0.86 else 1      # agacha, salta esticado, pousa
+			r.lado = posmod(int(round(atan2(r.vx, r.vy) / (PI / 4.0))), 8)      # 0 = para baixo, 2 = direita, 4 = para cima, 6 = esquerda
 			z = r.z
 		else:
 			var c := fmod(_clock + r.phase, 3.6)
-			frame = 1 if c < 0.18 else 0
-			row = 0
+			frame = 2 if c < 0.18 else 0
+		# a folha tem oito lados: cada linha traz dois, com três quadros (sentado, salto, pouso)
+		var lado: int = r.get("lado", 0)
+		row = lado / 2
+		frame += 3 * (lado % 2)
 		if r.x + RAB_W < view.position.x or r.x - RAB_W > view.end.x or r.y < view.position.y - 10 or r.y - RAB_H - z > view.end.y:
 			continue
 		if NightThin.on(solar) and not NightThin.keep(r):
@@ -444,7 +451,8 @@ func update(v: Rect2, dt: float) -> void:
 		return
 	_clock += minf(dt, 0.1)
 	var vr := view_radius()
-	_update_bushes(vr)
+	if not livre.is_valid():
+		_update_bushes(vr)
 	_update_rabbits(vr)
 	_draw_bushes(vr)
 

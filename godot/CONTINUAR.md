@@ -565,3 +565,35 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - **Regra dele (27/12): poste de luz ou de bandeira nunca no meio da rua, só na beirada, com distância entre eles.** `tools/reino_ajustes.py` (rodar uma vez depois de `reino_mapa.py`, antes de `reino_tapa.py`; usa `drua` guardado em /tmp/mz/dist.npz para os "beira"). Avenida: luz e bandeira alternadas, cruzamentos livres; mastros do portão a 220 px do poste dos dois lados; varais fora da praça; quadro de missões ao lado da guilda (7190, 7745); carroça e lenha perto da padaria (6880, 8850).
 - **Base das atualizações:** /home/claude/envio/ReiFera-1.1.0.apk (o que ele tem). `/tmp/apk.sh` agora grava em build/novo.apk.
 - **Caminhada dos soldados:** no pacote, de lado e nas diagonais, a mesma perna fica sempre na frente (só N e S trocam). Ele escolheu pedir vídeos ao Gemini: `envio/soldado-video-1.png` (S, SE, L, NE) e `-2.png` (N, NO, O, SO), fundo verde #00B140. Quando chegarem: recortar as quatro colunas, achar um ciclo por direção e trocar os quadros de "anda" em `reino_soldados_anim.json`/`sold_anda.webp`. Reserva pronta e não usada: `tools/soldados/pernas.py`.
+
+## 1.1.2 (atualização pequena sobre a 1.1.0, já traz a 1.1.1; à espera da aprovação do Samuel)
+- **Caminhada dos soldados refeita** com os vídeos do Gemini (guardados em /home/claude/soldados_videos, fora do git; quadros a_ = video1a, c_ = video2). `tools/soldados/anda_video.py`: 12 quadros por direção, máscara tirada da cor, passada sincronizada entre as direções (`PE`). `soldado.gd: _passada`: o quadro segue o chão andado (92 px por volta).
+- Substitui a parte "anda" de `anda_luta.py`, `elmo.py` e `limpa_pano.py` (rodar por último). Golpe, dano e queda ainda são do pacote.
+
+## 1.1.3 (atualização pequena sobre a 1.1.0, traz 1.1.1 e 1.1.2; à espera da aprovação do Samuel)
+- **Levantamento dos bichos do Bosque.** Teste: `--bichotest=pasta` (sem tela mede quanto tempo cada um anda de costas; FOTO=1 fotografa). Antes: garça 29,8%, passarinhos até 13%, libélula 12%; depois ~0 a 1,4%. O pato dá ~6%, mas é a decolagem e o pouso na vertical.
+- **Borboleta e libélula:** `scripts/asa.gd` (sem class_name, por preload): asa, corpo, asa a partir do desenho de cima, batendo em 3D, em qualquer rumo.
+- **Rumo pela tela** (conta altura e susto) em insetos, aves e patos. Ave assustada bate as asas; pato em terra corre.
+- **Passarinhos:** `tools/arte_passarinhos.py` (originais em `tools/passarinhos/`): os 12 quadros eram o mesmo desenho. Coelho: a folha tem 8 lados de 3 quadros; o código misturava.
+- **Lobos (brancos e de Âmbar):** `tools/arte_lobos_patas.py` tira a terceira pata da frente das poses paradas 1.4 e 7.4 (e a lasca de perna atrás da coxa na 7.4 do de Âmbar) e refaz a borda; de costas usam só os quadros 1 e 3 da caminhada.
+- **Pedidos ao Gemini (em andamento):** `envio/lobo-branco-video.png`, `lobo-ambar-video.png`, `passarinho-video.png`: cinco vistas (frente, frente-direita, direita, costas-direita, costas), fundo verde #00B140; as outras três são espelho. Recortar como em `tools/soldados/anda_video.py` (colunas de 1/5).
+
+## 1.1.4 e 1.1.5 (atualizações pequenas sobre a 1.1.0; à espera da aprovação do Samuel)
+- **Lobos andando:** vídeos do Gemini (guardados em `/home/claude/bichos_videos`: a = Âmbar, b = branco, c = passarinho). `tools/anda_lobos_video.py` -> `assets/{wolf,lobo}/anda.webp` + `data/lobos_anda.json`: 16 quadros x 5 vistas, espelho nas outras. No jogo o quadro da caminhada é `ANDA` (100) + n; `Wolves.passo`/`quadro_anda`; `VOLTA` = chão por ciclo. Teste: `ANDA=1 --wolftest=pasta` (`SO=ambar`).
+- **Passarinhos:** `tools/arte_passarinhos.py PASTA`: folha 1920x800 (12 quadros de 160 x 5 vistas; 0-2 pousado, 3-11 um bater de asas); as outras três cores saem da correspondência ponto a ponto com as folhas antigas.
+- **Placa e estrada do oeste:** `Cidade.PLACA` (196, 893); andar para oeste em x < 60 leva ao Reino; a estrada do sul do Reino volta para lá.
+- **Balão lê placas:** `TalkUi.PLACAS` (lugar, título, linhas, setas). Encostado na placa ela vem antes de quem passa.
+- **Portais com escolha:** `Torre.PORTAIS` (pico, morrinho, recanto do norte, reino) e `scripts/portal_escolha.gd` (preload). `Torre.leva(id)`. Para um portal novo: uma linha em `PORTAIS` e a região em `_portal_aqui`.
+- **Árvore 23** saiu do morrinho para (1698, 1655).
+- **Vida no Reino (1.1.5):** `tools/reino_vida.py` -> `data/reino_vida.json`; `scripts/vida_reino.gd` (preload em `cidade.gd`). Pedido do Samuel: coelhos só fora da muralha, libélulas ainda não, sem abelha-íris nem besouro de diamante. Grilos e vaga-lumes também só fora (escolha minha). No morro do castelo não nasce capim nem arbusto.
+- Teste: `--viagemtest=pasta` (sem SO: placas, estrada e os quatro portais; `SO=vida|noite`, `LUZ=night`).
+- **1.1.6:** os medalhões dos portais não recebiam toque no celular: a camada nascia dentro do mundo (SubViewport sem toque), porque com `etapas` a HUD só entra na árvore no fim. Agora vai para junto da HUD ao abrir. **Todo teste de interface precisa rodar no jogo inteiro:** `JOGO=viagemtest -- --menutest=pasta` (abertura, menu, Novo Jogo e o teste dentro do mundo, com toque de dedo).
+
+
+## 1.2.0 (enviada; salva no GitHub a pedido dele em 27/12, ainda sem "aprovado"): missões, rede e pesca
+- **Missões** (`data/missoes.json`, `scripts/missoes.gd`, `scripts/missoes_ui.gd`): Íris, Brena, Rosa e Seu Bento com 8 cada. Capítulos de quatro, o seguinte abre com três prontas, até três ao mesmo tempo. Diário (insígnia ao lado da mochila), quadro ao lado da guilda (lê, entrega), insígnia sobre quem tem missão. Alvos: mata, tipos, traz, leva, fala, usa, acha (`solta` = soltar), quadro, captura (`calma`, `raro`), pesca (`ate` hora, `seguidos`). `da` dá a ferramenta. Guardado em `user://missoes.json` (Novo Jogo zera).
+- **Rede e vara** (`scripts/captura.gd`, `data/captura.json`): o botão do balão vira rede ou vara (`hud.icone_acao`, `btn_rede/btn_vara` de `tools/btn_conversa.py`). `Insects.calma` diminui o susto quando o Jin anda com a rede; `ins.preso` e `ins.pego` seguram e escondem o inseto. Peixes por hora e chuva. Só no rio do Bosque por enquanto (falta a Catarata: truta e peixe-cristal).
+- **Arte**: `tools/arte_ferramentas.py` monta `assets/jin/{rede,vara}_V.webp` dos vídeos (`/home/claude/missoes_video`), células 448 x 336, pé em 224,326, 12 quadros; ponta da vara em `data/ferramentas.json`. `player.ferramenta` mostra a pose.
+- **Sons**: `tools/sons_pesca.py`, do áudio do vídeo do Samuel.
+- **Testes** no jogo inteiro: `JOGO=missaotest` e `JOGO=captest` (`SO=pesca|noite`).
+- **Próximo**: missões 9 a 20 dos quatro e os outros personagens; caça com pegadas; vidas da Catarata.

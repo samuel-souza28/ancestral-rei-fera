@@ -466,6 +466,18 @@ func _ready() -> void:
 	poc.vitals = hud.vitals
 	poc.loot = loot
 	player.add_child(poc)
+	missoes = MissoesJogo.new()                    # missões do Reino (scripts/missoes.gd)
+	missoes.name = "Missoes"
+	missoes.main = self
+	missoes.player = player
+	missoes.loot = loot
+	add_child(missoes)
+	captura = Captura.new()                        # rede e vara de pesca (scripts/captura.gd)
+	captura.name = "Captura"
+	captura.main = self
+	captura.player = player
+	captura.ms = missoes
+	add_child(captura)
 	night_lights.providers.append(poc)
 	night_lights.providers.append(loot)
 	atmosphere.leao = leao
@@ -713,6 +725,10 @@ func _ready() -> void:
 			var ig: Node = load("res://scripts/ignistest.gd").new()
 			ig.out = a.substr(12)
 			add_child(ig)
+		elif a.begins_with("--viagemtest="):
+			var vt: Node = load("res://scripts/viagemtest.gd").new()
+			vt.out = a.substr(13)
+			add_child(vt)
 		elif a.begins_with("--portaltest="):
 			var pt: Node = load("res://scripts/portaltest.gd").new()
 			pt.out = a.substr(13)
@@ -783,6 +799,10 @@ func _ready() -> void:
 			var wt: Node = load("res://scripts/wolftest.gd").new()
 			wt.out = a.substr(11)
 			add_child(wt)
+		elif a.begins_with("--bichotest="):
+			var bt: Node = load("res://scripts/bichotest.gd").new()
+			bt.out = a.substr(12)
+			add_child(bt)
 		elif a.begins_with("--oncatest="):
 			var ot: Node = load("res://scripts/oncatest.gd").new()
 			ot.out = a.substr(11)
@@ -834,6 +854,9 @@ func _process(dt: float) -> void:
 	if torre:
 		torre.update(view, dt)
 		torre._branco.visible = torre._branco.color.a > 0.002      # uma folha transparente do tamanho da tela também custa
+		if missoes:
+			missoes.update(dt)
+			captura.update(dt)
 		if torre.interior and torre.interior._preto:
 			torre.interior._preto.visible = torre.interior._preto.color.a > 0.002
 		atmosphere.lugar_de_nevoa = not torre.ativo or (torre.interior != null and torre.interior.sala in ["reino", "catarata"])
@@ -1415,8 +1438,7 @@ func _setup_plants() -> void:
 	var plants: Array = world.plants
 	for i in plants.size():
 		var p: Array = plants[i]
-		var dp := (Vector2(p[0], p[1]) - Torre.PORTAL_BOSQUE) / Vector2(128, 78)
-		if dp.length_squared() < 1.0:       # nada nasce dentro do círculo do teleporte
+		if Torre.no_circulo(Vector2(p[0], p[1])):       # nada nasce dentro do círculo do teleporte
 			continue
 		var key := Vector2i(int(floor(p[0] / PCHUNK)), int(floor(p[1] / PCHUNK)))
 		if not _plant_index.has(key):
@@ -1503,6 +1525,10 @@ var monsters: Monsters
 var desmaio: Desmaio
 var feral: Feral
 var lobo: Lobo
+const MissoesJogo := preload("res://scripts/missoes.gd")
+var missoes: Node
+const Captura := preload("res://scripts/captura.gd")
+var captura: Node
 var passivas: Passivas
 var wolves: Wolves
 var loot: Loot

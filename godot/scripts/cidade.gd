@@ -6,8 +6,9 @@ extends Node
 
 const CHEGA := Vector2(8000, 11720)
 const SAI := 12660.0
-const PLACA := Vector2(1290, 1010)             # placa no Bosque: a estrada para o reino
-const PLACA_VOLTA := Vector2(1290, 1052)
+const PLACA := Vector2(196, 893)              # placa na borda oeste do Bosque: a estrada para o reino
+const PLACA_VOLTA := Vector2(118, 912)
+const OESTE := 60.0                           # daqui para a esquerda é a estrada
 const PROPS := ["praca", "rua"]
 const BLOCO := 512
 # chaminés: [x, y] na peça, de 0 a 1
@@ -37,6 +38,8 @@ var _uso := 0
 var _plantas := {}                            # Vector2i -> [índices]
 var _nos_plantas := {}
 var _capim: TallGrass
+const VidaReino := preload("res://scripts/vida_reino.gd")
+var vida: Node                                 # aves, insetos, coelhos e arbustos
 var _mat_rua: ShaderMaterial
 var _mat_som: ShaderMaterial
 var _mat_pe: ShaderMaterial                    # sombra de contato, mais escura e presa ao pé das peças
@@ -106,6 +109,8 @@ func _prepara() -> void:
 		_grade[k].append(i)
 	for i in d.plantas.size():
 		var p: Array = d.plantas[i]
+		if Torre.no_circulo(Vector2(p[0], p[1]) + o):
+			continue
 		var k := Vector2i(int(floor(p[0] / 500.0)), int(floor(p[1] / 500.0)))
 		if not _plantas.has(k):
 			_plantas[k] = []
@@ -156,6 +161,12 @@ func _prepara() -> void:
 	_capim.ysort = it.ysort
 	_capim.player = it.player
 	add_child(_capim)
+	vida = VidaReino.new()
+	vida.cidade = self
+	vida.main = it.main
+	vida.capim = _capim
+	add_child(vida)
+	vida.monta()
 	for q in d.toca:
 		it._pecas.reino.append({"pos": o + Vector2(q[0], q[1]), "rx": float(q[2]) + 4.0, "ry": float(q[3]) + 3.0, "fala": q[4], "nome": "praça", "e": 1.0, "solta": true})
 	for q in Cidadao.dados():
@@ -370,19 +381,19 @@ func piso(p: Vector2) -> String:
 	return "pedra" if c.r > 0.5 else ("terra" if c.g > 0.5 else "grama")
 
 
-# ---------------------------------------------------------------- no Bosque: a placa leva ao reino
+# ---------------------------------------------------------------- no Bosque: seguir para oeste, na altura da placa, leva ao reino
 func no_bosque(dt: float) -> void:
 	var p := it.player.global_position
 	var s: Vector2 = it.main.hud_node.stick_vector
-	var perto := absf(p.x - PLACA.x) < 44.0 and p.y > PLACA.y and p.y < PLACA.y + 42.0 and s.y < -0.35
+	var perto := p.x < OESTE and p.y > 640.0 and p.y < 1106.0 and s.x < -0.35
 	if not perto or not it._passa.is_empty() or it.player.special:
 		_empurra = 0.0
 		return
 	var antes := _empurra
 	_empurra += dt
-	if antes < 0.25 and _empurra >= 0.25:
+	if antes < 0.12 and _empurra >= 0.12:
 		it.main.hud_node.toast("Estrada para o Reino Nobre.")
-	if _empurra > 1.1:
+	if _empurra > 0.45:
 		_empurra = 0.0
 		it.vai("reino", o + CHEGA, 0, Color(0.03, 0.025, 0.02), 0.6, 0.9)
 
@@ -413,6 +424,7 @@ func liga(sim: bool) -> void:
 			n.queue_free()
 	_nos_plantas.clear()
 	_capim.limpa()
+	vida.some()
 	_baker.cancel_all()
 	repinta()
 	for f in _fornos:                             # a memória do calçamento volta inteira
@@ -1293,6 +1305,10 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	_poe_arvores(v, dt)
 	_transparece(dt)
 	_capim.update(v, dt)
+	var copas := []
+	for i in _arv:
+		copas.append({"x": o.x + d.arvores[i][1], "y": o.y + d.arvores[i][2]})
+	vida.update(v, dt, copas)
 	for i in _vivas:
 		if _vivas[i].has("dono"):
 			_vivas[i].dono.cor = _vivas[i].a
@@ -1309,7 +1325,7 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	it.player.cam_extra = Vector2.ZERO
 	_entra_em_casa(livre, dt)
 	if livre and q.y > SAI:
-		it.vai("bosque", PLACA_VOLTA, 4, Color(0.03, 0.025, 0.02), 0.5, 0.8)
+		it.vai("bosque", PLACA_VOLTA, 2, Color(0.03, 0.025, 0.02), 0.5, 0.8)
 
 
 func _tx_pano(b: String) -> Texture2D:

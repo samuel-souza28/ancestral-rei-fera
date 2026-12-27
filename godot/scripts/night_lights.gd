@@ -101,6 +101,7 @@ func _spr(tex: Texture2D, rect: Rect2, alpha: float, cut: bool, pe := -1.0) -> v
 	_used += 1
 	s.visible = true
 	s.region_enabled = false
+	s.flip_h = false
 	s.texture = tex
 	s.position = rect.position
 	s.scale = rect.size / Vector2(tex.get_size())
@@ -122,13 +123,14 @@ func add_light(tex: Texture2D, rect: Rect2, alpha: float, back := false) -> void
 	_pool[_used - 1].region_enabled = false
 
 
-func add_region(tex: Texture2D, src: Rect2, rect: Rect2, alpha: float, back := false) -> void:
+func add_region(tex: Texture2D, src: Rect2, rect: Rect2, alpha: float, back := false, espelho := false) -> void:
 	if alpha <= 0.01:
 		return
 	_spr(tex, rect, alpha, back)
 	var s := _pool[_used - 1]
 	s.region_enabled = true
 	s.region_rect = src
+	s.flip_h = espelho
 	s.scale = rect.size / src.size
 
 

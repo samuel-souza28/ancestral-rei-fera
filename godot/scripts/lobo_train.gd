@@ -196,11 +196,11 @@ func _wolf_move(tx: float, ty: float, speed: float, dt: float) -> bool:
 
 
 func _gait() -> int:
-	return Lobo.GAIT[int(floor(lobo.travel / (14.0 * Lobo.K * 0.8))) % 4]
+	return lobo.passo()
 
 
 func _head(pose: int) -> Vector2:
-	var f: Array = lobo.fr[lobo.shown_dir * 32 + pose]
+	var f: Array = lobo.quadro(lobo.shown_dir, pose)
 	return Vector2(lobo.x - float(f[4]) + float(f[6]), lobo.y - float(f[5]) + float(f[7]))
 
 

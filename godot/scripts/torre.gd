@@ -10,6 +10,12 @@ const AREA := Rect2(51200, 0, 4096, 4096)
 const PE := Vector2(2560, 2090)               # pé dos degraus da Torre, na região
 const PORTAL_PICO := Vector2(1840, 3190)      # meio do círculo no pico (na região)
 const PORTAL_BOSQUE := Vector2(7480, -724)    # recanto entre os paredões do norte, 2º patamar (escolhido pelo Samuel)
+const PORTAL_MORRINHO := Vector2(1284, 790)   # em cima do morrinho do Bosque
+const PORTAL_REINO := Vector2(99242, 11480)   # clareira à direita do portão do Reino Nobre
+const Escolha := preload("res://scripts/portal_escolha.gd")
+# {portal: [lugar, tamanho, nome na escolha, medalhão]}
+const PORTAIS := {"pico": [ORIGEM + PORTAL_PICO, 1.0, "Torre Ancestral", "torre"], "morrinho": [PORTAL_MORRINHO, 0.70, "Bosque de Âmbar", "bosque"],
+	"bosque": [PORTAL_BOSQUE, 0.76, "Paredões do Norte", "marco"], "reino": [PORTAL_REINO, 0.76, "Reino Nobre", "capital"]}
 const CK := 0.60                              # o círculo visto de cima e de frente
 const HORIZONTE := 1395.0
 const VISTA := 1560.0                         # altura da câmera em que o fundo foi composto (mirante)
@@ -123,8 +129,8 @@ func _ready() -> void:
 	await main._respira()
 	_monta_torre()
 	await main._respira()
-	for d in [[ORIGEM + PORTAL_PICO, "pico", 1.0], [PORTAL_BOSQUE, "bosque", 0.76]]:
-		_monta_portal(d[0], d[1], d[2])
+	for k in PORTAIS:
+		_monta_portal(PORTAIS[k][0], k, PORTAIS[k][1])
 	await main._respira()
 	_monta_objetos()
 	_monta_tela()
@@ -531,7 +537,7 @@ func _monta_portal(pos: Vector2, onde: String, e: float) -> void:
 	po.color_ramp = _rampa([Color(0.6, 0.85, 1, 0), Color(0.7, 0.9, 1, 0.95), Color(1, 0.94, 0.75, 0.6), Color(1, 0.94, 0.75, 0)])
 	_soma(po)
 	frente.add_child(po)
-	_portais.append({"pos": pos, "onde": onde, "e": e, "luz": [luz.material, luz2.material], "noite": noite, "feixe": feixe, "po": po, "k": 0.3, "carga": 0.0, "pronto": true, "perto": false, "nos": [chao, atras, luz, frente]})
+	_portais.append({"pos": pos, "onde": onde, "e": e, "luz": [luz.material, luz2.material], "noite": noite, "feixe": feixe, "po": po, "k": 0.3, "carga": 0.0, "pronto": false, "perto": false, "nos": [chao, atras, luz, frente]})
 
 
 func _luz_portal(pai: Node, p: Vector2, atras: float) -> Sprite2D:
@@ -645,6 +651,8 @@ func _monta_tela() -> void:
 	_tela = CanvasLayer.new()
 	_tela.layer = 8
 	add_child(_tela)
+	_camada = CanvasLayer.new()               # a escolha do portal, na resolução do aparelho, junto da interface
+	_camada.layer = 11
 	_branco = ColorRect.new()
 	_branco.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_branco.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -657,6 +665,22 @@ func _monta_tela() -> void:
 	_sub.text = "3.401 metros acima do mar de Gaia"
 	_dica = _rotulo(fonte, 13, 0.89)
 	_dica.text = "Toque na tela para pular"
+
+
+var _camada: CanvasLayer
+# no jogo inteiro a interface só entra na árvore no fim da montagem, fora do mundo (que não recebe toque): a camada vai para junto dela na hora de abrir
+func _poe_camada() -> void:
+	var pai: Node = main.hud_node.get_parent()
+	if _camada.get_parent() == pai:
+		return
+	if _camada.get_parent():
+		_camada.get_parent().remove_child(_camada)
+	pai.add_child(_camada)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_camada):
+		_camada.queue_free()
 
 
 func _rotulo(fonte: Font, tam: int, y: float) -> Label:
@@ -693,6 +717,15 @@ func _desenha_neve() -> void:
 		_neve.draw_texture_rect(_floco, Rect2(Vector2(x, y) * z - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(cor.r, cor.g, cor.b, 0.35 + 0.5 * pr))
 
 
+# plantas e capim não nascem dentro do círculo de nenhum portal
+static func no_circulo(p: Vector2) -> bool:
+	for k in PORTAIS:
+		var d: Vector2 = (p - PORTAIS[k][0]) / (Vector2(168, 103) * float(PORTAIS[k][1]))
+		if d.length_squared() < 1.0:
+			return true
+	return false
+
+
 # ---------------------------------------------------------------- colisão
 func blocked_at(px: float, py: float) -> bool:
 	for b in _portais:
@@ -715,11 +748,46 @@ func blocked_at(px: float, py: float) -> bool:
 
 # ---------------------------------------------------------------- passagem
 func viaja(para_o_pico: bool) -> void:
+	leva("pico" if para_o_pico else "bosque")
+
+
+func leva(destino: String) -> void:
 	if not _viagem.is_empty():
 		return
 	player.special = true
-	_viagem = {"t": 0.0, "fase": 0, "pico": para_o_pico}
+	_viagem = {"t": 0.0, "fase": 0, "destino": destino, "pico": destino == "pico"}
 	_arquivo("portalOpen", 0.9)
+
+
+# dentro do círculo, carregado: os outros portais aparecem para escolher
+var _escolha: Control
+func _abre_escolha(b: Dictionary) -> void:
+	player.special = true
+	main.hud_node.visible = false
+	var c: Control = Escolha.new()
+	for k in PORTAIS:
+		if k != b.onde:
+			c.destinos.append([k, PORTAIS[k][2], PORTAIS[k][3]])
+	c.escolheu.connect(func(id: String):
+		_escolha = null
+		main.hud_node.visible = true
+		b.pronto = false                      # para abrir de novo é preciso sair do círculo e voltar
+		if id == "":
+			player.special = false
+			_arquivo("portalClose", 0.5)
+		else:
+			leva(id))
+	_escolha = c
+	_poe_camada()
+	_camada.add_child(c)
+	_tom(440.0, 660.0, 0.8, 0.04)
+
+
+# em que região fica o portal: só o da região do Jin existe na tela
+func _portal_aqui(onde: String) -> bool:
+	if onde == "pico":
+		return ativo and interior.sala == ""
+	return interior.sala == "reino" if onde == "reino" else not ativo
 
 
 func sincroniza() -> void:
@@ -813,8 +881,12 @@ func _anda_viagem(dt: float) -> void:
 			_branco.color.a = smoothstep(0.0, 0.5, v)
 			if v >= 0.56:
 				var pico: bool = _viagem.pico
-				_poe_jin(ORIGEM + PORTAL_PICO if pico else PORTAL_BOSQUE)
-				_liga(pico)
+				_poe_jin(PORTAIS[_viagem.destino][0])
+				sincroniza()
+				if not ativo:
+					main.mountains.level = 0           # o morrinho e o recanto ficam em patamares diferentes
+					main.mountains.level_update()
+				player._cam.reset_smoothing()
 				_viagem.fase = 1
 				_viagem.t = 0.0
 				for b in _portais:
@@ -828,7 +900,8 @@ func _anda_viagem(dt: float) -> void:
 					player.cam_extra = _cam_cine(0.0)
 		1:
 			_branco.color.a = 1.0
-			if v > 0.25 and (main.ground_progress() >= 1.0 or v > 4.0):
+			var veio: bool = (interior.cidade.progresso(main._view_rect()) >= 1.0 or v > 12.0) if _viagem.destino == "reino" else (main.ground_progress() >= 1.0 or v > 4.0)
+			if v > 0.25 and veio:
 				_viagem.fase = 2
 				_viagem.t = 0.0
 				_arquivo("portalClose", 0.7)
@@ -836,9 +909,12 @@ func _anda_viagem(dt: float) -> void:
 			_branco.color.a = 1.0 - smoothstep(0.0, 0.8, v)
 			if v >= 0.8:
 				_branco.color.a = 0.0
+				var chegou: String = _viagem.destino
 				_viagem = {}
 				if _cine < 0.0:
 					player.special = false
+				if chegou == "reino":
+					interior._apresenta()
 
 
 func _grava() -> void:
@@ -899,7 +975,7 @@ func update(view: Rect2, dt: float) -> void:
 	t += dt
 	var p := player.global_position
 	for b in _portais:
-		var aqui: bool = (b.onde == "pico") == ativo
+		var aqui := _portal_aqui(b.onde)
 		for n in b.nos:
 			n.visible = aqui
 		var esc := float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
@@ -914,11 +990,11 @@ func update(view: Rect2, dt: float) -> void:
 		if perto and not b.perto and _viagem.is_empty():
 			_tom(392.0, 523.0, 0.9, 0.035)
 		b.perto = perto
-		var dentro: bool = q < 40.0 and b.pronto and _viagem.is_empty() and not player.special and player.jump_z <= 0.0
+		var dentro: bool = q < 40.0 and b.pronto and _viagem.is_empty() and _escolha == null and not player.special and player.jump_z <= 0.0
 		if dentro and float(b.carga) == 0.0:
 			_tom(330.0, 990.0, 1.0, 0.06)
 			_tom(495.0, 1485.0, 1.0, 0.03)
-		b.carga = minf(1.0, float(b.carga) + dt / 1.05) if (dentro or not _viagem.is_empty()) else maxf(0.0, float(b.carga) - dt / 0.5)
+		b.carga = minf(1.0, float(b.carga) + dt / 1.05) if (dentro or _escolha != null or not _viagem.is_empty()) else maxf(0.0, float(b.carga) - dt / 0.5)
 		var alvo := 1.0 if float(b.carga) > 0.0 else (0.72 if perto else 0.38)
 		b.k = lerpf(float(b.k), alvo, 1.0 - exp(-dt * 3.0))
 		for mt in b.luz:
@@ -933,7 +1009,7 @@ func update(view: Rect2, dt: float) -> void:
 		b.po.speed_scale = 0.6 + 1.6 * c
 		b.po.modulate.a = float(b.k)
 		if dentro and float(b.carga) >= 1.0:
-			viaja(b.onde == "bosque")
+			_abre_escolha(b)
 	if not _viagem.is_empty():
 		_anda_viagem(dt)
 	if not ativo:

@@ -450,6 +450,8 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 			if Loot.current:
 				Loot.current.drop(m)
 				Loot.current.do_monstro(m)
+			if main and main.get("missoes"):
+				main.missoes.morreu(m, kind)
 			if levels:
 				levels.kill(m)
 		if floats:

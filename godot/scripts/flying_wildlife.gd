@@ -3,6 +3,8 @@ extends Node
 # Aves e morcegos da v508 (prepareFlyingWildlifePopulation/flyingWildlifePose/drawFlyingWildlife):
 # passarinhos e corujas pousam na copa (só aparecem com a árvore), decolam, dão uma volta e pousam;
 # garças ficam na água rasa, bicando; morcegos e corujas só de noite. Fogem quando o Jin chega perto.
+const PASSARO := ["blueBird", "greenBird", "goldBird", "brownBird"]
+const BATE := 32.0                 # passarinho: folha do vídeo, 12 quadros de 160 (0-2 pousado, 3-11 um bater de asas) x 5 vistas; as outras três são espelho
 const SHEETS := {"blueBird": "blueSongbirdAtlas", "greenBird": "greenSongbirdAtlas", "goldBird": "goldSongbirdAtlas", "brownBird": "brownSongbirdAtlas", "heron": "heronAtlas", "owl": "forestOwlAtlas", "bat": "batAtlas"}
 
 var ysort: Node2D
@@ -52,11 +54,10 @@ static func _smooth_dir(a: Dictionary, vx: float, vy: float, clock: float) -> in
 	if target == current:
 		a.cand = -1
 		return current
-	if a.cand != target:
-		a.cand = target
-		a.cand_since = clock
-		return current
-	if clock - a.cand_since > 0.14:
+	if a.cand < 0:
+		a.cand_since = clock - 0.04
+	a.cand = target
+	if clock - a.cand_since > (0.05 if absi(posmod(target - current + 4, 8) - 4) >= 2 else 0.14):      # meia-volta é rápida
 		var delta := posmod(target - current + 4, 8) - 4
 		a.rdir = posmod(current + (-1 if delta < 0 else 1), 8)
 		a.cand_since = clock
@@ -88,7 +89,6 @@ func _pose(a: Dictionary, clock: float) -> Dictionary:
 		x = lerpf(a.homeX, a.launchX, e)
 		y = lerpf(a.homeY, a.launchY, e)
 		lift = d.altitude * e
-		dir = _smooth_dir(a, (a.launchX - a.homeX) / d.takeoff, (a.launchY - a.homeY) / d.takeoff, clock)
 		frame = 3 + mini(2, int(floor(t * 3)))
 		state = "takeoff"
 	elif phase < d.rest + d.takeoff + d.flight:
@@ -99,9 +99,6 @@ func _pose(a: Dictionary, clock: float) -> Dictionary:
 		x = a.launchX + r * sin(th)
 		y = a.launchY - ry * (1 - cos(th)) * 0.5
 		lift = d.altitude + sin(th * 2 + a.flapOffset) * 5
-		var vx: float = r * cos(th) * (TAU / d.flight)
-		var vy: float = -ry * 0.5 * sin(th) * (TAU / d.flight)
-		dir = _smooth_dir(a, vx, vy, clock)
 		frame = 6 + [0, 1, 2, 1][posmod(int(floor((clock + a.flapOffset) * d.fps)), 4)]
 		state = "flight"
 	else:
@@ -110,10 +107,15 @@ func _pose(a: Dictionary, clock: float) -> Dictionary:
 		x = lerpf(a.launchX, a.homeX, e)
 		y = lerpf(a.launchY, a.homeY, e)
 		lift = d.altitude * (1 - e)
-		dir = _smooth_dir(a, (a.homeX - a.launchX) / d.landing, (a.homeY - a.launchY) / d.landing, clock)
 		frame = 9 + mini(2, int(floor(t * 3)))
 		state = "landing"
+	if state in ["takeoff", "flight", "landing"] and a.species in PASSARO:
+		frame = _asa(a, clock)
 	return {"x": x, "y": y, "lift": lift, "frame": frame, "dir": dir, "state": state}
+
+
+static func _asa(a: Dictionary, clock: float) -> int:
+	return 3 + posmod(int(floor((clock + a.flapOffset) * BATE)), 9)
 
 
 func _scare(e: Dictionary, clock: float, x: float, y: float, R: float, dist: float, lift: float, cool: float) -> Dictionary:
@@ -152,6 +154,7 @@ func _node(i: int) -> Dictionary:
 		spr.centered = false
 		spr.region_enabled = true
 		spr.material = _wade_mat
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		node.add_child(spr)
 		ysort.add_child(node)
 		_pool.append({"node": node, "spr": spr, "contact": contact, "blob": blob, "legs": legs})
@@ -214,13 +217,38 @@ func update(v: Rect2) -> void:
 			pose.x += sc.x
 			pose.y += sc.y
 			pose.lift += sc.lift
-			if sc.k > 0.12:
-				pose.dir = water_dir(a.sdx, a.sdy)
 		var draw_y: float = pose.y - pose.lift
+		# a cabeça vai na frente: o lado sai do que se vê na tela, contando subida, descida e a volta depois do susto
+		var an := _pose(a, clock - 0.05)
+		var su := Vector2(sc.x, sc.y - sc.lift) if sc.t >= 0.0 else Vector2.ZERO
+		var ve := (Vector2(pose.x, draw_y) - su - Vector2(an.x, an.y - an.lift)) / 0.05
+		var ds: float = clock - float(a.get("su_t", -9.0))
+		var novo: bool = ds > 0.3 or not a.has("su")
+		if not novo and ds > 0.0001:
+			ve += (su - (a.su as Vector2)) / ds
+		a.su = su
+		a.su_t = clock
+		if ve.length() > 7.0:
+			if novo:
+				a.rdir = water_dir(ve.x, ve.y)
+			pose.dir = _smooth_dir(a, ve.x, ve.y, clock)
+		elif pose.state == "rest":                     # pousou: vira para o lado de descanso, sem pulo
+			if clock - float(a.cand_since) > 0.2 and int(a.rdir) != int(a.perchDir):
+				a.rdir = posmod(int(a.rdir) + (-1 if posmod(int(a.perchDir) - int(a.rdir) + 4, 8) - 4 < 0 else 1), 8)
+				a.cand_since = clock
+			pose.dir = a.rdir
+		else:
+			pose.dir = a.rdir
+		if pose.state in ["rest", "strike"] and su.length() > 2.0:      # assustou: sai batendo as asas, não desliza de asas fechadas
+			pose.state = "flight"
+			pose.frame = _asa(a, clock) if a.species in PASSARO else 6 + [0, 1, 2, 1][posmod(int(floor((clock + a.flapOffset) * d.fps)), 4)]
 		if (pose.x - px) * (pose.x - px) + (pose.y - py) * (pose.y - py) > vr * vr:
 			continue
 		if pose.x + size < view.position.x or pose.x - size > view.end.x or draw_y + size * 0.2 < view.position.y or draw_y - size > view.end.y:
 			continue
+		a.tela = Vector2(pose.x, draw_y)
+		a.tela_t = clock
+		a.tela_dir = pose.dir
 		var wading: bool = a.tree == null and pose.lift < 2 and river != null and river.zone_at(pose.x, pose.y) <= 3
 		var sort_y: float = (float(a.tree.get("sy", a.tree.y)) + 1.0) if a.tree != null else pose.y + 1.0
 		if fruit and a.species != "heron":
@@ -239,9 +267,15 @@ func update(v: Rect2) -> void:
 		var frame: int = _heron_frame(a, pose, clock) if a.species == "heron" else int(pose.frame)
 		var spr: Sprite2D = e.spr
 		spr.texture = _tex[a.species]
-		spr.region_rect = Rect2(frame * 128, int(pose.dir) * 128, 128, 128)
+		var passaro: bool = a.species in PASSARO
+		var cel := 160 if passaro else 128
+		var lin := int(pose.dir)
+		spr.flip_h = passaro and lin > 4
+		if spr.flip_h:
+			lin = 8 - lin
+		spr.region_rect = Rect2(frame * cel, lin * cel, cel, cel)
 		spr.scale = Vector2(size / 128.0, size / 128.0)
-		spr.position = Vector2(x, y) - node.position
+		spr.position = Vector2(x, y) - node.position - (Vector2(16, 16) * size / 128.0 if passaro else Vector2.ZERO)
 		spr.self_modulate = Color(feet - 0.09, 1.0 if wading else 0.0, 0, 1)
 		# sombras no chão das aves que não estão na copa (garça)
 		var contact: Sprite2D = e.contact
@@ -264,7 +298,7 @@ func update(v: Rect2) -> void:
 			blob.modulate.a = minf(1.0, shadow_op * (0.36 if wading else 0.72))
 		# patas (drawWalkLegs): só passarinhos e corujas/morcegos pousados
 		var legs: Node2D = e.legs
-		var show_legs: bool = pose.lift <= 3 and a.species != "heron"
+		var show_legs: bool = pose.lift <= 3 and a.species != "heron" and not passaro      # o passarinho do vídeo já tem patas
 		legs.visible = show_legs
 		if show_legs:
 			var now := clock

@@ -150,6 +150,8 @@ func _anima(q: String) -> bool:
 func _quadro(k: int) -> void:
 	var a: Dictionary = _anim[_qual]
 	var i := vista * int(a.n) + clampi(k, 0, int(a.n) - 1)
+	if a.has("ini"):                              # a caminhada tem número de quadros próprio em cada direção (tools/soldados/anda_video.py)
+		i = int(a.ini[vista]) + k % int(a.nd[vista])
 	if i == _aq:
 		return
 	_aq = i
@@ -173,10 +175,16 @@ func marcha(p: Vector2, rumo: Vector2, dt: float) -> void:
 	_alvo = _rumo(rumo)
 	_vira_aos_poucos(dt)
 	if _anima("anda"):
-		_ta += dt
-		_quadro(int(_ta * 7.4) % 6)
+		_passada(PASSO * dt)
 	else:
 		_respira(dt)
+
+
+# o quadro segue o chão andado, para o pé apoiado não escorregar: px de mundo por volta (dois passos), na altura do Guto
+func _passada(px: float) -> void:
+	var n := int(_anim.anda.nd[vista])
+	_ta = fmod(_ta + px / ((92.0 if n > 6 else 58.0) * _e / ALTO), 1.0)
+	_quadro(int(_ta * n))
 
 
 func _rumo(v: Vector2) -> int:
@@ -305,8 +313,7 @@ func _corre_para(p: Vector2, v: float, dt: float) -> void:
 			break
 	_vira_aos_poucos(dt)
 	if _anima("anda"):
-		_ta += dt
-		_quadro(int(_ta * 7.4 * v / PASSO * 0.8) % 6)
+		_passada(v * dt * 0.8)
 
 
 # recebe um golpe. O escudo segura parte deles, se vierem da frente

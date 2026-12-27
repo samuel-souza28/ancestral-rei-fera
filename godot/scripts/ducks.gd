@@ -153,6 +153,8 @@ func _water_motion(d: Dictionary, clock: float) -> Dictionary:
 
 
 func _facing(d: Dictionary, vx: float, vy: float, clock: float) -> int:
+	vx += float(d.get("evx", 0.0))                # empurrado pelo susto: vira para onde vai
+	vy += float(d.get("evy", 0.0))
 	var speed := Vector2(vx, vy).length()
 	if not d.has("rdir"):
 		d.rdir = FlyingWildlife.water_dir(vx, vy)
@@ -164,11 +166,10 @@ func _facing(d: Dictionary, vx: float, vy: float, clock: float) -> int:
 	if target == current:
 		d.erase("cand")
 		return current
-	if d.get("cand", -1) != target:
-		d.cand = target
-		d.cand_since = clock
-		return current
-	if clock - float(d.get("cand_since", clock)) >= 0.14:
+	if not d.has("cand"):
+		d.cand_since = clock - 0.04
+	d.cand = target
+	if clock - float(d.get("cand_since", clock)) >= (0.06 if absi(posmod(target - current + 4, 8) - 4) >= 2 else 0.14):      # meia-volta é rápida
 		var delta := posmod(target - current + 4, 8) - 4
 		d.rdir = posmod(current + (-1 if delta < 0 else 1), 8)
 		d.cand_since = clock
@@ -518,8 +519,22 @@ func update(v: Rect2) -> void:
 				_next_search = clock + 0.2   # no máximo uma busca de margem a cada 0,2 s (a busca é pesada no celular)
 			var p0: Dictionary = pose.p
 			var p := p0
+			if pose.altitude >= 1.0:
+				d.evx = 0.0
+				d.evy = 0.0
 			if pose.altitude < 1.0:
 				var sc := _scare(d, clock, p0.x, p0.y, 90, 64, 0, 4.5)
+				var de: float = clock - float(d.get("su_t", -9.0))
+				if de > 0.0001:
+					var su := Vector2(sc.x, sc.y)
+					d.evx = (su.x - (d.su as Vector2).x) / de if de < 0.3 else 0.0
+					d.evy = (su.y - (d.su as Vector2).y) / de if de < 0.3 else 0.0
+					d.su = su
+					d.su_t = clock
+				if pose.action == 4 and pose.frame == STAND and Vector2(d.evx, d.evy).length() > 6.0:      # parado em terra: corre, não desliza
+					pose.frame = _cycle(clock, 0.0, WALK_RATE * 1.4, WALK)
+					pose.dir = _facing(d, 0.0, 0.0, clock)
+					pose.sdir = pose.dir
 				p = {"x": p0.x + sc.x, "y": p0.y + sc.y, "vx": p0.vx, "vy": p0.vy}
 				if sc.t >= 0 and sc.t < 0.4 and not d.get("splashed", false) and pose.in_water:
 					d.splashed = true
@@ -541,6 +556,9 @@ func update(v: Rect2) -> void:
 			var top: float = p.y - pose.altitude - float(f[5]) * k + bob
 			if left + w < view.position.x or left > view.end.x or top + h < view.position.y or top > view.end.y:
 				continue
+			d.tela = Vector2(p.x, p.y - pose.altitude)
+			d.tela_t = clock
+			d.tela_dir = pose.sdir
 			spots.append(Vector2(p.x, p.y))
 			var e := _node(used)
 			used += 1

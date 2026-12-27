@@ -33,12 +33,16 @@ func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://scripts/tallgrass.gdshader")
 	for t in j.tufts:
-		var i := _tufts.size()
-		_tufts.append({x = float(t[0]), y = float(t[1]), v = int(t[2]), ph = float(t[3]), bend = 0.0, vel = 0.0, flat = 0.0, e = float(t[4]) if t.size() > 4 else 1.0})
-		var key := Vector2i(int(floor(t[0] / BIN)), int(floor(t[1] / BIN)))
-		if not _bins.has(key):
-			_bins[key] = []
-		_bins[key].append(i)
+		poe_tufo(t)
+
+
+func poe_tufo(t: Array) -> void:
+	var i := _tufts.size()
+	_tufts.append({x = float(t[0]), y = float(t[1]), v = int(t[2]), ph = float(t[3]), bend = 0.0, vel = 0.0, flat = 0.0, e = float(t[4]) if t.size() > 4 else 1.0})
+	var key := Vector2i(int(floor(t[0] / BIN)), int(floor(t[1] / BIN)))
+	if not _bins.has(key):
+		_bins[key] = []
+	_bins[key].append(i)
 
 
 func limpa() -> void:

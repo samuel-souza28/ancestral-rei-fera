@@ -8,17 +8,8 @@ const MAP_W := 7835.0
 const MAP_H := 4600.0
 const DIURNAL_REST_NIGHTNESS := 0.18
 const BUTTERFLY_CRUISE_ALT := 56.0
+const Asa := preload("res://scripts/asa.gd")
 const SHEETS := {"beetle": "insectDiamond", "bee": "insectBee", "iris": "insectIris", "dragonfly": "insectDragonfly", "firefly": "insectFirefly", "butterfly": "insectButterfly"}
-const BFLY_POSES := [
-	[[2, false, false], [3, false, false]],
-	[[0, true, false], [5, false, false]],
-	[[5, false, false], [1, true, false]],
-	[[0, true, false], [5, false, false]],
-	[[2, false, true], [3, false, true]],
-	[[0, false, false], [4, false, false]],
-	[[1, false, false], [4, false, false]],
-	[[0, false, false], [4, false, false]],
-]
 
 var ysort: Node2D
 var player: Node2D
@@ -35,6 +26,7 @@ var _pool: Array = []          # {node, spr, blob}
 var _blob_tex: Texture2D
 var _glow_tex: Texture2D
 var _glows: Array = []
+static var calma := 1.0         # com a rede e sem correr, os bichos deixam chegar perto (scripts/captura.gd)
 var shown := 0                 # insetos desenhados na tela (sceneQueue kind 5 da v508)
 var _t0 := Time.get_ticks_msec()
 
@@ -145,8 +137,8 @@ func _flight_arc(ins: Dictionary, clock: float, base: Dictionary, px: float, py:
 	var state = ins.get("evade")
 	var point: Dictionary = _eval_arc(state, clock) if state else {"x": base.x, "y": base.y, "vx": base.vx, "vy": base.vy, "altitude": 34.0, "progress": 0.0}
 	var distance := Vector2(point.x - px, point.y - py).length()
-	var threat := distance < 154.0
-	var near := distance < 196.0
+	var threat := distance < 154.0 * calma
+	var near := distance < 196.0 * calma
 	if state and near:
 		state.lastThreat = clock
 	if state and state.mode == "return" and threat:
@@ -271,10 +263,21 @@ func _node(i: int) -> Dictionary:
 		node.add_child(blob)
 		var spr := Sprite2D.new()
 		spr.region_enabled = true
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		node.add_child(spr)
+		var asa := Node2D.new()                    # borboleta e libélula (scripts/asa.gd)
+		asa.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		asa.draw.connect(_draw_asa.bind(asa))
+		node.add_child(asa)
 		ysort.add_child(node)
-		_pool.append({"node": node, "spr": spr, "blob": blob})
+		_pool.append({"node": node, "spr": spr, "blob": blob, "asa": asa})
 	return _pool[i]
+
+
+func _draw_asa(c: Node2D) -> void:
+	if c.has_meta("a"):
+		var a: Array = c.get_meta("a")
+		Asa.desenha(c, a[0], _tex[a[0]], a[1], a[2], a[3], a[4], a[5])
 
 
 func update(v: Rect2) -> void:
@@ -295,6 +298,10 @@ func update(v: Rect2) -> void:
 	_glows.clear()
 	for ins in list:
 		var sp: String = ins.species
+		if ins.has("pego"):                          # capturado: volta a nascer minutos depois
+			if clock < ins.pego:
+				continue
+			ins.erase("pego")
 		if sp == "iris":
 			var q0 := _iris_pose(ins, clock)
 			ins.homeX = q0.x
@@ -319,7 +326,6 @@ func update(v: Rect2) -> void:
 		var render_y := 0.0
 		var direction := 0
 		var frame := 0
-		var wing := 0
 		if sp == "beetle" and ins.has("tree"):
 			var bp = _beetle_pose(ins, foliage_clock)
 			if bp == null:
@@ -382,7 +388,7 @@ func update(v: Rect2) -> void:
 				x = point.x
 				y = point.y
 				direction = _facing(ins, atan2(point.vx, -point.vy), 0.34) if Vector2(point.vx, point.vy).length() > 0.08 else vdir
-			var sc := _scare(ins, clock, x, y, 80, 46, 14, 4.5)
+			var sc := _scare(ins, clock, x, y, 80.0 * calma, 46, 14, 4.5)
 			if sc.t >= 0:
 				x += sc.x
 				y += sc.y
@@ -395,7 +401,6 @@ func update(v: Rect2) -> void:
 			render_y = y - altitude
 			ground_y = y + def.h * 0.5
 			sort_y = y
-			wing = int(floor((clock + ins.phase / TAU) * (1.8 if perched else 3.6))) % 2
 			ins.perched = perched
 		else:
 			var drift: float = clock * 0.38 + ins.phase
@@ -419,14 +424,40 @@ func update(v: Rect2) -> void:
 			else:
 				direction = _facing(ins, atan2(vx, -vy), 0.18)
 			frame = int(floor((clock + ins.phase / TAU) * def.fps)) % int(def.frames)
+		if ins.has("preso"):                         # na mira da rede: paira quase parado; solto, volta ao voo aos poucos
+			var pr: Dictionary = ins.preso
+			var pk: float = pr.k * pr.k * (3.0 - 2.0 * pr.k)
+			var ff := Vector2(sin(clock * 2.3 + ins.phase), sin(clock * 3.1 + ins.phase * 2.0)) * 5.0
+			var alt := y - render_y
+			x = lerpf(x, pr.x + ff.x, pk)
+			y = lerpf(y, pr.y + ff.y * 0.4, pk)
+			render_y = y - lerpf(alt, pr.alt, pk) + ff.y * 0.6 * pk
+			sort_y = y
+			if ins.has("perched") and pr.alt > 8.0:
+				ins.perched = false
+		# a cabeça vai na frente: o lado sai do que se vê na tela (conta também a subida, a descida e a volta depois do susto)
+		if sp != "beetle":
+			var ve: Vector2 = Asa.rumo(ins, x, render_y, clock)
+			if ve.length() > 4.0:
+				direction = _facing(ins, atan2(ve.x, -ve.y), 0.2)
+				var alvo := atan2(ve.x, -ve.y)
+				ins.ang = lerp_angle(float(ins.get("ang", alvo)), alvo, 1.0 - exp(-minf(0.1, clock - float(ins.get("ang_t", clock - 0.1))) * 9.0))
+			elif ins.has("ang"):
+				direction = int(ins.get("vdir", direction))
+			else:
+				ins.ang = direction * PI / 4.0
+			ins.ang_t = clock
 		if (x - px) * (x - px) + (y - py) * (y - py) > vr2:
 			continue
+		ins.tela = Vector2(x, render_y)              # onde aparece na tela (bichotest.gd)
+		ins.tela_t = clock
+		ins.chao = y
 		var dw: float = def.w
 		var dh: float = def.h
 		if x + dw < view.position.x - 8 or x - dw > view.end.x + 8 or render_y + dh < view.position.y - 8 or render_y - dh > view.end.y + 8:
 			continue
 		var row: int = int(ins.variant) if sp == "butterfly" else direction
-		var flip_y := sp == "firefly" and direction == 4
+		var flip_y := (sp == "firefly" or sp == "bee") and direction == 4      # descendo: visto de cima, com a cabeça para baixo
 		if flip_y:
 			row = 0
 		if thin and not NightThin.keep(ins):
@@ -443,11 +474,28 @@ func update(v: Rect2) -> void:
 		var sx: float = frame * cw
 		var fx := false
 		var fy := flip_y
-		if sp == "butterfly":
-			var bf: Array = BFLY_POSES[((direction % 8) + 8) % 8][wing]
-			sx = bf[0] * cw
-			fx = bf[1]
-			fy = bf[2]
+		var asa: Node2D = e.asa
+		asa.visible = Asa.TIPOS.has(sp)
+		spr.visible = not asa.visible
+		if asa.visible:
+			var tb: float = clock + ins.phase / TAU * 7.0
+			var fi := 0.0
+			var sobe := 0.0
+			var rumo_a: float = ins.ang
+			if sp == "dragonfly":
+				fi = 0.10 + 0.42 * sin(tb * TAU * 9.0)
+			elif ins.perched:                          # pousada: de perfil, abre e fecha as asas devagar
+				var lado := PI / 2.0 if sin(rumo_a) >= 0.0 else -PI / 2.0
+				ins.ang = lerp_angle(rumo_a, lado, 0.06)
+				rumo_a = ins.ang
+				fi = 1.02 + 0.36 * sin(tb * 1.7)
+			else:                                      # voo de borboleta: batidas e um breve planar
+				var plana := smoothstep(0.55, 0.95, sin(tb * 1.1)) * 0.75
+				var bat := sin(tb * TAU * 3.6)
+				fi = lerpf(0.42 + 0.86 * bat, 0.30, plana)
+				sobe = -1.7 * cos(tb * TAU * 3.6) * (1.0 - plana)
+			asa.set_meta("a", [sp, int(ins.variant) if sp == "butterfly" else 0, Vector2(x, render_y + sobe) - node.position, rumo_a, fi, dw * 1.08 / cw])
+			asa.queue_redraw()
 		spr.region_rect = Rect2(sx, row * ch, cw, ch)
 		spr.centered = false
 		spr.flip_h = fx

@@ -73,6 +73,7 @@ var _azul := 0.0
 var stagger := 0.0              # tonto depois do golpe: sem andar, pular, lançar
 var hurt_flash := 0.0
 var shake := 0.0                # TRAIN.shake: tremor da câmera (a = shake*10 px)
+var ferramenta = null           # {tex, f}: rede ou vara na mão (scripts/captura.gd); células de 448 x 336 com o pé em 224,326
 var special := false            # cena especial (despertar/treino): monstros não atacam
 var skill = null                # habilidade feral em curso {k, t, hit}
 var dash = null                 # investida do Olhar {k, tg, t, max, vx, vy}
@@ -558,6 +559,12 @@ func _update_halo() -> void:
 
 func _update_sprite() -> void:
 	_spr.position.y = -roundf(jump_z)
+	if ferramenta != null:
+		var tf: Texture2D = ferramenta.tex
+		_set_frame(tf, 4, int(tf.get_height() / 336.0), ferramenta.f)
+		_spr.scale = Vector2(SCALE, SCALE)
+		_spr.offset = Vector2(-224, -326)
+		return
 	var tp = train.pose() if train and special else null
 	if tp == null and desmaio:
 		tp = desmaio.pose()

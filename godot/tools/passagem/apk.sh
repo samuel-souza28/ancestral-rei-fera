@@ -1,0 +1,4 @@
+cd /home/claude/samuel-souza28/ancestral-rei-fera/godot; G=/home/claude/godot_bin/Godot_v4.8-stable_linux.x86_64; K=/home/claude/assinar; P="$(tr -d '\r\n' < $K/senha.txt)"; O=build/novo.apk
+$G --headless --path . --import >/dev/null 2>&1
+GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$K/reifera.keystore GODOT_ANDROID_KEYSTORE_RELEASE_USER=reifera GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$P" timeout 900 $G --headless --path . --export-release Android $O > /tmp/exp.log 2>&1; echo "erros export: $(grep -ciE 'error' /tmp/exp.log)"
+python3 tools/apk_enxuga.py $O $K/reifera.keystore $K/senha.txt reifera | tail -3; python3 tools/apksign_v2.py verify $O; unzip -tq $O; echo "proibidos: $(unzip -Z1 $O | grep -ciE 'keystore|senha|\.pth|assets/tools/|\.mp4|\.apk$|\.jks')"; ls -l --block-size=MiB $O; echo FIM_APK

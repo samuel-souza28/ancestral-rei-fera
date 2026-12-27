@@ -390,6 +390,7 @@ func next_line() -> void:
 
 func close() -> void:
 	open = false
+	_lendo = -1
 	_depois = Callable()
 	var j := _jup()
 	evento = ""
@@ -446,13 +447,71 @@ func _panels_open() -> bool:
 	return inv != null and inv.is_open()
 
 
+# placas do caminho: perto de uma, o balão da HUD acende e o toque lê. [lugar do pé, título, linhas, seta de cada linha em graus (0 = direita, 90 = baixo)]; sem linhas = placa de notícias do angelim
+const PLACAS := [
+	[Cidade.PLACA, "Placa", "Reino Nobre  ·  oeste\nUz  ·  sul\nReino Inferior  ·  sudoeste", [180, 90, 135]],
+	[Vector2(97872, 11434), "Placa", "Portão do Reino Nobre  ·  norte\nPortal  ·  leste\nBosque de Âmbar  ·  sul", [-90, 0, 90]],
+	[Vector2(97302, 7745), "Missões e informações", "Nenhum aviso pregado por enquanto.", []],
+	[Vector2(6074, 3198), "Notícias", "", []]]
+var _lendo := -1
+func placa_perto() -> int:
+	var p := _player()
+	if p == null or open or hud == null or not hud.visible or p.special or news_open() or _panels_open():
+		return -1
+	for i in PLACAS.size():
+		var d: Vector2 = p.global_position - PLACAS[i][0]
+		if absf(d.x) < (120.0 if PLACAS[i][2] == "" else 82.0) and d.y > -40.0 and d.y < 84.0:
+			return i
+	return -1
+
+
+func placa_longe(i: int) -> float:
+	return _player().global_position.distance_to(PLACAS[i][0] + Vector2(0, 14))
+
+
+func _desenha_setas() -> void:
+	if _lendo < 0 or PLACAS[_lendo][3].is_empty():
+		return
+	var n: int = PLACAS[_lendo][3].size()
+	for i in n:
+		_text.draw_set_transform(Vector2(13, _text.size.y * (i + 0.5) / n), deg_to_rad(PLACAS[_lendo][3][i]), Vector2.ONE)
+		_text.draw_colored_polygon(PackedVector2Array([Vector2(-9, -2.6), Vector2(0, -2.6), Vector2(0, -7), Vector2(9.5, 0), Vector2(0, 7), Vector2(0, 2.6), Vector2(-9, 2.6)]), Color("#f2b145"))
+	_text.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func le_placa() -> void:
+	var i := placa_perto()
+	if i < 0:
+		return
+	if PLACAS[i][2] == "":
+		open_news()
+		return
+	if i == 2 and main.missoes:                    # o quadro ao lado da guilda
+		main.missoes.abre("quadro")
+		return
+	_lendo = i
+	historia = false
+	var txt: String = PLACAS[i][2]
+	if not PLACAS[i][3].is_empty():               # espaço para as setas, desenhadas ao lado de cada linha
+		txt = "         " + txt.replace("\n", "\n         ")
+	script_lines = [[PLACAS[i][1], txt]]
+	if not _text.draw.is_connected(_desenha_setas):
+		_text.draw.connect(_desenha_setas)
+	_text.queue_redraw()
+	open = true
+	li = 0
+	_show()
+
+
 var perto := false
 func update() -> void:
+	if open and _lendo >= 0 and (_player() == null or _player().global_position.distance_to(PLACAS[_lendo][0]) > 150.0):
+		close()
 	var j := _jup()
 	if j == null or _player() == null:
 		return
 	var d: float = _player().global_position.distance_to(j.position)
-	if open and d > 170.0 and not _depois.is_valid():
+	if open and _lendo < 0 and d > 170.0 and not _depois.is_valid():
 		close()
 	if open and _box.visible:
 		_lay_box()

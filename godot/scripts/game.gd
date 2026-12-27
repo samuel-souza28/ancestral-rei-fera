@@ -84,6 +84,8 @@ func _ready() -> void:
 		var top = h.get("top")
 		var inv = h.get("inv")
 		var talk = h.get("talk")
+		if main and (main.missoes and main.missoes.ui != null or main.torre and main.torre._escolha != null):
+			return true
 		return (top != null and top.map_open()) or (inv != null and inv.is_open()) or (talk != null and talk.news_open())
 	_boot()
 
@@ -201,6 +203,8 @@ func _on_start(fresh: bool) -> void:
 	if _iniciando or _loading:
 		return
 	_iniciando = true
+	if fresh and main and main.missoes:
+		main.missoes.zera()
 	var parou := FileAccess.get_file_as_string(CARGA).strip_edges() if FileAccess.file_exists(CARGA) else ""
 	await _etapa("jogo salvo")
 	var p := _player()
@@ -530,6 +534,11 @@ func _run_menutest() -> void:
 		await get_tree().process_frame
 	await get_tree().create_timer(1.0).timeout
 	await shot.call("6_jogo")
+	if OS.get_environment("JOGO") != "":          # um teste do mundo rodando dentro do jogo inteiro, com a interface por fora como no celular
+		var tj: Node = load("res://scripts/%s.gd" % OS.get_environment("JOGO")).new()
+		tj.out = _menutest
+		main.add_child(tj)
+		return
 	menus._toggle_panel()
 	await get_tree().create_timer(0.3).timeout
 	await shot.call("7_engrenagem")

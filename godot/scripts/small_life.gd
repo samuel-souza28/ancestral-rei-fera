@@ -118,12 +118,16 @@ func update(v: Rect2) -> void:
 		node.visible = false
 		if g.state < 0 or (g.x - px) * (g.x - px) + (g.y - py) * (g.y - py) > far:
 			var first: bool = g.state < 0
+			if critters and critters.livre.is_valid() and randf() > 0.12:
+				continue
 			if not _place(g, 110.0 if first else vr * 0.8, vr * 0.9 if first else vr * 0.98):
 				continue
 			g.next = clock + 2.0 + randf() * 6.0
 		var z := 0.0
 		var frame := 0
-		if g.state == 1:
+		if g.get("preso", false):
+			pass
+		elif g.state == 1:
 			var p := minf(1.0, (clock - g.t0) / g.dur)
 			if p < 0.18:
 				frame = 1
@@ -142,7 +146,7 @@ func update(v: Rect2) -> void:
 				g.next = clock + 2.5 + randf() * 5.0
 		else:
 			var pd2: float = (g.x - px) * (g.x - px) + (g.y - py) * (g.y - py)
-			if pd2 < 6400.0:
+			if pd2 < 6400.0 * Insects.calma * Insects.calma:
 				var away := atan2(g.x - px, -(g.y - py))
 				if not _hop(g, clock, away + (randf() - 0.5) * 0.8, 55.0 + randf() * 35.0, 0.46, 16.0 + randf() * 8.0):
 					g.next = clock + 0.4

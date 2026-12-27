@@ -76,6 +76,7 @@ func _corre() -> void:
 	_quadros("Bosque")
 	await _vai(Torre.PORTAL_BOSQUE + Vector2(0, 72), 3.0)
 	await _vai(Torre.PORTAL_BOSQUE, 3.0, 8.0)
+	_escolhe("pico")
 	await _espera(0.45)
 	await _foto("02_carga_a")
 	await _espera(0.3)
@@ -181,6 +182,7 @@ func _corre() -> void:
 	m.mountains.level_update()
 	await _espera(1.2)
 	await _vai(Torre.PORTAL_PICO, 3.0, 8.0)
+	_escolhe("bosque")
 	await _espera(7.5)
 	_ok(not to.ativo and jin.global_position.distance_to(Torre.PORTAL_BOSQUE) < 80.0, "voltou para o recanto (%s)" % jin.global_position)
 	_ok(not jin.special, "Jin livre no Bosque")
@@ -193,3 +195,12 @@ func _corre() -> void:
 	await _foto("14_mapa")
 	print("erros: ", erros)
 	get_tree().quit()
+
+
+func _escolhe(id: String) -> void:             # a roda de destinos do portal
+	for i in 60:
+		await _espera(0.1)
+		if m.torre._escolha:
+			await _espera(0.4)
+			m.torre._escolha.escolhe(id)
+			return

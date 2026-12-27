@@ -8,8 +8,10 @@ const SEP := 300.0
 const SC := 1.0
 const P := {"STAND": 4, "CROUCH": 5, "SIT": 6, "SIT2": 7, "SITUP": 8, "SCR0": 9, "SCR1": 10, "SCR2": 11, "LIEDOWN": 12, "LIE": 13, "LIE2": 14, "SLEEP": 15}
 const HOLD := [4, 6, 13, 15]
-const GAIT := [0, 1, 2, 3]
+const ANDA := 100                  # quadros da caminhada do vídeo: 100 + n (data/lobos_anda.json, 5 vistas; 5, 6 e 7 são espelho)
+const VOLTA := 88.0                # chão que o lobo cobre num ciclo de passada
 const TEX := "res://assets/wolf/wolves.webp"
+const TEX_ANDA := "res://assets/wolf/anda.webp"
 
 var player: Node2D
 var solar: Solar
@@ -24,6 +26,9 @@ var vr := 600.0
 var fr: Array = []
 var eyes: Array = []
 var _tex: Texture2D
+var _tex_anda: Texture2D
+var _anda: Array = []
+var _nq := 16
 var _loading := false
 var _glow: Texture2D
 var _night := 0.0
@@ -33,6 +38,9 @@ func _ready() -> void:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/wolves.json"))
 	fr = j.fr
 	eyes = j.eyes
+	var ja: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lobos_anda.json"))
+	_anda = ja.branco
+	_nq = int(ja.n)
 	_glow = Lobo._grad([[0.0, Color(1, 1, 235 / 255.0, 1)], [0.22, Color(1, 236 / 255.0, 150 / 255.0, 1)], [0.5, Color(1, 200 / 255.0, 70 / 255.0, 0.6)], [1.0, Color(1, 160 / 255.0, 20 / 255.0, 0)]], 48)
 	if night_lights:
 		night_lights.providers.append(self)
@@ -42,9 +50,10 @@ func _ready_tex() -> bool:
 	if _tex:
 		return true
 	if not _loading:
-		_loading = ResourceLoader.load_threaded_request(TEX) == OK
-	elif ResourceLoader.load_threaded_get_status(TEX) == ResourceLoader.THREAD_LOAD_LOADED:
+		_loading = ResourceLoader.load_threaded_request(TEX) == OK and ResourceLoader.load_threaded_request(TEX_ANDA) == OK
+	elif ResourceLoader.load_threaded_get_status(TEX) == ResourceLoader.THREAD_LOAD_LOADED and ResourceLoader.load_threaded_get_status(TEX_ANDA) == ResourceLoader.THREAD_LOAD_LOADED:
 		_tex = ResourceLoader.load_threaded_get(TEX)
+		_tex_anda = ResourceLoader.load_threaded_get(TEX_ANDA)
 		for w in list:
 			w.spr.texture = _tex
 	return _tex != null
@@ -324,7 +333,6 @@ func _update_wolf(w: Dictionary) -> void:
 				w.hold = P.STAND
 				w.next = clock + 2.0
 	var moving: bool = moved and w.travel > before and w.v > 2.5
-	var stride := 12.0
 	if w.shownDir == null:
 		w.shownDir = w.dir
 		w.dirT = w.dir
@@ -339,14 +347,7 @@ func _update_wolf(w: Dictionary) -> void:
 	var sway := 0.0
 	var squash := 1.0
 	if moving:
-		w.frame = GAIT[int(floor(w.travel / stride)) % 4]
-		var sp := minf(1.0, w.v / 50.0)
-		var amp := (0.4 + 0.5 * sp) * SC
-		var ph: float = PI * w.travel / stride
-		var p := absf(sin(ph))
-		bob = -amp * p
-		sway = sin(ph) * 0.45 * sp * SC
-		squash = 1.0 - 0.035 * p * sp
+		w.frame = ANDA + passo(w.travel / VOLTA, w.row, _nq)      # o balanço do corpo já vem no desenho
 	else:
 		var f: int = P.STAND if w.state == "walk" else _cur_frame(w)
 		if w.state != "walk" and w.q.is_empty() and w.level == 1 and int(floor((clock + w.phase * 3.0) / 2.7)) % 5 == 4:
@@ -367,7 +368,7 @@ func _update_wolf(w: Dictionary) -> void:
 	w.sway = w.swS
 	w.squash = w.sqS
 	w.pulse = (0.8 + 0.2 * sin(clock * 1.7 + w.phase)) * _night
-	var eye_l: Array = [] if w.frame == P.SLEEP else eyes[w.row * 16 + w.frame]
+	var eye_l: Array = [] if w.frame == P.SLEEP else (_olhos(w) if w.frame >= ANDA else eyes[w.row * 16 + w.frame])
 	var pts: Array = []
 	for e in eye_l:
 		pts.append(Vector2(w.x + float(e[0]) * SC + w.sway, w.y + float(e[1]) * SC + w.bob))
@@ -383,12 +384,41 @@ func _update_wolf(w: Dictionary) -> void:
 	_paint(w)
 
 
+# quadro da passada: o 0 é a pata direita da frente pousando; na vista espelhada a pata é a outra, meia volta depois
+static func passo(volta: float, vista: int, n: int) -> int:
+	return posmod(int(floor(volta * n)) + (n / 2 if vista > 4 else 0), n)
+
+
+# caminhada, no mesmo formato dos outros quadros; no espelho a âncora vem da outra ponta
+static func quadro_anda(L: Array, vista: int, n: int) -> Array:
+	var f: Array = L[8 - vista if vista > 4 else vista][n]
+	if vista <= 4:
+		return f
+	var g := f.duplicate()
+	g[4] = float(f[2]) - float(f[4])
+	return g
+
+
+func _quadro(w: Dictionary) -> Array:
+	return quadro_anda(_anda, w.row, w.frame - ANDA) if w.frame >= ANDA else fr[w.row * 16 + w.frame]
+
+
+func _olhos(w: Dictionary) -> Array:
+	var f: Array = _anda[8 - w.row if w.row > 4 else w.row][w.frame - ANDA]
+	var r: Array = []
+	for i in range(6, f.size(), 2):
+		r.append([-f[i] if w.row > 4 else f[i], f[i + 1]])
+	return r
+
+
 func _paint(w: Dictionary) -> void:
-	var f: Array = fr[w.row * 16 + w.frame]
+	var f: Array = _quadro(w)
 	var node: Node2D = w.node
 	node.visible = true
 	node.position = Vector2(round(w.x), round(w.y))
 	var spr: Sprite2D = w.spr
+	spr.texture = _tex_anda if w.frame >= ANDA else _tex
+	spr.flip_h = w.frame >= ANDA and w.row > 4
 	spr.region_rect = Rect2(f[0], f[1], f[2], f[3])
 	spr.scale = Vector2(SC, SC)
 	spr.position = Vector2(round(-float(f[4]) * SC + w.sway), round(-float(f[5]) * SC + w.bob))
@@ -397,7 +427,7 @@ func _paint(w: Dictionary) -> void:
 
 func _draw_shadow(w: Dictionary) -> void:
 	var node: Node2D = w.node
-	var f: Array = fr[w.row * 16 + w.frame]
+	var f: Array = _quadro(w)
 	var fw: float = f[2]
 	var ax: float = f[4]
 	var rx: float = fw * SC * 0.30 * w.squash

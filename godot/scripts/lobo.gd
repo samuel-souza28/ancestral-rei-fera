@@ -13,7 +13,8 @@ const END := 5 * 60.0
 const K := 240.0 / 112.0           # LOBO_K
 const P := {"STAND": 4, "CROUCH": 5, "SIT": 6, "SIT2": 7, "SITUP": 8, "SCR0": 9, "SCR1": 10, "SCR2": 11, "LIEDOWN": 12, "LIE": 13, "LIE2": 14, "SLEEP": 15}
 const HOLD := [4, 6, 13, 15]
-const GAIT := [0, 1, 2, 3]
+const ANDA := 100                 # quadros da caminhada do vídeo: 100 + n (data/lobos_anda.json)
+const VOLTA := 112.0              # chão que ele cobre num ciclo de passada
 
 var player: Node2D
 var hill: Node
@@ -59,6 +60,8 @@ var clock := 0.0
 var force = null                   # __loboForce (testes)
 var on_toast: Callable             # loboToast(key, text, every)
 var _toast_at := {}
+var _anda: Array = []
+var _nq := 16
 var _spr: Sprite2D
 var _glow: Sprite2D
 var _ground: Node2D
@@ -69,6 +72,10 @@ func _ready() -> void:
 	fr = JSON.parse_string(FileAccess.get_file_as_string("res://data/lobo_fr.json"))
 	for i in 2:
 		pages.append(load("res://assets/lobo/lobo_%d.png" % i))
+	pages.append(load("res://assets/lobo/anda.webp"))
+	var ja: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lobos_anda.json"))
+	_anda = ja.ambar
+	_nq = int(ja.n)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_spr = Sprite2D.new()
 	_spr.centered = false
@@ -485,14 +492,30 @@ func update(dt: float, view: Rect2) -> void:
 	elif clock - dir_at >= 0.14:
 		shown_dir = dir
 	moving = travel > before and v > 2
-	pose = GAIT[int(floor(travel / (14 * K * 0.8))) % 4] if moving else cur_frame()
+	pose = passo() if moving else cur_frame()
 	breath = 0.0 if moving else sin(clock * 2.1) * (0.6 if level >= 2 else 0.9)
 	_draw_lobo()
 
 
 # ---------- desenho (drawLobo) ----------
+func passo() -> int:
+	return ANDA + Wolves.passo(travel / VOLTA, shown_dir, _nq)
+
+
 func frame() -> Array:
-	return fr[shown_dir * 32 + pose]
+	return quadro(shown_dir, pose)
+
+
+# [x, y, largura, altura, âncoraX, âncoraY, cabeçaX, cabeçaY, página]
+func quadro(d: int, p: int) -> Array:
+	if p < ANDA:
+		return fr[d * 32 + p]
+	var f := Wolves.quadro_anda(_anda, d, p - ANDA)
+	return [f[0], f[1], f[2], f[3], f[4], f[5], float(f[4]) + (-float(f[6]) if d > 4 else float(f[6])), float(f[5]) + float(f[7]), 2]
+
+
+func espelho() -> bool:
+	return pose >= ANDA and shown_dir > 4
 
 
 func _draw_lobo() -> void:
@@ -507,6 +530,7 @@ func _draw_lobo() -> void:
 	for s in [_spr, _glow]:
 		s.texture = pages[int(f[8])]
 		s.region_rect = Rect2(f[0], f[1], f[2], f[3])
+		s.flip_h = espelho()
 		s.position = Vector2(dx, dy)
 		s.scale = Vector2(1, sq)
 	_spr.modulate.a = alpha
@@ -555,7 +579,7 @@ func night_lights_draw(nl: NightLights, night: float, _clk: float) -> void:
 	var hy := dy + float(f[7]) * sq
 	var pulse := 0.75 + 0.25 * sin(clock * 1.6)
 	var body := (0.10 + 0.30 * night) * alpha * (0.85 + 0.15 * sin(clock * 1.3))
-	nl.add_region(pages[int(f[8])], Rect2(f[0], f[1], f[2], f[3]), Rect2(dx, dy, w, h), body)
+	nl.add_region(pages[int(f[8])], Rect2(f[0], f[1], f[2], f[3]), Rect2(dx, dy, w, h), body, false, espelho())
 	nl.add_light(_tex.aura, Rect2(x - 95 * K, y - 34 * K, 190 * K, 68 * K), (0.22 + 0.38 * night) * alpha)
 	var ha := (0.35 + 0.55 * night) * pulse * alpha
 	nl.add_light(_tex.amber, Rect2(hx - 24, hy - 24, 48, 48), ha)

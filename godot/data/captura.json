@@ -1,0 +1,219 @@
+{
+ "bichos": {
+  "butterfly": {
+   "nome": "Borboleta",
+   "rara": "Borboleta rara!",
+   "ic": "poteborboleta",
+   "anel": 1.25
+  },
+  "bee": {
+   "nome": "Abelha",
+   "ic": "poteabelha",
+   "anel": 1.05
+  },
+  "dragonfly": {
+   "nome": "Libélula",
+   "rara": "Libélula rara!",
+   "ic": "pote",
+   "anel": 0.95
+  },
+  "firefly": {
+   "nome": "Vaga-lume",
+   "rara": "Vaga-lume raro!",
+   "ic": "potevagalume",
+   "anel": 1.15
+  },
+  "grilo": {
+   "nome": "Grilo",
+   "ic": "potegrilo",
+   "anel": 1.0
+  }
+ },
+ "peixes": {
+  "lambari": {
+   "nome": "Lambari",
+   "peso": 40,
+   "cm": [
+    7,
+    15
+   ],
+   "forca": 0.12
+  },
+  "tilapia": {
+   "nome": "Tilápia",
+   "peso": 22,
+   "cm": [
+    18,
+    45
+   ],
+   "forca": 0.38,
+   "h": [
+    6,
+    19
+   ]
+  },
+  "carpa": {
+   "nome": "Carpa",
+   "peso": 13,
+   "cm": [
+    28,
+    70
+   ],
+   "forca": 0.55
+  },
+  "tucunare": {
+   "nome": "Tucunaré",
+   "peso": 26,
+   "cm": [
+    30,
+    62
+   ],
+   "forca": 0.68,
+   "h": [
+    5,
+    9
+   ]
+  },
+  "bagre": {
+   "nome": "Bagre",
+   "peso": 28,
+   "cm": [
+    25,
+    66
+   ],
+   "forca": 0.52,
+   "h": [
+    20,
+    5
+   ]
+  },
+  "traira": {
+   "nome": "Traíra",
+   "peso": 15,
+   "cm": [
+    25,
+    60
+   ],
+   "forca": 0.72,
+   "h": [
+    17,
+    6
+   ]
+  },
+  "pacu": {
+   "nome": "Pacu",
+   "peso": 11,
+   "cm": [
+    25,
+    58
+   ],
+   "forca": 0.55,
+   "h": [
+    8,
+    18
+   ]
+  },
+  "pintado": {
+   "nome": "Pintado",
+   "peso": 7,
+   "cm": [
+    50,
+    110
+   ],
+   "forca": 0.82,
+   "h": [
+    19,
+    5
+   ]
+  },
+  "dourado": {
+   "nome": "Dourado",
+   "peso": 6,
+   "cm": [
+    45,
+    95
+   ],
+   "forca": 0.92,
+   "h": [
+    6,
+    18
+   ]
+  },
+  "enguia": {
+   "nome": "Enguia",
+   "peso": 16,
+   "cm": [
+    40,
+    100
+   ],
+   "forca": 0.72,
+   "chuva": true
+  },
+  "camarao": {
+   "nome": "Camarão",
+   "peso": 10,
+   "cm": [
+    5,
+    12
+   ],
+   "forca": 0.06
+  },
+  "caranguejinho": {
+   "nome": "Caranguejinho",
+   "peso": 7,
+   "cm": [
+    4,
+    9
+   ],
+   "forca": 0.1
+  },
+  "peixelua": {
+   "nome": "Peixe-lua",
+   "peso": 7,
+   "cm": [
+    30,
+    70
+   ],
+   "forca": 0.8,
+   "h": [
+    0,
+    4
+   ],
+   "raro": true
+  },
+  "peixeambar": {
+   "nome": "Peixe de Âmbar",
+   "peso": 1.6,
+   "cm": [
+    20,
+    45
+   ],
+   "forca": 0.8,
+   "raro": true
+  },
+  "peixefantasma": {
+   "nome": "Peixe-fantasma",
+   "peso": 1.6,
+   "cm": [
+    20,
+    60
+   ],
+   "forca": 0.85,
+   "h": [
+    21,
+    4
+   ],
+   "raro": true
+  },
+  "bota": {
+   "nome": "Bota do Seu Bento",
+   "peso": 60,
+   "cm": [
+    0,
+    0
+   ],
+   "forca": 0.3,
+   "missao": true
+  }
+ }
+}
