@@ -1,6 +1,6 @@
 # MD MESTRE: Ancestral: Rei Fera (para o Claude Duet continuar)
 
-Escrito em 27/12/2026, na versão **1.2.1**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
+Escrito em 27/12/2026, na versão **1.2.1**; atualizado em 28/12/2026, na **1.2.6**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
 
 ## 1. Quem é o Samuel e como trabalhar com ele
 - Criador do jogo e do livro (Wattpad). Fala português do Brasil. **Usa só o celular**: testa no aparelho e manda prints e vídeos. Nunca peça terminal, computador ou edição de arquivo.
@@ -106,17 +106,21 @@ Campos: `t` título, `ic` ícone (`assets/missoes/<ic>.png`), `alvo`, `pede`, `m
 Capítulos de 4; o seguinte abre com 3 prontas; até 3 missões ao mesmo tempo. Ponto de `acha`: conferir se dá para andar e se nenhuma árvore cobre (`SO=lugar` no `missaotest`).
 
 ## 8. Situação das versões
-- Aprovadas: até a **1.2.1** (1.2.0: "Ficou perfeito o sistema de missões"; 1.2.1 aprovada em 27/12). As 1.1.2 a 1.1.6 vieram junto, sem queixa.
-- 1.2.1 (atualização .pck sobre a 1.1.0): missões 9 a 12 dos quatro, afinidade, rostos dos NPCs, Diário novo e barras com shader. Detalhes em `godot/CONTINUAR.md`.
-- O desempenho no aparelho **não foi medido**.
+- Aprovadas: até a **1.2.5** ("Ficou ótimo!", 28/12). A 1.2.6 foi salva no GitHub a pedido dele no mesmo dia, antes de ele testar.
+- 1.2.2: gato da Major (missão 10 da Íris), Carimbo de Ouro (arte), músicas novas do menu (The Noble Dawn A/B).
+- 1.2.3 e 1.2.4: Major Ivana como mulher, no estilo dos NPCs (andar e parada novos; o ataque ainda é o antigo, ele vai mandar outro vídeo).
+- 1.2.5: desempenho (câmera sem tremedeira, mapa-múndi montado na tela de carregamento, menos memória) e duas músicas na taverna.
+- 1.2.6: mais duas músicas na taverna (quatro no total). Detalhes de todas em `godot/CONTINUAR.md`.
+- Desempenho medido só no computador (ele disse que travava "o tempo todo, principalmente no Reino"; depois da 1.2.5: "Ficou ótimo!").
 
 ## 9. O que falta, em ordem
-1. Feito na 1.2.1: missões 9 a 12 dos quatro (a 10ª e a 12ª da Íris esperam: gato da Major e caça).
+1. Feito: missões 9 a 12 dos quatro e o gato da Major (1.2.2). A 12ª da Íris (Carimbo de Ouro, caça) espera a mecânica de caça.
+   - Pedidos abertos em 28/12: jukebox medieval no bar e notinhas mágicas que dançam (pedido ao Gemini enviado, fundo magenta; as notinhas se animam no código). Ataque novo da Ivana (vídeo dele).
 2. **Missões 13 a 20** da Íris, Brena, Rosa e Seu Bento (`docs/MISSOES-100.md`). Já prontas para usar: ícones de drops, 20 peixes e objetos em `assets/missoes/`.
    - Diferenças do que está no jogo: a 7ª da Íris é "Mapa rabiscado". "O gato da Major" ficou para depois porque falta a arte do gato.
    - Já existe: pesca com chuva e em faixa de horário (`h`, `chuva`), `semcorrer`, `portal`, `difs`, `falta` (esconde missão sem arte ou mecânica).
    - Falta: pesca na Catarata; "sem levar golpe"; contar por dia; presentes únicos (vara do Bento, rede de seda, peça da Brena, insígnia).
-   - Pedido do gato ao Gemini já foi mandado (5 vistas, fundo verde); arte do Carimbo de Ouro recortada fora do repositório (`/home/claude/arte_in/carimbo.jpg` → `assets/missoes/carimbo_ouro.png`, `selo_ouro.png`, `marca_selo.png`), entra na próxima versão.
+   - Ícones das missões 13 a 20 e da Zaira: a folha de 20 que faltava chegou em 28/12 e foi recortada (`tools/arte_missoes.py`, entrada `novos`), ainda fora do GitHub até ele aprovar. Lista e uso de cada um em `godot/CONTINUAR.md` (1.2.6). Chefes usam ícones que já existem: Besouro = `it_ombreiraambar`, Cristalizador = `it_nucleocristal`.
 3. **Zaira**, as 20 missões (já escritas no mesmo arquivo).
 4. **Pesca na Catarata de Cristal**: truta e peixe-cristal (hoje `captura.gd: _ve_agua` só olha o rio do Bosque). Pirarucu lendário e garrafa com carta.
 5. **Caça**: seguir pegadas, galhos quebrados e pelos até uma fera marcada, mais forte. Falta a arte das pegadas. É a única mecânica pedida que ainda não existe.
@@ -130,6 +134,7 @@ Campo de treinamento dos soldados; vídeos das crianças; adultos andando; golpe
 ### Defeitos conhecidos
 - Perto da água com um inseto colado, o botão pode virar rede em vez de vara, se não houver missão de pesca ativa (é a regra atual em `captura.gd: update`).
 - `torretest` acusa "parou na soleira": é antigo e inofensivo.
+- Falham igual desde antes da 1.2.5: `cordtest` (15, escadas `reino_e*`), `SO=2 cattest` (4, cortina/regato), `SO=3 cattest` (1), `viagemtest` (12), `reinotest SO=casas` ("magno fala").
 - A Catarata ainda não aceita pesca.
 
 ## 10. Pedir vídeo ao Samuel (Gemini)

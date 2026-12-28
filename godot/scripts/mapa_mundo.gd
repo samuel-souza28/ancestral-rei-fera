@@ -118,6 +118,31 @@ func abrir() -> void:
 	_sacudir_rosas()
 
 
+# 1.2.5: monta o mapa e o desenha uma vez, quase transparente, durante a tela de carregamento do jogo.
+# Assim a primeira abertura não para o jogo para ler os dados, montar a malha e mandar as imagens para a placa.
+var aquecido := false
+
+
+func aquecer() -> void:
+	if aquecido or visible:
+		return
+	aquecido = true
+	if not pronto:
+		_carregar()
+	modulate.a = 0.05
+	visible = true
+	_descobre()
+	cam = _ponto_jin()
+	z = _z_cobre() * 2.4
+	_mundo.scale = Vector2.ONE * z
+	_aplicar_cam(z)
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	if modulate.a < 0.06:
+		visible = false
+		modulate.a = 1.0
+
+
 func fechar(voltar := true) -> void:
 	if not visible:
 		return

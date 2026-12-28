@@ -7,7 +7,7 @@ extends Cidadao
 const PATENTES := {
 	"augusto": [Color8(26, 34, 84), Color(0.84, 0.67, 0.31, 0.80), Color8(250, 250, 244), 1.35, 1.07],
 	"heitor": [Color8(30, 46, 108), Color(0.84, 0.67, 0.31, 0.42), Color8(200, 32, 42), 1.25, 1.05],
-	"ivana": [Color8(26, 56, 128), Color(0.36, 0.41, 0.50, 0.75), Color8(34, 66, 184), 1.20, 1.03],
+	"ivana": [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color.WHITE, 0.0, 1.0],      # Major Ivana: arte própria (armadura de mulher, penacho e trança no desenho), data/ivana_anim.json
 	"ramiro": [Color8(30, 72, 168), Color(0.77, 0.80, 0.86, 0.30), Color8(206, 38, 46), 1.05, 1.03],
 	"lucio": [Color8(36, 84, 186), Color(0.77, 0.80, 0.86, 0.20), Color8(244, 196, 66), 0.95, 1.01],
 	"bras": [Color8(38, 92, 190), Color(0.47, 0.44, 0.41, 0.55), Color8(48, 102, 208), 0.80, 1.02],
@@ -21,6 +21,8 @@ const CORRE := 150.0
 const ALCANCE := 78.0                          # do golpe
 static var _folha := {}
 static var _anim := {}
+static var _anim_iv := {}
+var _an: Dictionary                            # animações deste soldado (a Ivana tem as dela)
 static var _sh_s: Shader
 static var _sh_m: Shader
 var _pena: Sprite2D
@@ -54,7 +56,9 @@ func monta(q: String, para: int, tx: Texture2D, floco: Texture2D) -> void:
 		_anim = JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_soldados_anim.json"))
 		_sh_s = load("res://scripts/soldado.gdshader")
 		_sh_m = load("res://scripts/soldado_mov.gdshader")
+		_anim_iv = JSON.parse_string(FileAccess.get_file_as_string("res://data/ivana_anim.json"))
 	quem = q
+	_an = _anim_iv if q == "ivana" else _anim
 	m = _folha
 	base = para
 	vista = para
@@ -91,6 +95,9 @@ func monta(q: String, para: int, tx: Texture2D, floco: Texture2D) -> void:
 	_mov.visible = false
 	_mov.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_mov.scale = Vector2.ONE * _e * 2.1 / float(_anim.esc)
+	if quem == "ivana":
+		_corpo.visible = false
+		_mov.visible = true
 	_mat_m = ShaderMaterial.new()
 	_mat_m.shader = _sh_m
 	_mov.material = _mat_m
@@ -109,6 +116,8 @@ func monta(q: String, para: int, tx: Texture2D, floco: Texture2D) -> void:
 		_pena.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		add_child(_pena)
 	Combate.entra(self)
+	if quem == "ivana":
+		_anima("")
 	_olha_para()
 
 
@@ -118,6 +127,9 @@ func _exit_tree() -> void:
 
 func _olha_para() -> void:
 	_mat.set_shader_parameter("vista", float(vista))
+	if quem == "ivana" and not _qual in ["anda", "golpe"]:
+		_aq = -1
+		_quadro(0)
 	if _pena:
 		_pena.region_rect = Rect2(vista * 232.0, 0, 232, 168)
 		move_child(_pena, 1 if vista == 0 or vista == 1 or vista == 7 else get_child_count() - 1)      # de frente o penacho nasce atrás do elmo
@@ -129,6 +141,8 @@ func _poe(_tam: Vector2) -> void:
 
 # troca de animação; a folha dela só é pedida quando alguém por perto precisa
 func _anima(q: String) -> bool:
+	if quem == "ivana":
+		return _anima_iv(q)
 	if q == _qual:
 		return true
 	if q != "":
@@ -147,8 +161,36 @@ func _anima(q: String) -> bool:
 	return true
 
 
+# a Ivana: andar e golpe com arte dela; parada, levando golpe ou caída usa o quadro parado (caída, deitada no chão)
+func _anima_iv(q: String) -> bool:
+	if q == _qual and _mov.texture != null:
+		return true
+	var k := q if q in ["anda", "golpe"] else "parado"
+	var c := "res://assets/reino/ivana_%s.webp" % ("golpe" if k == "golpe" else "anda")
+	var tx: Texture2D = cidade.folha_da_tropa(c) if cidade else load(c)
+	if tx == null:
+		return false
+	_mov.texture = tx
+	_mat_m.set_shader_parameter("masc", load("res://assets/reino/ivana_m.png"))
+	_mov.scale = Vector2.ONE * _e * 2.1 / float(_an[k].esc)
+	_qual = q
+	_ta = 0.0
+	_aq = -1
+	_mov.visible = true
+	_corpo.visible = false
+	rotation = 0.0
+	if k == "parado":
+		_quadro(0)
+	return true
+
+
 func _quadro(k: int) -> void:
-	var a: Dictionary = _anim[_qual]
+	var nome := _qual
+	if quem == "ivana" and not nome in ["anda", "golpe"]:
+		nome = "parado"
+	if not _an.has(nome):
+		return
+	var a: Dictionary = _an[nome]
 	var i := vista * int(a.n) + clampi(k, 0, int(a.n) - 1)
 	if a.has("ini"):                              # a caminhada tem número de quadros próprio em cada direção (tools/soldados/anda_video.py)
 		i = int(a.ini[vista]) + k % int(a.nd[vista])
@@ -158,6 +200,9 @@ func _quadro(k: int) -> void:
 	var q: Array = a.q[i]
 	_mov.region_rect = Rect2(q[0], q[1], q[2], q[3])
 	_mov.position = Vector2(q[4], q[5]) * _mov.scale.x
+	_mov.flip_h = q.size() > 8 and bool(q[8])          # vistas 5 a 7 da Ivana: espelho de 3 a 1
+	if _mov.flip_h:
+		_mov.position.x = -(float(q[4]) + float(q[2])) * _mov.scale.x
 	if _pena:
 		_pena.visible = q.size() > 6 and q[6] != null
 		if _pena.visible:
@@ -182,7 +227,7 @@ func marcha(p: Vector2, rumo: Vector2, dt: float) -> void:
 
 # o quadro segue o chão andado, para o pé apoiado não escorregar: px de mundo por volta (dois passos), na altura do Guto
 func _passada(px: float) -> void:
-	var n := int(_anim.anda.nd[vista])
+	var n := int(_an.anda.nd[vista])
 	_ta = fmod(_ta + px / ((92.0 if n > 6 else 58.0) * _e / ALTO), 1.0)
 	_quadro(int(_ta * n))
 
@@ -246,6 +291,8 @@ func luta(dt: float) -> bool:
 			_ta += dt
 			if _anima("cai"):
 				_quadro(int(_ta * 8.0))
+				if quem == "ivana":                    # sem desenho de queda: ela tomba de lado
+					rotation = (-1.0 if vista < 4 else 1.0) * 1.35 * smoothstep(0.0, 0.45, _ta)
 			if _ta > 9.0:                      # os companheiros o levam: volta ao posto refeito
 				modulate.a = maxf(0.0, 1.0 - (_ta - 9.0) / 1.5)
 			return true

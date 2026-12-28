@@ -28,6 +28,7 @@ var settings := GameSettings.new()
 var menus: Menus
 var audio: GameAudio
 var _loading := false
+var _mapa_quente := false
 var _load_t := 0.0
 var _save_t := 0.0
 var _playing := false
@@ -146,6 +147,22 @@ func _load_main() -> void:
 	main = load("res://main.tscn").instantiate()
 	main.set("game", self)
 	world_vp.add_child(main)
+
+
+func _aquece_mapa() -> void:
+	var h := _hud()
+	if h == null:
+		return
+	for ht in h.find_children("*", "HudTop", true, false):
+		var mu = ht.get("_mundo")
+		if mu == null:
+			continue
+		var era: bool = h.visible
+		h.visible = true                          # embaixo da tela de carregamento (camada 50); ninguém vê
+		await mu.aquecer()
+		if _loading:
+			h.visible = era
+		return
 
 
 func _hud() -> CanvasLayer:
@@ -393,6 +410,9 @@ func _process(dt: float) -> void:
 		_q_ant = q
 	if _loading:
 		_load_t += dt
+		if _load_t > 0.3 and not _mapa_quente:      # 1.2.5: o mapa-múndi é montado e desenhado escondido sob a tela de carregamento
+			_mapa_quente = true
+			_aquece_mapa()
 		var gp: float = main.ground_progress()
 		var real := (Time.get_ticks_msec() - _load_real) / 1000.0
 		menus.set_loading(minf(gp, _load_t / 0.8), "" if real < 6.0 else "Preparando o mundo · chão %d%% (%d s)" % [int(gp * 100.0), int(real)])

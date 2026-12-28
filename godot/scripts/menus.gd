@@ -44,6 +44,8 @@ var loading: Control
 var _stage: Control
 var _vivo: MenuVivo
 var _vivo_vp: SubViewport
+var _vivo_tam := Vector2.ZERO
+var _vivo_fora := 0.0              # segundos com o menu escondido; depois de 5 s a paisagem sai da memória (1.2.5)
 var _escala := 0.8                    # tamanho da cena do menu; cai sozinho se o aparelho não der conta
 var _tempos: Array = []
 var _logo: TextureRect
@@ -466,7 +468,8 @@ func _title_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 		if _info.visible or _opts.visible or not title.visible:
 			return
-		_vivo.sopra(e.position)      # tocar na paisagem solta folhas; quem começa o jogo é a palavra
+		if _vivo:
+			_vivo.sopra(e.position)      # tocar na paisagem solta folhas; quem começa o jogo é a palavra
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -486,6 +489,12 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func show_title() -> void:
 	Atualiza.abriu_bem()
+	if _vivo == null:                 # a paisagem do menu volta (sai da memória durante o jogo)
+		_vivo = MenuVivo.new()
+		_vivo_vp.add_child(_vivo)
+		if _vivo_tam != Vector2.ZERO:
+			_vivo.size = _vivo_tam
+	_vivo_fora = 0.0
 	title.visible = true
 	title.modulate.a = 1.0
 	_info.visible = false
@@ -943,7 +952,9 @@ func _layout() -> void:
 	bar.position = Vector2((vw - bw) / 2.0, y)
 	bar.size = Vector2(bw, 4)
 	_tela_vivo()
-	_vivo.size = vs
+	_vivo_tam = vs
+	if _vivo:
+		_vivo.size = vs
 	# menu inicial: o logo no alto e as quatro palavras embaixo dele
 	_stage.size = vs
 	var gw := minf(vw * 0.44, vh * 0.98)
@@ -1025,7 +1036,13 @@ func _process(dt: float) -> void:
 	_ld_item.rotation = _sp_item.rotation
 	var viva: bool = title.visible and not splash.visible
 	_vivo_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if title.visible else SubViewport.UPDATE_DISABLED
-	if title.visible:
+	if not title.visible and _vivo != null and not splash.visible:
+		_vivo_fora += dt
+		if _vivo_fora > 5.0:              # no jogo, a paisagem do menu (~45 MB de imagens) sai da memória
+			_vivo.queue_free()
+			_vivo = null
+	if title.visible and _vivo:
+		_vivo_fora = 0.0
 		_vivo.avanca(dt)
 		if viva:
 			_mede_vivo(dt)

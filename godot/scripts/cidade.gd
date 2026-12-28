@@ -1322,7 +1322,7 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	_mat_pe.set_shader_parameter("forca", 0.66 * (1.0 - 0.35 * n))
 	if is_instance_valid(_agua) and _agua.is_inside_tree():
 		_mat_agua.set_shader_parameter("noite", n)
-	it.player.cam_extra = Vector2.ZERO
+	it.player.cam_extra = it.main.missoes.olhar if it.main.get("missoes") else Vector2.ZERO    # olha o gato no telhado
 	_entra_em_casa(livre, dt)
 	if livre and q.y > SAI:
 		it.vai("bosque", PLACA_VOLTA, 2, Color(0.03, 0.025, 0.02), 0.5, 0.8)

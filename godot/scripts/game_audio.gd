@@ -7,13 +7,14 @@ extends Node
 # perto da água, passos e farfalhar das árvores.
 
 const SR := 22050
-const SND_MENU := ["journeyA", "journeyB"]
+const SND_MENU := ["journeyA", "journeyB"]    # The Noble Dawn (takes A e B), do Samuel: menu inicial (1.2.2)
 const SND_FOREST := ["autumnA", "autumnB"]
 const SND_NIGHT_MUS := ["nightA", "nightB"]
 const SND_RAIN_MUS := ["rainA", "rainB"]
 const SND_TORRE := ["torreA", "torreB"]    # Luminous Exploration (takes A e B), do Samuel: só no pico da Torre
 const SND_REINO := ["reinoA", "reinoB"]    # The Noble Town (takes A e B), do Samuel: Reino Nobre, de dia e de noite
 const SND_REINO_NOITE := ["reinoNoiteA", "reinoNoiteB"]    # Moonlit Medieval Lullaby (takes A e B), do Samuel: a cidade de noite
+const SND_TAVERNA := ["tavernaA", "tavernaB", "tavernaC", "tavernaD"]    # do Samuel, Bar do Magno: A Toast to the Road, The Last Round Before Dawn (1.2.5), The Inn's Best Dance A e B (1.2.6)
 const SND_CATARATA := ["catarataA", "catarataB"]    # Crystal Falls (takes A e B), do Samuel: Catarata de Cristal e caverna
 const SND_COMBAT_MUS := ["combatA", "combatB"]
 const SND_GAP := 3.0
@@ -27,6 +28,7 @@ var main: Node = null            # main.gd (mundo), para o audioFrame
 var _tracks := {}                # nome -> {p: AudioStreamPlayer, v, fade_from, fade_to, fade_t, fade_dur, then}
 var _seq = null                  # {keys, i, stopped, timer, cur, playing, gap}
 var _mood := "forest"
+var _tav_i := 0
 var fight_check: Callable          # treino com o Lobo (e o Besouro): trilha de combate
 var _mus_night := false
 var _torre_i := 0
@@ -691,7 +693,7 @@ func _frame(dt: float) -> void:
 		_mus_night = _night >= 0.35 if _mus_night else _night > 0.6
 		var rain: bool = (solar.weather_code >= 51 and solar.weather_code <= 99) or solar.precip >= 0.2
 		var fight: bool = (fight_check.is_valid() and bool(fight_check.call())) or (Dragao.current != null and Dragao.current.lutando())
-		var mood := "combat" if fight else ("reino_noite" if _mus_night else "reino") if dentro in ["reino", "loja"] else ("catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
+		var mood := "combat" if fight else "taverna" if _na_taverna() else ("reino_noite" if _mus_night else "reino") if dentro in ["reino", "loja"] else ("catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
 		if mood != _mood:
 			_mood = mood
 			if mood == "combat":
@@ -701,6 +703,12 @@ func _frame(dt: float) -> void:
 				if _cat_i % 2 == 1:
 					l.reverse()
 				_cat_i += 1
+				mus_seq(l, 1.0)
+			elif mood == "taverna":                 # cada visita ao bar começa pela faixa seguinte
+				var l := SND_TAVERNA.duplicate()
+				for k in _tav_i % l.size():
+					l.push_back(l.pop_front())
+				_tav_i += 1
 				mus_seq(l, 1.0)
 			elif mood == "reino" or mood == "reino_noite":
 				var l := (SND_REINO if mood == "reino" else SND_REINO_NOITE).duplicate()
@@ -771,3 +779,11 @@ func _notification(what: int) -> void:
 			t.p.stream_paused = false
 		_water.stream_paused = false
 		_vento.stream_paused = false
+
+
+# dentro do Bar do Magno (a taverna da guilda)
+func _na_taverna() -> bool:
+	if dentro != "loja" or main == null or main.torre == null or main.torre.interior == null:
+		return false
+	var lj = main.torre.interior.get("loja")
+	return lj != null and str(lj.nome) == "guilda_bar_frente"

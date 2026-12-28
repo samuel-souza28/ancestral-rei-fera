@@ -153,6 +153,51 @@ func _ready() -> void:
 	_abre = torre._vista.get("estante", false)
 	_k_est = 1.0 if _abre else 0.0
 	montado = true
+	for n in _salas:
+		if n != sala:
+			_dorme_sala(n)
+
+
+# 1.2.5: as artes grandes das salas da Torre e da Catarata (~175 MB na placa de vídeo) só ficam na memória
+# enquanto o Jin está na sala; nas outras, o Sprite2D guarda o caminho e larga a imagem. Voltam ao entrar (na transição).
+const DORME_EM := ["res://assets/catarata/", "res://assets/torre/interior/"]
+var _dormindo := {}          # sala -> [[Sprite2D, caminho], ...]
+
+
+func _raizes(n: String) -> Array:
+	var l: Array = [_salas[n][0]]
+	for o in _salas[n][1]:
+		if o is Node:
+			l.append(o)
+	return l
+
+
+func _dorme_sala(n: String) -> void:
+	if _dormindo.has(n) or n == "reino" or n == "loja":
+		return
+	var l := []
+	for r in _raizes(n):
+		var todos: Array = r.find_children("*", "Sprite2D", true, false)
+		if r is Sprite2D:
+			todos.append(r)
+		for sp in todos:
+			var t: Texture2D = sp.texture
+			if t == null or t.get_width() * t.get_height() < 1000000:
+				continue
+			var c := t.resource_path
+			if DORME_EM.any(func(x): return c.begins_with(x)):
+				l.append([sp, c])
+				sp.texture = null
+	_dormindo[n] = l
+
+
+func _acorda_sala(n: String) -> void:
+	if not _dormindo.has(n):
+		return
+	for x in _dormindo[n]:
+		if is_instance_valid(x[0]):
+			x[0].texture = load(x[1])
+	_dormindo.erase(n)
 
 
 static func area(s: String) -> Rect2:
@@ -781,7 +826,10 @@ func poe(s: String) -> void:
 	if sala == s:
 		return
 	sala = s
+	_acorda_sala(s)
 	for n in _salas:
+		if n != s:
+			_dorme_sala(n)
 		_salas[n][0].visible = n == s
 		for o in _salas[n][1]:
 			o.visible = n == s

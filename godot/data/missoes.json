@@ -232,22 +232,36 @@
     },
     {
      "t": "O gato da Major",
-     "ic": "insignia",
+     "ic": "gato",
      "alvo": {
       "tipo": "acha",
       "item": "gato",
       "lugar": [
-       0,
-       0
+       99366,
+       7745
       ],
-      "o": "Achar o gato no telhado antes da Ivana"
+      "o": "Achar o gato no telhado antes da Ivana",
+      "raio": 230,
+      "gato": {
+       "rota": [
+        [
+         99180,
+         7322
+        ],
+        [
+         99450,
+         7322
+        ]
+       ],
+       "base": 7700
+      },
+      "solta": "Achei você, bichano!"
      },
      "pede": "O gato da Major Ivana fugiu de novo. Ela já está subindo nos telhados atrás dele. Ache o bicho antes dela!",
      "meio": "Gato gosta de telhado quente. Procure onde bate sol.",
      "fim": "Achou! E a Major nem viu. Vamos devolver de fininho.",
      "moedas": 60,
-     "xp": 0.22,
-     "falta": "arte"
+     "xp": 0.22
     },
     {
      "t": "Portal na hora errada",
@@ -269,7 +283,7 @@
     },
     {
      "t": "Carimbo de Ouro",
-     "ic": "insignia",
+     "ic": "carimbo_ouro",
      "alvo": {
       "tipo": "caca",
       "o": "Seguir três rastros até a fera marcada"
@@ -1105,7 +1119,6 @@
  "ic_itens": {
   "damanoite": "buque",
   "vasos": "cesta",
-  "peca": "placadourada",
-  "gato": "insignia"
+  "peca": "placadourada"
  }
 }

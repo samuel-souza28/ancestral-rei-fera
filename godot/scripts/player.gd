@@ -86,6 +86,8 @@ signal landed
 
 
 func _ready() -> void:
+	set_physics_process(true)       # liga o passo (veja _passos); sem _physics_process o Godot deixaria desligado
+	process_priority = -100         # o Jin anda antes de quem o segue no mesmo quadro (sombra, luz, câmera)
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	var cs := CollisionShape2D.new()
 	var sh := RectangleShape2D.new()
@@ -127,7 +129,7 @@ func _ready() -> void:
 	_wet_refl.draw.connect(_draw_wet_refl)
 	add_child(_wet_refl)
 	_cam = Camera2D.new()
-	_cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	_cam.process_callback = Camera2D.CAMERA2D_PROCESS_IDLE
 	_cam.zoom = Vector2(0.7, 0.7)  # zoom 'Médio' da v508
 	_cam.limit_left = 0
 	_cam.limit_top = 0
@@ -175,7 +177,22 @@ func _direction_index(v: Vector2) -> int:
 	return ((int(round(angle / sector)) % 8) + 8) % 8
 
 
-func _physics_process(dt: float) -> void:
+# O passo do Jin roda no _process, em passos de no máximo 1/60 s (1.2.5). Antes rodava no _physics_process a 60 por
+# segundo; quando o celular fazia 40 a 55 quadros, uns quadros tinham 1 passo e outros 2, e a câmera tremia o tempo todo.
+# set_physics_process(false) ainda congela o Jin (os testes usam).
+const PASSO_MAX := 1.0 / 60.0
+
+
+func _passos(dt: float) -> void:
+	if not is_physics_processing() or dt <= 0.0:
+		return
+	var n := mini(8, ceili(dt / PASSO_MAX - 0.001))
+	var d := minf(dt, PASSO_MAX * 8) / n
+	for i in n:
+		_passo(d)
+
+
+func _passo(dt: float) -> void:
 	if stagger > 0.0:
 		stagger -= dt * (1.25 if Passivas.tem("k4") else 1.0)
 	if hurt_flash > 0.0:
@@ -457,6 +474,7 @@ func _move(dx: float, dy: float) -> bool:
 
 
 func _process(_dt: float) -> void:
+	_passos(_dt)
 	# câmera: o Jin fica a 58% da altura da tela, como na v508
 	var vh := get_viewport_rect().size.y / _cam.zoom.y
 	_cam.offset = Vector2(0, -0.08 * vh) + cam_extra

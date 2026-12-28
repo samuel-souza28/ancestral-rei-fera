@@ -30,6 +30,9 @@ var _calou := {}                       # quem já ouviu "agora não": só oferec
 var _perto := {}                       # o que o balão faz agora
 var _tx := {}
 var _aviso := {}                       # {ic, txt, t}: progresso ao lado do botão do diário
+const Gato := preload("res://scripts/gato_major.gd")
+var _gato: Node2D = null               # o gato da Major no telhado, só com a missão ativa e o Jin no Reino
+var olhar := Vector2.ZERO              # perto do telhado do gato a câmera sobe um pouco (cidade.gd usa no cam_extra)
 
 
 func _ready() -> void:
@@ -487,7 +490,7 @@ func _ve_perto() -> void:
 	var P := player.global_position
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
-		if v.tipo == "acha" and not a.p.get("ok", false) and na_hora(v) and P.distance_to(Vector2(v.lugar[0], v.lugar[1])) < PEGA:
+		if v.tipo == "acha" and not a.p.get("ok", false) and na_hora(v) and P.distance_to(Vector2(v.lugar[0], v.lugar[1])) < float(v.get("raio", PEGA)):
 			_perto = {"tipo": "achado", "id": a.id}
 			return
 	var pc := _pessoa()
@@ -636,6 +639,7 @@ func update(dt: float) -> void:
 				larga(a.id)
 				main.hud_node.toast("O tempo acabou! Fale com %s para tentar de novo." % d.quem[dono(a.id)].nome)
 	_ve_corrida(dt)
+	_cuida_gato(dt)
 	if is_instance_valid(_zangado):
 		if t - float(_zangado.get_meta("t0")) > 2.4:
 			_zangado.queue_free()
@@ -660,6 +664,34 @@ func update(dt: float) -> void:
 				if v.tipo == "traz" and v.itens.has(c.k):
 					_andou(a, c.k)
 	_mundo.queue_redraw()
+
+
+func _cuida_gato(dt: float) -> void:
+	var v := {}
+	var it: Interior = main.torre.interior if main.get("torre") and main.torre else null
+	if it != null and it.sala == "reino":
+		for a in ativas:
+			var al: Dictionary = _m(a.id).alvo
+			if al.tipo == "acha" and al.has("gato") and not a.p.get("ok", false):
+				v = al
+	var quer := Vector2.ZERO
+	if not v.is_empty():
+		var dist := player.global_position.distance_to(Vector2(v.lugar[0], v.lugar[1]))
+		quer = Vector2(0, -215.0 * (1.0 - smoothstep(320.0, 600.0, dist)))
+	olhar = olhar.lerp(quer, 1.0 - exp(-dt * 2.5))
+	if v.is_empty():
+		if is_instance_valid(_gato):
+			_gato.queue_free()
+		_gato = null
+		return
+	if not is_instance_valid(_gato):
+		_gato = Gato.new()
+		_gato.name = "GatoMajor"
+		_gato.jin = player
+		it.ysort.add_child(_gato)
+		_gato.monta(v.gato, float(v.gato.base))
+	_gato.viu = player.global_position.distance_to(Vector2(v.lugar[0], v.lugar[1])) < float(v.get("raio", PEGA))
+	_gato.passo(dt)
 
 
 var _correu := 0.0
@@ -701,7 +733,7 @@ func _desenha() -> void:
 		_mundo.draw_texture_rect(icone(c.k), Rect2(c.x - 15.0, c.y - z - 23.0, 30, 30), false)
 	for a in ativas:
 		var al: Dictionary = _m(a.id).alvo
-		if al.tipo != "acha" or a.p.get("ok", false) or not na_hora(al):
+		if al.tipo != "acha" or a.p.get("ok", false) or not na_hora(al) or al.has("gato"):
 			continue
 		var p := Vector2(al.lugar[0], al.lugar[1])
 		if v.has_point(p):                                # o achado faísca no chão
@@ -714,6 +746,12 @@ func _desenha() -> void:
 				var r := 2.0 + 1.4 * sin(t * 6.0 + i * 2.0)
 				_mundo.draw_line(q - Vector2(r, 0), q + Vector2(r, 0), Color(1, 0.96, 0.75, 0.9), 1.2, true)
 				_mundo.draw_line(q - Vector2(0, r), q + Vector2(0, r), Color(1, 0.96, 0.75, 0.9), 1.2, true)
+	if is_instance_valid(_gato) and main.solar and Solar.lighting:      # de noite, os olhos do gato brilham no telhado
+		var n := float(main.solar.state.get("nightness", 0.0))
+		if n > 0.25:
+			for o in _gato.olhos():
+				_mundo.draw_circle(o, 5.0, Color(0.80, 1.0, 0.45, 0.22 * n), true, -1.0, true)
+				_mundo.draw_circle(o, 1.9, Color(0.90, 1.0, 0.60, 0.95 * n), true, -1.0, true)
 	var it: Interior = main.torre.interior if main.get("torre") and main.torre else null
 	if it == null or not it.sala in ["reino", "loja"]:
 		return
