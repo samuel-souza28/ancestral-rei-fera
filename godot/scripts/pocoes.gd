@@ -96,7 +96,9 @@ func _process(dt: float) -> void:
 		_cura.pvida = 0.0
 		_cura.pmana = 0.0
 	vigor = maxf(0.0, vigor - dt)
-	for p in [["pvida", "hp", VIDA], ["pmana", "mp", MANA]]:
+	var ms = load("res://scripts/missoes.gd").atual
+	var rec := 1.3 if ms != null and ms.tem.has("receita") else 1.0      # a receita da Zaira (presente da missão 20)
+	for p in [["pvida", "hp", VIDA * rec], ["pmana", "mp", MANA * rec]]:
 		if _cura[p[0]] > 0.0:
 			var q := minf(dt, _cura[p[0]])
 			_cura[p[0]] -= q

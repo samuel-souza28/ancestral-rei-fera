@@ -442,6 +442,8 @@ func toca_balao() -> void:
 		"captura":
 			main.captura.toque()
 		"jupiter":
+			if main.missoes and main.missoes.fala_jupiter():
+				return
 			talk.start()
 
 

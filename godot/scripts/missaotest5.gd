@@ -26,7 +26,14 @@ func _corre() -> void:
 	_ok(ms.aceita("bento16"), "aceita Linha de aranha")
 	ms.itens["fio"] = 4
 	_ok(ms.pronta(ms.ativa("bento16")), "quatro fios: pronta")
-	ms.entrega("bento16")
+	ms.abre("pronta", "bento16")
+	await _dorme(0.45)
+	await _foto("e0_carimbo_desce")
+	await _dorme(0.9)
+	await _foto("e0_carimbo_marca")
+	_ok(ms.feitas.has("bento16") and ms.ui != null and ms.ui._bateu, "na entrega, o carimbo bate no cartão")
+	ms.ui.queue_free()
+	ms.fechou()
 	_ok(ms.aceita("bento18"), "aceita Todos no bar")
 	_ok(ms.assunto("magno").get("tipo", "") == "recado", "o Magno tem recado")
 	await _recado("bento18", "magno")
@@ -126,7 +133,11 @@ func _corre() -> void:
 		ms.ui.queue_free()
 		ms.fechou()
 	await _recado("iris19", "augusto")
-	ms.entrega("iris19")
+	ms.abre("pronta", "iris19")
+	await _dorme(1.6)
+	await _foto("e3_selo_ouro")
+	ms.ui.queue_free()
+	ms.fechou()
 	_ok(ms.tem.has("insignia"), "presente: a insígnia da guilda")
 	var tudo := true
 	for q in ["iris", "brena", "rosa", "bento"]:

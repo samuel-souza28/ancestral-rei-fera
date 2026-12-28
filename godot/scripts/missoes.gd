@@ -218,6 +218,9 @@ func aceita(id: String) -> bool:
 		main.hud_node.toast("Você ganhou %s!" % ("uma rede de insetos" if _m(id).da == "rede" else "uma vara de pesca"))
 	if v.tipo == "leva":
 		itens[v.item] = int(itens.get(v.item, 0)) + v.para.size()
+	if v.has("bebe") and Pocoes.current:                  # a poção da Zaira: o Jin bebe e sai correndo
+		Pocoes.current.vigor = Pocoes.VIGOR
+		Pocoes.current._faisca(str(v.bebe), true)
 	grava()
 	_som([[523.0, 784.0, 0.16], [784.0, 1046.0, 0.2]])
 	return true
@@ -407,7 +410,7 @@ func _quer(k: String) -> bool:
 		var v: Dictionary = _m(a.id).alvo
 		if v.tipo == "variedade" and not pronta(a) and int(itens.get(k, 0)) == 0 and not _chao.any(func(c): return c.k == k):
 			return true
-		if v.tipo == "traz" and v.itens.has(k):
+		if v.tipo == "traz" and v.itens.has(k) and na_hora(v):
 			var no_chao := 0
 			for c in _chao:
 				no_chao += 1 if c.k == k else 0
@@ -565,6 +568,9 @@ func assunto(q: String) -> Dictionary:
 		if v.tipo == "leva" and q in v.para and not q in a.p.get("v", []):
 			return {"tipo": "recado", "id": a.id}
 	for a in ativas:
+		if dono(a.id) == q and _m(a.id).alvo.tipo == "mistura" and not a.p.get("ok", false):
+			return {"tipo": "mistura", "id": a.id}
+	for a in ativas:
 		if dono(a.id) == q and pronta(a):
 			return {"tipo": "pronta", "id": a.id}
 	var l := abertas(q)
@@ -630,6 +636,29 @@ func age() -> void:
 	conversou(s.quem)
 	main.torre.interior._dono_conversa(s.quem)
 	abre(s.tipo, s.id)
+
+
+# hud.gd: conversa com o Júpiter; entrega o recado de uma missão, se houver (devolve true)
+func fala_jupiter() -> bool:
+	for a in ativas:
+		var v: Dictionary = _m(a.id).alvo
+		if v.tipo == "leva" and "jupiter" in v.para and not "jupiter" in a.p.get("v", []):
+			var l: Array = a.p.get("v", [])
+			l.append("jupiter")
+			a.p.v = l
+			itens[v.item] = maxi(0, int(itens.get(v.item, 0)) - 1)
+			_andou(a)
+			main.hud_node.toast(str(v.get("diz", d.recado.get("jupiter", ""))))
+			return true
+	return false
+
+
+# missoes_ui.gd: a mistura certa no caldeirão
+func misturou(id: String) -> void:
+	var a = ativa(id)
+	if a != null and not a.p.get("ok", false):
+		a.p.ok = true
+		_andou(a)
 
 
 # ---------------------------------------------------------------- telas
@@ -808,6 +837,16 @@ func _ve_golpe() -> void:                # "semgolpe": a vida do Jin caiu, a con
 		return
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
+		if v.get("semgolpe", false) and v.tipo == "traz" and not pronta(a):      # as bolsas estouram na mochila
+			var tinha := false
+			for k in v.itens:
+				tinha = tinha or int(itens.get(k, 0)) > 0
+				itens[k] = 0
+			if tinha:
+				_som([[392.0, 262.0, 0.22]])
+				main.hud_node.toast("Levou um golpe e o que levava estourou! %s recomeça." % _m(a.id).t)
+				grava()
+			continue
 		if v.get("semgolpe", false) and not pronta(a) and int(a.p.get("n", 0)) > 0:
 			a.p.n = 0
 			_som([[392.0, 262.0, 0.22]])

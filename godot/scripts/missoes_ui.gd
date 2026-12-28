@@ -24,6 +24,8 @@ const Barra := preload("res://scripts/barra_ui.gd")
 var _barras := {}                    # chave -> barra (shader); só existem com a tela aberta
 var _pedidos := []                   # o _draw pede, o _process põe (não se cria nó no meio do desenho)
 var _antes := {}                     # XP antes da entrega: {lv, xp}
+const BATE := 0.62                    # na entrega, o Carimbo de Ouro desce e bate no cartão neste instante
+var _bateu := false
 
 
 func _ready() -> void:
@@ -79,6 +81,14 @@ func _barra(k: String, r: Rect2, v: float, mais: float, cor: String, ok := false
 func _process(dt: float) -> void:
 	_poe_barras()
 	t += dt
+	if _feito and not _bateu and t >= BATE:
+		_bateu = true
+		var au := GameAudio.current
+		if au:
+			au.tone(150.0, 60.0, 0.16, 0.09, "sine")
+			au._later(0.02, func(): au.tone(900.0, 500.0, 0.05, 0.02, "triangle"))
+		if Input.has_method("vibrate_handheld"):
+			Input.vibrate_handheld(45)
 	size = get_viewport_rect().size
 	_u = clampf(size.y / 440.0, 0.78, 1.5)
 	if _sai >= 0.0:
@@ -122,6 +132,8 @@ func _faz(a: String) -> void:
 	elif a == "aba":
 		_aba = "" if _aba == "amigos" else "amigos"
 		_arma = ""
+	elif a.begins_with("ing:"):
+		_poe_ing(a.substr(4))
 	elif a == "nao":
 		ms.cala(ms.dono(id))
 		fecha()
@@ -154,6 +166,10 @@ func _larg(s: String, tam: float) -> float:
 
 func _esc(s: String, p: Vector2, tam: float, cor: Color, al := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	draw_string(f, p + Vector2(0, f.get_ascent(int(tam * _u)) * 0.5 - f.get_descent(int(tam * _u)) * 0.25 + tam * _u * 0.12), s, al, w, int(tam * _u), cor)
+
+
+func _meio(s: String, p: Vector2, tam: float, cor: Color) -> void:
+	_esc(s, p - Vector2(_larg(s, tam) * 0.5, 0), tam, cor)
 
 
 func _par(s: String, r: Rect2, tam: float, cor: Color, linhas := -1) -> float:
@@ -237,7 +253,7 @@ func _premios(m: Dictionary, p: Vector2, cor: Color) -> void:
 		var lv: Node = ms.main.levels
 		_esc("XP", Vector2(x, p.y), 15, Color("#8fe07a"))
 		x += _larg("XP", 15) + 8 * _u
-		var bw := 150 * _u
+		var bw := (104 if m.has("presente") else 150) * _u      # com presente, a barra encolhe para caber tudo
 		var agora := float(lv.xp) / float(lv.need(lv.lv))
 		_barra("premio_xp", Rect2(x, p.y - 7 * _u, bw, 14 * _u), agora, 0.0, "verde", false, {"recebe": [float(_antes.xp), float(m.xp), int(lv.lv) > int(_antes.lv), agora]})
 		x += bw + 8 * _u
@@ -271,6 +287,8 @@ func _draw() -> void:
 			_diario()
 		"quadro":
 			_quadro()
+		"mistura":
+			_mistura()
 		_:
 			_conversa()
 
@@ -312,10 +330,107 @@ func _conversa() -> void:
 	_esc(m.alvo.o if not _feito else "Missão cumprida!", c.position + Vector2(58, 34) * _u, 13.5, TINTA if not _feito else Color("#a9e08a"))
 	_premios(m, Vector2(x, by + 17 * _u), TINTA)
 	if _feito:
+		_carimba(c, m.has("presente"))
 		_botao(Rect2(r.end.x - 138 * _u, by, 120 * _u, 34 * _u), "Receber", "fecha")
 	else:
 		_botao(Rect2(r.end.x - 138 * _u, by, 120 * _u, 34 * _u), "Aceitar", "sim")
 		_botao(Rect2(r.end.x - 270 * _u, by, 122 * _u, 34 * _u), "Agora não", "nao", false)
+
+
+# o Carimbo de Ouro desce, bate e sobe; fica a marca de tinta (na 20ª missão, o selo dourado)
+func _carimba(c: Rect2, ouro: bool) -> void:
+	var p := Vector2(c.end.x - 62 * _u, c.get_center().y)
+	var l := 74 * _u
+	if t >= BATE:                                           # a marca, com um pulo no instante da batida
+		var k := clampf((t - BATE) / 0.18, 0.0, 1.0)
+		var e := lerpf(1.25, 1.0, k)
+		draw_set_transform(p, deg_to_rad(-11.0), Vector2(e, e))
+		if ouro:
+			draw_circle(Vector2.ZERO, l * 0.62, Color(1.0, 0.82, 0.4, 0.18 + 0.08 * sin(t * 3.0)), true, -1.0, true)
+		draw_texture_rect(ms.icone("selo_ouro" if ouro else "marca_selo"), Rect2(-l * 0.5, -l * 0.5, l, l), false, Color(1, 1, 1, 0.95 if ouro else 0.82))
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+	var desce := clampf((t - 0.22) / (BATE - 0.22), 0.0, 1.0)
+	var sobe := clampf((t - BATE - 0.08) / 0.4, 0.0, 1.0)
+	if desce <= 0.0 or sobe >= 1.0:
+		return
+	var alto := (1.0 - desce * desce) * 120.0 * _u + sobe * sobe * 90.0 * _u
+	var a := minf(1.0, desce * 3.0) * (1.0 - sobe)
+	var lc := 96 * _u
+	draw_texture_rect(ms.icone("carimbo_ouro"), Rect2(p.x - lc * 0.5, p.y - lc * 0.86 - alto, lc, lc), false, Color(1, 1, 1, a))
+
+
+# ---------------------------------------------------------------- mistura (Zaira 19)
+var _ing: Array = []                  # ingredientes na ordem em que aparecem
+var _pos: Array = []                  # o que já foi para o caldeirão
+var _puf := -9.0                      # errou: fumaça
+var _ok_t := -9.0
+
+
+func _poe_ing(k: String) -> void:
+	if _ok_t > 0.0 or k in _pos:
+		return
+	var ordem: Array = ms._m(id).alvo.ordem
+	_pos.append(k)
+	var au := GameAudio.current
+	if ordem[_pos.size() - 1] != k:
+		_pos.clear()
+		_puf = t
+		if au:
+			au.tone(220.0, 110.0, 0.3, 0.08, "sawtooth")
+	elif _pos.size() == ordem.size():
+		_ok_t = t
+		ms.misturou(id)
+		if au:
+			for i in 4:
+				au._later(i * 0.1, au.tone.bind([523.0, 659.0, 784.0, 1046.0][i], [523.0, 659.0, 784.0, 1046.0][i], 0.16, 0.05, "triangle"))
+	elif au:
+		au.tone(440.0 + 110.0 * _pos.size(), 660.0 + 110.0 * _pos.size(), 0.1, 0.04, "sine")
+
+
+func _mistura() -> void:
+	var m: Dictionary = ms._m(id)
+	if _ing.is_empty():
+		_ing = (m.alvo.ordem as Array).duplicate()
+		seed(hash(id))
+		_ing.shuffle()
+		randomize()
+	var w := minf(size.x * 0.86, 760 * _u)
+	var h := minf(size.y * 0.9, 380 * _u)
+	var r := Rect2((size.x - w) * 0.5, (size.y - h) * 0.5, w, h)
+	_caixa(r, Color(0.10, 0.075, 0.055, 0.97), Color("#8a6a3e"), 18)
+	var x := r.position.x + 22 * _u
+	_esc(m.t, Vector2(x, r.position.y + 30 * _u), 21, AMBAR)
+	_par(m.meio, Rect2(x, r.position.y + 44 * _u, w - 44 * _u, 0), 14, Color(TINTA, 0.85))
+	var c := Vector2(r.get_center().x, r.position.y + h * 0.50)       # o caldeirão, que borbulha
+	var bolha := 0.5 + 0.5 * sin(t * 5.0)
+	var cor := Color(0.62, 0.35, 0.95, 0.35) if _ok_t < 0.0 else Color(1.0, 0.8, 0.3, 0.45)
+	draw_circle(c + Vector2(0, -8 * _u), 52 * _u + 4 * _u * bolha, cor, true, -1.0, true)
+	_ic("caldeirao", c, 96 * _u)
+	if t - _puf < 0.9:                                   # puf! fumaça cinza
+		var k := (t - _puf) / 0.9
+		for i in 6:
+			var g := i * TAU / 6.0
+			draw_circle(c + Vector2(cos(g) * 40 * _u * k, -30 * _u - 50 * _u * k + sin(g) * 18 * _u), (18 + 16 * k) * _u, Color(0.6, 0.6, 0.62, 0.6 * (1.0 - k)), true, -1.0, true)
+		_meio("Puf! Ordem errada.", c + Vector2(0, -70 * _u), 16, Color("#e8ddc8"))
+	for i in _pos.size():                                  # o que já entrou, em fila acima do caldeirão
+		_ic(_pos[i], c + Vector2((i - (_pos.size() - 1) * 0.5) * 34 * _u, -62 * _u), 30 * _u)
+	var l := 64 * _u
+	var passo := l + 14 * _u                               # cada ingrediente tem espaço para o nome embaixo
+	for k in _ing:
+		passo = maxf(passo, _larg(str(ms.d.itens.get(k, "")), 10.5) + 14 * _u)
+	var y := r.end.y - l - 62 * _u
+	var x0 := r.get_center().x - ((_ing.size() - 1) * passo) * 0.5 - l * 0.5
+	for i in _ing.size():
+		var b := Rect2(x0 + i * passo, y, l, l)
+		var usado: bool = _ing[i] in _pos
+		_caixa(b, Color(0, 0, 0, 0.3), Color(0.79, 0.60, 0.24, 0.25 if usado else 0.7), 10, 1)
+		_ic(_ing[i], b.get_center(), l * 0.78, Color(1, 1, 1, 0.3 if usado else 1.0))
+		_meio(str(ms.d.itens.get(_ing[i], "")), Vector2(b.get_center().x, b.end.y + 14 * _u), 10.5, Color(TINTA, 0.7))
+		if not usado and _ok_t < 0.0:
+			_hit.append([b, "ing:" + str(_ing[i])])
+	if _ok_t > 0.0:
+		_meio("Deu certo! Volte a falar com a Zaira.", Vector2(r.get_center().x, r.end.y - 22 * _u), 15, Color("#a9e08a"))
+	_botao(Rect2(r.end.x - 138 * _u, r.position.y + 12 * _u, 120 * _u, 34 * _u), "Fechar", "fecha")
 
 
 # ---------------------------------------------------------------- diário

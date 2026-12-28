@@ -638,3 +638,11 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Pirarucu (`lenda`: só aparece com a missão pedindo), peso 12. Ícones `besouro` e `chefecristal` copiados de `ui/inv`.
 - `cidadao.gd: CAVERNAS`: boatos das cavernas do Bosque e do reino dos anões, mais das patentes altas (General, Coronel, Major, Capitão), somados às falas da tropa.
 - Teste: `JOGO=missaotest5` (SO=noite).
+
+
+## 1.3.0 (28/12, aprovada): as 20 missões da Zaira e o selo do carimbo
+- `data/missoes.json: quem.zaira` (porta 5160,7598; rostos em `assets/retratos/zaira_*`). 100 missões no jogo.
+- Campos novos: `bebe` no alvo (ao aceitar, `Pocoes.current.vigor`), `tempo` também em `acha` e `traz`, `traz` com `h` (o material só cai na hora) e com `semgolpe` (levou golpe, o que levava estoura), `leva` para o `jupiter` (`ms.fala_jupiter()`, chamado no `hud.gd` antes da conversa), tipo `mistura` (ordem dos ingredientes; `missoes_ui.gd: _mistura`, abre ao falar com a dona; errou, puf e recomeça).
+- Presente `receita`: poções de vida e mana curam x1,3 (`pocoes.gd`).
+- **Selo**: na entrega, o Carimbo de Ouro desce e bate no cartão (`missoes_ui.gd: _carimba`, `BATE` 0,62 s), fica a marca de tinta (`marca_selo`) ou, na 20ª, o selo dourado (`selo_ouro`).
+- Teste: `JOGO=missaotest6` (SO=noite). `missaotest4._vai_bosque` chama `torre.sincroniza()`.

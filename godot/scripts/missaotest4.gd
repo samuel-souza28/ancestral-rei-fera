@@ -8,6 +8,7 @@ func _vai_bosque(p: Vector2) -> void:
 		it.vai("", p, 0)
 		await _dorme(2.5)
 	jin.global_position = p
+	m.torre.sincroniza()
 	await _dorme(1.0)
 
 

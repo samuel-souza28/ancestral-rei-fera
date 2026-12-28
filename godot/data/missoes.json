@@ -37,7 +37,11 @@
   "caneca": "Caneca do Seu Bento",
   "flores_secas": "Flores secas",
   "pedido": "Pedido da Brena",
-  "carta_iris": "Carta da Íris"
+  "carta_iris": "Carta da Íris",
+  "frasco": "Frasco com água do poço",
+  "pedido_avental": "Pedido de avental",
+  "pagina": "Página do livro do mestre",
+  "pocao_zaira": "Poção de corrida"
  },
  "cai": {
   "slime1": "gel",
@@ -1692,6 +1696,410 @@
     "Rosa: Quando o canteiro florir inteiro, a primeira flor é sua.",
     "Rosa: A praça voltou a ter vida. E foi você."
    ]
+  },
+  "zaira": {
+   "nome": "Zaira",
+   "onde": "Loja de Alquimia",
+   "porta": [
+    5160,
+    7598
+   ],
+   "g": "f",
+   "af": [
+    "Zaira: Você é o único que não foge quando o caldeirão borbulha.",
+    "Zaira: Guardei um frasco só para você. Não, não pode abrir.",
+    "Zaira: Segredo de raposa: eu sempre erro a primeira vez de propósito.",
+    "Zaira: Se um dia eu explodir a loja, quero você por perto. Para ajudar, não para rir.",
+    "Zaira: Você é a melhor cobaia que eu já tive. Quer dizer, o melhor amigo."
+   ],
+   "m": [
+    {
+     "t": "Não encoste no frasco",
+     "ic": "gel",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "gel": 3
+      },
+      "o": "Trazer 3 Gotas de Gel"
+     },
+     "pede": "Psiu! Não encoste nesse frasco. Nem nesse. Eu estou tentando uma poção que nunca deu certo, e preciso de gel de slime. Três gotas.",
+     "meio": "Os Slimes verdes andam pelo Bosque o dia todo. A gota cai quando eles estouram.",
+     "fim": "Gel fresquinho! Agora dá um passo para trás... Hum, não explodiu. Ainda.",
+     "moedas": 30,
+     "xp": 0.14
+    },
+    {
+     "t": "Água do poço",
+     "ic": "frasco",
+     "alvo": {
+      "tipo": "acha",
+      "item": "frasco",
+      "lugar": [
+       93012,
+       6810
+      ],
+      "raio": 110,
+      "solta": "Frasco cheio!",
+      "o": "Encher um frasco no poço do oeste"
+     },
+     "pede": "Poção boa começa com água boa. O poço da praça do oeste tem a água mais limpa do reino. Encha este frasco lá.",
+     "meio": "O poço do oeste fica na praça, do lado esquerdo da cidade.",
+     "fim": "Clarinha! Dá para ver o meu reflexo. E ele está assustado, como sempre.",
+     "moedas": 30,
+     "xp": 0.14
+    },
+    {
+     "t": "Fervura",
+     "ic": "brasa",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "brasa": 2
+      },
+      "tempo": 420,
+      "o": "Trazer 2 Brasas Vivas em 7 minutos, ainda acesas"
+     },
+     "pede": "Preciso de duas Brasas Vivas, ainda acesas! Elas apagam em sete minutos. Corra, mas sem tropeçar no meu tapete.",
+     "meio": "Os Slimes de Brasa saem no fim da tarde. Pegue e volte direto!",
+     "fim": "Ainda quentes! Ai, ai, ai, queimei o dedo. Vale a pena.",
+     "moedas": 45,
+     "xp": 0.18
+    },
+    {
+     "t": "Primeira explosão",
+     "ic": "avental",
+     "alvo": {
+      "tipo": "leva",
+      "item": "pedido_avental",
+      "para": [
+       "fausto"
+      ],
+      "o": "Pedir ao Fausto um avental novo"
+     },
+     "pede": "BUM! ...Bom, explodiu. Meu avental virou peneira. Leve este pedido ao Fausto, o alfaiate. Ele já sabe o meu tamanho.",
+     "meio": "A alfaiataria do Fausto fica na rua das lojas.",
+     "fim": "Avental novo! Este aqui é à prova de fogo? Não? Então vamos torcer.",
+     "moedas": 40,
+     "xp": 0.17,
+     "premio": {
+      "pvida": 1
+     }
+    },
+    {
+     "t": "Cogumelo que morde",
+     "ic": "presa",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "presa": 3
+      },
+      "o": "Trazer 3 Presas de Fungo"
+     },
+     "pede": "Presa de Fungo Bocarra dá força para a poção. Três. E cuidado: o fungo morde mesmo, eu tenho a cicatriz.",
+     "meio": "Os Fungos Bocarra saem de noite. Eles abrem a boca antes de atacar.",
+     "fim": "Três presas! Afiadas como agulha. Vou guardar longe do meu nariz.",
+     "moedas": 55,
+     "xp": 0.2
+    },
+    {
+     "t": "Pó de asa",
+     "ic": "poteborboleta",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "butterfly"
+      ],
+      "n": 3,
+      "o": "Pegar 3 borboletas e soltar depois"
+     },
+     "pede": "Preciso de um pouquinho do pó das asas de borboleta. Pegue três, eu tiro só um tiquinho e você solta. Prometo!",
+     "meio": "Andando devagar, elas deixam chegar perto.",
+     "fim": "Pronto, soltei todas. Olha como brilha esse pó! Vai dar cor à poção.",
+     "moedas": 50,
+     "xp": 0.19
+    },
+    {
+     "t": "Cheiro de âmbar",
+     "ic": "seiva",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "seiva": 4
+      },
+      "o": "Trazer 4 Seivas de Âmbar"
+     },
+     "pede": "A poção precisa cheirar a Bosque. Seiva de Âmbar, quatro. Os Slimes de Âmbar são feitos disso, sabia?",
+     "meio": "Os Slimes de Âmbar brilham laranja. Eles deixam a seiva quando caem.",
+     "fim": "Que cheiro! Igual ao Bosque depois da chuva. Estou quase lá.",
+     "moedas": 65,
+     "xp": 0.23
+    },
+    {
+     "t": "Cobaia educada",
+     "ic": "pocao_zaira",
+     "alvo": {
+      "tipo": "acha",
+      "item": "pocao_zaira",
+      "lugar": [
+       97980,
+       11330
+      ],
+      "raio": 150,
+      "tempo": 120,
+      "bebe": "pvigor",
+      "solta": "Cheguei! E não explodi!",
+      "o": "Beber a poção e chegar ao portão do Reino em 2 minutos"
+     },
+     "pede": "Preciso de uma cobaia. Quer dizer, de um voluntário educado. Beba esta poção e corra até o portão do Reino em dois minutos. Se não explodir, deu certo!",
+     "meio": "Corra até o portão principal, onde ficam os soldados Guto e Dante. O efeito passa rápido!",
+     "fim": "Você chegou inteiro! Nenhuma fumaça, nenhuma orelha a mais. Capítulo fechado!",
+     "moedas": 80,
+     "xp": 0.26,
+     "premio": {
+      "pvigor": 1,
+      "pvida": 1
+     }
+    },
+    {
+     "t": "Luz engarrafada",
+     "ic": "potevagalume",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "firefly"
+      ],
+      "n": 6,
+      "o": "Pegar 6 vaga-lumes no pote"
+     },
+     "pede": "De noite a minha loja fica escura e eu derrubo tudo. Seis vaga-lumes num pote viram uma lâmpada. Pode pegar?",
+     "meio": "Vaga-lume só aparece de noite. Ande devagar com a rede.",
+     "fim": "Que luz linda! Agora eu vejo onde estão os frascos. E onde não estão.",
+     "moedas": 65,
+     "xp": 0.23
+    },
+    {
+     "t": "Nuvem perigosa",
+     "ic": "bolsa",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "bolsa": 3
+      },
+      "semgolpe": true,
+      "o": "Trazer 3 Bolsas de Esporos sem levar golpe"
+     },
+     "pede": "Bolsa de Esporos estoura com qualquer pancada. Traga três sem levar um golpe, senão elas estouram na sua mochila. E aí, boa sorte com o cheiro.",
+     "meio": "Se levar um golpe, as bolsas estouram e você começa de novo. Lute de longe.",
+     "fim": "Inteirinhas! Nenhum espirro. Você é mais cuidadoso que eu.",
+     "moedas": 80,
+     "xp": 0.26
+    },
+    {
+     "t": "O livro do mestre",
+     "ic": "pagina",
+     "alvo": {
+      "tipo": "leva",
+      "item": "pagina",
+      "para": [
+       "jupiter"
+      ],
+      "diz": "Júpiter: Uma página do meu livro de alquimia? A Zaira ainda tenta aquela poção... Leve. E diga a ela para mexer no sentido do relógio.",
+      "o": "Buscar uma página do livro do Júpiter, na Torre"
+     },
+     "pede": "O mestre Júpiter tem um livro de alquimia antigo. Preciso de uma página só, a da poção que nunca dá certo. Pede para ele? Ele me acha muito barulhenta.",
+     "meio": "O Júpiter fica na Torre, no laboratório ou na colina do jardim.",
+     "fim": "A página! 'Mexer no sentido do relógio'... Eu mexia ao contrário esse tempo todo!",
+     "moedas": 75,
+     "xp": 0.25
+    },
+    {
+     "t": "Osso não é tempero",
+     "ic": "ossinho",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "ossinho": 4
+      },
+      "o": "Trazer 4 Ossinhos Azuis"
+     },
+     "pede": "Não, osso não é tempero. É para engrossar a poção. Quatro Ossinhos Azuis dos Slimes Caveira.",
+     "meio": "Os Slimes Caveira são azulados. Eles deixam um ossinho quando caem.",
+     "fim": "Quatro ossinhos! A poção ficou grossa como mingau. Capítulo fechado!",
+     "moedas": 100,
+     "xp": 0.3,
+     "premio": {
+      "pmana": 1,
+      "pvida": 1
+     }
+    },
+    {
+     "t": "Lua cheia de sombras",
+     "ic": "esporo",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "esporo": 3
+      },
+      "h": [
+       19,
+       5
+      ],
+      "o": "Trazer 3 Esporos Sombrios, de noite"
+     },
+     "pede": "Esporo Sombrio só serve se for colhido de noite. De dia ele vira pó. Três, depois das sete da noite.",
+     "meio": "Os Fungos da Morte deixam o esporo. De dia, nem adianta.",
+     "fim": "Ainda escuros! A poção ficou com cor de céu sem lua.",
+     "moedas": 100,
+     "xp": 0.3
+    },
+    {
+     "t": "Frio de verdade",
+     "ic": "lasca",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "lasca": 3
+      },
+      "o": "Trazer 3 Lascas de Cristal da Catarata"
+     },
+     "pede": "A poção esquenta demais e transborda. Preciso de gelo que não derrete: Lascas de Cristal, da Catarata. Três.",
+     "meio": "Os Slimes de Cristal moram na Catarata. Leve fogo.",
+     "fim": "Geladinhas! A poção parou de borbulhar. Por enquanto.",
+     "moedas": 105,
+     "xp": 0.31
+    },
+    {
+     "t": "O ladrão de frascos",
+     "ic": "rastro_gotas",
+     "alvo": {
+      "tipo": "caca",
+      "fera": "fungosporeshaman",
+      "forca": 3.0,
+      "tam": 1.4,
+      "rastro": "rastro_gotas",
+      "dicas": [
+       "Gotas coloridas no chão... são das minhas poções!",
+       "Mais gotas. Ele bebeu um pouco no caminho.",
+       "Um frasco quebrado. Ele está aqui perto!"
+      ],
+      "achou": "Um Xamã dos Esporos marcado! Ele roubou os frascos.",
+      "o": "Seguir as gotas coloridas até o Xamã marcado"
+     },
+     "pede": "Alguém roubou três frascos da minha prateleira e deixou um rastro de gotas coloridas até o Bosque. Siga e pegue o ladrão!",
+     "meio": "As gotas brilham no chão do Bosque. Vá de uma em uma.",
+     "fim": "Um Xamã dos Esporos! Ele queria a minha poção para virar um fungo gigante. Ainda bem que você chegou.",
+     "moedas": 115,
+     "xp": 0.33
+    },
+    {
+     "t": "Peixe que cura",
+     "ic": "peixecristal",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "peixecristal"
+      ],
+      "n": 1,
+      "o": "Pescar 1 peixe-cristal na Catarata"
+     },
+     "pede": "Dizem que a escama do peixe-cristal cura qualquer coisa. Ele mora no lago da Catarata e é raro. Pesque um para mim?",
+     "meio": "No lago da Catarata de Cristal. Ele é raro: tenha paciência.",
+     "fim": "Olha essa escama! Brilha como a Catarata. Capítulo fechado, e isto é seu.",
+     "moedas": 125,
+     "xp": 0.35,
+     "premio": {
+      "pvida": 2,
+      "pmana": 1
+     }
+    },
+    {
+     "t": "Véu sobre véu",
+     "ic": "veu",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "veu": 2
+      },
+      "o": "Trazer 2 Véus Fantasma"
+     },
+     "pede": "A poção precisa ficar leve, quase invisível. Véu Fantasma, dois. Os Fungos Fantasma somem e aparecem, então olhe bem.",
+     "meio": "Os Fungos Fantasma andam de noite e ficam meio transparentes.",
+     "fim": "Que leveza! A poção quase flutuou para fora do caldeirão.",
+     "moedas": 120,
+     "xp": 0.34
+    },
+    {
+     "t": "Sussurro do xamã",
+     "ic": "amuletoxama",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "amuletoxama": 1
+      },
+      "o": "Trazer 1 Amuleto do Xamã"
+     },
+     "pede": "O último ingrediente é o Amuleto do Xamã dos Esporos. Dizem que ele sussurra. Eu quero ouvir o que ele diz.",
+     "meio": "Os Xamãs dos Esporos são raros. Eles chamam outros fungos para ajudar.",
+     "fim": "Ele sussurra mesmo! Diz... 'menos sal'. Hum. Faz sentido.",
+     "moedas": 130,
+     "xp": 0.36
+    },
+    {
+     "t": "A mistura certa",
+     "ic": "caldeirao",
+     "alvo": {
+      "tipo": "mistura",
+      "ordem": [
+       "lasca",
+       "brasa",
+       "seiva",
+       "veu",
+       "amuletoxama"
+      ],
+      "o": "Pôr os cinco ingredientes no caldeirão, na ordem certa"
+     },
+     "pede": "Tenho tudo! Agora é a ordem. Lembre o que o Júpiter disse: primeiro o que é frio, depois o que queima, depois o que cola, depois o que flutua, e por último o que sussurra.",
+     "meio": "Frio, queima, cola, flutua, sussurra. Errou a ordem? Puf! Começa de novo.",
+     "fim": "Mudou de cor sem explodir! Roxo, depois dourado... É ela! A poção que nunca deu certo!",
+     "moedas": 130,
+     "xp": 0.36
+    },
+    {
+     "t": "Desta vez não explodiu",
+     "ic": "pocao_zaira",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "fungomawcap",
+       "fungobloodstalker",
+       "fungodeathcap",
+       "fungolanterncap",
+       "fungoironcap",
+       "fungoblightbloat",
+       "fungothorncap",
+       "fungoghostcap",
+       "fungosporeshaman"
+      ],
+      "n": 10,
+      "o": "Provar a poção contra 10 fungos"
+     },
+     "pede": "A poção está pronta. Só falta provar que funciona. Use contra dez fungos do Bosque. Se eles sumirem e você não, deu certo!",
+     "meio": "Qualquer fungo serve. Dez deles.",
+     "fim": "Dez fungos e nenhuma explosão! Pela primeira vez na vida! Tome, a minha receita. Ninguém mais no mundo tem uma.",
+     "moedas": 170,
+     "xp": 0.48,
+     "premio": {
+      "pvida": 2,
+      "pmana": 2
+     },
+     "presente": {
+      "k": "receita",
+      "nome": "Receita da Zaira",
+      "efeito": "Com ela, as poções de vida e de mana curam mais."
+     }
+    }
+   ]
   }
  },
  "recado": {
@@ -1703,7 +2111,9 @@
   "augusto": "General Augusto: Hum. Rebite firme, encaixe justo. Diga à Brena que serve. E endireite essa coluna, rapaz.",
   "helena": "Duquesa Helena: Três vasos e nenhuma rachadura. Aceitável. Diga à Rosa que a tulipa vai à esquerda.",
   "magno": "Magno: O Bento falou a verdade? O peixe era DESTE tamanho? ...Está bem. A próxima rodada é por minha conta.",
-  "marta": "Dona Marta: Flores secas da Rosa! Vai dar um chá daqueles. Senta aí, menino, que eu passo um para você também."
+  "marta": "Dona Marta: Flores secas da Rosa! Vai dar um chá daqueles. Senta aí, menino, que eu passo um para você também.",
+  "fausto": "Fausto: Outro avental para a Zaira? É o quarto do mês! Tome, e diga a ela para ficar longe do fogo.",
+  "jupiter": "Júpiter: Uma página do meu livro de alquimia? A Zaira ainda tenta a poção que nunca dá certo... Leve. E diga a ela para mexer no sentido do relógio."
  },
  "alvo": {
   "dalia": [
@@ -1787,6 +2197,7 @@
   "vasos": "cesta",
   "peca": "placadourada",
   "pedido": "lista",
-  "carta_iris": "carimbo_ambar"
+  "carta_iris": "carimbo_ambar",
+  "pedido_avental": "avental"
  }
 }
