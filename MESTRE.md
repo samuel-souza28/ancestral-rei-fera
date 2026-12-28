@@ -1,6 +1,6 @@
 # MD MESTRE: Ancestral: Rei Fera (para o Claude Duet continuar)
 
-Escrito em 27/12/2026, na versão **1.2.1**; atualizado em 28/12/2026, na **1.2.6**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
+Escrito em 27/12/2026, na versão **1.2.1**; atualizado em 28/12/2026, na **1.2.7**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
 
 ## 1. Quem é o Samuel e como trabalhar com ele
 - Criador do jogo e do livro (Wattpad). Fala português do Brasil. **Usa só o celular**: testa no aparelho e manda prints e vídeos. Nunca peça terminal, computador ou edição de arquivo.
@@ -110,21 +110,22 @@ Capítulos de 4; o seguinte abre com 3 prontas; até 3 missões ao mesmo tempo. 
 - 1.2.2: gato da Major (missão 10 da Íris), Carimbo de Ouro (arte), músicas novas do menu (The Noble Dawn A/B).
 - 1.2.3 e 1.2.4: Major Ivana como mulher, no estilo dos NPCs (andar e parada novos; o ataque ainda é o antigo, ele vai mandar outro vídeo).
 - 1.2.5: desempenho (câmera sem tremedeira, mapa-múndi montado na tela de carregamento, menos memória) e duas músicas na taverna.
-- 1.2.6: mais duas músicas na taverna (quatro no total). Detalhes de todas em `godot/CONTINUAR.md`.
+- 1.2.6: mais duas músicas na taverna (quatro no total).
+- 1.2.7 (aprovada: "Ficou ótimo! Pode gerar!", 28/12): jukebox no Bar do Magno, escolhe qualquer música do jogo. Detalhes de todas em `godot/CONTINUAR.md`.
 - Desempenho medido só no computador (ele disse que travava "o tempo todo, principalmente no Reino"; depois da 1.2.5: "Ficou ótimo!").
 
 ## 9. O que falta, em ordem
 1. Feito: missões 9 a 12 dos quatro e o gato da Major (1.2.2). A 12ª da Íris (Carimbo de Ouro, caça) espera a mecânica de caça.
-   - Pedidos abertos em 28/12: jukebox medieval no bar e notinhas mágicas que dançam (pedido ao Gemini enviado, fundo magenta; as notinhas se animam no código). Ataque novo da Ivana (vídeo dele).
+   - Feito na 1.2.7: jukebox no bar. Aberto: ataque novo da Ivana (vídeo dele).
 2. **Missões 13 a 20** da Íris, Brena, Rosa e Seu Bento (`docs/MISSOES-100.md`). Já prontas para usar: ícones de drops, 20 peixes e objetos em `assets/missoes/`.
    - Diferenças do que está no jogo: a 7ª da Íris é "Mapa rabiscado". "O gato da Major" ficou para depois porque falta a arte do gato.
    - Já existe: pesca com chuva e em faixa de horário (`h`, `chuva`), `semcorrer`, `portal`, `difs`, `falta` (esconde missão sem arte ou mecânica).
    - Falta: pesca na Catarata; "sem levar golpe"; contar por dia; presentes únicos (vara do Bento, rede de seda, peça da Brena, insígnia).
-   - Ícones das missões 13 a 20 e da Zaira: a folha de 20 que faltava chegou em 28/12 e foi recortada (`tools/arte_missoes.py`, entrada `novos`), ainda fora do GitHub até ele aprovar. Lista e uso de cada um em `godot/CONTINUAR.md` (1.2.6). Chefes usam ícones que já existem: Besouro = `it_ombreiraambar`, Cristalizador = `it_nucleocristal`.
+   - Ícones das missões 13 a 20 e da Zaira: a folha de 20 que faltava chegou em 28/12 e foi recortada (`tools/arte_missoes.py`, entrada `novos`), salvos com a 1.2.7. Lista e uso de cada um em `godot/CONTINUAR.md` (1.2.6). Chefes usam ícones que já existem: Besouro = `it_ombreiraambar`, Cristalizador = `it_nucleocristal`.
 3. **Zaira**, as 20 missões (já escritas no mesmo arquivo).
 4. **Pesca na Catarata de Cristal**: truta e peixe-cristal (hoje `captura.gd: _ve_agua` só olha o rio do Bosque). Pirarucu lendário e garrafa com carta.
 5. **Caça**: seguir pegadas, galhos quebrados e pelos até uma fera marcada, mais forte. Falta a arte das pegadas. É a única mecânica pedida que ainda não existe.
-6. **Missões dos outros personagens**: 20 para cada um dos 37 adultos (740 no total; 100 escritas, 32 no jogo). Escrever por grupos e mostrar antes. A lista de nomes e profissões está nas falas de `scripts/cidadao.gd`, `dono_loja.gd` e `dono_oficina.gd`.
+6. **Missões dos outros personagens**: as dos soldados ficam para depois (28/12): ele vai fazer um mapa/bioma das cavernas, com muitas missões, chefes difíceis e masmorras. 20 para cada um dos 37 adultos (740 no total; 100 escritas, 32 no jogo). Escrever por grupos e mostrar antes. A lista de nomes e profissões está nas falas de `scripts/cidadao.gd`, `dono_loja.gd` e `dono_oficina.gd`.
 7. Canteiro da praça que muda conforme o Jin ajuda a Rosa.
 8. Libélulas no Reino (ele pediu para esperar) e rio com ponte.
 

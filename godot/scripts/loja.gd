@@ -39,6 +39,11 @@ var _mob := {}                                  # peças, prateleiras, parede e 
 var _todas := {}
 var _forno: Sprite2D
 var _velas: Array = []
+const Juke := preload("res://scripts/jukebox.gd")
+const JUKE_EM := Vector2(706, 60)               # no salão do bar: na parede do fundo, ao lado dos barris, no lugar do barril sozinho (m5)
+var juke: Node2D = null
+const BARRIS_X := 545.0
+var _juke_pc := {}
 
 
 func monta() -> void:
@@ -82,6 +87,7 @@ func liga(sim: bool) -> void:
 	dono = null
 	_forno = null
 	_velas.clear()
+	juke = null
 	it._pecas.loja.clear()
 	fregueses.clear()
 	if not sim:
@@ -162,6 +168,7 @@ func liga(sim: bool) -> void:
 	_mobilia(raiz)
 	if nome == "guilda_bar_frente":
 		_enche_o_bar()
+		_poe_juke()
 	for l in s.luzes:
 		_lampiao(em(l[0], l[1]))
 	if not s.lareira.is_empty():
@@ -188,6 +195,30 @@ func _enche_o_bar() -> void:
 		fregueses[q] = g
 		var fl: Array = Rotina.COPO[q][1 if fora_de_hora() else 0]
 		it._pecas.loja.append({"pos": g.position, "rx": 13.0, "ry": 6.0, "fala": fl[0], "falas": fl, "nome": q, "e": 1.0, "solta": true})
+
+
+func _chao() -> Array:                            # no bar, o barril sozinho dá lugar à jukebox
+	if MOB.get(nome, "") == "bar":
+		var l := []
+		for q in _mob.chao:
+			if q[0] == "m5":
+				continue
+			if q[0] == "m4":                          # os três barris chegam perto da prateleira, sem encostar (pedido de 28/12)
+				q = [q[0], BARRIS_X, q[2]]
+			l.append(q)
+		return l
+	return _mob.chao
+
+
+func _poe_juke() -> void:
+	juke = Juke.new()
+	juke.monta(it.torre._floco)
+	juke.position = em(JUKE_EM.x, JUKE_EM.y)
+	it.ysort.add_child(juke)
+	_nos.append(juke)
+	juke.tocando = GameAudio.current == null or GameAudio.current.juke != "desligada"
+	_juke_pc = {"pos": juke.position + Vector2(0, -10), "rx": 30.0, "ry": 14.0, "fala": "", "falas": ["A jukebox do Magno."], "nome": "jukebox", "e": 1.0, "solta": true}
+	it._pecas.loja.append(_juke_pc)
 
 
 func _vidro(j: Array) -> PackedVector2Array:
@@ -297,6 +328,8 @@ func _mobilia(raiz: Node2D) -> void:
 			n.draw_texture_rect(flo, Rect2(c + Vector2(-w * 0.56, -5), Vector2(w * 1.12, 11)), false, Color(0.05, 0.02, 0.01, 0.55))
 			_risca(n, tx, pc[q[0]], c, 0.5 * float(q[3]), Color(0.93, 0.91, 0.89))
 		for q in _mob.parede:                    # aqui o y é o topo da peça
+			if MOB[nome] == "bar" and q[0] == "m6":   # o alvo de dardos saiu: a corneta da jukebox fica na frente dele
+				continue
 			var p: Array = pc[q[0]]
 			var c := em(q[1], q[2]) - o + Vector2(0, float(p[5]) * 0.5)
 			_risca(n, tx, p, c + Vector2(4, 5), 0.5, Color(0.03, 0.02, 0.02, 0.30))
@@ -318,7 +351,7 @@ func _mobilia(raiz: Node2D) -> void:
 				_risca(b, tx, pc[q[0]], c, 0.5 * float(q[3]), Color.WHITE))
 		it.ysort.add_child(b)
 		_nos.append(b)
-	for q in _mob.chao:
+	for q in _chao():
 		var p: Array = pc[q[0]]
 		var m := Node2D.new()
 		m.position = em(q[1], q[2])
@@ -397,10 +430,12 @@ func barra(p: Vector2) -> bool:
 	for b in s.balcao:
 		if q.x > float(b[0]) - 14.0 and q.x < float(b[0]) + float(b[2]) + 14.0 and q.y > float(b[1]) - 34.0 and q.y < float(b[1]) + 9.0:
 			return true
+	if juke and absf(p.x - juke.position.x) < 40.0 and p.y > juke.position.y - 22.0 and p.y < juke.position.y + 8.0:
+		return true
 	for g in fregueses.values():
 		if ((p - g.position) / Vector2(22, 13)).length_squared() < 1.0 and (p - g.position).length() <= (it.player.global_position - g.position).length():
 			return true
-	for m in _mob.chao:
+	for m in _chao():
 		var a: Array = _mob.pecas[m[0]]
 		var mx: float = p.x - em(m[1], 0).x
 		if mx > -float(a[4]) * 0.5 - 9.0 and mx < (float(a[2]) - float(a[4])) * 0.5 + 9.0 and q.y > float(m[2]) - 24.0 and q.y < float(m[2]) + 9.0:
@@ -455,6 +490,9 @@ func update(p: Vector2, livre: bool, dt: float) -> void:
 					pc.fala = pc.falas[0]
 	for q in fregueses:
 		fregueses[q].anda(dt, p)
+	if juke:
+		juke.tocando = GameAudio.current == null or GameAudio.current.juke != "desligada"
+		juke.passo(dt)
 	for v in _vidros:
 		v.color.a = 0.80 * n
 	if _fogo:
@@ -471,6 +509,8 @@ func update(p: Vector2, livre: bool, dt: float) -> void:
 			f.append([em(910, 80), 400.0 + 9.0 * sin(t * 8.3) + 6.0 * sin(t * 13.1), 0.88 * smoothstep(0.02, 0.5, n)])
 		if _forno:
 			f.append([_forno.global_position + Vector2(30, 60), 260.0 + 7.0 * sin(t * 8.3), 0.80 * smoothstep(0.02, 0.5, n)])
+		if juke and juke.tocando:                     # a jukebox acesa clareia em volta
+			f.append([juke.position + Vector2(-8, -70), 210.0 + 10.0 * sin(t * 4.0), 0.62 * smoothstep(0.02, 0.5, n)])
 		if nome == "guilda_bar_frente":
 			for i in _velas.size():
 				f.append([_velas[i] + Vector2(0, 26), 215.0 + 5.0 * sin(t * 6.3 + i * 1.9), 0.74 * smoothstep(0.02, 0.5, n)])

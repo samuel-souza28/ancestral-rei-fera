@@ -29,6 +29,14 @@ var _tracks := {}                # nome -> {p: AudioStreamPlayer, v, fade_from, 
 var _seq = null                  # {keys, i, stopped, timer, cur, playing, gap}
 var _mood := "forest"
 var _tav_i := 0
+# jukebox do Bar do Magno (1.2.7): "" = a lista do bar; uma faixa (ex. "reinoA") = escolhida; "aleatorio"; "desligada"
+var juke := ""
+const JUKE := [["journeyA", "journeyB", "The Noble Dawn", "Menu"], ["autumnA", "autumnB", "Autumn Woodland", "Bosque de dia"],
+	["nightA", "nightB", "Night Forest Serenity", "Bosque à noite"], ["rainA", "rainB", "Amber Rainforest", "Bosque na chuva"],
+	["combatA", "combatB", "Amber Woodfront", "Luta"], ["torreA", "torreB", "Luminous Exploration", "Pico da Torre"],
+	["catarataA", "catarataB", "Crystal Falls", "Catarata de Cristal"], ["reinoA", "reinoB", "The Noble Town", "Reino Nobre"],
+	["reinoNoiteA", "reinoNoiteB", "Moonlit Medieval Lullaby", "Reino à noite"], ["tavernaA", "tavernaB", "A Toast to the Road", "Bar do Magno"],
+	["tavernaC", "tavernaD", "The Inn's Best Dance", "Bar do Magno"], ["tavernaB", "tavernaA", "The Last Round Before Dawn", "Bar do Magno"]]
 var fight_check: Callable          # treino com o Lobo (e o Besouro): trilha de combate
 var _mus_night := false
 var _torre_i := 0
@@ -695,6 +703,8 @@ func _frame(dt: float) -> void:
 		var fight: bool = (fight_check.is_valid() and bool(fight_check.call())) or (Dragao.current != null and Dragao.current.lutando())
 		var mood := "combat" if fight else "taverna" if _na_taverna() else ("reino_noite" if _mus_night else "reino") if dentro in ["reino", "loja"] else ("catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
 		if mood != _mood:
+			if _mood == "taverna":
+				juke = ""
 			_mood = mood
 			if mood == "combat":
 				mus_seq(SND_COMBAT_MUS, 0.0)
@@ -704,6 +714,8 @@ func _frame(dt: float) -> void:
 					l.reverse()
 				_cat_i += 1
 				mus_seq(l, 1.0)
+			elif mood == "taverna" and juke != "":
+				_juke_aplica()
 			elif mood == "taverna":                 # cada visita ao bar começa pela faixa seguinte
 				var l := SND_TAVERNA.duplicate()
 				for k in _tav_i % l.size():
@@ -787,3 +799,45 @@ func _na_taverna() -> bool:
 		return false
 	var lj = main.torre.interior.get("loja")
 	return lj != null and str(lj.nome) == "guilda_bar_frente"
+
+
+# ---------- jukebox do bar ----------
+# toca o que foi escolhido: a faixa e depois o outro take da mesma música, em laço; "aleatorio" sorteia todas
+func juke_escolhe(k: String) -> void:
+	juke = k
+	if _mood == "taverna":
+		_juke_aplica()
+
+
+func juke_tocando() -> String:            # a faixa que está tocando agora ("" = nada)
+	if _seq == null or _seq.stopped or not _seq.playing:
+		return ""
+	return str(_seq.cur)
+
+
+func _juke_aplica() -> void:
+	if juke == "desligada":
+		var old = _seq
+		if old and not old.stopped:
+			old.stopped = true
+			if old.cur != "":
+				var ot: Dictionary = _tracks[old.cur]
+				_fade(ot, 0.0, 0.7, func(): ot.p.stop())
+		return
+	if juke == "aleatorio":
+		var l: Array = []
+		for m in JUKE:
+			if not l.has(m[0]):
+				l.append(m[0])
+			if not l.has(m[1]):
+				l.append(m[1])
+		l.shuffle()
+		mus_seq(l, 1.0)
+		return
+	var par := juke
+	for m in JUKE:
+		if m[0] == juke:
+			par = m[1]
+	if _seq and not _seq.stopped and _seq.cur == juke and _seq.playing:
+		return                                   # já está tocando
+	mus_seq([juke, par] if par != juke else [juke], 1.0)

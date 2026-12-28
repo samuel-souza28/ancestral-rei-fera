@@ -97,6 +97,8 @@ func is_open() -> bool:
 # a árvore das passivas (arvore_ui.gd), em tela cheia por cima da mochila
 var arvore: ArvoreUi
 var loja: LojaUi
+var juke = null                    # a jukebox do Bar do Magno (jukebox_ui.gd)
+const JukeUi := preload("res://scripts/jukebox_ui.gd")
 
 
 # a loja da coruja usa esta mesma tela
@@ -105,6 +107,16 @@ func open_loja() -> void:
 		loja = LojaUi.new(self)
 	loja.abre()
 	mode = "loja"
+	root.visible = true
+	_info_rt.visible = false
+	root.queue_redraw()
+
+
+func open_juke() -> void:
+	if juke == null:
+		juke = JukeUi.new(self)
+	juke.abre()
+	mode = "juke"
 	root.visible = true
 	_info_rt.visible = false
 	root.queue_redraw()
@@ -293,6 +305,8 @@ func _draw_root() -> void:
 		_draw_atr(vs)
 	elif mode == "loja":
 		loja.desenha(vs)
+	elif mode == "juke":
+		juke.desenha(vs)
 
 
 func _panel(r: Rect2, title: String, title_size: float, title_col: Color, title_h: float, spacing: float, bold_title: bool) -> void:
@@ -1240,12 +1254,13 @@ func _input_root(e: InputEvent) -> void:
 		if _press != null:
 			var pr: Dictionary = _press
 			var d := p.distance_to(pr.pos)
-			if mode == "loja" and (pr.id == "grid" or pr.id.begins_with("v_")) and (d > SLOP or pr.moved):
+			var lj = loja if mode == "loja" else (juke if mode == "juke" else null)
+			if lj != null and (pr.id == "grid" or pr.id.begins_with("v_") or pr.id.begins_with("s_")) and (d > SLOP or pr.moved):
 				if not pr.moved:
-					pr.sc = loja.rola
+					pr.sc = lj.rola
 					pr.pos = p
 				pr.moved = true
-				loja.rola = clampf(float(pr.sc) - (p.y - pr.pos.y), 0.0, loja.rola_max)
+				lj.rola = clampf(float(pr.sc) - (p.y - pr.pos.y), 0.0, lj.rola_max)
 			elif pr.id == "grid" and d > SLOP:
 				pr.moved = true
 				pr.i = -1
@@ -1281,6 +1296,8 @@ func _click(id: String, slot: int) -> void:
 		_atr_action(id)
 	elif mode == "loja":
 		loja.clica(id)
+	elif mode == "juke":
+		juke.clica(id)
 
 
 # o Jin do nicho, montado à parte com o mesmo material do jogo (botas, conjunto da mesma cor)

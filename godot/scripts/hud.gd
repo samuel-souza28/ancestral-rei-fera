@@ -415,7 +415,7 @@ func com_quem() -> String:
 	if pl >= 0 and (pc == null or talk.placa_longe(pl) < 62.0):      # encostado na placa, ela vem antes de quem passa
 		return "placa"
 	if pc != null:
-		return "gente"
+		return "jukebox" if str(pc.nome) == "jukebox" else "gente"
 	if main.torre.interior.perto_coruja() and visible and not talk._panels_open():
 		return "coruja"
 	if talk and talk.perto:
@@ -432,6 +432,9 @@ func toca_balao() -> void:
 		"coruja":
 			if ensure_inv():
 				inv.open_loja()
+		"jukebox":
+			if ensure_inv():
+				inv.open_juke()
 		"placa":
 			talk.le_placa()
 		"missao":
@@ -448,7 +451,7 @@ func _ve_conversa() -> void:
 		return
 	var cq := com_quem()
 	var tem := cq != ""
-	icone_acao = main.captura.icone() if cq == "captura" else ""
+	icone_acao = main.captura.icone() if cq == "captura" else ("musica" if cq == "jukebox" else "")
 	_troca_balao(conversa or tem)
 	if not balao:
 		return
