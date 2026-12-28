@@ -44,6 +44,21 @@ const TROPA_NOITE := {
 	"cavalo": ["Sir Lourenço: De noite as ferraduras fazem mais barulho. Peço desculpas por ele."],
 	"tadeu": ["Cabo Tadeu: Contei as estrelas. Perdi a conta. Vou recomeçar."], "guto": ["Soldado Guto: Frio, não é? Por dentro desta lata é pior."],
 	"dante": ["Soldado Dante: Se o Guto dormir em pé, eu vou contar para todo mundo."], "vito": ["Recruta Vito: Não estou com medo do escuro. O elmo é que treme sozinho."]}
+# boatos das cavernas do Bosque de Âmbar (1.2.9): mais das patentes altas, que sabem mais e falam com mais peso
+const CAVERNAS := {
+	"augusto": ["General Augusto: Há cavernas debaixo do Bosque de Âmbar que nem o meu mapa mostra. E eu tenho todos os mapas.",
+		"General Augusto: Dizem que no fundo das cavernas existe um reino de anões, que nunca foi encontrado. Mandei três patrulhas. Voltaram duas.",
+		"General Augusto: Se um dia achar a entrada das cavernas, fale comigo antes de descer. É uma ordem, não um conselho."],
+	"heitor": ["Coronel Heitor: Nas noites quietas, dá para ouvir martelo batendo debaixo da terra. Sempre do lado do Bosque.",
+		"Coronel Heitor: Um reino de anões no fundo das cavernas? Lenda de quartel. ...Mas eu também ouvi as marteladas."],
+	"ivana": ["Major Ivana: Os gatos fogem de uma fenda no Bosque. Gato sabe das coisas. Ali embaixo tem caverna.",
+		"Major Ivana: Os velhos contam que os anões cavaram tão fundo que esqueceram o caminho de volta."],
+	"ramiro": ["Capitão Ramiro: Um mercador jurou que comprou um machado de anão no Bosque. O fio não cega nunca.",
+		"Capitão Ramiro: Se achar uma caverna no Bosque, não entre sozinho. Quem desceu sozinho não voltou para contar."],
+	"lucio": ["Tenente Lúcio: O banqueiro diz que o ouro mais puro vem das cavernas dos anões. Nunca vi anão. Nem ouro puro."],
+	"bras": ["Sargento Brás: CAVERNAS! ...Desculpe. Só de pensar nelas eu grito."],
+	"cavalo": ["Sir Lourenço: O Trovão não passa perto das pedras do Bosque. Diz que lá embaixo tem gente cavando."],
+	"vito": ["Recruta Vito: O Sargento disse que existe um reino de anões debaixo do Bosque. Será que eles são da minha altura?"]}
 static var _dados := {}
 static var _sh: Shader
 
@@ -72,7 +87,7 @@ static func dados() -> Dictionary:
 static func falas(q: String, h: float) -> Array:
 	var noite := h >= 18.0 or h < 6.0
 	if TROPA.has(q):
-		return TROPA_NOITE[q] + TROPA[q] if noite else TROPA[q]
+		return (TROPA_NOITE[q] + TROPA[q] if noite else TROPA[q]) + CAVERNAS.get(q, [])
 	return Rotina.NOITE[q] if noite and Rotina.NOITE.has(q) else FALAS[q]
 
 

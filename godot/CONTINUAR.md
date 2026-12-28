@@ -630,3 +630,11 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - **`acha` com `sala` e `arte`**: lugar numa sala do Interior (flor de sete cores no jardim, arte 880,470). `ms.lugar(v)`.
 - Diário: coleção com mais colunas quando passa de 20.
 - Teste: `JOGO=missaotest4` (SO=noite). `missaotest3` agora espera a caça da Íris aberta.
+
+
+## 1.2.9 (28/12, aprovada): missões 17 a 20 dos quatro, presentes e boatos das cavernas
+- Os quatro com 20 missões cada (80). Tipos e campos novos em `missoes.gd`: `variedade` (n materiais diferentes; `_variedade()`, `_quer` deixa cair o que falta, a entrega tira um de cada), `rodada` [quantos, segundos] no `mata` (cada rodada no tempo conta uma), `dia` na captura (vira o dia, recomeça), `diz` no `leva` (fala própria no lugar de `recado`), `rara_em` (com missão de rara, uma em 4 em vez de 30).
+- Presentes (`presente` {k, nome, efeito} na 20ª): guardados em `ms.tem`. `varadourada` (captura: ganho x1,3), `redeseda` (anel x1,3 mais lento), `peitoral_brena` (vitals.hurt x0,9), `insignia` (moedas das missões x1,1). Aparecem na linha de prêmios (com presente, "Experiência" vira "XP").
+- Pirarucu (`lenda`: só aparece com a missão pedindo), peso 12. Ícones `besouro` e `chefecristal` copiados de `ui/inv`.
+- `cidadao.gd: CAVERNAS`: boatos das cavernas do Bosque e do reino dos anões, mais das patentes altas (General, Coronel, Major, Capitão), somados às falas da tropa.
+- Teste: `JOGO=missaotest5` (SO=noite).

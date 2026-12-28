@@ -33,7 +33,11 @@
   "gato": "Gato da Major",
   "garrafa": "Garrafa com carta",
   "flor_setecores": "Flor de Sete Cores",
-  "bilhete": "Bilhete sem assinatura"
+  "bilhete": "Bilhete sem assinatura",
+  "caneca": "Caneca do Seu Bento",
+  "flores_secas": "Flores secas",
+  "pedido": "Pedido da Brena",
+  "carta_iris": "Carta da Íris"
  },
  "cai": {
   "slime1": "gel",
@@ -395,6 +399,85 @@
       "pmana": 2,
       "pvigor": 1
      }
+    },
+    {
+     "t": "Lista impossível",
+     "ic": "lista",
+     "alvo": {
+      "tipo": "variedade",
+      "n": 8,
+      "o": "Trazer 8 materiais diferentes de monstros"
+     },
+     "pede": "A guilda quer uma coleção de tudo que os monstros deixam. Oito materiais diferentes, um de cada. Parece impossível, eu sei.",
+     "meio": "Qualquer material serve, desde que sejam oito diferentes. Varie os monstros.",
+     "fim": "Oito! A coleção da guilda está completa. Até o mestre Júpiter vai querer ver.",
+     "moedas": 130,
+     "xp": 0.36
+    },
+    {
+     "t": "Treinar o recruta",
+     "ic": "escudo",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "*"
+      ],
+      "n": 3,
+      "rodada": [
+       3,
+       40
+      ],
+      "o": "Vencer três lutas: 3 inimigos em 40 segundos cada"
+     },
+     "pede": "O Vito, nosso recruta, precisa aprender. Ele vai olhar você lutar. Três lutas: em cada uma, três inimigos em menos de 40 segundos.",
+     "meio": "O Vito aprende olhando. Mostre a ele como se faz, rápido.",
+     "fim": "O Vito não para de falar de você! Ele até segurou o escudo direito hoje.",
+     "moedas": 130,
+     "xp": 0.36
+    },
+    {
+     "t": "O dono da caverna",
+     "ic": "chefecristal",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "chefecristal"
+      ],
+      "n": 1,
+      "o": "Vencer o Cristalizador de Gel, na caverna da Catarata"
+     },
+     "pede": "No fundo da caverna atrás da Catarata mora o Cristalizador de Gel. É ele que espalha os slimes de gelo. Vença o dono da caverna.",
+     "meio": "A caverna fica atrás da queda d'água. Leve poções e muito fogo.",
+     "fim": "Você venceu o Cristalizador! A guilda inteira vai brindar no bar hoje.",
+     "moedas": 150,
+     "xp": 0.42
+    },
+    {
+     "t": "Carimbo de Âmbar",
+     "ic": "carimbo_ambar",
+     "alvo": {
+      "tipo": "leva",
+      "item": "carta_iris",
+      "para": [
+       "augusto"
+      ],
+      "diz": "General Augusto: A Íris recomenda você para o Carimbo de Âmbar? ...Merecido. Diga a ela que eu assino.",
+      "o": "Levar a carta da Íris ao General Augusto"
+     },
+     "pede": "Você fez tudo que a guilda pediu. Só falta uma assinatura: a do General Augusto. Leve minha carta. Se ele assinar, você recebe o Carimbo de Âmbar.",
+     "meio": "O General fica perto do castelo. Ele não gosta de esperar.",
+     "fim": "Ele assinou! Carimbo de Âmbar, a patente mais alta da guilda. E tome a nossa insígnia. Você é da família.",
+     "moedas": 170,
+     "xp": 0.48,
+     "premio": {
+      "pvida": 2,
+      "pmana": 2
+     },
+     "presente": {
+      "k": "insignia",
+      "nome": "Insígnia da guilda",
+      "efeito": "Com ela, as missões pagam 10% a mais de moedas."
+     }
     }
    ],
    "g": "f",
@@ -712,6 +795,87 @@
      "premio": {
       "pvida": 2,
       "pvigor": 2
+     }
+    },
+    {
+     "t": "Têmpera de gelo",
+     "ic": "lasca",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "lasca": 4
+      },
+      "o": "Trazer 4 Lascas de Cristal"
+     },
+     "pede": "Para temperar o aço da sua armadura, preciso de gelo que não derrete. As Lascas de Cristal da Catarata. Quatro.",
+     "meio": "Os Slimes de Cristal deixam as lascas. Leve fogo, eles odeiam.",
+     "fim": "Frias como a noite! O aço vai ficar duro como pedra.",
+     "moedas": 120,
+     "xp": 0.34
+    },
+    {
+     "t": "Treino com Lorde Cássio",
+     "ic": "espada_treino",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "*"
+      ],
+      "n": 3,
+      "rodada": [
+       4,
+       45
+      ],
+      "o": "Vencer três assaltos: 4 inimigos em 45 segundos cada"
+     },
+     "pede": "O Lorde Cássio quer ver se você aguenta. São três assaltos: em cada um, derrube quatro inimigos em menos de 45 segundos. Ele vai saber, acredite.",
+     "meio": "Quatro em 45 segundos. Errou o tempo, o assalto não conta.",
+     "fim": "O Cássio disse que você luta como gente grande! Vindo dele, é coisa rara.",
+     "moedas": 130,
+     "xp": 0.36
+    },
+    {
+     "t": "O Besouro de Âmbar",
+     "ic": "besouro",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "besouro"
+      ],
+      "n": 1,
+      "o": "Vencer o Besouro de Âmbar, o chefe da clareira"
+     },
+     "pede": "A última peça da sua armadura pede a casca do Besouro de Âmbar, o chefe da clareira. Ninguém venceu ele ainda. Você vai ser o primeiro.",
+     "meio": "A clareira fica no meio do Bosque. Quando ele acordar, não pare de se mexer.",
+     "fim": "Você venceu o Besouro?! Com essa casca, sua armadura vai ficar pronta. Me dê um dia.",
+     "moedas": 150,
+     "xp": 0.42
+    },
+    {
+     "t": "Feita para você",
+     "ic": "peitoral_brena",
+     "alvo": {
+      "tipo": "leva",
+      "item": "pedido",
+      "para": [
+       "gilma"
+      ],
+      "diz": "Gilma: A armadura do rapaz? Está pronta. A Brena caprichou como nunca. Leve com cuidado, pesa!",
+      "o": "Buscar a armadura pronta com o Gilma"
+     },
+     "pede": "A armadura está na forja do Gilma, esfriando. Leve este pedido e busque. É sua, feita só para você.",
+     "meio": "O Gilma fica na forja. Mostre o pedido e ele entrega.",
+     "fim": "Vista. Deixa eu ver... Perfeita. Desde a cicatriz, nunca fiz nada tão bom. É sua, garoto.",
+     "moedas": 160,
+     "xp": 0.45,
+     "premio": {
+      "pvida": 3,
+      "pvigor": 1
+     },
+     "presente": {
+      "k": "peitoral_brena",
+      "nome": "Armadura da Brena",
+      "efeito": "Com ela, os golpes tiram menos vida."
      }
     }
    ],
@@ -1033,6 +1197,87 @@
       "pvida": 2,
       "pvigor": 1
      }
+    },
+    {
+     "t": "Linha de aranha não serve",
+     "ic": "fio",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "fio": 4
+      },
+      "o": "Trazer 4 Fios Luminosos"
+     },
+     "pede": "Minha linha arrebentou no último dourado. Linha de aranha não serve: quero os Fios Luminosos dos Fungos Lanterna. Quatro, para trançar uma linha nova.",
+     "meio": "Os Fungos Lanterna brilham de noite. É só seguir a luz.",
+     "fim": "Que linha! Brilha até debaixo d'água. Agora nenhum peixe me escapa.",
+     "moedas": 110,
+     "xp": 0.32
+    },
+    {
+     "t": "O peixe da lua",
+     "ic": "peixelua",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "peixelua"
+      ],
+      "n": 1,
+      "h": [
+       0,
+       4
+      ],
+      "o": "Pescar o peixe-lua entre meia-noite e 4h"
+     },
+     "pede": "Meu avô contava de um peixe que só sobe quando a lua está alta. O peixe-lua. Entre meia-noite e quatro da manhã. Eu nunca tive coragem de ficar acordado.",
+     "meio": "Depois da meia-noite, perto da margem. Ele brilha um pouco antes de morder.",
+     "fim": "O peixe-lua! Meu avô estava certo. Vou contar para ele... lá no céu.",
+     "moedas": 120,
+     "xp": 0.34
+    },
+    {
+     "t": "Todos no bar",
+     "ic": "caneca",
+     "alvo": {
+      "tipo": "leva",
+      "item": "caneca",
+      "para": [
+       "magno"
+      ],
+      "o": "Levar a caneca do Seu Bento ao Magno"
+     },
+     "pede": "Faz trinta anos que eu conto do peixe deste tamanho e o Magno ri da minha cara. Agora você viu tudo. Leve minha caneca ao bar e diga que o Bento falou a verdade!",
+     "meio": "O Magno fica no bar, do lado da guilda. Fale bem alto, para todo mundo ouvir.",
+     "fim": "Ele pagou a rodada? HA! Trinta anos esperando por isso. Obrigado, meu filho.",
+     "moedas": 110,
+     "xp": 0.32
+    },
+    {
+     "t": "Deste tamanho!",
+     "ic": "pirarucu",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "pirarucu"
+      ],
+      "n": 1,
+      "valente": 3,
+      "o": "Vencer o pirarucu lendário do rio"
+     },
+     "pede": "Agora é a hora. O pirarucu lendário mora no fundo do rio. Ele puxa quatro vezes, quebra vara, derruba homem. Eu sou velho demais. Você não é.",
+     "meio": "Ele só aparece para quem procura. Quatro arrancos: aguente todos.",
+     "fim": "DESTE TAMANHO! Eu sabia! Tome, a minha vara. Ela é sua agora. Cuide como eu cuidei.",
+     "moedas": 160,
+     "xp": 0.45,
+     "premio": {
+      "pvida": 2,
+      "pvigor": 2
+     },
+     "presente": {
+      "k": "varadourada",
+      "nome": "Vara do Seu Bento",
+      "efeito": "Com ela, o peixe cansa mais rápido."
+     }
     }
    ],
    "g": "m",
@@ -1353,6 +1598,90 @@
       "pmana": 2,
       "pvida": 1
      }
+    },
+    {
+     "t": "Rara e brilhante",
+     "ic": "borboleta_rara",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "butterfly"
+      ],
+      "n": 1,
+      "raro": true,
+      "o": "Pegar uma borboleta rara"
+     },
+     "pede": "Às vezes passa uma borboleta que brilha diferente. Rara de verdade. Pegue uma para mim? Só para eu ver de perto. Depois a gente solta.",
+     "meio": "Quando ela brilhar, chegue devagar. Ela é desconfiada.",
+     "fim": "Olha esse brilho! Vou pintar ela no meu avental. Pronto, pode soltar.",
+     "moedas": 110,
+     "xp": 0.32
+    },
+    {
+     "t": "Chá da vovó",
+     "ic": "flores_secas",
+     "alvo": {
+      "tipo": "leva",
+      "item": "flores_secas",
+      "para": [
+       "marta"
+      ],
+      "o": "Levar flores secas para Dona Marta"
+     },
+     "pede": "A Dona Marta faz o melhor chá do reino, mas só com as minhas flores secas. Leve este pacotinho para ela?",
+     "meio": "A Dona Marta anda perto da praça da fonte. É baixinha e fala com todo mundo.",
+     "fim": "Ela mandou um chá para mim? Que cheiro bom! Obrigada, meu querido.",
+     "moedas": 100,
+     "xp": 0.3
+    },
+    {
+     "t": "A colmeia da praça",
+     "ic": "poteabelha",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "bee"
+      ],
+      "n": 5,
+      "dia": true,
+      "o": "Pegar 5 abelhas no mesmo dia"
+     },
+     "pede": "Uma colmeia nova apareceu na praça e as abelhas estão assustando a Dona Marta. Pegue cinco no mesmo dia e leve para o Bosque. Lá elas ficam felizes.",
+     "meio": "Cinco no mesmo dia. Se virar a noite, a conta começa de novo.",
+     "fim": "A praça está calma e o Bosque ganhou mel. Todo mundo feliz!",
+     "moedas": 120,
+     "xp": 0.34
+    },
+    {
+     "t": "A primavera da Rosa",
+     "ic": "borboleta_dourada",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "butterfly"
+      ],
+      "n": 1,
+      "raro": true,
+      "h": [
+       6,
+       10
+      ],
+      "o": "Pegar a borboleta dourada, de manhã cedo"
+     },
+     "pede": "Quando eu era menina, vi uma borboleta dourada às sete da manhã. Nunca mais vi. Dizem que ela só voa de manhã cedo, para quem espera com paciência.",
+     "meio": "Entre seis e dez da manhã. Ela brilha como ouro. Ande devagar.",
+     "fim": "A borboleta dourada... Você realizou um sonho meu. Tome a minha rede de seda. Com ela, nenhum bicho escapa.",
+     "moedas": 160,
+     "xp": 0.45,
+     "premio": {
+      "pmana": 2,
+      "pvida": 2
+     },
+     "presente": {
+      "k": "redeseda",
+      "nome": "Rede de seda da Rosa",
+      "efeito": "Com ela, o anel da rede fecha mais devagar."
+     }
     }
    ],
    "g": "f",
@@ -1372,7 +1701,9 @@
   "gilma": "Gilma: O molde da Brena! Faz anos que não vejo esta lâmina. Diga a ela que serve.",
   "aurora": "Lady Aurora: Da Rosa? Que perfume! Diga a ela que vai para a janela do meu quarto.",
   "augusto": "General Augusto: Hum. Rebite firme, encaixe justo. Diga à Brena que serve. E endireite essa coluna, rapaz.",
-  "helena": "Duquesa Helena: Três vasos e nenhuma rachadura. Aceitável. Diga à Rosa que a tulipa vai à esquerda."
+  "helena": "Duquesa Helena: Três vasos e nenhuma rachadura. Aceitável. Diga à Rosa que a tulipa vai à esquerda.",
+  "magno": "Magno: O Bento falou a verdade? O peixe era DESTE tamanho? ...Está bem. A próxima rodada é por minha conta.",
+  "marta": "Dona Marta: Flores secas da Rosa! Vai dar um chá daqueles. Senta aí, menino, que eu passo um para você também."
  },
  "alvo": {
   "dalia": [
@@ -1454,6 +1785,8 @@
  "ic_itens": {
   "damanoite": "buque",
   "vasos": "cesta",
-  "peca": "placadourada"
+  "peca": "placadourada",
+  "pedido": "lista",
+  "carta_iris": "carimbo_ambar"
  }
 }

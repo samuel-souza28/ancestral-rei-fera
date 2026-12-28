@@ -165,6 +165,8 @@ func abertas(q: String) -> Array:
 func conta(a: Dictionary) -> Array:
 	var v: Dictionary = _m(a.id).alvo
 	match v.tipo:
+		"variedade":
+			return [mini(_variedade().size(), int(v.n)), int(v.n)]
 		"caca":
 			return [mini(int(a.p.get("lido", 0)), Caca.N) + (1 if a.p.get("ok", false) else 0), Caca.N + 1]
 		"mata", "fala", "captura", "pesca":
@@ -245,12 +247,19 @@ func entrega(id: String) -> void:
 			itens[k] = maxi(0, int(itens.get(k, 0)) - int(m.alvo.itens[k]))
 	if m.alvo.tipo == "acha":
 		itens.erase(m.alvo.item)
+	if m.alvo.tipo == "variedade":                     # um de cada material vai para a guilda
+		for k in _variedade().slice(0, int(m.alvo.n)):
+			itens[k] = maxi(0, int(itens.get(k, 0)) - 1)
 	ativas.erase(a)
 	feitas[id] = true
 	ganha_afin(dono(id), xp_afin(id))
 	grava()
+	if m.has("presente"):                              # o presente único da 20ª missão
+		tem[str(m.presente.k)] = true
+		grava()
+		main.hud_node.toast("Presente: %s! %s" % [m.presente.nome, m.presente.efeito])
 	if loot:
-		loot.ganha(int(m.moedas))
+		loot.ganha(int(round(int(m.moedas) * (1.1 if tem.has("insignia") else 1.0))))
 		for k in m.get("premio", {}):
 			loot.junta(k, int(m.premio[k]))
 	if main.levels:
@@ -355,6 +364,20 @@ func morreu(m: Dictionary, kind: String) -> void:
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
 		if v.tipo == "mata" and not pronta(a) and (tp in v.mon or "*" in v.mon) and (not v.has("com") or v.com == kind) and na_hora(v) and (not v.get("portal", false) or m.get("portal", false)):
+			if v.has("rodada"):                    # [quantos, segundos]: cada rodada vencida no tempo conta uma
+				var ts: Array = a.p.get("ts", [])
+				ts = ts.filter(func(x): return t - float(x) <= float(v.rodada[1]))
+				ts.append(t)
+				a.p.ts = ts
+				if ts.size() >= int(v.rodada[0]):
+					a.p.ts = []
+					a.p.n = int(a.p.get("n", 0)) + 1
+					if int(a.p.n) < int(v.n):
+						main.hud_node.toast("Rodada %d de %d vencida!" % [int(a.p.n), int(v.n)])
+					_andou(a)
+				else:
+					_aviso = {"ic": str(_m(a.id).ic), "txt": "%d/%d" % [ts.size(), int(v.rodada[0])], "t": t, "ok": false}
+				continue
 			if v.has("janela"):
 				var ts: Array = a.p.get("ts", [])
 				ts = ts.filter(func(x): return t - float(x) <= float(v.janela))
@@ -382,6 +405,8 @@ func morreu(m: Dictionary, kind: String) -> void:
 func _quer(k: String) -> bool:
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
+		if v.tipo == "variedade" and not pronta(a) and int(itens.get(k, 0)) == 0 and not _chao.any(func(c): return c.k == k):
+			return true
 		if v.tipo == "traz" and v.itens.has(k):
 			var no_chao := 0
 			for c in _chao:
@@ -389,6 +414,23 @@ func _quer(k: String) -> bool:
 			if int(itens.get(k, 0)) + no_chao < int(v.itens[k]):
 				return true
 	return false
+
+
+func _variedade() -> Array:               # materiais de monstro que o Jin tem (um de cada)
+	var l := []
+	for k in d.cai.values():
+		if int(itens.get(k, 0)) > 0 and not k in l:
+			l.append(k)
+	return l
+
+
+# captura.gd: chance da borboleta rara (uma em quantas); com missão pedindo, fica mais fácil
+func rara_em(esp: String) -> int:
+	for a in ativas:
+		var v: Dictionary = _m(a.id).alvo
+		if v.tipo == "captura" and v.get("raro", false) and esp in v.esp and not pronta(a) and na_hora(v):
+			return 4
+	return 30
 
 
 func caca_venceu(id: String) -> void:
@@ -441,6 +483,11 @@ func capturou(esp: String, calmo: bool, raro: bool) -> void:
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
 		if v.tipo == "captura" and esp in v.esp and not pronta(a) and (calmo or not v.get("calma", false)) and (raro or not v.get("raro", false)) and na_hora(v):
+			if v.get("dia", false) and a.p.get("dia", "") != Time.get_date_string_from_system():      # tudo no mesmo dia
+				if int(a.p.get("n", 0)) > 0:
+					main.hud_node.toast("Virou o dia: a conta de %s recomeça." % _m(a.id).t)
+				a.p.n = 0
+				a.p.dia = Time.get_date_string_from_system()
 			if v.get("difs", false):                # uma de cada espécie
 				var l: Array = a.p.get("v", [])
 				if esp in l:
@@ -577,7 +624,7 @@ func age() -> void:
 		itens[v.item] = maxi(0, int(itens.get(v.item, 0)) - 1)
 		conversou(s.quem)
 		_andou(a)
-		main.hud_node.toast(d.recado[s.quem])
+		main.hud_node.toast(str(v.get("diz", d.recado.get(s.quem, ""))))
 		main.torre.interior._dono_conversa(s.quem)
 		return
 	conversou(s.quem)
@@ -717,7 +764,7 @@ func update(dt: float) -> void:
 				GameAudio.current.tone(660, 990, 0.12, 0.03, "sine")
 			for a in ativas:
 				var v: Dictionary = _m(a.id).alvo
-				if v.tipo == "traz" and v.itens.has(c.k):
+				if (v.tipo == "traz" and v.itens.has(c.k)) or v.tipo == "variedade":
 					_andou(a, c.k)
 	_mundo.queue_redraw()
 

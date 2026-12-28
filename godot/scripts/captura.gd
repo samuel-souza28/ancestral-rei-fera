@@ -173,7 +173,7 @@ func _relogio(n: Node) -> float:
 func rara(b: Dictionary, esp: String) -> bool:      # uma em cada trinta, sorteada por dia
 	if not b.has("homeX") or not d.bichos[esp].has("rara"):
 		return false
-	return hash("%d,%d,%s" % [int(b.homeX), int(b.homeY), Time.get_date_string_from_system()]) % 30 == 0
+	return hash("%d,%d,%s" % [int(b.homeX), int(b.homeY), Time.get_date_string_from_system()]) % (ms.rara_em(esp) if ms.has_method("rara_em") else 30) == 0
 
 
 func _procura() -> Dictionary:
@@ -288,7 +288,7 @@ func _mira() -> void:
 
 
 func _anel() -> float:
-	return lerpf(66.0, 7.0, fposmod((t - _t0) / float(d.bichos[_alvo.esp].anel), 1.0))
+	return lerpf(66.0, 7.0, fposmod((t - _t0) / (float(d.bichos[_alvo.esp].anel) * (1.3 if tem("redeseda") else 1.0)), 1.0))      # a rede de seda da Rosa fecha mais devagar
 
 
 func _golpeia() -> void:
@@ -326,6 +326,8 @@ func _sorteia() -> Dictionary:
 			if not (h >= a and h < b if a < b else h >= a or h < b):
 				continue
 		if p.get("chuva", false) and not chove():
+			continue
+		if p.get("lenda", false) and not ms.pede_peixe(k):  # o pirarucu lendário só aparece para quem procura
 			continue
 		if p.has("missao"):                              # bota e garrafa só vêm quando alguém procura
 			if not ms.pede_peixe(k):
@@ -576,7 +578,7 @@ func _luta_anda(dt: float, dedo: bool) -> void:
 	var sobe := (0.42 + 0.35 * f) * (1.75 if puxando else 1.0)
 	_tensao = clampf(_tensao + dt * (sobe if dedo else (-0.62 + (0.42 * f if puxando else 0.0))), 0.0, 1.05)
 	if dedo:
-		_ganho += dt * lerpf(0.46, 0.30, f) * (0.25 if puxando else 1.0)
+		_ganho += dt * lerpf(0.46, 0.30, f) * (0.25 if puxando else 1.0) * (1.3 if tem("varadourada") else 1.0)      # a vara do Seu Bento cansa o peixe mais rápido
 	else:
 		_ganho -= dt * (0.03 + 0.09 * f * (1.0 if puxando else 0.4))
 	_ganho = clampf(_ganho, 0.0, 1.0)

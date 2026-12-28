@@ -244,13 +244,18 @@ func _premios(m: Dictionary, p: Vector2, cor: Color) -> void:
 		_esc("+%d%%" % int(round(float(m.xp) * 100.0)), Vector2(x, p.y), 13.5, Color("#a9f09a"))
 		x += _larg("+00%", 13.5) + 14 * _u
 	else:
-		_esc("Experiência", Vector2(x, p.y), 14, cor)
-		x += _larg("Experiência", 14) + 14 * _u
+		var xt := "XP" if m.has("presente") else "Experiência"     # com presente, a linha precisa de espaço
+		_esc(xt, Vector2(x, p.y), 14, cor)
+		x += _larg(xt, 14) + 14 * _u
 	for k in m.get("premio", {}):
 		draw_texture_rect(load("res://assets/ui/inv/it_%s.png" % k), Rect2(x, p.y - 12 * _u, 24 * _u, 24 * _u), false)
 		x += 26 * _u
 		_esc("x%d" % int(m.premio[k]), Vector2(x, p.y), 14, cor)
 		x += _larg("x0", 14) + 12 * _u
+	if m.has("presente"):                                # o presente único, com brilho
+		draw_circle(Vector2(x + 14 * _u, p.y), 16 * _u, Color(1.0, 0.82, 0.4, 0.22), true, -1.0, true)
+		draw_texture_rect(ms.icone(str(m.presente.k)), Rect2(x, p.y - 14 * _u, 28 * _u, 28 * _u), false)
+		x += 36 * _u
 	_coracao(Vector2(x + 9 * _u, p.y), 9 * _u, ROSA)
 	x += 22 * _u
 	_esc("+%d" % ms.xp_afin(id), Vector2(x, p.y), 14, ROSA)

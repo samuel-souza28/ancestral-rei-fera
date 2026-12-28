@@ -57,6 +57,9 @@ func hurt(pow: float, m = null) -> int:
 		dmg = Passivas.current.recebe(dmg)
 	if dmg > 0 and Loot.current and Loot.current.veste("peitoralfogo"):
 		dmg = maxi(1, int(round(dmg * 0.85)))
+	var ms = load("res://scripts/missoes.gd").atual                 # a armadura da Brena (presente da missão 20)
+	if dmg > 0 and ms != null and ms.tem.has("peitoral_brena"):
+		dmg = maxi(1, int(round(dmg * 0.9)))
 	if dmg <= 0:
 		return 0
 	v.hp = maxf(0.0, v.hp - dmg)

@@ -245,6 +245,17 @@
    ],
    "forca": 0.3,
    "missao": true
+  },
+  "pirarucu": {
+   "nome": "Pirarucu lendário",
+   "peso": 12,
+   "cm": [
+    180,
+    260
+   ],
+   "forca": 0.95,
+   "lenda": true,
+   "raro": true
   }
  }
 }
