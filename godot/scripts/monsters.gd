@@ -1177,7 +1177,7 @@ func _draw_mon(m: Dictionary) -> void:
 			m.pedra_spr.visible = false
 		return
 	var C: float = float(an.get("cell", me.cell))
-	var sc: float = float(T.sc) * float(an.get("sc", 1.0))
+	var sc: float = float(T.sc) * float(an.get("sc", 1.0)) * float(m.get("tam", 1.0))      # tam: fera marcada da caça, maior
 	var once: bool = m.dead or m.an == T.a.attack or (T.a.has("wake") and m.an == T.a.wake) or (m.an == T.a.hurt and T.a.hurt != T.a.idle)
 	var fps: float = float(an.get("fps", T.fps))
 	var f := int(floor(m.at * fps))
@@ -1220,6 +1220,8 @@ func _draw_mon(m: Dictionary) -> void:
 	elif not m.dead and a > 0.05:
 		if m.st == "slam" or m.st == "fight" or m.st == "mag" or m.an == T.a.attack:
 			hc = [Color("#ff7a2a") if not T.has("gelo") else Color("#6fd8ff"), 0.9 * a, 3.0]
+		elif m.has("marcada"):                    # fera marcada da caça: contorno dourado que pulsa
+			hc = [Color("#ffcf5c"), (0.55 + 0.3 * sin(time * 4.0)) * a, 3.0]
 		elif T.has("glow"):
 			hc = [Color("#ffd27a") if not T.has("gelo") else Color("#8fe4ff"), 0.28 * a, 2.0]
 	if hc != null:

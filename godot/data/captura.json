@@ -214,6 +214,37 @@
    ],
    "forca": 0.3,
    "missao": true
+  },
+  "truta": {
+   "nome": "Truta",
+   "peso": 30,
+   "cm": [
+    20,
+    55
+   ],
+   "forca": 0.55,
+   "onde": "catarata"
+  },
+  "peixecristal": {
+   "nome": "Peixe-cristal",
+   "peso": 5,
+   "cm": [
+    15,
+    40
+   ],
+   "forca": 0.72,
+   "onde": "catarata",
+   "raro": true
+  },
+  "garrafa": {
+   "nome": "Garrafa com carta",
+   "peso": 60,
+   "cm": [
+    0,
+    0
+   ],
+   "forca": 0.3,
+   "missao": true
   }
  }
 }

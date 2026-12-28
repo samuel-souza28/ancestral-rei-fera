@@ -30,7 +30,10 @@
   "peca": "Peça da Armadura",
   "damanoite": "Dama-da-noite",
   "vasos": "Três vasos de flor",
-  "gato": "Gato da Major"
+  "gato": "Gato da Major",
+  "garrafa": "Garrafa com carta",
+  "flor_setecores": "Flor de Sete Cores",
+  "bilhete": "Bilhete sem assinatura"
  },
  "cai": {
   "slime1": "gel",
@@ -286,6 +289,17 @@
      "ic": "carimbo_ouro",
      "alvo": {
       "tipo": "caca",
+      "fera": "crab",
+      "cor": "gold",
+      "forca": 4.0,
+      "tam": 1.5,
+      "rastro": "rastro_molhado",
+      "dicas": [
+       "Pegada funda: bicho pesado.",
+       "Borda úmida: pegada fresca!",
+       "Ele passou aqui agora mesmo!"
+      ],
+      "achou": "Um caranguejo dourado marcado! Derrube ele.",
       "o": "Seguir três rastros até a fera marcada"
      },
      "pede": "Para o Carimbo de Ouro não basta força. Tem de saber ler o chão. Siga três rastros até a fera marcada.",
@@ -296,8 +310,91 @@
      "premio": {
       "pvida": 2,
       "pmana": 2
+     }
+    },
+    {
+     "t": "Banquete da guilda",
+     "ic": "cesto_peixes",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "*"
+      ],
+      "n": 6,
+      "especies": 3,
+      "o": "Pescar 6 peixes de 3 espécies diferentes"
      },
-     "falta": "caca"
+     "pede": "A guilda vai dar um banquete para os novatos. Seis peixes, de pelo menos três tipos. Ninguém aguenta só lambari!",
+     "meio": "Peixe de dia e peixe de noite são diferentes. Mude a hora e muda o peixe.",
+     "fim": "Que fartura! O Magno vai assar tudo. Você está convidado, claro.",
+     "moedas": 100,
+     "xp": 0.3
+    },
+    {
+     "t": "O escudeiro invisível",
+     "ic": "bilhete",
+     "alvo": {
+      "tipo": "acha",
+      "item": "bilhete",
+      "lugar": [
+       97350,
+       7800
+      ],
+      "h": [
+       20,
+       5
+      ],
+      "raio": 80,
+      "solta": "Um bilhete novo!",
+      "o": "Pegar, de noite, o bilhete deixado no quadro"
+     },
+     "pede": "Toda manhã aparece um bilhete no quadro de missões, sem assinatura. Alguém vem de noite. Fique de olho e pegue o próximo.",
+     "meio": "Depois das oito da noite, olhe o pé do quadro, ao lado da guilda.",
+     "fim": "'Treinem mais. Assinado: um amigo.' Essa letra... é do Vito! O soldado tímido quer ajudar sem ser visto. Vamos guardar o segredo dele.",
+     "moedas": 90,
+     "xp": 0.28
+    },
+    {
+     "t": "Troncos ao amanhecer",
+     "ic": "coracao",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "tronco"
+      ],
+      "n": 3,
+      "h": [
+       22,
+       6
+      ],
+      "o": "Derrotar 3 Troncos de Âmbar entre 22h e o amanhecer"
+     },
+     "pede": "Os Troncos de Âmbar ficam mais fortes de madrugada. Derrube três depois das dez da noite e antes do sol nascer. É o teste de coragem da guilda.",
+     "meio": "Depois das dez da noite. Quando o céu clarear, perdeu a vez.",
+     "fim": "Três troncos na madrugada! Até o Lorde Cássio vai querer saber seu nome.",
+     "moedas": 110,
+     "xp": 0.32
+    },
+    {
+     "t": "Gelo no caminho",
+     "ic": "lasca",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "slimecristal"
+      ],
+      "n": 6,
+      "o": "Derrotar 6 Slimes de Cristal"
+     },
+     "pede": "Os Slimes de Cristal estão fechando a trilha da Catarata com gelo. Derrube seis e abra o caminho.",
+     "meio": "Eles moram na Catarata de Cristal. Fogo derrete o gelo deles mais rápido.",
+     "fim": "Caminho livre! Capítulo fechado. Isto é para você.",
+     "moedas": 120,
+     "xp": 0.34,
+     "premio": {
+      "pmana": 2,
+      "pvigor": 1
+     }
     }
    ],
    "g": "f",
@@ -539,6 +636,83 @@
       "pvida": 2,
       "pvigor": 1
      }
+    },
+    {
+     "t": "Pele de pedra",
+     "ic": "placaferro",
+     "alvo": {
+      "tipo": "mata",
+      "mon": [
+       "fungoironcap"
+      ],
+      "n": 3,
+      "semgolpe": true,
+      "o": "Derrotar 3 Fungos de Ferro sem levar golpe"
+     },
+     "pede": "O Fungo de Ferro tem a casca mais dura do Bosque. Quero ver você derrubar três sem levar um golpe. Quem apanha não aprende a defender.",
+     "meio": "Levou golpe? Começa do zero. Esquive primeiro, depois bata.",
+     "fim": "Nenhum arranhão! Agora você está pronto para coisa maior.",
+     "moedas": 100,
+     "xp": 0.3
+    },
+    {
+     "t": "Ponta afiada",
+     "ic": "espinho",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "espinho": 5
+      },
+      "o": "Trazer 5 Espinhos Negros"
+     },
+     "pede": "Espinho Negro vira ponta que fura até escama. Traga cinco e eu faço umas pontas para você.",
+     "meio": "Fungo Espinhoso, de noite. Bata de lado, não de frente.",
+     "fim": "Pontas de primeira. Vou guardar duas para a sua armadura.",
+     "moedas": 95,
+     "xp": 0.29
+    },
+    {
+     "t": "A garra que me marcou",
+     "ic": "rastro_garra",
+     "alvo": {
+      "tipo": "caca",
+      "fera": "onca",
+      "forca": 2.2,
+      "rastro": "rastro_garra",
+      "dicas": [
+       "Marcas de garra no tronco...",
+       "Pelos dourados presos no galho.",
+       "Pegada enorme. Ela está perto!"
+      ],
+      "achou": "A onça marcada! Enfrente até ela fugir.",
+      "perto": "O último rastro! A onça está por aqui.",
+      "o": "Seguir os rastros até a onça marcada e vencer"
+     },
+     "pede": "Está vendo esta cicatriz no braço? Foi uma onça de Âmbar, há dez anos. Ela voltou: vi as garras dela nas árvores. Siga os rastros e mostre quem manda agora.",
+     "meio": "Ela não morre, ela foge. Bata até ela correr para longe.",
+     "fim": "Ela fugiu de você? Então a cicatriz está paga. Obrigada, garoto.",
+     "moedas": 120,
+     "xp": 0.34
+    },
+    {
+     "t": "Madeira que não quebra",
+     "ic": "coracao",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "coracao": 2
+      },
+      "o": "Trazer 2 Corações de Madeira"
+     },
+     "pede": "Para o cabo da sua espada quero o Coração de Madeira dos Troncos de Âmbar. Dois. Madeira assim não quebra nunca.",
+     "meio": "Os Troncos andam de noite. Quando caem, deixam o coração no chão.",
+     "fim": "Dois corações! Seu cabo vai durar mais que eu. Capítulo fechado.",
+     "moedas": 125,
+     "xp": 0.35,
+     "premio": {
+      "pvida": 2,
+      "pvigor": 2
+     }
     }
    ],
    "g": "f",
@@ -779,6 +953,86 @@
       "pvida": 1,
       "pvigor": 1
      }
+    },
+    {
+     "t": "Carta na garrafa",
+     "ic": "garrafa",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "garrafa"
+      ],
+      "n": 1,
+      "o": "Fisgar a garrafa que boia no rio"
+     },
+     "pede": "Tem uma garrafa boiando no rio faz dias, e dentro tem papel! Fisga ela para mim? Meus olhos já não leem de longe.",
+     "meio": "Ela anda devagar, perto da margem. Garrafa não briga, mas escorrega.",
+     "fim": "Deixa eu ver... 'Para quem achar: eu também gosto de pescar. D.' É a letra da Dália, do Empório! Ela jogou isto há trinta anos... Não conte a ninguém que eu fiquei vermelho.",
+     "moedas": 90,
+     "xp": 0.28
+    },
+    {
+     "t": "Dourado valente",
+     "ic": "dourado",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "dourado"
+      ],
+      "n": 1,
+      "valente": 2,
+      "o": "Vencer um dourado, que puxa três vezes"
+     },
+     "pede": "O dourado é o rei do rio. Quando você acha que ele cansou, ele dá mais um arranco. E outro. Vença um, de dia.",
+     "meio": "Ele puxa três vezes. Não comemore antes da terceira.",
+     "fim": "Olha o brilho dessas escamas! Agora você é pescador de verdade.",
+     "moedas": 100,
+     "xp": 0.3
+    },
+    {
+     "t": "Quem mexeu no meu rio?",
+     "ic": "rastro_molhado",
+     "alvo": {
+      "tipo": "caca",
+      "fera": "crab",
+      "cor": "blue",
+      "forca": 4.0,
+      "tam": 1.6,
+      "rastro": "rastro_molhado",
+      "dicas": [
+       "Pegadas molhadas... de pinça!",
+       "Mais pegadas. Seja o que for, é grande.",
+       "Lama fresca. Ele está perto!"
+      ],
+      "achou": "Um caranguejo gigante! Derrube ele.",
+      "o": "Seguir pegadas molhadas até o caranguejo gigante"
+     },
+     "pede": "Alguém anda roubando as minhas iscas e deixando pegadas molhadas na margem. Pegadas de pinça! Siga e descubra quem é.",
+     "meio": "No Bosque, siga o rastro que brilha. A setinha mostra o caminho.",
+     "fim": "Um caranguejo daquele tamanho? Então era ele que comia as minhas minhocas! Obrigado, rapaz.",
+     "moedas": 110,
+     "xp": 0.32
+    },
+    {
+     "t": "Água de cristal",
+     "ic": "truta",
+     "alvo": {
+      "tipo": "pesca",
+      "peixes": [
+       "truta"
+      ],
+      "n": 2,
+      "o": "Pescar 2 trutas na Catarata de Cristal"
+     },
+     "pede": "Lá na Catarata de Cristal a água é tão fria que só truta aguenta. Duas, para eu provar antes de ficar mais velho.",
+     "meio": "Na beira do lago da Catarata, longe da queda. Truta gosta de água parada.",
+     "fim": "Que carne branquinha! Capítulo fechado. Leve isto, para aguentar o frio.",
+     "moedas": 120,
+     "xp": 0.34,
+     "premio": {
+      "pvida": 2,
+      "pvigor": 1
+     }
     }
    ],
    "g": "m",
@@ -1017,6 +1271,87 @@
      "premio": {
       "pvida": 1,
       "pmana": 1
+     }
+    },
+    {
+     "t": "Cantoria no canteiro",
+     "ic": "potegrilo",
+     "alvo": {
+      "tipo": "captura",
+      "esp": [
+       "grilo"
+      ],
+      "n": 4,
+      "o": "Pegar 4 grilos"
+     },
+     "pede": "Os grilos da praça cantam a noite toda e a Duquesa reclamou. Pegue quatro e leve para fora da muralha. Lá eles cantam bonito também.",
+     "meio": "Grilo gosta de grama alta. Chegue devagar.",
+     "fim": "Silêncio na praça! A Duquesa vai dormir. E os grilos ganharam um campo inteiro.",
+     "moedas": 80,
+     "xp": 0.26
+    },
+    {
+     "t": "Espinho por espinho",
+     "ic": "espinho",
+     "alvo": {
+      "tipo": "traz",
+      "itens": {
+       "espinho": 3
+      },
+      "o": "Trazer 3 Espinhos Negros"
+     },
+     "pede": "Quero uma cerca viva que ninguém pule. Os Fungos Espinhosos têm os espinhos mais duros do Bosque. Três, por favor.",
+     "meio": "Os Fungos Espinhosos saem de noite. Cuidado com as costas deles.",
+     "fim": "Perfeitos! Agora nem o gato da Major entra no meu canteiro.",
+     "moedas": 90,
+     "xp": 0.28
+    },
+    {
+     "t": "Quem comeu as rosas?",
+     "ic": "rastro_petalas",
+     "alvo": {
+      "tipo": "caca",
+      "fera": "fungomawcap",
+      "forca": 3.5,
+      "tam": 1.45,
+      "rastro": "rastro_petalas",
+      "dicas": [
+       "Pétalas mordidas no chão...",
+       "Mais pétalas. E marcas de dente!",
+       "Um monte de pétalas. Ele está perto!"
+      ],
+      "achou": "Um Fungo Bocarra marcado! Era ele.",
+      "o": "Seguir as pétalas até o Fungo Bocarra marcado"
+     },
+     "pede": "Alguém comeu metade das minhas rosas e deixou pétalas pelo caminho até o Bosque. Siga e me diga quem foi!",
+     "meio": "As pétalas brilham um pouco no chão. Vá de uma em uma.",
+     "fim": "Um fungo comedor de rosas? Ainda bem que você deu um jeito nele. Vou plantar tudo de novo.",
+     "moedas": 110,
+     "xp": 0.32
+    },
+    {
+     "t": "Sete cores",
+     "ic": "flor_setecores",
+     "alvo": {
+      "tipo": "acha",
+      "item": "flor_setecores",
+      "sala": "jardim",
+      "arte": [
+       880,
+       470
+      ],
+      "raio": 90,
+      "solta": "Uma flor de sete cores!",
+      "o": "Colher a flor de sete cores no Jardim Escondido"
+     },
+     "pede": "Minha avó dizia que existe um jardim escondido onde nasce uma flor de sete cores. Fica atrás de uma porta branca, na Torre. Você acha?",
+     "meio": "Na Torre, passe pela porta branca. A flor brilha no meio da grama do jardim.",
+     "fim": "Sete cores, de verdade! A vovó tinha razão. Capítulo fechado, leve isto.",
+     "moedas": 120,
+     "xp": 0.34,
+     "premio": {
+      "pmana": 2,
+      "pvida": 1
      }
     }
    ],

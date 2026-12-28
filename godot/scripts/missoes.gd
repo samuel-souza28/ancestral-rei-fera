@@ -1,6 +1,6 @@
 extends Node
 # Missões do Reino Nobre: data/missoes.json (quem pede, falas, alvo e prêmio). Capítulos de quatro: o seguinte abre com três prontas. Até três ao mesmo tempo.
-# Alvos: mata, tipos, traz, leva, fala, usa, acha, quadro. Materiais só caem quando uma missão ativa pede. Guardado em user://missoes.json. (sem class_name: entra em atualização)
+# Alvos: mata, tipos, traz, leva, fala, usa, acha, quadro, caca (caca.gd). Materiais só caem quando uma missão ativa pede. Guardado em user://missoes.json. (sem class_name: entra em atualização)
 const Ui := preload("res://scripts/missoes_ui.gd")
 const FOLHA := "user://missoes.json"
 const MAX := 3
@@ -31,6 +31,9 @@ var _perto := {}                       # o que o balão faz agora
 var _tx := {}
 var _aviso := {}                       # {ic, txt, t}: progresso ao lado do botão do diário
 const Gato := preload("res://scripts/gato_major.gd")
+const Caca := preload("res://scripts/caca.gd")
+var caca = null                        # trilhas de rastros até a fera marcada
+var _golpe := -1e9                     # vida do Jin no quadro anterior: se cair, "semgolpe" recomeça a conta
 var _gato: Node2D = null               # o gato da Major no telhado, só com a missão ativa e o Jin no Reino
 var olhar := Vector2.ZERO              # perto do telhado do gato a câmera sobe um pouco (cidade.gd usa no cam_extra)
 
@@ -62,6 +65,8 @@ func _ready() -> void:
 	(main._glow_layer if main._glow_layer else self).add_child(_mundo)      # acima do escurecer da noite, como a luz dos vaga-lumes
 	_camada = CanvasLayer.new()
 	_camada.layer = 11
+	caca = Caca.new()
+	caca.ms = self
 
 
 func _exit_tree() -> void:
@@ -160,7 +165,14 @@ func abertas(q: String) -> Array:
 func conta(a: Dictionary) -> Array:
 	var v: Dictionary = _m(a.id).alvo
 	match v.tipo:
+		"caca":
+			return [mini(int(a.p.get("lido", 0)), Caca.N) + (1 if a.p.get("ok", false) else 0), Caca.N + 1]
 		"mata", "fala", "captura", "pesca":
+			if v.has("especies"):                   # tantos peixes, de tantas espécies diferentes
+				var n := mini(int(a.p.get("n", 0)), int(v.n))
+				if a.p.get("v", []).size() < int(v.especies):
+					n = mini(n, int(v.n) - 1)
+				return [n, int(v.n)]
 			if v.has("janela"):
 				var n := 0
 				for x in a.p.get("ts", []):
@@ -217,6 +229,8 @@ func larga(id: String) -> void:
 	if v.tipo == "leva":
 		itens[v.item] = maxi(0, int(itens.get(v.item, 0)) - (v.para.size() - a.p.get("v", []).size()))
 	ativas.erase(a)
+	if v.tipo == "caca" and caca:
+		caca.larga(id)
 	grava()
 	zanga(dono(id), "Missão largada: %s" % _m(id).t if ui != null else "")
 
@@ -336,6 +350,8 @@ func _noite() -> String:                # a mesma noite vai do escurecer até a 
 
 func morreu(m: Dictionary, kind: String) -> void:
 	var tp: String = str(m.t)
+	if m.has("marcada"):
+		caca_venceu(str(m.marcada))
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
 		if v.tipo == "mata" and not pronta(a) and (tp in v.mon or "*" in v.mon) and (not v.has("com") or v.com == kind) and na_hora(v) and (not v.get("portal", false) or m.get("portal", false)):
@@ -373,6 +389,32 @@ func _quer(k: String) -> bool:
 			if int(itens.get(k, 0)) + no_chao < int(v.itens[k]):
 				return true
 	return false
+
+
+func caca_venceu(id: String) -> void:
+	var a = ativa(id)
+	if a == null or a.p.get("ok", false):
+		return
+	a.p.ok = true
+	if main.loot and main.loot.floats:
+		main.loot.floats.lvl_float("Fera marcada vencida!", Color("#ffcf5c"), player.global_position.x, player.global_position.y - 150.0, false)
+	_andou(a)
+
+
+func _andou_caca(a: Dictionary, n: int) -> void:
+	_aviso = {"ic": str(_m(a.id).alvo.get("rastro", _m(a.id).ic)), "txt": "%d/%d" % [n, Caca.N], "t": t, "ok": false}
+	if n >= Caca.N:
+		main.hud_node.toast(str(_m(a.id).alvo.get("perto", "O último rastro! A fera está por aqui.")))
+	grava()
+
+
+# missão que pede um peixe valente: quantas vezes ele foge de novo antes de cansar (captura.gd)
+func valente(k: String) -> int:
+	for a in ativas:
+		var v: Dictionary = _m(a.id).alvo
+		if v.tipo == "pesca" and not pronta(a) and k in v.peixes and v.has("valente"):
+			return int(v.valente)
+	return 0
 
 
 func conversou(q: String) -> void:
@@ -420,6 +462,11 @@ func pescou(k: String, cm: int, ok: bool) -> bool:
 			continue
 		if ok and (k in v.peixes or "*" in v.peixes) and (not v.has("ate") or main.captura.hora() < float(v.ate)) and na_hora(v) and (not v.get("chuva", false) or main.captura.chove()) and not (bool(main.captura.d.peixes.get(k, {}).get("missao", false)) and not k in v.peixes):
 			a.p.n = int(a.p.get("n", 0)) + 1
+			if v.has("especies"):
+				var l: Array = a.p.get("v", [])
+				if not k in l:
+					l.append(k)
+				a.p.v = l
 			_andou(a)
 		elif not ok and v.get("seguidos", false) and int(a.p.get("n", 0)) > 0:
 			a.p.n = 0
@@ -479,6 +526,12 @@ func assunto(q: String) -> Dictionary:
 	return {}
 
 
+func lugar(v: Dictionary) -> Vector2:          # "sala" e "arte": ponto na arte de uma sala do Interior (jardim, catarata...)
+	if v.has("sala"):
+		return Interior.mundo(str(v.sala), Vector2(v.arte[0], v.arte[1]))
+	return Vector2(v.lugar[0], v.lugar[1])
+
+
 func perto() -> bool:
 	return not _perto.is_empty() and ui == null
 
@@ -490,7 +543,7 @@ func _ve_perto() -> void:
 	var P := player.global_position
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
-		if v.tipo == "acha" and not a.p.get("ok", false) and na_hora(v) and P.distance_to(Vector2(v.lugar[0], v.lugar[1])) < float(v.get("raio", PEGA)):
+		if v.tipo == "acha" and not a.p.get("ok", false) and na_hora(v) and P.distance_to(lugar(v)) < float(v.get("raio", PEGA)):
 			_perto = {"tipo": "achado", "id": a.id}
 			return
 	var pc := _pessoa()
@@ -640,6 +693,9 @@ func update(dt: float) -> void:
 				main.hud_node.toast("O tempo acabou! Fale com %s para tentar de novo." % d.quem[dono(a.id)].nome)
 	_ve_corrida(dt)
 	_cuida_gato(dt)
+	if caca:
+		caca.update(dt)
+	_ve_golpe()
 	if is_instance_valid(_zangado):
 		if t - float(_zangado.get_meta("t0")) > 2.4:
 			_zangado.queue_free()
@@ -694,6 +750,24 @@ func _cuida_gato(dt: float) -> void:
 	_gato.passo(dt)
 
 
+func _ve_golpe() -> void:                # "semgolpe": a vida do Jin caiu, a conta recomeça (subir de nível ou poção não contam)
+	var vi = main.hud_node.get("vitals") if main.hud_node else null
+	if vi == null:
+		return
+	var hp := float(vi.v.hp)
+	var caiu := _golpe > -1e8 and hp < _golpe - 0.5
+	_golpe = hp
+	if not caiu:
+		return
+	for a in ativas:
+		var v: Dictionary = _m(a.id).alvo
+		if v.get("semgolpe", false) and not pronta(a) and int(a.p.get("n", 0)) > 0:
+			a.p.n = 0
+			_som([[392.0, 262.0, 0.22]])
+			main.hud_node.toast("Levou um golpe! A conta de %s recomeça." % _m(a.id).t)
+			grava()
+
+
 var _correu := 0.0
 func _ve_corrida(dt: float) -> void:     # entrega frágil: correndo, quebra
 	_correu = _correu + dt if player.moving and player.running and not player.special else 0.0
@@ -735,7 +809,7 @@ func _desenha() -> void:
 		var al: Dictionary = _m(a.id).alvo
 		if al.tipo != "acha" or a.p.get("ok", false) or not na_hora(al) or al.has("gato"):
 			continue
-		var p := Vector2(al.lugar[0], al.lugar[1])
+		var p := lugar(al)
 		if v.has_point(p):                                # o achado faísca no chão
 			var k := 0.5 + 0.5 * sin(t * 3.0)
 			_mundo.draw_circle(p + Vector2(0, -12), 20.0 + 5.0 * k, Color(1.0, 0.85, 0.45, 0.14 + 0.10 * k), true, -1.0, true)
@@ -746,6 +820,8 @@ func _desenha() -> void:
 				var r := 2.0 + 1.4 * sin(t * 6.0 + i * 2.0)
 				_mundo.draw_line(q - Vector2(r, 0), q + Vector2(r, 0), Color(1, 0.96, 0.75, 0.9), 1.2, true)
 				_mundo.draw_line(q - Vector2(0, r), q + Vector2(0, r), Color(1, 0.96, 0.75, 0.9), 1.2, true)
+	if caca:
+		caca.desenha(_mundo, v, t)
 	if is_instance_valid(_gato) and main.solar and Solar.lighting:      # de noite, os olhos do gato brilham no telhado
 		var n := float(main.solar.state.get("nightness", 0.0))
 		if n > 0.25:

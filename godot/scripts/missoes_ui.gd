@@ -376,7 +376,7 @@ func _diario() -> void:
 	var tenho: int = tds.filter(func(k): return ms.colecao.has(k)).size()
 	_esc("Coleção", Vector2(mx, y2), 15, AMBAR)
 	_esc("%d/%d" % [tenho, tds.size()], Vector2(mx + _larg("Coleção", 15) + 10 * _u, y2 + _u), 12.5, Color(TINTA, 0.6))
-	var cc := 5
+	var cc := maxi(5, ceili(tds.size() / 4.0))            # quatro fileiras: com mais bichos e peixes, mais colunas
 	var lc := minf((r.end.x - 18 * _u - mx - (cc - 1) * 5 * _u) / cc, (r.end.y - 14 * _u - y2 - 14 * _u) / 4.0 - 5 * _u)
 	for i in tds.size():
 		var c := Rect2(mx + (i % cc) * (lc + 5 * _u), y2 + 14 * _u + (i / cc) * (lc + 5 * _u), lc, lc)

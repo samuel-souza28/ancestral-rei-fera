@@ -206,15 +206,32 @@ func _onde(a: Dictionary) -> Vector2:
 	return Vector2(a.b.x, a.b.y - 9.0) if a.esp == "grilo" else a.b.tela
 
 
+var _lago: Image = null                 # Catarata: a água do lago (assets/catarata/catarata_agua.png, na arte em 552,0)
+const LAGO_EM := Vector2(552, 0)
 func _funda(p: Vector2) -> bool:
+	if _sala() == "catarata":
+		if _lago == null:
+			_lago = (load("res://assets/catarata/catarata_agua.png") as Texture2D).get_image()
+			if _lago.is_compressed():
+				_lago.decompress()
+		var q := Interior.na_arte("catarata", p) - LAGO_EM
+		if q.y < 760.0 or q.x < 0 or q.x >= _lago.get_width() or q.y >= _lago.get_height():     # embaixo da queda não se pesca
+			return false
+		if q.y + LAGO_EM.y > 1150.0:                     # o riacho da ponte para baixo é raso
+			return false
+		return _lago.get_pixel(int(q.x), int(q.y)).a > 0.5
 	return main.river.foot_zone(p.x, p.y) <= 2
 
 
 func _ve_agua():
-	if _sala() != "bosque" or not main.river:
+	var cat := _sala() == "catarata"
+	if not cat and (_sala() != "bosque" or not main.river):
 		return null
 	var P := player.global_position
-	if P.x > main.river.RIVER_W or P.y > main.river.RIVER_H or main.river.foot_zone(P.x, P.y) <= 3:
+	if cat:
+		if _funda(P):
+			return null
+	elif P.x > main.river.RIVER_W or P.y > main.river.RIVER_H or main.river.foot_zone(P.x, P.y) <= 3:
 		return null
 	for i in [0, 1, -1, 2, -2]:
 		var k: int = posmod(player.dir + i, 8)
@@ -297,9 +314,12 @@ func _sorteia() -> Dictionary:
 	var h := hora()
 	var l := []
 	var soma := 0.0
+	var onde := "catarata" if _sala() == "catarata" else "rio"
 	for k in d.peixes:
 		var p: Dictionary = d.peixes[k]
 		var w := float(p.peso)
+		if str(p.get("onde", "rio")) != onde:              # truta e peixe-cristal só na Catarata
+			continue
 		if p.has("h"):
 			var a := float(p.h[0])
 			var b := float(p.h[1])
@@ -319,13 +339,16 @@ func _sorteia() -> Dictionary:
 		x -= e[1]
 		if x <= 0.0:
 			return _faz_peixe(e[0])
-	return _faz_peixe("lambari")
+	return _faz_peixe("truta" if onde == "catarata" else "lambari")
 
 
 func _faz_peixe(k: String) -> Dictionary:
 	var p: Dictionary = d.peixes[k]
 	var g := pow(randf(), 1.6)
-	return {"k": k, "nome": p.nome, "cm": int(round(lerpf(p.cm[0], p.cm[1], g))), "f": minf(0.95, float(p.forca) * (0.9 + 0.25 * g))}
+	var v: int = ms.valente(k) if ms.has_method("valente") else 0      # missão que pede o peixe valente: ele foge de novo antes de cansar
+	if v > 0:
+		g = maxf(g, 0.75)
+	return {"k": k, "nome": p.nome, "cm": int(round(lerpf(p.cm[0], p.cm[1], g))), "f": minf(0.95, float(p.forca) * (0.9 + 0.25 * g)), "valente": v, "vezes": 0}
 
 
 func _arremessa() -> void:
@@ -570,6 +593,18 @@ func _luta_anda(dt: float, dedo: bool) -> void:
 		_perde("A linha arrebentou!")
 	elif _folga > 1.6:
 		_perde("O peixe escapou!")
+	elif _ganho >= 1.0 and int(_peixe.get("vezes", 0)) < int(_peixe.get("valente", 0)):
+		_peixe.vezes = int(_peixe.vezes) + 1                  # o valente dá mais um arranco e volta para longe
+		_ganho = 0.32
+		_tensao = 0.6
+		_puxao = 1.2
+		_px_puxao = t + 2.0
+		_onda(_boia, 1.4)
+		_agua_som(0.24)
+		if Input.has_method("vibrate_handheld"):
+			Input.vibrate_handheld(120)
+		if main.loot and main.loot.floats:
+			main.loot.floats.lvl_float("Ele puxou de novo! %d/%d" % [int(_peixe.vezes) + 1, int(_peixe.valente) + 1], Color("#ffcf5c"), player.global_position.x, player.global_position.y - 118.0, false)
 	elif _ganho >= 1.0:
 		_agua_som(0.24)
 		_toca("pesca_carretel_fim", -8.0)

@@ -100,10 +100,37 @@ func _spawn() -> void:
 
 
 func clear() -> void:
-	for o in list:
+	for o in list.duplicate():
+		if o.has("marca"):                  # a onça marcada da caça fica
+			continue
 		if is_instance_valid(o.node):
 			o.node.queue_free()
-	list.clear()
+		list.erase(o)
+
+
+# missão de caça (scripts/caca.gd): uma onça marcada, mais forte, a qualquer hora; vencida quando foge ferida
+func marca(x: float, y: float, id: String, forca: float) -> Dictionary:
+	for o in list:
+		if str(o.get("marca", "")) == id:
+			return o
+	if not _ready_tex():
+		return {}
+	var o := {"x": x, "y": y, "a": 0.0, "dir": randi() % 8, "st": "idle", "wait": 0.6, "tx": x, "ty": y, "dist": 0.0, "alpha": 0.0,
+		"onca": true, "dead": false, "lv": _lv(), "cd": 2.0, "acd": 0.0, "lastHit": -99.0, "angry": 6.0, "hide": false, "at": 0.0,
+		"hurtT": 0.0, "z": 0.0, "tgt": null, "tk": "", "hitDone": false, "blk": 0.0, "fleeT": 0.0, "hideT": 0.0, "markZ": 44.0, "marca": id}
+	o.hpMax = max_hp(o.lv) * forca
+	o.hp = o.hpMax
+	_make_node(o)
+	list.append(o)
+	return o
+
+
+func tira_marca(id: String) -> void:
+	for o in list.duplicate():
+		if str(o.get("marca", "")) == id:
+			if is_instance_valid(o.node):
+				o.node.queue_free()
+			list.erase(o)
 
 
 func _lv() -> int:
@@ -266,6 +293,10 @@ func hurt(o: Dictionary, dmg: float, fx: float, fy: float, src: String) -> void:
 		o.angry = 14.0
 	if o.hp <= o.hpMax * 0.25 and o.st != "flee":
 		_start_flee(o, fx, fy)
+		if o.has("marca") and src == "jin":
+			var ms = player.get_tree().root.find_child("Missoes", true, false) if player else null
+			if ms and ms.has_method("caca_venceu"):
+				ms.caca_venceu(str(o.marca))
 
 
 func _start_flee(o: Dictionary, fx: float, fy: float) -> void:
@@ -350,15 +381,15 @@ func update(dt: float) -> void:
 		return
 	if not _ready_tex():
 		return
-	if want and list.is_empty():
+	if want and list.all(func(o): return o.has("marca")):
 		_spawn()
 	var G := _gxy()
 	var P: Vector2 = player.global_position
 	var i := list.size() - 1
 	while i >= 0:
 		var o: Dictionary = list[i]
-		_step(o, dt, want, G, P)
-		if not want and o.alpha <= 0.0:
+		_step(o, dt, want or o.has("marca"), G, P)
+		if not want and not o.has("marca") and o.alpha <= 0.0:
 			if is_instance_valid(o.node):
 				o.node.queue_free()
 			list.remove_at(i)

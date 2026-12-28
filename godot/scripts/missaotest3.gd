@@ -27,7 +27,7 @@ func _corre() -> void:
 	ms.ganha_afin("rosa", 180)
 	_ok(ms.nivel("rosa") == 2 and ms.nome_nivel("rosa") == "Amiga", "afinidade: 180 = Amiga (%s)" % ms.nome_nivel("rosa"))
 	_ok(ms.nome_nivel("bento", 2) == "Amigo", "Seu Bento é Amigo, no masculino")
-	_ok(ms.aberta("iris8") and ms.aberta("iris9") and ms.aberta("iris10") and not ms.aberta("iris11"), "Íris: abre a 9, a 10 (gato) e a 11; a caça espera")
+	_ok(ms.aberta("iris8") and ms.aberta("iris9") and ms.aberta("iris10") and ms.aberta("iris11"), "Íris: abre a 9, a 10 (gato), a 11 e a caça")
 	for q in ["brena", "rosa", "bento"]:
 		_ok(ms.abertas(q).size() == 4, q + ": capítulo 3 aberto (%d)" % ms.abertas(q).size())
 	# Coleção da guilda: quatro espécies diferentes
