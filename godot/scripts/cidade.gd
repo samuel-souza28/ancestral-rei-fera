@@ -62,6 +62,7 @@ var _mat_agua: ShaderMaterial
 var _quedas: MeshInstance2D
 var _tx_fogo: Texture2D
 var _donos := {}
+const NpcAndaS := preload("res://scripts/npc_anda.gd")     # NPCs que andam (1.3.1)
 var povo := {}                                # nome -> Cidadao vivo (só perto da tela)
 var _rondas := {}                             # quem anda pela cidade: caminho (tools/reino_rondas.py), quanto já andou, ida ou volta
 var _treino: Array = []
@@ -187,6 +188,20 @@ func _prepara() -> void:
 			_lugar[q] = {"pos": pts[0], "rx": 34.0, "ry": 14.0, "fala": Cidadao.falas(q, 12.0)[0], "falas": Cidadao.falas(q, 12.0), "nome": q, "e": 1.0, "solta": true}
 			it._pecas.reino.append(_lugar[q])
 		_rondas[q] = {"p": pts, "ate": ate, "s": randf() * ate[-1], "ida": true, "treina": false}
+	var ps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_passeios.json"))      # NPCs que andam (1.3.1)
+	for q in ps:
+		if not NpcAndaS.tem(q):
+			continue
+		var pts := PackedVector2Array()
+		var ate := PackedFloat32Array([0.0])
+		for w in ps[q]:
+			pts.append(o + Vector2(w[0], w[1]))
+			if pts.size() > 1:
+				ate.append(ate[-1] + pts[-1].distance_to(pts[-2]))
+		if not _lugar.has(q):
+			_lugar[q] = {"pos": pts[0], "rx": 24.0, "ry": 10.0, "fala": Cidadao.falas(q, 20.0)[0], "falas": Cidadao.falas(q, 20.0), "nome": q, "e": 1.0, "solta": true}
+			it._pecas.reino.append(_lugar[q])
+		_rondas[q] = {"p": pts, "ate": ate, "s": randf() * ate[-1], "ida": randf() < 0.5, "treina": false, "passeio": true, "espera": randf() * 6.0}
 	_fumo = it.torre._floco
 	_lampiao = load("res://assets/reino/luz/praca_poste.webp")
 
@@ -1031,7 +1046,10 @@ func _anda_rondas(v: Rect2, dt: float) -> void:
 				var par: Soldado = povo.get("vito" if q == "bras" else "bras")
 				(g as Soldado).parceiro = par if _rondas["vito" if q == "bras" else "bras"].treina else null
 			continue
-		var vel: float = Cavaleiro.PASSO if q == "cavalo" else Soldado.PASSO
+		if r.has("passeio") and float(r.espera) > 0.0:      # parado um pouco nas pontas do passeio, olhando em volta
+			r.espera = float(r.espera) - dt
+			continue
+		var vel: float = NpcAndaS.PASSO if r.has("passeio") else Cavaleiro.PASSO if q == "cavalo" else Soldado.PASSO
 		if g is Soldado:
 			g.parceiro = null
 			if g.estado == "caido" and g._ta > 11.0:      # refeito, retoma a ronda
@@ -1051,6 +1069,9 @@ func _anda_rondas(v: Rect2, dt: float) -> void:
 				var d: Vector2 = z - a[0]
 				if d.length() < fr and d.normalized().dot(a[1]) > 0.35:
 					para = true
+			if r.has("passeio") and a[0].distance_to(jin) < 140.0:      # quem passeia para quando o Jin chega perto, para dar tempo de conversar
+				g.anda(0.0, jin)
+				continue
 			r["parado"] = float(r.get("parado", 0.0)) + dt if para else 0.0
 			if para and (g._papo > 0.0 or float(r.parado) < 4.0 or a[0].distance_to(jin) < fr):
 				if g is Soldado:
@@ -1060,6 +1081,8 @@ func _anda_rondas(v: Rect2, dt: float) -> void:
 		if r.s >= r.ate[-1] or r.s <= 0.0:
 			r.s = clampf(r.s, 0.0, r.ate[-1])
 			r.ida = not r.ida
+			if r.has("passeio"):
+				r.espera = 5.0 + randf() * 8.0
 		a = _na_ronda(r)
 		_lugar[q].pos = a[0]
 		if g and g._papo <= 0.0:
@@ -1082,7 +1105,8 @@ func _poe_povo(v: Rect2, dt: float) -> void:
 				povo[q].anda(dt, it.player.global_position)
 		elif v.grow(260.0).has_point(p) and Rotina.na_rua(q, hora):      # quem está à vista não some de repente: só não volta
 			var tropa := Cidadao.TROPA.has(q)
-			var c := "res://assets/reino/sold_cavalo.webp" if q == "cavalo" else "res://assets/reino/sold_corpo.webp" if tropa else "res://assets/reino/povo_%s.webp" % q
+			var anda := NpcAndaS.tem(q)
+			var c := "res://assets/reino/sold_cavalo.webp" if q == "cavalo" else "res://assets/reino/sold_corpo.webp" if tropa else "res://assets/reino/anda_%s.webp" % q if anda else "res://assets/reino/povo_%s.webp" % q
 			if tropa and not ResourceLoader.exists(c):      # a arte dos soldados não vai para o repositório público
 				continue
 			if not _povo_tx.has(q):
@@ -1092,7 +1116,7 @@ func _poe_povo(v: Rect2, dt: float) -> void:
 				_povo_tx.erase(q)                       # a folha da tropa é uma só: outro soldado já levou o pedido
 			elif not nasceu and ResourceLoader.load_threaded_get_status(c) == ResourceLoader.THREAD_LOAD_LOADED:
 				nasceu = true
-				var g: Cidadao = Cavaleiro.new() if q == "cavalo" else Soldado.new() if tropa else Cidadao.new()
+				var g: Cidadao = Cavaleiro.new() if q == "cavalo" else Soldado.new() if tropa else NpcAndaS.new() if anda else Cidadao.new()
 				if tropa:
 					g.cidade = self
 				g.position = p

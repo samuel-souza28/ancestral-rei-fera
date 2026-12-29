@@ -1,6 +1,6 @@
 # MD MESTRE: Ancestral: Rei Fera (para o Claude Duet continuar)
 
-Escrito em 27/12/2026, na versão **1.2.1**; atualizado em 28/12/2026, na **1.3.0**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
+Escrito em 27/12/2026, na versão **1.2.1**; atualizado em 29/12/2026, na **1.3.2**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
 
 ## 1. Quem é o Samuel e como trabalhar com ele
 - Criador do jogo e do livro (Wattpad). Fala português do Brasil. **Usa só o celular**: testa no aparelho e manda prints e vídeos. Nunca peça terminal, computador ou edição de arquivo.
@@ -115,6 +115,7 @@ Capítulos de 4; o seguinte abre com 3 prontas; até 3 missões ao mesmo tempo. 
 - 1.2.8 (aprovada: "Pode salvar no GitHub e prosseguir!", 28/12): missões 13 a 16 dos quatro e a caça da Íris (17 novas; 64 jogáveis). Caça por rastros, pesca na Catarata, peixe valente, "sem levar golpe".
 - 1.2.9 (aprovada: "Pode colocar no GitHub", 28/12): missões 17 a 20 dos quatro (80 no total, 20 cada), presentes da 20ª e boatos dos soldados sobre as cavernas e o reino dos anões.
 - 1.3.0 (aprovada: "Pode salvar no GitHub", 28/12): as 20 missões da Zaira (100 no jogo) e o selo do carimbo na entrega. Detalhes de todas em `godot/CONTINUAR.md`.
+- 1.3.1 e 1.3.2 (aprovadas: "Pode salvar", 29/12): 7 NPCs andando pela cidade (Íris, Brena, Zaira, Rosa, Seu Bento, Bia e Caio), com arte de caminhada do Gemini dele; 21 falas dos cidadãos sobre a Lila, o Bartolomeu e o rei Saul (do livro do Wattpad); Íris do tamanho do Jin na rua (na Guilda, em cima de um banco); na 1.3.2, braço do Seu Bento inteiro e a insígnia da missão acompanhando quem anda, sem tremer.
 - Desempenho medido só no computador (ele disse que travava "o tempo todo, principalmente no Reino"; depois da 1.2.5: "Ficou ótimo!").
 
 ## 9. O que falta, em ordem
@@ -125,7 +126,8 @@ Capítulos de 4; o seguinte abre com 3 prontas; até 3 missões ao mesmo tempo. 
    - Já existe: pesca com chuva e em faixa de horário (`h`, `chuva`), `semcorrer`, `portal`, `difs`, `falta` (esconde missão sem arte ou mecânica).
    - Falta: pesca na Catarata; "sem levar golpe"; contar por dia; presentes únicos (vara do Bento, rede de seda, peça da Brena, insígnia).
    - Ícones das missões 13 a 20 e da Zaira: a folha de 20 que faltava chegou em 28/12 e foi recortada (`tools/arte_missoes.py`, entrada `novos`), salvos com a 1.2.7. Lista e uso de cada um em `godot/CONTINUAR.md` (1.2.6). Chefes usam ícones que já existem: Besouro = `it_ombreiraambar`, Cristalizador = `it_nucleocristal`.
-3. **Feito na 1.3.0**: as 20 missões da Zaira.
+3. **Feito na 1.3.0**: as 20 missões da Zaira. **Feito na 1.3.1/1.3.2**: caminhada dos 5 NPCs com missões, da Bia e do Caio, e as falas da história.
+   - **Aberto:** caminhada do Nico, Téo, Mila e Lívia (referências enviadas em 29/12; faltam os vídeos dele) e dos outros adultos, 5 por vez. Pedido universal: folha parada nas 5 direções e vídeo da caminhada, mãos vazias, fundo verde `#00B140`, referência de corpo inteiro. A Brena anda sem avental (ela sai depois do turno).
    - **1.3.1 (pedido de 28/12):** sprites de caminhada em cinco direções para os 5 NPCs com missões (Íris, Brena, Rosa, Seu Bento, Zaira); depois os outros NPCs do Reino, 5 por vez. Arte que falta: imagem de referência e pedido pronto para o Gemini.
    - **Pedido de 28/12 (1.3.1 ou 1.3.2):** os cidadãos comentam sobre a Heroína e o Bartolomeu, contando a história, e que o rei está estranho há alguns anos. Ler a história antes de escrever ("Leia a história!").
    - **Ordem dele (28/12):** missões do Reino Nobre até pelo menos 100 (feito); depois as cavernas do Bosque de Âmbar; só então as missões difíceis: soldados, Mago Júpiter (50, o total pode mudar), Coruja vendedora (10) e Lobo de Âmbar Ancestral (10).

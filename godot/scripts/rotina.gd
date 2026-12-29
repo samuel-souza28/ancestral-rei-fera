@@ -41,7 +41,12 @@ const CEDO := ["marta", "nina", "helena"]                                       
 const VIGIA := "cassio"                                                            # dorme pouco: anda na rua a noite toda
 
 
+const PASSEIA := ["iris", "zaira", "brena"]                                      # fecham a loja às 19h e dão uma volta até as 22h (1.3.1)
+
+
 static func na_rua(q: String, h: float) -> bool:
+	if q in PASSEIA:
+		return h >= 19.0 and h < 22.0
 	if h >= 6.0 and h < 18.0 or Cidadao.TROPA.has(q):          # a guarda não dorme
 		return true
 	if q == VIGIA:

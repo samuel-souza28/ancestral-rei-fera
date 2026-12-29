@@ -44,6 +44,33 @@ const TROPA_NOITE := {
 	"cavalo": ["Sir Lourenço: De noite as ferraduras fazem mais barulho. Peço desculpas por ele."],
 	"tadeu": ["Cabo Tadeu: Contei as estrelas. Perdi a conta. Vou recomeçar."], "guto": ["Soldado Guto: Frio, não é? Por dentro desta lata é pior."],
 	"dante": ["Soldado Dante: Se o Guto dormir em pé, eu vou contar para todo mundo."], "vito": ["Recruta Vito: Não estou com medo do escuro. O elmo é que treme sozinho."]}
+# a história do livro (1.3.1): a Heroína Lila, a Espada Reluzente, presa por avisar do dragão e fugida com o Bartolomeu, e o rei Saul, estranho há catorze anos
+const HISTORIA := {
+	"bia": ["Bia: Quando eu crescer, quero ser igual à Lila! Mas a mamãe disse para não falar o nome dela alto."],
+	"nico": ["Nico: O Bartolomeu fugiu com a heroína! Eu também ia, mas tinha janta."],
+	"teo": ["Téo: A Lila jogou gelo no dragão vermelho! Eu vi! Bom... o Caio viu."],
+	"mila": ["Mila: Minha avó diz que o rei de antes ria. Este não ri faz muito tempo."],
+	"caio": ["Caio: Extra! A Espada Reluzente fugiu da masmorra do castelo! ...Opa, essa notícia eu não posso gritar."],
+	"livia": ["Lívia: Papai diz que a cavaleira Lila é traidora. Mas ela salvou o Bartolomeu de um ladrão, não salvou?"],
+	"rosa": ["Rosa: O Bartolomeu vinha buscar flores para a Lila toda semana. Agora a banca fica vazia de manhã."],
+	"damiao": ["Damião: Antes a guarda cuidava de todo mundo. Faz catorze anos que o rei mandou proteger só os nobres."],
+	"celeste": ["Celeste: Lavo roupa do castelo faz anos. De uns tempos para cá, a roupa do rei volta gelada, mesmo no verão."],
+	"tomas": ["Tomás: O Bartolomeu era meu amigo. Ele dormia no bar do Magno. Sumiu na mesma noite em que a Lila fugiu."],
+	"marta": ["Dona Marta: A Lila tomava suco de frutas vermelhas e dava bom-dia a todo mundo. Prender aquela menina foi uma vergonha."],
+	"bento": ["Seu Bento: Há uns catorze anos o rei mudou. Antes ele vinha ver o rio. Hoje nem abre a janela."],
+	"kael": ["Kael: Fiz uma canção da Espada Reluzente: ela avisou do dragão e ganhou correntes. O rei proibiu. Eu canto baixinho."],
+	"nina": ["Nina: Dizem que os olhos do rei ficam roxos quando ele se zanga. Eu é que não chego perto para ver."],
+	"valdemar": ["Barão Valdemar: Aquela tal de Lila espalhou mentiras sobre dragões. O rei fez bem. A paz custa caro, meu jovem."],
+	"otaviano": ["Duque Otaviano: O rei não vai mais aos banquetes. Fica no salão escuro, falando sozinho. Coisa de rei, imagino."],
+	"helena": ["Duquesa Helena: Há catorze anos o rei fez um acordo que ninguém leu. Desde então, nenhum nobre perdeu nada. Nem o sono."],
+	"aurora": ["Lady Aurora: A Lila disse que o dragão mandou fugir para o norte. Às vezes eu olho para o norte e tenho medo."],
+	"cassio": ["Lorde Cássio: Lutei ao lado da Lila. Nunca vi espada mais honesta. Se ela diz que o dragão falou, o dragão falou."],
+	"silvano": ["Conselheiro Silvano: O rei tem um conselheiro novo, que ninguém vê de dia. Eu, que sou conselheiro, também não vejo."]}
+# os lojistas que andam, na rua depois de fechar (1.3.1)
+const PASSEIO := {
+	"iris": ["Íris: Achou que eu era mais alta? Na Guilda eu fico em cima de um banco. Ninguém respeita um carimbo baixinho!", "Íris: Expediente encerrado! Agora só carimbo o chão com os pés.", "Íris: Passo o dia sentada atrás do balcão. De noite, as pernas pedem uma volta."],
+	"zaira": ["Zaira: Ar fresco! Lá dentro tudo cheira a enxofre.", "Zaira: Procuro musgo-lunar. Ele só aparece depois que o sol vai embora."],
+	"brena": ["Brena: Sem avental e sem martelo. Hoje à noite eu sou só a Brena.", "Brena: Uma volta pela praça e o braço para de latejar."]}
 # boatos das cavernas do Bosque de Âmbar (1.2.9): mais das patentes altas, que sabem mais e falam com mais peso
 const CAVERNAS := {
 	"augusto": ["General Augusto: Há cavernas debaixo do Bosque de Âmbar que nem o meu mapa mostra. E eu tenho todos os mapas.",
@@ -88,7 +115,9 @@ static func falas(q: String, h: float) -> Array:
 	var noite := h >= 18.0 or h < 6.0
 	if TROPA.has(q):
 		return (TROPA_NOITE[q] + TROPA[q] if noite else TROPA[q]) + CAVERNAS.get(q, [])
-	return Rotina.NOITE[q] if noite and Rotina.NOITE.has(q) else FALAS[q]
+	if PASSEIO.has(q):
+		return PASSEIO[q] + HISTORIA.get(q, [])
+	return (Rotina.NOITE[q] if noite and Rotina.NOITE.has(q) else FALAS[q]) + HISTORIA.get(q, [])
 
 
 func monta(q: String, para: int, tx: Texture2D, floco: Texture2D) -> void:

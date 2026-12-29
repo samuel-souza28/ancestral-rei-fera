@@ -13,7 +13,8 @@ const DIZ := {
 	"serena": ["Serena: Toda pedra guarda uma luz. Eu só ajudo a encontrar.", "Serena: Cristais assim nascem longe daqui, onde o chão ainda canta."],
 	"fausto": ["Fausto: Hum... ombros largos, postura de viajante. Já sei exatamente o seu corte!", "Fausto: Um bom casaco abre mais portas do que uma espada."],
 	"aurelio": ["Aurélio: Trezentas e doze, trezentas e treze... Agora perdi a conta. Pois não?", "Aurélio: O ouro do reino dorme aqui. E eu durmo pouco."],
-	"magno": ["Magno: Senta, viajante. Aqui a caneca é cheia e a conversa é livre.", "Magno: Quem chega com sede sai com história."],
+	"magno": ["Magno: Senta, viajante. Aqui a caneca é cheia e a conversa é livre.", "Magno: Quem chega com sede sai com história.",
+		"Magno: A Lila sentava naquele banco e pedia suco de frutas vermelhas. O Bartolomeu morava aqui nos fundos. Os dois sumiram na mesma noite."],
 	"iris": ["Íris: Assina aqui, carimba ali, e boa sorte lá fora. Próximo!", "Íris: Tem trabalho para garras, espadas e até para quem só sabe correr."]}
 # passou da hora de fechar e o Jin ainda está dentro
 const TARDE := {

@@ -869,8 +869,8 @@ func _ve_corrida(dt: float) -> void:     # entrega frágil: correndo, quebra
 	_correu = 0.0
 
 
-func _marca(p: Vector2, tipo: String) -> void:       # insígnia sobre quem tem algo a dizer: dourada para oferta, com brilho quando está pronta
-	var y := sin(t * 2.4 + p.x) * 3.0
+func _marca(p: Vector2, tipo: String, fase := -1.0) -> void:       # insígnia sobre quem tem algo a dizer: dourada para oferta, com brilho quando está pronta
+	var y := sin(t * 2.4 + (p.x if fase < 0.0 else fase)) * 3.0          # quem anda leva a fase dele: com p.x a insígnia tremia (1.3.2)
 	var c := p + Vector2(0, y)
 	if tipo != "oferta":
 		for i in 3:
@@ -921,13 +921,20 @@ func _desenha() -> void:
 		if pc.has("falas") and it._presente(pc) and v.has_point(pc.pos):
 			var s := assunto(str(pc.nome))
 			if not s.is_empty():
-				_marca(pc.pos + Vector2(0, -172), s.tipo)
+				var g: Node2D = it.cidade.povo.get(pc.nome) if it.sala == "reino" and it.cidade else null      # vai junto com quem anda, na altura da cabeça
+				var alto := 172.0
+				if g and g.get("m") is Dictionary and g.m.has("alt"):
+					alto = float(g.m.alt) + 37.0
+				_marca((g.position if g else pc.pos) - Vector2(0, alto), s.tipo, float(hash(str(pc.nome)) % 628) / 100.0)
 	if it.sala == "reino":                               # na rua, a marca fica sobre a porta de quem está lá dentro
 		var portas := {"dalia": Vector2(5840, 7615), "otto": Vector2(7300, 8776)}
 		for q in d.quem:
 			if d.quem[q].has("porta"):
 				portas[q] = Vector2(d.quem[q].porta[0], d.quem[q].porta[1])
+		var h := Rotina.hora(main.solar)
 		for q in portas:
+			if q in Rotina.PASSEIA and Rotina.na_rua(q, h) and it.cidade and it.cidade.povo.has(q):      # saiu para passear: a insígnia vai com ela, não fica na porta
+				continue
 			var p: Vector2 = Interior.REINO + portas[q]
 			if v.has_point(p):
 				var s := assunto(q)

@@ -646,3 +646,12 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - Presente `receita`: poções de vida e mana curam x1,3 (`pocoes.gd`).
 - **Selo**: na entrega, o Carimbo de Ouro desce e bate no cartão (`missoes_ui.gd: _carimba`, `BATE` 0,62 s), fica a marca de tinta (`marca_selo`) ou, na 20ª, o selo dourado (`selo_ouro`).
 - Teste: `JOGO=missaotest6` (SO=noite). `missaotest4._vai_bosque` chama `torre.sincroniza()`.
+
+
+## 1.3.1 e 1.3.2 (29/12, aprovadas): NPCs que andam e as falas da história
+- **Falas da história** (`cidadao.gd: HISTORIA`, uma por cidadão, somada às falas de dia e de noite; 3ª fala do Magno em `dono_loja.gd`): a Lila (Espada Reluzente) avisou do dragão, foi presa e fugiu com o Bartolomeu; o rei Saul está estranho há 14 anos. Fonte: livro do Wattpad no Dropbox.
+- **Caminhada**: `tools/npc_video.py NOME PASTA` (quadros 001.png... de um vídeo 1280x720 do Gemini, 5 vistas, fundo verde ou magenta) -> `assets/reino/anda_NOME.webp` (metade do tamanho do vídeo) e `data/anda_NOME.json` {alt, anda {n, nd, ini, q}, parado {n, q}}; vistas 5 a 7 espelhadas. A divisa entre as vistas é achada em cada quadro na coluna mais vazia entre os centros (1.3.2: corte fixo de 256 px cortava o braço do Seu Bento); verde sai por distância de cor (roupa verde fica verde).
+- `scripts/npc_anda.gd` (sem `class_name`: a Cidade faz `preload` como `NpcAndaS`): QUEM, ALTURA (Íris 118 = Jin), PASSO 50, PASSADA 104; `marcha(p, rumo, dt)` e parado com respiração.
+- **Passeios**: `tools/reino_passeios.py` -> `data/reino_passeios.json` (A* como as rondas). Na Cidade entram em `_rondas` com `passeio` e `espera` (parada de 5 a 13 s nas pontas); param com o Jin a menos de 140 px. Rosa, Bento, Bia e Caio de dia; `Rotina.PASSEIA` (Íris, Zaira, Brena) das 19h às 22h, com falas `Cidadao.PASSEIO` (a Íris conta do banco da Guilda). Na Guilda a Íris continua com escala 1,14.
+- **Insígnia** (`missoes.gd: _marca`): fase do balanço fixa por nome (com `p.x` tremia), segue a posição do NPC, na altura `alt + 37`; a porta da loja fica sem insígnia enquanto a dona passeia.
+- Teste: `JOGO=npctest` (SO=noite): fila com o Jin nas 8 vistas, andando, passeio de cada um, Íris na Guilda, vídeo da Rosa com a insígnia (`vid_rosa`).
