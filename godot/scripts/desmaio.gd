@@ -37,7 +37,8 @@ func _process(dt: float) -> void:
 	if fase == "":
 		Cachecol.inteiro()
 		if vitals.v.hp <= 0.0 and not vitals.fighting_train and not player.special and player.skill == null and player.dash == null and player.jump_z <= 0.0 and player.jump_v <= 0.0:
-			_cai()
+			if not (Loot.efe != null and Loot.efe.fenix()):
+				_cai()
 		return
 	t += dt
 	player.special = true
@@ -143,7 +144,7 @@ func _leva() -> void:
 	player.global_position = Interior.mundo(ACORDA[0], ACORDA[1])
 	main.torre.sincroniza()
 	player._cam.reset_smoothing()
-	vitals.v.hp = vitals.mx.hp * VIDA
+	vitals.v.hp = vitals.mx.hp * (1.0 if Loot.efe != null and Loot.efe.seguro() else VIDA)
 	vitals.v.mp = maxf(vitals.v.mp, vitals.mx.mp * VIDA)
 
 

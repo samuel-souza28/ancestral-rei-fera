@@ -13,6 +13,7 @@ const CAVERNA := Vector2(82000, 0)
 const REINO := Vector2(90112, 0)              # Reino Nobre a pé: cidade.gd
 const LOJA := Vector2(108000, 0)              # dentro dos prédios do reino: loja.gd
 const GRUTA1 := Vector2(120320, 0)            # cavernas do Bosque de Âmbar, 1º andar: gruta.gd
+const GRUTA2 := Vector2(133120, 0)            # 2º andar: Lagoas Escondidas
 const GrutaS := preload("res://scripts/gruta.gd")
 const EH := 1.15
 const EQ := 0.88
@@ -26,7 +27,7 @@ const TAM_S := Vector2(1344, 756)
 const TAM_L := Vector2(2576, 1449)
 const TAM_J := Vector2(1344, 756)
 const TAM_C := Vector2(2576, 1449)
-const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)], "loja": [LOJA, 1.0, Vector2(1800, 1100)], "gruta1": [GRUTA1, 1.0, Vector2(10240, 7680)]}
+const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)], "loja": [LOJA, 1.0, Vector2(1800, 1100)], "gruta1": [GRUTA1, 1.0, Vector2(10240, 7680)], "gruta2": [GRUTA2, 1.0, Vector2(10240, 7680)]}
 const ENTRADA := Vector2(672, 668)
 const TOPO := Vector2(940, 142)              # onde o Jin reaparece quando desce do laboratório
 const ALCAPAO := [Vector2(1672, 1082), Vector2(1872, 1000), Vector2(2095, 1130), Vector2(1893, 1215)]      # esquerda, cima, direita, baixo: entra pelo lado do meio da sala
@@ -73,7 +74,7 @@ var gruta: Node
 var arte: Dictionary
 var t := 0.0
 var _salas := {}                             # nome: [Node2D do chão, nós na ordem do Jin]
-var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": [], "loja": [], "gruta1": []}       # {no, spr, pos, rx, ry, fala, nome, e}
+var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": [], "loja": [], "gruta1": [], "gruta2": []}       # {no, spr, pos, rx, ry, fala, nome, e}
 var _luz: Node2D                             # por cima da escuridão
 var _preto: ColorRect
 var _passa := {}                             # {t, fase, sala, pos, dir}

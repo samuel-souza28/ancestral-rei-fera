@@ -3,6 +3,7 @@
 uso: arte_gruta_lagos.py 1 -> assets/cavernas/a1_lago_K.webp (2 px por unidade) e data/gruta_lagos_1.json (canto e contorno da água)"""
 import cv2, json, sys, numpy as np
 sys.path.insert(0, 'tools'); import gruta_blocos as GB
+RIOS = {}
 N = int(sys.argv[1]); D = json.load(open('data/gruta_%d.json' % N)); Q = 4; DESCE, LADO, LAJE = 31., 7., 17.; TR = np.float32([13, 12, 17]); S = []
 liso = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 def perto(m):
@@ -14,6 +15,7 @@ for K, l in enumerate(D['lagoas']):
     for k_, t_ in enumerate(T):          # cada ponto da paredinha sobe quase na vertical até a beirada (traços vermelhos do Samuel): as divisões descem retas, puxando um pouco para o meio
         v_ = cv2.remap(f_, (cx + (X - cx) / (1 - t_ * kk)).astype(np.float32), (Y - t_ * DESCE * Q).astype(np.float32), cv2.INTER_LINEAR, borderValue=0); c_ = (so_ > 8) & (v_ < .5); so_[c_] = (t_ - (T[1] * np.clip((.5 - v_) / np.maximum(ant - v_, 1e-3), 0, 1) if k_ else 0))[c_] if k_ else 0; ant = v_
     agua = a & (so_ > 1); agua = (cv2.GaussianBlur(agua.astype(np.float32), (0, 0), 1.5 * Q) > .5) & a
+    abre = np.zeros((hh, ww), np.uint8)          # pedaço da beirada aberta que também vira lagoa: a água chega até a pedra cortada
     # comprimento de arco no contorno, levado a todo ponto por perto
     c = max(cv2.findContours(a.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0]; u = np.r_[0, np.cumsum(np.hypot(*np.diff(c.astype(float), axis=0).T))] / Q; per = u[-1]; fio = np.zeros((hh, ww), bool); fio[c[:, 1], c[:, 0]] = True; arc = np.zeros((hh, ww), np.float32); arc[c[:, 1], c[:, 0]] = u
     d, ix, iy = perto(fio); U = arc[iy, ix]; da, _, _ = perto(agua); nx, ny = cv2.GaussianBlur(a.astype(np.float32), (0, 0), 5 * Q), None; gy, gx = cv2.Sobel(nx, cv2.CV_32F, 0, 1), cv2.Sobel(nx, cv2.CV_32F, 1, 0); g = np.hypot(gx, gy) + 1e-6; sul = np.clip(-gy / g, -1, 1)[iy, ix]          # 1 na frente, -1 no fundo
@@ -33,7 +35,27 @@ for K, l in enumerate(D['lagoas']):
     # na frente a laje mostra só a quina de dentro, em sombra
     fr = a & (d < 4.5 * liso(.25, .7, sul)); C[fr] = np.where((d < 3.2)[..., None], np.float32([44, 43, 54]), TR)[fr]; A[fr] = 1
     # sombras: da laje no chão e da paredinha na água
-    so = np.where(~a & ~laj, np.exp(-np.maximum(0, d - larg) / 7.) * .55, 0); sa = np.where(agua & ~fr, np.exp(-da / 13.) * .72, 0) ; m = A < 1; k = (so + sa) * m; C = np.where((m & (k > 0))[..., None], np.float32([7, 9, 14]), C); A = np.where(m, k, A)
+    so = np.where(~a & ~laj, np.exp(-np.maximum(0, d - larg) / 7.) * .55, 0); dd_ = cv2.distanceTransform(agua.astype(np.uint8), cv2.DIST_L2, 5) / Q; sa = np.where(agua & ~fr, np.exp(-dd_ / 11.) * .66, 0) ; m = A < 1; k = (so + sa) * m; C = np.where((m & (k > 0))[..., None], np.float32([7, 9, 14]), C); A = np.where(m, k, A)
+    for iR, R_ in enumerate(D.get('rios', [])):          # onde um riacho entra, a beirada se abre em leque e ele segue até a água de verdade
+        q = np.float32(R_['p']).reshape(-1, 2); lr = np.float32(R_['l']); e = RIOS.setdefault(iR, dict(p=q, l=lr, b=[None, None], q=[None, None]))
+        for lado_ in (0, 1):
+            q, lr = e['p'], e['l']; q, lr = (q[::-1], lr[::-1]) if lado_ == 0 else (q, lr)          # sempre com a boca no fim
+            if e['b'][lado_] is not None or cv2.pointPolygonTest(l.reshape(-1, 1, 2), (float(q[-1][0]), float(q[-1][1])), False) < 0: continue
+            dr = q[-1] - q[-3]; dr /= np.hypot(*dr) + 1e-6; q = np.concatenate([q, q[-1] + dr * np.arange(6, 170, 6)[:, None]]); lr = np.concatenate([lr, np.full(len(q) - len(lr), lr[-1])])
+            c_ = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]; ss = np.arange(0, c_[-1], 1.); ptx, pty = np.interp(ss, c_, q[:, 0]), np.interp(ss, c_, q[:, 1]); ix_, iy_ = np.clip(((ptx - x0) * Q).astype(int), 0, ww - 1), np.clip(((pty - y0) * Q).astype(int), 0, hh - 1); den = agua[iy_, ix_] & (ptx > x0) & (ptx < x1) & (pty > y0) & (pty < y1)
+            if not den.any(): continue
+            sb = float(ss[np.argmax(den)]); u_ = np.append(np.arange(0, sb + 48, 7.), sb + 48); q = np.stack([np.interp(u_, c_, q[:, 0]), np.interp(u_, c_, q[:, 1])], 1); lr = np.interp(u_, c_, lr) * (1 + .30 * liso(sb - 46, sb + 4, u_) + .22 * liso(sb, sb + 48, u_))
+            e['p'], e['l'] = (q[::-1], lr[::-1]) if lado_ == 0 else (q, lr); e['b'][lado_] = 48.; mp_ = a[iy_, ix_] & (ptx > x0) & (ptx < x1) & (pty > y0) & (pty < y1); e['q'][lado_] = 48. + max(0., sb - float(ss[np.argmax(mp_)]))          # b = até a água; q = até a quina onde ela dobra para cair
+        R_ = dict(p=e['p'].ravel(), l=e['l'])
+        q = np.float32(R_['p']).reshape(-1, 2); lr = np.float32(R_['l']) - 2; t = np.gradient(q, axis=0); t /= np.hypot(t[:, 0], t[:, 1])[:, None] + 1e-6; g = np.stack([-t[:, 1], t[:, 0]], 1); fx_ = np.zeros((hh, ww), np.uint8); cv2.fillPoly(fx_, [np.int32((np.concatenate([q + g * lr[:, None], (q - g * lr[:, None])[::-1]]) - [x0, y0]) * Q)], 255, cv2.LINE_AA)
+        for z_ in (0, 1):
+            if e['b'][z_] is not None:
+                k_ = slice(0, 9) if z_ == 0 else slice(-9, None); qz, lz = q[k_], lr[k_] + 3; gz = g[k_]; cv2.fillPoly(abre, [np.int32((np.concatenate([qz + gz * lz[:, None], (qz - gz * lz[:, None])[::-1]]) - [x0, y0]) * Q)], 1)
+        if fx_.any():          # a pedra aberta ganha a quina: traço escuro e um fio de luz
+            fo_ = cv2.distanceTransform(255 - fx_, cv2.DIST_L2, 5) / Q; ped = (A > .95) & (fx_ < 128); C = np.where((ped & (fo_ < 4.5))[..., None], C * .62, C); C = np.where((ped & (fo_ < 1.6))[..., None], TR, C); fm_ = fx_.astype(np.float32) / 255; A = A * (1 - np.where(agua, cv2.GaussianBlur(fm_, (0, 0), 5 * Q) * np.clip(1.15 - dd_ / 20, 0, 1), fm_))
     p = np.dstack([C * A[..., None], A]); p = cv2.resize(p, (w * 2, h * 2), interpolation=cv2.INTER_AREA); o = np.dstack([(p[..., :3] / np.maximum(p[..., 3:], 1e-3))[..., ::-1], p[..., 3] * 255]).clip(0, 255).round().astype(np.uint8); cv2.imwrite('assets/cavernas/a%d_lago_%d.webp' % (N, K), o, [cv2.IMWRITE_WEBP_QUALITY, 92])
-    e = max(cv2.findContours(cv2.dilate(agua.astype(np.uint8), np.ones((9, 9), np.uint8)), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0]; e = e[np.linspace(0, len(e), 96, endpoint=False).astype(int)] / Q + [x0, y0]; S.append(dict(p=[float(x0), float(y0)], agua=np.round(e, 1).ravel().tolist())); print(K, w, h, n, 'blocos')
+    e = max(cv2.findContours(cv2.dilate((agua | ((abre > 0) & a)).astype(np.uint8), np.ones((9, 9), np.uint8)), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0]; e = e[np.linspace(0, len(e), 96, endpoint=False).astype(int)] / Q + [x0, y0]; S.append(dict(p=[float(x0), float(y0)], agua=np.round(e, 1).ravel().tolist())); print(K, w, h, n, 'blocos')
+for e in RIOS.values():          # a água sempre escorre para baixo da tela (sul, sudoeste ou sudeste)
+    if e['p'][0][1] > e['p'][-1][1]: e['p'], e['l'], e['b'], e['q'] = e['p'][::-1], e['l'][::-1], e['b'][::-1], e['q'][::-1]
+if RIOS: json.dump([dict(q=[-1 if b is None else round(b, 1) for b in e['q']], p=np.round(np.float64(e['p']), 1).ravel().tolist(), l=np.round(np.float64(e['l']), 1).tolist(), b=[-1 if b is None else b for b in e['b']]) for _, e in sorted(RIOS.items())], open('data/gruta_rios_%d.json' % N, 'w'))
 json.dump(S, open('data/gruta_lagos_%d.json' % N, 'w'))

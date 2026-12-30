@@ -105,7 +105,7 @@ func dmg_mul(k: String) -> float:
 
 
 func cd_mul(k: String) -> float:
-	return (maxf(0.6, 1.0 - 0.04 * (skill_lv(k) - 1)) if k in SK else 1.0) * (0.95 if Passivas.tem("a4") else 1.0) * (0.8 if k == "olhar" and Passivas.tem("s2") else 1.0)
+	return (maxf(0.6, 1.0 - 0.04 * (skill_lv(k) - 1)) if k in SK else 1.0) * (0.95 if Passivas.tem("a4") else 1.0) * (0.8 if k == "olhar" and Passivas.tem("s2") else 1.0) * (1.0 - Loot.ef("cd"))
 
 
 func skill_up(k: String) -> bool:
@@ -127,6 +127,20 @@ func _night() -> bool:
 	return monsters != null and monsters.is_night()
 
 
+# a cada 30 níveis todos os chefes e monstros ficam 2 vezes mais fortes, na vida e no golpe (pedido do Samuel): 30 = 2x, 60 = 4x, 90 = 8x
+const DEGRAU := 30
+const TETO_GOLPE := 0.6                  # um golpe só nunca leva mais que isto da vida cheia
+
+
+static func forca(l: int) -> float:
+	return pow(2.0, floorf(l / float(DEGRAU)))
+
+
+# vida de quem nasce sempre no nível do Jin (gelo, cavernas)
+static func vida_gelo(hp: float, l: int) -> float:
+	return hp * (1.0 + 0.15 * (l - 1)) * forca(l)
+
+
 func scale(m: Dictionary) -> void:
 	var T: Dictionary = Monsters.MON_T.get(m.t, {})
 	if T.is_empty():
@@ -135,17 +149,17 @@ func scale(m: Dictionary) -> void:
 	var l := clampi(lv + (-1 if r < 0.2 else (1 if r > 0.8 else 0)), 1, MAXLV)
 	if T.has("gelo") or T.has("cav"):    # sempre no nível do Jin, como as onças
 		m.lv = lv
-		m.hpMax = float(T.hp) * (1.0 + 0.15 * (lv - 1))
+		m.hpMax = vida_gelo(float(T.hp), lv)
 		m.hp = m.hpMax
 		return
 	m.lv = l
-	m.hpMax = float(T.hp) * (1.0 + 0.18 * (l - 1))
+	m.hpMax = float(T.hp) * (1.0 + 0.18 * (l - 1)) * forca(l)
 	m.hp = m.hpMax
 
 
 func maxes() -> Dictionary:
 	var T := totals()
-	return {"hp": round(100.0 + (T.VIT - 5) * 6 + (lv - 1) * 5) + (25 if Passivas.tem("f2") else 0), "mp": round(100.0 + (T.INT - 5) * 5 + (lv - 1) * 3) + (20 if Passivas.tem("m2") else 0)}
+	return {"hp": round((1.0 + Loot.ef("vida_max")) * 100.0 + (T.VIT - 5) * 6 + (lv - 1) * 5) + (25 if Passivas.tem("f2") else 0), "mp": round((1.0 + Loot.ef("mana_max")) * 100.0 + (T.INT - 5) * 5 + (lv - 1) * 3) + (20 if Passivas.tem("m2") else 0)}
 
 
 func _recalc() -> Dictionary:
@@ -173,6 +187,8 @@ func _level_up() -> void:
 	if floats and player:
 		floats.lvl_float("Nível %d!" % lv, Color("#ffcf5c"), player.global_position.x, player.global_position.y, true)
 		floats.level_ring()
+		if lv % DEGRAU == 0:
+			get_tree().create_timer(1.8).timeout.connect(func(): floats.lvl_float("Os monstros ficaram 2x mais fortes!", Color("#ff8a5c"), player.global_position.x, player.global_position.y, true))
 		if Passivas.current:
 			get_tree().create_timer(0.9).timeout.connect(func(): floats.lvl_float("+1 ponto de passiva", Color("#7fe6da"), player.global_position.x, player.global_position.y, false))
 	var au := GameAudio.current
@@ -187,17 +203,20 @@ func kill(m: Dictionary) -> int:
 		return 0
 	if Passivas.tem("k6") and vitals:               # vale também no nível máximo, quando não há mais experiência a ganhar
 		vitals.v.hp = minf(vitals.mx.hp, vitals.v.hp + vitals.mx.hp * 0.04)
-	if (lv >= MAXLV and xp >= need(MAXLV)):
-		return 0
-	var x := float(T.hp) * (2.5 if T.has("gelo") or T.has("cav") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
+	var x := float(T.hp) * (2.5 if T.has("gelo") or T.has("cav") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1)) * forca(int(m.get("lv", 1)))
 	if (m.t == "slimeambar" or m.t == "tronco") and _night():
 		x *= 1.5
 	var gain := maxi(1, int(round(x)))
+	if (lv >= MAXLV and xp >= need(MAXLV)):         # o Jin já está no máximo, mas a Albi continua aprendendo
+		_albi_xp(gain / float(need(MAXLV)))
+		return 0
 	add_xp(gain, m.x, m.y)
 	return gain
 
 
 func add_xp(gain: int, fx := INF, fy := INF) -> void:
+	gain = int(round(gain * (1.0 + Loot.ef("xp"))))
+	var antes := lv + float(xp) / need(lv)
 	xp += gain
 	if floats and fx != INF:
 		floats.lvl_float("+%d XP" % gain, Color("#7fe6da"), fx, fy, false)
@@ -206,6 +225,14 @@ func add_xp(gain: int, fx := INF, fy := INF) -> void:
 		lv += 1
 		_level_up()
 	_save()
+	_albi_xp(lv + float(xp) / need(lv) - antes)
+
+
+# a companheira recebe a mesma experiência, contada em níveis do Jin
+func _albi_xp(q: float) -> void:
+	var a = player.get_node_or_null("../Albi") if player else null
+	if a:
+		a.ganha_xp(q)
 
 
 # atk(kind): multiplicador de dano e crítico
@@ -235,6 +262,7 @@ func atk(kind: String) -> Dictionary:
 func dmg_in(pw: float, m = null) -> int:
 	var T := totals()
 	var dodge := minf(0.4, maxf(0.0, (T.AGI - 5) * 0.012)) + (0.03 if Passivas.tem("a2") else 0.0) + (0.08 if Loot.current and Loot.current.veste("cachecolfogo") else 0.0)
+	dodge += Loot.ef("esquiva")
 	if randf() < dodge:
 		if Passivas.current:
 			Passivas.current.esquivou()
@@ -242,14 +270,22 @@ func dmg_in(pw: float, m = null) -> int:
 			floats.lvl_float("Esquiva", Color("#9fe8a0"), player.global_position.x, player.global_position.y, false)
 		return 0
 	var mlv: int = int(m.get("lv", 1)) if m is Dictionary else 1
-	var base := (pw if pw > 0 else 220.0) / 20.0 * (1.0 + 0.12 * (mlv - 1))
+	var fo := forca(mlv)
+	var base := (pw if pw > 0 else 220.0) / 20.0 * (1.0 + 0.12 * (mlv - 1)) * fo
 	var red := 100.0 / (100.0 + maxf(0.0, T.VIT - 5) * 4.0) * (0.94 if Passivas.tem("f3") else 1.0)
 	if Loot.current:                                  # gelo e magia de pedra batem na defesa mágica; o resto, na física
 		var magico: bool = m is Dictionary and (Monsters.MON_T.get(m.get("t", ""), {}).has("gelo") or m.get("st", "") in ["cast", "fury", "mag"])
 		red *= 100.0 / (100.0 + 1.5 * float(Loot.current.defesa()[1 if magico else 0]))
 		if m is Dictionary and Loot.aquecido() and Monsters.MON_T.get(m.get("t", ""), {}).has("gelo"):
 			red *= Loot.ANTIGELO                      # Labareda do Dragão: proteção contra queimadura de gelo
-	return maxi(1, int(round(base * red)))
+	red *= 1.0 - Loot.ef("menos")
+	if m is Dictionary and Monsters.MON_T.get(m.get("t", ""), {}).has("gelo"):
+		red *= 1.0 - Loot.ef("gelo")
+	if m is Dictionary and str(m.get("t", "")) == "dragao":
+		red *= 1.0 - Loot.ef("fogo_def")
+	var d := base * red
+	d = minf(d, float(maxes().hp) * TETO_GOLPE)
+	return maxi(1, int(round(d)))
 
 
 func state() -> Dictionary:

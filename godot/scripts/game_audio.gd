@@ -16,6 +16,7 @@ const SND_REINO := ["reinoA", "reinoB"]    # The Noble Town (takes A e B), do Sa
 const SND_REINO_NOITE := ["reinoNoiteA", "reinoNoiteB"]    # Moonlit Medieval Lullaby (takes A e B), do Samuel: a cidade de noite
 const SND_TAVERNA := ["tavernaA", "tavernaB", "tavernaC", "tavernaD"]    # do Samuel, Bar do Magno: A Toast to the Road, The Last Round Before Dawn (1.2.5), The Inn's Best Dance A e B (1.2.6)
 const SND_CATARATA := ["catarataA", "catarataB"]    # Crystal Falls (takes A e B), do Samuel: Catarata de Cristal e caverna
+const SND_GRUTA := ["grutaA", "grutaB"]    # Amber Depths (takes A e B), do Samuel: Cavernas de Âmbar
 const SND_COMBAT_MUS := ["combatA", "combatB"]
 const SND_GAP := 3.0
 const MUSIC_VOL := 0.6
@@ -34,7 +35,7 @@ var juke := ""
 const JUKE := [["journeyA", "journeyB", "The Noble Dawn", "Menu"], ["autumnA", "autumnB", "Autumn Woodland", "Bosque de dia"],
 	["nightA", "nightB", "Night Forest Serenity", "Bosque à noite"], ["rainA", "rainB", "Amber Rainforest", "Bosque na chuva"],
 	["combatA", "combatB", "Amber Woodfront", "Luta"], ["torreA", "torreB", "Luminous Exploration", "Pico da Torre"],
-	["catarataA", "catarataB", "Crystal Falls", "Catarata de Cristal"], ["reinoA", "reinoB", "The Noble Town", "Reino Nobre"],
+	["catarataA", "catarataB", "Crystal Falls", "Catarata de Cristal"], ["grutaA", "grutaB", "Amber Depths", "Cavernas de Âmbar"], ["reinoA", "reinoB", "The Noble Town", "Reino Nobre"],
 	["reinoNoiteA", "reinoNoiteB", "Moonlit Medieval Lullaby", "Reino à noite"], ["tavernaA", "tavernaB", "A Toast to the Road", "Bar do Magno"],
 	["tavernaC", "tavernaD", "The Inn's Best Dance", "Bar do Magno"], ["tavernaB", "tavernaA", "The Last Round Before Dawn", "Bar do Magno"]]
 var fight_check: Callable          # treino com o Lobo (e o Besouro): trilha de combate
@@ -46,6 +47,7 @@ var _pool_i := 0
 var _water: AudioStreamPlayer
 var _water_v := 0.0
 var dentro := ""                # sala do interior da Torre
+var _gru_i := 0
 var _cat_i := 0
 var _reino_i := 0
 var na_poca := false             # pé na água rasa da caverna
@@ -414,7 +416,7 @@ func piso() -> String:
 	if na_poca or player.get("_wet"):
 		return "agua"
 	match dentro:
-		"salao", "caverna", "gruta1": return "pedra"
+		"salao", "caverna", "gruta1", "gruta2": return "pedra"
 		"lab": return "madeira"
 		"jardim", "colina": return "grama"
 		"reino": return main.torre.interior.cidade.piso(p)
@@ -701,7 +703,7 @@ func _frame(dt: float) -> void:
 		_mus_night = _night >= 0.35 if _mus_night else _night > 0.6
 		var rain: bool = (solar.weather_code >= 51 and solar.weather_code <= 99) or solar.precip >= 0.2
 		var fight: bool = (fight_check.is_valid() and bool(fight_check.call())) or (Dragao.current != null and Dragao.current.lutando())
-		var mood := "combat" if fight else "taverna" if _na_taverna() else ("reino_noite" if _mus_night else "reino") if dentro in ["reino", "loja"] else ("catarata" if dentro in ["catarata", "caverna", "gruta1"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
+		var mood := "combat" if fight else "taverna" if _na_taverna() else ("reino_noite" if _mus_night else "reino") if dentro in ["reino", "loja"] else ("gruta" if dentro.begins_with("gruta") else "catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
 		if mood != _mood:
 			if _mood == "taverna":
 				juke = ""
@@ -713,6 +715,12 @@ func _frame(dt: float) -> void:
 				if _cat_i % 2 == 1:
 					l.reverse()
 				_cat_i += 1
+				mus_seq(l, 1.0)
+			elif mood == "gruta":
+				var l := SND_GRUTA.duplicate()
+				if _gru_i % 2 == 1:
+					l.reverse()
+				_gru_i += 1
 				mus_seq(l, 1.0)
 			elif mood == "taverna" and juke != "":
 				_juke_aplica()

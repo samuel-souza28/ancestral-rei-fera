@@ -105,6 +105,33 @@ func _ready() -> void:
 	_occ_task = WorkerThreadPool.add_task(_occ_build_all.bind(_occ_imgs), false, "oclusao")
 
 
+# sombra de contato que segue o contorno de baixo de uma peça (tools/contato.py): entra no chão, atrás dela
+const FOLGA := 40.0
+static var _mat_contato: ShaderMaterial
+static func pe_de(arq: String, spr: Sprite2D, pai: Node = null) -> void:
+	if not ResourceLoader.exists(arq):
+		return
+	if _mat_contato == null:
+		_mat_contato = ShaderMaterial.new()
+		_mat_contato.shader = load("res://scripts/reino_sombra.gdshader")
+		_mat_contato.set_shader_parameter("forca", 0.80)
+	var s := Sprite2D.new()
+	s.name = "Contato"
+	s.texture = load(arq)
+	s.centered = false
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	s.material = _mat_contato
+	s.z_index = -13
+	var canto := spr.offset - Vector2(FOLGA, FOLGA)
+	if pai == spr:
+		s.position = canto
+		s.scale = Vector2(2, 2)
+	else:
+		s.position = spr.position + canto * spr.scale
+		s.scale = spr.scale * 2.0
+	(pai if pai else spr.get_parent()).add_child(s)
+
+
 static func _contact_texture(r: int) -> Texture2D:
 	var w := r * 2 + 2
 	var h := int(ceil(w * 0.24)) + 2
@@ -167,8 +194,11 @@ func update(v: Rect2, dt: float = 0.016) -> void:
 		_casts.clear()
 		_owners.clear()
 		_untint_all()
-		if not _occ_list.is_empty():
-			_occ_list.clear()
+		var tinha := not _occ_list.is_empty()      # à noite não há sol, mas a raiz continua pesando no chão
+		_occ_list.clear()
+		if enabled:
+			_occ_arvores(0.62)
+		if tinha or not _occ_list.is_empty():
 			_occ.queue_redraw()
 		shade += (0.0 - shade) * minf(1.0, dt * 6.0)
 		for sp in _pool:
@@ -699,17 +729,17 @@ static func set_tint(n: CanvasItem, a: float) -> void:
 	n.self_modulate = c
 
 
+func _occ_arvores(forca: float) -> void:
+	for t in trees:
+		if t.x < view.position.x - t.w or t.x > view.end.x + t.w or t.y < view.position.y - 20 or t.y > view.end.y + t.h:
+			continue
+		_occ_list.append([t.x, float(t.get("sy", t.y)) + 8.0, minf(40.0, t.w * 0.24), forca])
+
+
 # gshOccAt nas bases das árvores e gshOcclusion em tudo o que projeta sombra (menos árvores e a placa)
 func _build_occ() -> void:
 	_occ_list.clear()
-	for t in trees:
-		if t.y < view.position.y - 60 or t.y - t.h > view.end.y + 40:
-			continue
-		if t.x + t.w * 1.4 < view.position.x or t.x - t.w * 1.4 > view.end.x:
-			continue
-		if t.x < view.position.x - t.w or t.x > view.end.x + t.w or t.y < view.position.y - 20 or t.y > view.end.y + t.h:
-			continue
-		_occ_list.append([t.x, float(t.get("sy", t.y)) + 8.0, minf(40.0, t.w * 0.24), 0.9])
+	_occ_arvores(0.9)
 	for c in extras:
 		if c.key == "sign" or not _items_has(c.key):
 			continue

@@ -8,6 +8,10 @@ const FUNDO_LOJA := {"loja_emporio": "#7d8f52", "loja_padaria": "#d9b36a", "loja
 const LUGARES := {
 	"bosque": {"rect": Rect2(0, -960, 9300, 5560), "hex": 90.0, "z": 0.19, "zmax": 0.62, "nome": "Bosque de Âmbar", "marcas": [
 		["Portal do Norte", Vector2(7480, -724), "marco"], ["Portal do Morrinho", Vector2(1284, 790), "marco"], ["Estrada do Reino", Vector2(70, 905), "capital"], ["Angelim Gigante", Vector2(5604, 3028), "floresta"], ["Pedras Rúnicas", Vector2(5517, 3590), "pedra_runica"], ["Catarata de Cristal", Vector2(8925, 2960), "catarata"], ["Colina", Vector2(6480, 400), "marco"]]},
+	"gruta1": {"rect": Rect2(120320, 0, 10240, 7680), "hex": 110.0, "z": 0.18, "zmax": 0.6, "nome": "Galerias da Entrada", "marcas": [
+		["Saída", Vector2(120320, 0) + Vector2(2345, 530), "marco"], ["O chão treme aqui", Vector2(120320, 0) + Vector2(9444, 1066), "mina"]]},
+	"gruta2": {"rect": Rect2(133120, 0, 10240, 7680), "hex": 110.0, "z": 0.18, "zmax": 0.6, "nome": "Lagoas Escondidas", "marcas": [
+		["Escada", Vector2(133120, 0) + Vector2(2800, 512), "marco"], ["A água se mexe aqui", Vector2(133120, 0) + Vector2(9174, 6700), "catarata"]]},
 	"torre": {"rect": Rect2(51580, 1000, 3500, 2960), "hex": 60.0, "z": 0.32, "zmax": 0.95, "nome": "Torre Ancestral", "marcas": [
 		["", Vector2(53760, 1800), "torre"], ["Portal", Vector2(53040, 3190), "marco"]]},
 	"catarata": {"rect": Rect2(76000, 0, 2266.88, 1275.12), "hex": 42.24, "z": 0.46, "zmax": 1.4, "nome": "Catarata de Cristal", "marcas": [
@@ -58,6 +62,7 @@ var _fonte: Font
 var _rosa := {}
 var _retrato: Texture2D
 var _pontos: Array = []
+var _monstros: Array = []           # Olho de Coruja e Olho de Cristal Cantante
 var _pt := 9.0
 
 
@@ -320,6 +325,11 @@ func _junta_pontos() -> void:
 	for p in l:
 		if r.has_point(p):
 			_pontos.append(p)
+	_monstros.clear()
+	if main.monsters and (Loot.ef("ver_monstros") > 0.0 or Loot.ef("ver_raros") > 0.0):
+		for m in main.monsters.list:
+			if not m.dead and r.has_point(Vector2(m.x, m.y)) and (Loot.ef("ver_monstros") > 0.0 or (m.t in ["slimeambar", "tronco"] and main.monsters.night > 0.4)):
+				_monstros.append(Vector2(m.x, m.y))
 
 
 func _process(dt: float) -> void:
@@ -503,6 +513,18 @@ func _desenha() -> void:
 		var q := _tela(p)
 		cv.draw_circle(q, 4.0, Color(0, 0, 0, 0.5), true, -1.0, true)
 		cv.draw_circle(q, 2.4, Color("#ffd34d"), true, -1.0, true)
+	for p in _monstros:
+		var q := _tela(p)
+		cv.draw_circle(q, 5.0, Color(0, 0, 0, 0.55), true, -1.0, true)
+		cv.draw_circle(q, 3.4, Color("#ff5a3c"), true, -1.0, true)
+	if Loot.efe != null and not LUGARES[lugar].has("sala"):          # tesouro, fera e pista da missão
+		var al = Loot.efe.alvo()
+		if al == null and Loot.ef("pista") > 0.0:
+			al = Loot.efe.missao()
+		if al != null and _rect().has_point(al):
+			var q := _tela(al)
+			cv.draw_arc(q, 13.0 + 3.0 * sin(t * 4.0), 0, TAU, 32, Color("#ffcf5c"), 2.5, true)
+			cv.draw_circle(q, 5.0, Color("#ffcf5c"), true, -1.0, true)
 	var jp := _tela(_onde().ponto)
 	_hexagono()
 	var marcas: Array = LUGARES[lugar].marcas

@@ -205,6 +205,15 @@ func _spawn_ball() -> void:
 			b2.erase("e")
 			b2.erase("dano")
 			balls.insert(balls.size() - 1, b2)
+	if Loot.ef("guia") > 0.0 and not c.wild:         # Varinha de Âmbar Polido: endireita a mira para o alvo mais perto
+		var al = _procura(balls[-1])
+		if al != null:
+			var va := Vector2(balls[-1].vx, balls[-1].vy)
+			var fa := angle_difference(va.angle(), (Vector2(al.x, al.y) - Vector2(balls[-1].x, balls[-1].y)).angle())
+			if absf(fa) < 0.5:
+				va = va.rotated(fa)
+				balls[-1].vx = va.x
+				balls[-1].vy = va.y
 	if c.wild and on_wild.is_valid():
 		on_wild.call(balls[-1])
 	_noise(0.6 if c.wild else 0.42, 1800, 420, 1.4, 0.34 if c.wild else 0.24)

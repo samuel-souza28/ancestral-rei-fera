@@ -94,7 +94,9 @@ static func _init_types() -> void:
 		"a": {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Claw", "hurt": "Hurt", "death": "Fall"}, "end": "deathPoof", "markZ": 46, "tatu": true, "cav": true, "liso": true, "firme": true}
 	MON_T.chefecristal = {"sheet": "geleiacristal", "kind": "one", "sc": 1.0, "hp": 240, "r": 104, "speed": 62, "chase": 62, "sense": 0, "atkR": 200, "atkCd": 1.0, "hitAt": 0.5, "pow": 360.0, "fps": 9,
 		"a": A_SLIME, "end": "", "markZ": 128, "gelo": 2, "firme": true, "mestre": true}      # chefe_cristal.gd
-	MON_T.chefetatu = {"sheet": "tatu", "kind": "dir8", "sc": 1.0, "hp": 960, "r": 92, "speed": 150, "chase": 150, "sense": 0, "atkR": 190, "atkCd": 0.5, "hitAt": 0.5, "pow": 800.0, "fps": 9,
+	MON_T.salamandra = {"sheet": "tatu", "kind": "dir8", "sc": 1.0, "hp": 1900, "r": 98, "speed": 90, "chase": 90, "sense": 0, "atkR": 190, "atkCd": 0.5, "hitAt": 0.5, "pow": 900.0, "fps": 9,
+		"a": {"idle": "Idle", "walk": "Walk", "chase": "Walk", "attack": "Claw", "hurt": "Hurt", "death": "Fall"}, "end": "", "markZ": 150, "cav": true, "firme": true, "mestre": true}      # chefe_salamandra.gd
+	MON_T.chefetatu = {"sheet": "tatu", "kind": "dir8", "sc": 1.0, "hp": 1440, "r": 92, "speed": 150, "chase": 150, "sense": 0, "atkR": 190, "atkCd": 0.5, "hitAt": 0.5, "pow": 800.0, "fps": 9,
 		"a": {"idle": "Idle", "walk": "Walk", "chase": "Walk", "attack": "Claw", "hurt": "Hurt", "death": "Fall"}, "end": "", "markZ": 128, "cav": true, "firme": true, "mestre": true}      # chefe_tatu.gd
 	MON_T.besouro = {"sheet": "besouro", "kind": "dir8", "ground": 176, "cx": 96, "sc": 1.35, "shadow": 72, "hp": 90, "r": 62, "speed": 36, "chase": 36, "sense": 0,
 		"atkR": 86, "atkCd": 1.3, "hitAt": 0.5, "pow": 320, "fps": 8, "dmg": 0, "a": {"idle": "Idle", "walk": "Walk", "chase": "Walk", "attack": "Attack", "hurt": "Idle", "death": "Death"},
@@ -393,8 +395,8 @@ func hit_player(m: Dictionary, forca := -1.0) -> void:
 	inv = 1.1
 	if T.has("gelo") and Loot.aquecido():      # a Labareda derrete o gelo antes de ele pegar
 		Cachecol.calor = 1.0
-	elif T.has("gelo"):
-		player.frio = maxf(player.frio, 1.6 + 0.6 * float(T.gelo))      # o gelo deixa o Jin lento
+	elif T.has("gelo") and Loot.ef("sem_frio") <= 0.0:
+		player.frio = maxf(player.frio, (1.6 + 0.6 * float(T.gelo)) * (1.0 - minf(0.6, Loot.ef("frio"))))      # o gelo deixa o Jin lento
 	var pw := float(T.pow) if forca < 0.0 else forca
 	if vitals:
 		vitals.hurt(pw * (gelo.bravo() if T.has("gelo") else 1.0), m)
@@ -414,7 +416,7 @@ func hit_player(m: Dictionary, forca := -1.0) -> void:
 
 
 func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: String) -> bool:
-	if m.dead:
+	if m.dead or m.has("aliada"):              # aliada da Albi: os golpes do Jin passam direto
 		return false
 	var T: Dictionary = MON_T[m.t]
 	if T.get("boss", false) and boss:
@@ -501,7 +503,7 @@ func atordoa(m: Dictionary, s: float) -> bool:
 	var T: Dictionary = MON_T[m.t]
 	var chefe: bool = T.get("boss", false) or T.get("mestre", false)
 	if chefe:
-		if m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto", "fecha", "rola", "risco"] or float(m.z) > 0.0:
+		if m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto", "fecha", "rola", "risco", "vai", "desliza"] or float(m.z) > 0.0:
 			return false
 		s *= 0.4
 	m.tonto = s
@@ -526,7 +528,7 @@ func _pedra_conta(m: Dictionary) -> void:
 	m.punhos = 0
 	var T: Dictionary = MON_T[m.t]
 	var chefe: bool = T.get("boss", false) or T.get("mestre", false)
-	if chefe and (m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto", "fecha", "rola", "risco"] or float(m.z) > 0.0):
+	if chefe and (m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto", "fecha", "rola", "risco", "vai", "desliza"] or float(m.z) > 0.0):
 		return
 	var lenda: bool = Loot.current.raridade("luvaambar") == "l"
 	m.pedra = (PEDRA_CHEFE if chefe else PEDRA_T) + ((0.6 if chefe else 1.0) if lenda else 0.0)
@@ -721,6 +723,7 @@ func update(dt: float) -> void:
 	if fora:
 		gelo.chefe.desenha(dt)
 		gelo.tatu.desenha(dt)
+		gelo.salamandra.desenha(dt)
 
 
 # um monstro; devolve true quando ele sai do jogo
@@ -750,6 +753,16 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 	if T.get("mestre", false):
 		gelo.mestre(m.t).passo(dt, live)
 		return m.dead and m.fade <= 0.0
+	if m.has("surra"):                         # as três que batem na Albi (albi.gd)
+		if m.dead or main.albi == null:
+			m.erase("surra")
+		elif main.albi.surra(m, dt):
+			return false
+	if m.has("aliada"):                        # slime sob o Controle da Albi: luta do lado do Jin (albi.gd)
+		if m.dead or main.albi == null:
+			m.erase("aliada")
+		elif main.albi.aliada(m, dt):
+			return false
 	if m.get("recua", false):                 # o chefe da caverna chegou ou caiu: some sem lutar
 		m.fade -= dt * 1.2
 		if m.fade <= 0.0:
@@ -857,7 +870,8 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 		if m.fade <= 0.0:
 			return true
 	var calm_slime: bool = T.get("slime", false) and not clk_slime_wild(clk)
-	var aggro: bool = live and not day_off and ((dist < float(T.sense) * (0.72 if Passivas.tem("a8") else 1.0) and not calm_slime) or m.prov > 0.0) and player.jump_z < 60.0
+	var visto: float = Loot.efe.visto(m.t) if Loot.efe != null else 1.0
+	var aggro: bool = live and not day_off and ((dist < float(T.sense) * (0.72 if Passivas.tem("a8") else 1.0) * visto and not calm_slime) or (m.prov > 0.0 and visto > 0.0)) and player.jump_z < 60.0
 	if m.st == "fight":
 		set_anim(m, T.a.attack)
 		var al := anim_len(m, T.a.attack)
@@ -1485,7 +1499,9 @@ func _draw_mon(m: Dictionary) -> void:
 	if bh != null:
 		hc = bh
 	elif not m.dead and a > 0.05:
-		if T.get("raiva", false):
+		if m.has("aliada"):
+			hc = [Color("#f3efff"), (0.65 + 0.25 * sin(time * 5.0)) * a, 3.5]
+		elif T.get("raiva", false):
 			hc = [Color("#ffdf3a"), (0.25 + 0.75 * pulso(m)) * a, 2.0 + 3.0 * pulso(m)]
 		elif m.st == "slam" or m.st == "fight" or m.st == "mag" or m.an == T.a.attack:
 			hc = [Color("#ff7a2a") if not T.has("gelo") else Color("#6fd8ff"), 0.9 * a, 3.0]
@@ -1541,6 +1557,11 @@ func _draw_bar(m: Dictionary, c: Node2D) -> void:
 	var fw := roundf(BW * float(m.barShow))
 	if fw > 0:
 		c.draw_texture_rect_region(_bar_tex, Rect2(x0, y0, roundf(fw * 1.5), h), Rect2(0, BH, fw, BH), Color(1, 1, 1, al))
+	if Loot.ef("ver_vida") > 0.0:                 # Guia dos Monstros
+		var tv := "%d / %d" % [ceili(m.hp), roundi(mx)]
+		var pv := Vector2(-_bar_font.get_string_size(tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x / 2.0, y0 - 3.0)
+		c.draw_string_outline(_bar_font, pv, tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, Color(0.1, 0.05, 0.02, al))
+		c.draw_string(_bar_font, pv, tv, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1.0, 0.95, 0.8, al))
 	if m.has("lv"):
 		var jl: int = levels.lv if levels else 1
 		var txt := "Nv %d" % int(m.lv)

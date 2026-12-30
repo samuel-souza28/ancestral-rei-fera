@@ -5,16 +5,19 @@ extends Node2D
 # morto à noite e Tronco de Âmbar: 40%, versão Ambarina (atributo maior, nome dourado, brilho âmbar).
 # Passar por cima coleta para a mochila; o item some em 90 s. Mochila e equipamento ficam no aparelho.
 
-const VAL := {"c": 2, "a": 5}
+const VAL := {"c": 2, "a": 5, "l": 9}
 const DROP_C := 0.2
 const DROP_A := 0.4
 const LIFE := 90.0
-const N := 50
+static var N := 50                 # cresce com a Mochila de Lona e a Bolsa Funda (efeitos.gd)
+const Itens := preload("res://scripts/itens_loja.gd")
+static var efe = null              # efeitos.gd: o que as comidas, poções e peças das lojas fazem
 const MOEDA_FILE := "user://moedas.json"
 const VALE := {"c": 6, "a": 20, "e": 150, "l": 500}      # quanto a coruja paga por uma peça
 const BAG_FILE := "user://mochila.json"
 const EQ_FILE := "user://equipamento.json"
-const IT := {
+static var IT := _junta_itens()
+const IT_BASE := {
 	"elmo": {"n": "Elmo de Bronze", "na": "Elmo de Bronze Ambarino", "s": "elmo", "at": "VIT",
 		"c": "Amassado de tantas quedas, mas ainda segura a cabeça no lugar.",
 		"ca": "O âmbar escorreu pelas frestas e endureceu: nenhum golpe passa fácil."},
@@ -91,6 +94,25 @@ const KEYS := ["elmo", "armadura", "manto", "botas", "amuleto", "varinha", "grim
 const SLOTS := ["luvas", "ombreira", "elmo", "armadura", "manto", "botas", "amuleto", "varinha", "grimorio", "anel", "anel2", "nucleo"]
 
 static var current: Loot = null
+
+
+static func _junta_itens() -> Dictionary:
+	var d := IT_BASE.duplicate()
+	for k in Itens.L:
+		d[k] = Itens.L[k]
+	return d
+
+
+# soma de um efeito das lojas (0 quando não há)
+static func ef(n: String) -> float:
+	return efe.soma(n) if efe != null else 0.0
+
+
+# o que a peça dá, para as telas: "+3 VIT · +4 defesa"
+static func linha(it: Dictionary) -> String:
+	return Itens.numeros(it.k) if Itens.L.has(it.k) else "+%d %s" % [val(it), IT[it.k].at]
+
+
 var player: Node2D
 var main: Node = null
 var monsters                       # Monsters (noite)
@@ -116,6 +138,7 @@ func _ready() -> void:
 	current = self
 	z_index = -12
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	N = load("res://scripts/efeitos.gd").espacos(load("res://scripts/efeitos.gd").melhorias())
 	bag.resize(N)
 	for s in SLOTS:
 		eq[s] = null
@@ -123,7 +146,7 @@ func _ready() -> void:
 	if b is Array:
 		for i in mini(N, b.size()):
 			bag[i] = b[i] if _valid(b[i]) else null
-			if bag[i] != null and IT[bag[i].k].s == "pocao":
+			if bag[i] != null and pocao(bag[i]):
 				bag[i].n = clampi(int(bag[i].get("n", 1)), 1, 99)
 	var q = JSON.parse_string(FileAccess.get_file_as_string(EQ_FILE)) if FileAccess.file_exists(EQ_FILE) else null
 	if q is Dictionary:
@@ -135,7 +158,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_mt = load("res://assets/ui/loja/moeda_giro.png")
 	_mn = load("res://assets/ui/loja/moeda_giro_p.png")   # a camada das luzes não usa mipmap: uma folha já pequena
-	for k in IT:
+	for k in IT_BASE:
 		_icons[k] = load("res://assets/ui/inv/it_%s.png" % k)
 	_spin = load("res://assets/ui/inv/spin.png")
 	_glow_c = Insects._radial(64, [[0.0, Color(1, 243 / 255.0, 196 / 255.0, 0.6)], [1.0, Color(1, 243 / 255.0, 196 / 255.0, 0.0)]])
@@ -144,10 +167,14 @@ func _ready() -> void:
 
 
 static func _valid(x) -> bool:
-	return x is Dictionary and IT.has(x.get("k", "")) and (x.get("q") in (["e", "l"] if IT[x.k].has("ne") else (["l"] if IT[x.k].has("nl") else ["c", "a"])))
+	if x is Dictionary and Itens.L.has(x.get("k", "")):
+		return x.get("q") == Itens.L[x.k].q
+	return x is Dictionary and IT.has(x.get("k", "")) and (x.get("q") in (["e", "l"] if IT[x.k].has("ne") else (["l"] if IT[x.k].has("nl") else ["c", "a", "l"])))
 
 
 func icon(k: String) -> Texture2D:
+	if not _icons.has(k) and Itens.L.has(k):
+		_icons[k] = load("res://assets/ui/inv/it_%s.png" % k)
 	return _icons.get(k)
 
 
@@ -163,6 +190,10 @@ func save() -> void:
 
 
 static func item_name(it: Dictionary) -> String:
+	if Itens.L.has(it.k):
+		return IT[it.k].n
+	if it.q == "l" and not IT[it.k].has("nl"):      # peça comum que caiu Lendária (Tatu Dourado, Salamandra)
+		return IT[it.k].n + {"armadura": " Lendária", "varinha": " Lendária", "botas": " Lendárias"}.get(it.k, " Lendário")
 	return IT[it.k][{"c": "n", "a": "na", "e": "ne", "l": "nl"}[it.q]]
 
 
@@ -171,7 +202,7 @@ static func val(it: Dictionary) -> int:
 
 
 static func txt(it: Dictionary) -> String:
-	return IT[it.k]["c" if it.q == "c" else "c" + it.q]
+	return IT[it.k].c if Itens.L.has(it.k) else IT[it.k].get("c" if it.q == "c" else "c" + it.q, IT[it.k].get("ca", IT[it.k].c))
 
 
 func bonus() -> Dictionary:
@@ -179,8 +210,15 @@ func bonus() -> Dictionary:
 	for s in SLOTS:
 		var it = eq[s]
 		if it != null:
-			b[IT[it.k].at] += val(it)
+			if Itens.L.has(it.k):
+				for a in IT[it.k].get("atr", {}):
+					b[a] += int(IT[it.k].atr[a])
+			else:
+				b[IT[it.k].at] += val(it)
 	var mais := (RESSOA_BONUS if ressonancia() else 0) + (3 if veste("colarnoite") and noite() > 0.5 else 0)
+	if efe != null:
+		for k in b:
+			b[k] += efe.ponto(k)
 	if mais > 0:
 		for k in b:
 			b[k] += mais
@@ -231,13 +269,15 @@ func dano(kind: String) -> float:
 		x *= 1.0 + 0.25 * noite()
 	if kind == "fogo" and veste("varinhafogo"):
 		x *= 1.25
+	if kind in ["garras", "punhos", "fogo"]:
+		x *= 1.0 + ef(kind)
 	if Pocoes.current:
 		x *= Pocoes.current.dano()
 	return x
 
 
 func passo() -> float:
-	return (1.15 if veste("botacristal") else 1.0) * (Pocoes.current.passo() if Pocoes.current else 1.0)
+	return (1.0 + ef("passo") + (ef("pulo") if player and player.jump_z > 0.0 else 0.0)) * (1.15 if veste("botacristal") else 1.0) * (Pocoes.current.passo() if Pocoes.current else 1.0)
 
 
 # Anel da Proteção: 20% do dano sofrido volta para quem bateu
@@ -267,7 +307,7 @@ func defesa() -> Array:
 	for s in SLOTS:
 		var it = eq.get(s)
 		if it != null:
-			var x := int(IT[it.k].get("def", {}).get(it.q, 0))
+			var x := int(IT[it.k].get("d", 0)) if Itens.L.has(it.k) else int(IT[it.k].get("def", {}).get(it.q, 0))
 			d[0] += x
 			d[1] += x
 	return d
@@ -400,7 +440,7 @@ func do_monstro(m: Dictionary) -> void:
 	if T.get("boss", false) or T.get("mestre", false):
 		return
 	var x := float(T.get("hp", 5)) * (2.5 if T.has("gelo") or T.has("cav") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
-	derrama(m.x, m.y, maxi(1, int(round(sqrt(x) * randf_range(0.7, 1.3)))), 5)
+	derrama(m.x, m.y, maxi(1, int(round((1.0 + ef("moedas")) * sqrt(x) * Levels.forca(int(m.get("lv", 1))) * randf_range(0.7, 1.3)))), 5)
 
 
 func derrama(x: float, y: float, total: int, discos: int) -> void:
@@ -413,6 +453,8 @@ func derrama(x: float, y: float, total: int, discos: int) -> void:
 
 func ganha(n: int) -> void:
 	moedas = mini(moedas + n, 9999999)
+	if efe != null and n > 0:
+		efe.anota(n)
 	_guarda_moedas()
 
 
@@ -420,6 +462,8 @@ func paga(n: int) -> bool:
 	if moedas < n:
 		return false
 	moedas -= n
+	if efe != null and n > 0:
+		efe.anota(-n)
 	_guarda_moedas()
 	return true
 
@@ -513,14 +557,14 @@ func qtd(k: String) -> int:
 
 func junta(k: String, n: int) -> bool:
 	for it in bag:
-		if it != null and it.k == k and int(it.get("n", 1)) + n <= 99:
+		if it != null and it.k == k and int(it.get("n", 1)) + n <= 99 and it.k == k:
 			it.n = int(it.get("n", 1)) + n
 			save()
 			return true
 	var i := bag.find(null)
 	if i < 0:
 		return false
-	bag[i] = {"k": k, "q": "c", "n": n}
+	bag[i] = {"k": k, "q": Itens.L[k].q if Itens.L.has(k) else "c", "n": n}
 	save()
 	return true
 
@@ -536,11 +580,12 @@ func gasta(k: String) -> void:
 
 
 static func pocao(it) -> bool:
-	return it != null and IT[it.k].s == "pocao"
+	return it != null and IT[it.k].s in ["pocao", "uso"]
 
 
 static func valor(it: Dictionary) -> int:
-	return int(Pocoes.PRECO[it.k] * 0.4) if pocao(it) else int(VALE[it.q])
+	var v := float(Pocoes.PRECO[it.k] * 0.4) if Pocoes.PRECO.has(it.k) else (maxf(1.0, float(Itens.L[it.k]["$"]) / float(Itens.L[it.k].get("leva", 1)) * 0.25) if Itens.L.has(it.k) else float(VALE[it.q]))
+	return int(v * (1.0 + ef("lupa")))
 
 
 func vende(i: int, tudo := false) -> int:
@@ -562,19 +607,73 @@ func vende(i: int, tudo := false) -> int:
 func comuns() -> Array:
 	var n := 0
 	for it in bag:
-		if it != null and it.q == "c" and not pocao(it) and not it.get("f", false):
+		if _comum(it):
 			n += 1
-	return [n, n * int(VALE.c)]
+	return [n, _vale_comuns()]
+
+
+func _vale_comuns() -> int:
+	var v := 0
+	for it in bag:
+		if _comum(it):
+			v += valor(it)
+	return v
+
+
+static func _comum(it) -> bool:           # ferramenta da mochila não é "equipamento comum"
+	return it != null and it.q == "c" and not pocao(it) and not it.get("f", false) and IT[it.k].s != "chave"
 
 
 func vende_comuns() -> int:
 	var g: int = comuns()[1]
 	for i in N:
-		if bag[i] != null and bag[i].q == "c" and not pocao(bag[i]) and not bag[i].get("f", false):
+		if _comum(bag[i]):
 			bag[i] = null
 	save()
 	ganha(g)
 	return g
+
+
+# ---------- a Albi também recolhe (albi.gd) ----------
+# o que há de mais perto para ela buscar, sem se afastar do Jin; null se não houver
+func perto_da_albi(p: Vector2, raio: float):
+	var mel = null
+	var dm := raio
+	var cheia: bool = bag.find(null) < 0
+	for l in [chao, [] if cheia else drops]:
+		for c in l:
+			var q := Vector2(c.x, c.y)
+			if clock - float(c.t0) < 0.9 or q.distance_to(player.global_position) > raio or c.get("nao", false):
+				continue
+			var d := q.distance_to(p)
+			if d < dm:
+				dm = d
+				mel = c
+	return mel
+
+
+# engole tudo o que está ao alcance dela; devolve [moedas, itens]
+func pega_albi(p: Vector2, r: float) -> Array:
+	var g := 0
+	var n := 0
+	for i in range(chao.size() - 1, -1, -1):
+		if clock - float(chao[i].t0) > 0.7 and Vector2(chao[i].x, chao[i].y).distance_to(p) < r:
+			g += int(chao[i].v)
+			chao.remove_at(i)
+	for i in range(drops.size() - 1, -1, -1):
+		var d: Dictionary = drops[i]
+		if clock - float(d.t0) > 0.5 and Vector2(d.x, d.y).distance_to(p) < r and add_to_bag(d) >= 0:
+			drops.remove_at(i)
+			n += 1
+			if floats:
+				floats.lvl_float("+ " + item_name(d), COR[d.q], d.x, d.y, false)
+	if g > 0:
+		ganha(g)
+		if floats:
+			floats.lvl_float("+%d %s" % [g, "moedas" if g > 1 else "moeda"], Color("#ffd86a"), p.x, p.y, false)
+	if (g > 0 or n > 0) and GameAudio.current:
+		GameAudio.current.tone(990 if n == 0 else 660, 1700, 0.13, 0.028, "sine")
+	return [g, n]
 
 
 func update(dt: float) -> void:
@@ -674,7 +773,7 @@ func slot_for(it: Dictionary) -> String:
 
 func equip(i: int) -> String:
 	var it = bag[i]
-	if it == null or pocao(it):
+	if it == null or not (IT[it.k].s in SLOTS):
 		return ""
 	var s := slot_for(it)
 	var old = eq[s]
@@ -731,9 +830,10 @@ func sort_bag() -> int:
 	for it in bag:
 		if it != null:
 			its.append(it)
+	var ordem: Array = IT.keys()
 	its.sort_custom(func(a, b):
-		var ka := KEYS.find(a.k) if not pocao(a) else -9 + Pocoes.LISTA.find(a.k)
-		var kb := KEYS.find(b.k) if not pocao(b) else -9 + Pocoes.LISTA.find(b.k)
+		var ka: int = ordem.find(a.k) if not pocao(a) else -300 + ordem.find(a.k)
+		var kb: int = ordem.find(b.k) if not pocao(b) else -300 + ordem.find(b.k)
 		if ka != kb:
 			return ka < kb
 		return ORDEM[a.q] < ORDEM[b.q])

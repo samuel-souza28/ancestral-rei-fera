@@ -466,6 +466,14 @@ func _ready() -> void:
 	poc.vitals = hud.vitals
 	poc.loot = loot
 	player.add_child(poc)
+	efeitos = load("res://scripts/efeitos.gd").new()      # itens das lojas
+	efeitos.name = "Efeitos"
+	efeitos.main = self
+	efeitos.player = player
+	efeitos.loot = loot
+	efeitos.vitals = hud.vitals
+	Loot.efe = efeitos
+	player.add_child(efeitos)
 	missoes = MissoesJogo.new()                    # missões do Reino (scripts/missoes.gd)
 	missoes.name = "Missoes"
 	missoes.main = self
@@ -479,6 +487,7 @@ func _ready() -> void:
 	captura.ms = missoes
 	add_child(captura)
 	night_lights.providers.append(poc)
+	night_lights.providers.append(efeitos)
 	night_lights.providers.append(loot)
 	atmosphere.leao = leao
 	atmosphere.duplicata = duplicata
@@ -537,9 +546,13 @@ func _ready() -> void:
 	add_child(boss)
 	await _respira()
 	monsters.boss = boss
+	albi = load("res://scripts/albi.gd").new()        # companheira do Jin
+	albi.name = "Albi"
+	albi.main = self
+	monsters.ysort.add_child(albi)
 	runes.boss = boss
 	if GameAudio.current:
-		GameAudio.current.fight_check = func(): return train.fighting() or boss.eng or monsters.gelo.chefe.luta or monsters.gelo.tatu.luta
+		GameAudio.current.fight_check = func(): return train.fighting() or boss.eng or monsters.gelo.em_luta()
 	if feral.feral:
 		train.relocate_jupiter()   # start(): if(FERAL) jupRelocateToHill()
 	dapples = Dapples.new()
@@ -1068,7 +1081,7 @@ func troca_regiao(pico: bool) -> void:
 
 # onde o Jin está agora, lido na hora: lugar e ponto do mapa visto de cima (o Bosque, o pico, a Catarata ou a planta de cada sala), região e ponto no Mapa de Gaia.
 # Em Gaia, quem está dentro da Torre ou da caverna aparece no prédio ou na boca da caverna. As coordenadas são as do Mapa de Gaia.
-const REGIOES := {"bosque": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1245], "torre": ["R054", Vector2(1286.0, 148.5), 44.3, 4.7, 3401], "catarata": ["R154", Vector2(1171.7, 511.5), 40.0, 3.3, 2968], "reino": ["R128", Vector2(676.4, 412.5), 41.2, -3.2, 718]}
+const REGIOES := {"gruta1": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1180], "gruta2": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1110], "bosque": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1245], "torre": ["R054", Vector2(1286.0, 148.5), 44.3, 4.7, 3401], "catarata": ["R154", Vector2(1171.7, 511.5), 40.0, 3.3, 2968], "reino": ["R128", Vector2(676.4, 412.5), 41.2, -3.2, 718]}
 const DENTRO := {"salao": "No Salão da Torre", "lab": "No Laboratório de Júpiter", "jardim": "No Jardim Escondido", "colina": "Na Colina do Jardim", "caverna": "Na Caverna dos Cristais"}
 func onde_jin() -> Dictionary:
 	var j = shadows.player
@@ -1081,9 +1094,12 @@ func onde_jin() -> Dictionary:
 		casa = Loja.CASAS[torre.interior.loja.nome][3]
 		p = torre.interior.loja.saida()
 	if s.begins_with("gruta"):              # nas cavernas não há planta: aparece na boca de pedra
-		fora = "bosque"
-		casa = "Nas Cavernas de Âmbar"
-		p = torre.interior.gruta.BOCA
+		if MapaLugar.LUGARES.has(s) and loot.tem("emp_mapa1"):      # Mapa das Galerias
+			fora = s
+		else:
+			fora = "bosque"
+			casa = "Nas Cavernas de Âmbar"
+			p = torre.interior.gruta.BOCA
 	var o := {"lugar": fora, "ponto": p, "dentro": DENTRO.get(s, ""), "dir": (j.dir - 2) * PI / 4.0}
 	if o.dentro != "":
 		o.lugar = s
@@ -1536,6 +1552,8 @@ var captura: Node
 var passivas: Passivas
 var wolves: Wolves
 var loot: Loot
+var efeitos: Node2D            # efeitos.gd
+var albi: Node2D               # albi.gd: a slime albina que acompanha o Jin
 var leao: Leao
 var duplicata: Duplicata
 var train: LoboTrain

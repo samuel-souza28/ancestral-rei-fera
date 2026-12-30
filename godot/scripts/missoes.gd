@@ -262,11 +262,11 @@ func entrega(id: String) -> void:
 		grava()
 		main.hud_node.toast("Presente: %s! %s" % [m.presente.nome, m.presente.efeito])
 	if loot:
-		loot.ganha(int(round(int(m.moedas) * (1.1 if tem.has("insignia") else 1.0))))
+		loot.ganha(int(round(int(m.moedas) * (1.1 if tem.has("insignia") else 1.0) * (1.0 + Loot.ef("missao")))))
 		for k in m.get("premio", {}):
 			loot.junta(k, int(m.premio[k]))
 	if main.levels:
-		main.levels.add_xp(maxi(5, int(round(float(m.xp) * main.levels.need(main.levels.lv)))), player.global_position.x, player.global_position.y - 90.0)
+		main.levels.add_xp(maxi(5, int(round(float(m.xp) * (1.0 + Loot.ef("xp_missao")) * main.levels.need(main.levels.lv)))), player.global_position.x, player.global_position.y - 90.0)
 	_som([[523.0, 523.0, 0.12], [659.0, 659.0, 0.12], [784.0, 784.0, 0.12], [1046.0, 1046.0, 0.34]])
 
 
@@ -403,7 +403,7 @@ func morreu(m: Dictionary, kind: String) -> void:
 					a.p.ok = true
 				_andou(a)
 	var k: String = d.cai.get("crab" + str(m.get("color", "")) if tp == "crab" else tp, "")
-	if k != "" and _quer(k) and randf() < CAI:
+	if k != "" and _quer(k) and randf() < CAI * (1.0 + Loot.ef("material")):
 		_chao.append({"k": k, "x": float(m.x), "y": float(m.y), "t0": t, "ph": randf() * TAU})
 
 
@@ -468,7 +468,7 @@ func conversou(q: String) -> void:
 	var hoje := Time.get_date_string_from_system()
 	if _papo.get(q, "") != hoje:
 		_papo[q] = hoje
-		ganha_afin(q, int(d.afinidade.get("papo", 3)))
+		ganha_afin(q, int(d.afinidade.get("papo", 3)) + int(Loot.ef("papo")))
 	for a in ativas:
 		var v: Dictionary = _m(a.id).alvo
 		if v.tipo == "fala" and q != dono(a.id) and not pronta(a):

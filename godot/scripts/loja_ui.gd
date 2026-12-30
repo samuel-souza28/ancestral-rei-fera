@@ -128,7 +128,7 @@ func desenha(vs: Vector2) -> void:
 	ui.root.draw_line(Vector2(x - 7.0, y0), Vector2(x - 7.0, fim), Color(OURO, 0.3), 1.0)
 	# abas e o dinheiro do Jin
 	var tx := x
-	for a in [["compra", "Comprar"], ["venda", "Vender"]]:
+	for a in [["compra", "Poções"], ["magia", "Magia"], ["venda", "Vender"]]:
 		var tw := ui._tw(a[1], 11) + 26.0
 		var r := Rect2(tx, y0, tw, 25)
 		var on: bool = aba == a[0]
@@ -139,15 +139,120 @@ func desenha(vs: Vector2) -> void:
 		_txt(a[1], tx, y0, 25, 11, CLARO if on else OURO, HORIZONTAL_ALIGNMENT_CENTER, tw)
 		ui._hit(r.grow_individual(0, 4, 0, 2), "aba_" + a[0])
 		tx += tw + 3.0
-	var din := str(loot.moedas)
+	var din: String = BancoN.n(loot.moedas)
 	var dw := ui._tw(din, 13)
 	_txt(din, x + w - dw - 2.0, y0, 25, 13, Color("#ffdf8a"))
 	ui.moeda(Rect2(x + w - dw - 30.0, y0 + 0.5, 24, 24))
 	ui.root.draw_line(Vector2(x, y0 + 25.0), Vector2(x + w, y0 + 25.0), Color("#604020"), 1.0)
-	if aba == "compra":
+	if aba == "magia":
+		_prateleira(Rect2(x, y0 + 32.0, w, fim - y0 - 32.0), "coruja")
+	elif aba == "compra":
 		_compra(Rect2(x, y0 + 32.0, w, fim - y0 - 32.0))
 	else:
 		_venda(Rect2(x, y0 + 31.0, w, fim - y0 - 31.0))
+
+
+# ---------------------------------------------------------------- prateleira: os 10 itens de uma loja (itens_loja.gd)
+const Itens := preload("res://scripts/itens_loja.gd")
+var item := ""
+var quantos := 1
+var certeza := false
+func _prateleira(r: Rect2, l: String) -> void:
+	var ks: Array = Itens.da_loja(l)
+	var g := 5.0
+	var cw := (r.size.x - g * 4.0) / 5.0
+	var ch := 62.0
+	for i in ks.size():
+		var k: String = ks[i]
+		var d: Dictionary = Itens.L[k]
+		var c := Rect2(r.position.x + (i % 5) * (cw + g), r.position.y + (i / 5) * (ch + g), cw, ch)
+		var on := k == item
+		var tem: bool = _ja_tem(k)
+		ui._vgrad(ui.root, c, [[0, Color("#2c4434")], [1, Color("#1a2a20")]] if on else [[0, Color("#1a2a20")], [1, Color("#101a14")]])
+		ui.root.draw_rect(c, Loot.COR[d.q] if on or d.q != "c" else Color(OURO, 0.45), false, 2.0 if on else 1.0)
+		var s := 42.0 + (1.5 * sin(ui._clock * 3.0) if on else 0.0)
+		ui.root.draw_texture_rect(loot.icon(k), Rect2(Vector2(c.get_center().x - s / 2.0, c.position.y + 23.0 - s / 2.0), Vector2(s, s)), false, Color(1, 1, 1, 0.4 if tem else 1.0))
+		var ps := "tem" if tem else BancoN.n(Efe.preco(k))
+		var pw := ui._tw(ps, 9.5)
+		var px := c.get_center().x - (pw + (0.0 if tem else 14.0)) / 2.0
+		if not tem:
+			ui.root.draw_texture_rect(_moeda, Rect2(px, c.end.y - 16.5, 12, 12), false)
+			px += 14.0
+		_txt(ps, px, c.end.y - 18.0, 15, 9.5, OURO if tem else (Color("#ffdf8a") if loot.moedas >= Efe.preco(k) else Color("#e08a6a")))
+		var na := loot.qtd(k)
+		if na > 0:
+			_txt("x%d" % na, c.position.x + 4.0, c.position.y + 1.0, 12, 8, CLARO)
+		ui._hit(c.grow(2), "it_" + k)
+	var y := r.position.y + ch * 2.0 + g * 2.0 + 1.0
+	if item == "" or not Itens.L.has(item) or not (item in ks):
+		_txt("Toque num item para ver o que ele faz", r.position.x + 3.0, y + 14.0, 28, 10, OURO)
+		return
+	var d: Dictionary = Itens.L[item]
+	var bw := 146.0
+	var tw := r.size.x - bw - 12.0
+	_txt(d.n, r.position.x + 3.0, y, 16, 11, Loot.COR[d.q])
+	var nm: String = Itens.numeros(item)
+	if nm != "" and ui._tw(d.n + "  " + nm, 9.5) + 12.0 < tw:
+		_txt(nm, r.position.x + 12.0 + ui._tw(d.n, 11), y, 16, 9, Color("#9fe8a0"))
+		nm = ""
+	_paragrafo((nm + ". " if nm != "" else "") + d.c, Rect2(r.position.x + 3.0, y + 19.0, tw, 44), 9, Color(0.86, 0.81, 0.68), HORIZONTAL_ALIGNMENT_LEFT)
+	var bx := r.end.x - bw
+	if _ja_tem(item):
+		_txt("Você já tem", bx, y + 18.0, 28, 11, OURO, HORIZONTAL_ALIGNMENT_CENTER, bw)
+		return
+	var varios: bool = d.s == "uso"
+	if varios:
+		for b in [["qmenos", "-", bx], ["qmais", "+", r.end.x - 28.0]]:
+			var br := Rect2(b[2], y, 28, 24)
+			var on: bool = quantos > 1 if b[0] == "qmenos" else quantos < 20
+			ui._vgrad(ui.root, br, [[0, Color("#6a4420")], [1, Color("#3a2414")]])
+			ui.root.draw_rect(br, Color(OURO, 0.8 if on else 0.3), false, 1.0)
+			_txt(b[1], br.position.x, y, 24, 13, Color(CLARO, 1.0 if on else 0.35), HORIZONTAL_ALIGNMENT_CENTER, 28)
+			ui._hit(br.grow(4), b[0])
+		_txt(str(quantos), bx, y, 24, 14, CLARO, HORIZONTAL_ALIGNMENT_CENTER, bw)
+	var pr: int = Efe.preco(item) * (quantos if varios else 1)
+	_botao(Rect2(bx, y + 29.0, bw, 30), ("Toque de novo" if certeza else "Comprar  " + BancoN.n(pr)), "leva", loot.moedas >= pr, not certeza, certeza)
+
+
+const Efe := preload("res://scripts/efeitos.gd")
+const BancoN := preload("res://scripts/numero.gd")
+func _ja_tem(k: String) -> bool:
+	var s: String = Itens.L[k].s
+	return (s == "chave" and loot.tem(k)) or (s == "melhoria" and k != "ban_titulo" and Loot.efe != null and Loot.efe.g.melhorias.has(k))
+
+
+# devolve se o toque era da prateleira
+func _clica_prateleira(id: String) -> bool:
+	if id.begins_with("it_"):
+		item = id.substr(3) if id.substr(3) != item else ""
+		quantos = 1
+		certeza = false
+	elif id == "qmenos":
+		quantos = maxi(1, quantos - 1)
+	elif id == "qmais":
+		quantos = mini(20, quantos + 1)
+	elif id == "leva":
+		if item == "" or Loot.efe == null:
+			return true
+		var n := quantos if Itens.L[item].s == "uso" else 1
+		if Efe.preco(item) * n >= 1000 and not certeza:      # compra cara pede o segundo toque
+			certeza = true
+			return true
+		certeza = false
+		var av: String = Loot.efe.compra(item, n)
+		if av == "":
+			_comprou(item, n)
+			_plim(3 if Efe.preco(item) >= 300 else 2)
+			quantos = 1
+		else:
+			_diz(av)
+	else:
+		return false
+	return true
+
+
+func _comprou(_k: String, _n: int) -> void:
+	_diz("Boa escolha!")
 
 
 func _compra(r: Rect2) -> void:
@@ -180,7 +285,7 @@ func _compra(r: Rect2) -> void:
 			_txt(b[1], br.position.x, br.position.y, 24, 13, Color(CLARO, 1.0 if on else 0.35), HORIZONTAL_ALIGNMENT_CENTER, 28)
 			ui._hit(br.grow(4), b[0] + "_" + k)
 		_txt(str(quer[k]), c.position.x, y, 24, 14, CLARO, HORIZONTAL_ALIGNMENT_CENTER, cw)
-		var preco: int = Pocoes.PRECO[k] * quer[k]
+		var preco: int = _pp(k) * quer[k]
 		_botao(Rect2(c.position.x + 10.0, c.end.y - 35.0, cw - 20.0, 28), str(preco), "compra_" + k, loot.moedas >= preco, true)
 
 
@@ -251,6 +356,10 @@ func _venda(r: Rect2) -> void:
 	_botao(Rect2(bx - bw, y, bw, 28), s, "vende", true, true, arma == "vende")
 
 
+func _pp(k: String) -> int:              # preço da poção, com o desconto do Anel do Tesoureiro
+	return int(ceil(Pocoes.PRECO[k] * (1.0 - Loot.ef("desconto"))))
+
+
 func _plim(n: int) -> void:
 	if GameAudio.current:
 		var au := GameAudio.current
@@ -259,6 +368,8 @@ func _plim(n: int) -> void:
 
 
 func clica(id: String) -> void:
+	if _clica_prateleira(id):
+		return
 	if id.begins_with("aba_"):
 		aba = id.substr(4)
 		sel = -1
@@ -270,12 +381,12 @@ func clica(id: String) -> void:
 	elif id.begins_with("compra_"):
 		var k := id.substr(7)
 		var n: int = quer[k]
-		if loot.moedas < Pocoes.PRECO[k] * n:
+		if loot.moedas < _pp(k) * n:
 			return
 		if not loot.junta(k, n):
 			_diz("Sua mochila está cheia, uh-huu.")
 			return
-		loot.paga(Pocoes.PRECO[k] * n)
+		loot.paga(_pp(k) * n)
 		quer[k] = 1
 		_diz("Boa escolha! Beba sem fazer careta.")
 		_plim(2)

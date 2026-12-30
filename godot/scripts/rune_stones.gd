@@ -29,14 +29,13 @@ class Stone extends Node2D:
 	var v := 0
 	var rx := 30.0
 	var frame := 0
+	static var som: Texture2D = null
 
 	func _draw() -> void:
 		# sombra de contato: elipse rgba(8,10,20,.3) em (x, y+1), raios rx*1,15 por 9
-		var pts := PackedVector2Array()
-		for i in 48:
-			var a := TAU * i / 48.0
-			pts.append(Vector2(cos(a) * rx * 1.15, 1.0 + sin(a) * 9.0))
-		draw_colored_polygon(pts, Color(8 / 255.0, 10 / 255.0, 20 / 255.0, 0.3))
+		if som == null:
+			som = ShadowPass._contact_texture(46)
+		draw_texture_rect(som, Rect2(-rx * 1.45, -14.0, rx * 2.9, 28.0), false, Color(1, 1, 1, 0.72))
 		var w := RC * RS
 		draw_texture_rect_region(tex, Rect2(-RC / 2.0 * RS, -RG * RS, w, w), Rect2(frame * RC, v * RC, RC, RC))
 

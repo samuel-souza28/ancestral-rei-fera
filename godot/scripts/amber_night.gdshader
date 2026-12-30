@@ -17,6 +17,7 @@ const float DEPTH_MAX = 8192.0;
 varying vec2 wpos;
 varying flat vec4 pc;
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; pc = COLOR; }
+float tapa(vec4 d, float eu) { return (d.a > 0.5 && (d.r + d.g / 255.0) * DEPTH_MAX > eu) ? 1.0 : 0.0; }
 void fragment() {
 	vec4 tx = texture(TEXTURE, UV);
 	vec4 c = vec4(tx.rgb, tx.a * pc.a);   // a cor do nó leva o pé da árvore (r, g) e a força da luz (a)
@@ -24,17 +25,25 @@ void fragment() {
 	if (amber_depth_view.z > 0.0 && pc.r < 0.999) {
 		vec2 dq = (wpos - amber_depth_view.xy) / amber_depth_view.zw;
 		if (dq.x >= 0.0 && dq.y >= 0.0 && dq.x <= 1.0 && dq.y <= 1.0) {
-			vec4 d = texture(amber_depth_tex, dq);
-			float frente = (d.r + d.g / 255.0) * DEPTH_MAX;
-			float eu = (pc.r + pc.g / 255.0) * DEPTH_MAX;
-			if (d.a > 0.5 && frente > eu + 3.0) k = 0.0;
+			// quatro vizinhos misturados: a beira da folha recorta a luz sem degraus
+			vec2 sz = vec2(textureSize(amber_depth_tex, 0));
+			vec2 tq = dq * sz - 0.5;
+			vec2 fr = fract(tq);
+			ivec2 b = ivec2(floor(tq));
+			ivec2 mx = ivec2(sz) - 1;
+			float eu = (pc.r + pc.g / 255.0) * DEPTH_MAX + 3.0;
+			float t00 = tapa(texelFetch(amber_depth_tex, clamp(b, ivec2(0), mx), 0), eu);
+			float t10 = tapa(texelFetch(amber_depth_tex, clamp(b + ivec2(1, 0), ivec2(0), mx), 0), eu);
+			float t01 = tapa(texelFetch(amber_depth_tex, clamp(b + ivec2(0, 1), ivec2(0), mx), 0), eu);
+			float t11 = tapa(texelFetch(amber_depth_tex, clamp(b + ivec2(1, 1), ivec2(0), mx), 0), eu);
+			k = 1.0 - smoothstep(0.2, 0.8, mix(mix(t00, t10, fr.x), mix(t01, t11, fr.x), fr.y));
 		}
 	}
 	if (cut > 0.5 && jin_cut.z > 0.0) {
 		vec2 q = (wpos - jin_cut.xy) / jin_cut.zw;
 		if (q.x >= 0.0 && q.y >= 0.0 && q.x <= 1.0 && q.y <= 1.0) {
 			vec2 uv = mix(jin_cut_uv.xy, jin_cut_uv.zw, q);
-			k = 1.0 - texture(jin_cut_tex, uv).a;
+			k *= 1.0 - texture(jin_cut_tex, uv).a;
 		}
 	}
 	if (chao_on && pc.b < 0.5) {

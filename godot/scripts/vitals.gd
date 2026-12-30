@@ -25,9 +25,9 @@ func _process(dt: float) -> void:
 	dt = minf(0.1, dt)
 	clock += dt
 	if v.hp < mx.hp and clock - last_hit > HP_DELAY - (2.0 if Passivas.tem("f6") else 0.0):
-		v.hp = minf(mx.hp, v.hp + HP_REGEN * mx.hp / 100.0 * dt)
+		v.hp = minf(mx.hp, v.hp + HP_REGEN * mx.hp / 100.0 * dt * (1.0 + Loot.ef("vida_volta")))
 	if v.mp < mx.mp:
-		v.mp = minf(mx.mp, v.mp + MP_REGEN * mx.mp / 100.0 * dt * (Passivas.current.mana_volta() if Passivas.current else 1.0) * (1.4 if Loot.current and Loot.current.veste("mantofogo") else 1.0))
+		v.mp = minf(mx.mp, v.mp + MP_REGEN * mx.mp / 100.0 * dt * (1.0 + Loot.ef("mana_volta")) * (Passivas.current.mana_volta() if Passivas.current else 1.0) * (1.4 if Loot.current and Loot.current.veste("mantofogo") else 1.0))
 	for s in ["hp", "mp"]:
 		var target: float = v[s]
 		var sh: float = show[s]
@@ -49,6 +49,8 @@ func _process(dt: float) -> void:
 
 func hurt(pow: float, m = null) -> int:
 	if fighting_train or (Passivas.current and Passivas.current.no_ar()):
+		return 0
+	if Loot.efe != null and Loot.efe.escudo():
 		return 0
 	var dmg := int(round((pow if pow > 0 else 220.0) / 20.0))
 	if dmg_in.is_valid():
@@ -73,7 +75,7 @@ func hurt(pow: float, m = null) -> int:
 
 
 static func custo(k: String) -> float:
-	return roundf(float(COST.get(k, 0)) * (0.88 if Passivas.tem("m9") else 1.0) * (0.8 if Loot.current and Loot.current.veste("grimoriofogo") else 1.0))
+	return roundf(float(COST.get(k, 0)) * (0.88 if Passivas.tem("m9") else 1.0) * (1.0 - Loot.ef("custo")) * (0.8 if Loot.current and Loot.current.veste("grimoriofogo") else 1.0))
 
 
 func can_cast(k: String) -> bool:

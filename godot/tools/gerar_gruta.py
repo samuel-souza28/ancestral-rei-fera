@@ -10,8 +10,9 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 import gerar_paredoes as G, pintar_paredoes as P, gruta_rocha as GR
 PAL, liso = G.PAL, P.liso
-ANDAR = {1: dict(sem=41, cel=(6, 5), passo=(1700, 1500), lacos=3, musgo=.0, lagoas=4)}
-N = int(sys.argv[1]); A = ANDAR[N]; SEM = A['sem']; NX, NY = A['cel']; W, H = 10240, 7680; w, h = W // 2, H // 2; AL = 118; BL = 512
+ANDAR = {1: dict(sem=41, cel=(6, 5), passo=(1700, 1500), lacos=3, musgo=.0, lagoas=4),
+         2: dict(sem=207, cel=(6, 5), passo=(1700, 1500), lacos=4, musgo=.2, lagoas=14, pecas=1, agua=True)}          # Lagoas Escondidas: quase toda sala tem água
+N = int(sys.argv[1]); A = ANDAR[N]; SEM = A['sem']; NX, NY = A['cel']; W, H = 10240, 7680; w, h = W // 2, H // 2; AL = 118; BL = 512; PN = A.get('pecas', N); RIOS_ = A.get('agua', False)
 r = np.random.default_rng(SEM)
 # ---------------------------------------------------------------- labirinto em malha: árvore sorteada + alguns laços
 tudo = [(i, j) for j in range(NY) for i in range(NX)]; E0 = (1, 0); viz = {}
@@ -48,7 +49,12 @@ becos, hubs, pas = ([tuple(int(q) for q in c) for c in l] for l in (becos, hubs,
 for k, c in enumerate(hubs): tipo[c] = ('lagoa', 'cristais', 'mina')[k % 3]
 for k, c in enumerate(becos): tipo[c] = ('cristais', 'lagoa', 'mina', 'vazia')[k % 4]
 for k, c in enumerate(pas): tipo[c] = ('curva', 'vazia', 'cogumelos', 'curva', 'mina')[k % 5]
+if RIOS_:
+    for k, c in enumerate(hubs): tipo[c] = ('lagoa', 'lagoa', 'cristais')[k % 3]
+    for k, c in enumerate(becos): tipo[c] = ('lagoa', 'cristais', 'lagoa', 'vazia')[k % 4]
+    for k, c in enumerate(pas): tipo[c] = ('lagoa', 'cogumelos', 'lagoa', 'curva', 'vazia')[k % 5]
 RAIO = dict(entrada=(590, 350), chefe=(700, 470), lagoa=(560, 370), cristais=(480, 320), mina=(480, 300), vazia=(330, 230), cogumelos=(400, 270), curva=(170, 140))
+if RIOS_: RAIO.update(chefe=(860, 570), lagoa=(600, 400))
 raio = {c: tuple(q * r.uniform(.92, 1.1) for q in RAIO[tipo[c]]) for c in tudo}
 pos = {c: (float(np.clip(pos[c][0], raio[c][0] + 130, W - raio[c][0] - 130)), float(np.clip(pos[c][1], raio[c][1] + 260, H - raio[c][1] - 130))) for c in tudo}
 pos[E0] = (pos[E0][0], 1010.); ex, ey = pos[E0]; YB = ey - raio[E0][1] - 150          # YB: soleira da boca
@@ -115,8 +121,8 @@ def passa(m):
 # ---------------------------------------------------------------- lagoas
 LAG = []; dM = cv2.distanceTransform(F, cv2.DIST_L2, 5) * 2
 for c in tudo:
-    if tipo[c] != 'lagoa': continue
-    (x, y), (rx, ry) = pos[c], raio[c]; ax, ay = rx * r.uniform(.46, .54), ry * r.uniform(.42, .50); f = r.uniform(0, 6.28, 3); a = np.linspace(0, 2 * np.pi, 72, endpoint=False); k = 1 + .10 * np.sin(2 * a + f[0]) + .07 * np.sin(3 * a + f[1]) + .04 * np.sin(5 * a + f[2])
+    if tipo[c] != 'lagoa' and not (RIOS_ and tipo[c] == 'chefe'): continue
+    (x, y), (rx, ry) = pos[c], raio[c]; ax, ay = rx * r.uniform(.46, .54), ry * r.uniform(.42, .50); ay, y = (ry * .31, y - ry * .36) if tipo[c] == 'chefe' else (ay, y); ax = rx * .56 if tipo[c] == 'chefe' else ax; f = r.uniform(0, 6.28, 3); a = np.linspace(0, 2 * np.pi, 72, endpoint=False); k = 1 + .10 * np.sin(2 * a + f[0]) + .07 * np.sin(3 * a + f[1]) + .04 * np.sin(5 * a + f[2])
     l = np.stack([x + np.cos(a) * ax * k, y - ry * .10 + np.sin(a) * ay * k], 1); c0 = l.mean(0)          # nunca encosta na parede: sobra uma faixa de chão com pedras rasas em volta
     for i in range(len(l)):
         for _ in range(60):
@@ -124,13 +130,14 @@ for c in tudo:
             l[i] += (c0 - l[i]) * .04
     for i in (0, 1): l[:, i] = gaussian_filter1d(l[:, i], 1.6, mode='wrap')
     m = np.zeros((h, w), np.uint8); [cv2.fillPoly(m, [np.int32(q / 2)], 1) for q in LAG + [l]]; print('lagoa', 'passa' if passa(((F > 0) & (m == 0)).astype(np.uint8)) else 'FECHA O CAMINHO', 'margem', round(float(min(dM[int(q[1] / 2), int(q[0] / 2)] for q in l)))); LAG.append(l)
+LAGC = [c for c in tudo if tipo[c] == 'lagoa' or (RIOS_ and tipo[c] == 'chefe')]
 agua = np.zeros((h, w), np.uint8)
 for p in LAG: cv2.fillPoly(agua, [np.int32(p / 2)], 1)
 agua &= F
 # ---------------------------------------------------------------- peças
 T = {}
 for l in ('', 'b', 'c', 'd', 'e', 'f'):         # folhas do andar: modelos diferentes da mesma peça (cogu, cogu2, cogu3)
-    f = 'data/gruta_pecas_%d%s.json' % (N, l)
+    f = 'data/gruta_pecas_%d%s.json' % (PN, l)
     if os.path.exists(f): q = json.load(open(f)); T.update({n: [v * q['_e'] for v in m] for n, m in q.items() if n != '_e'})
 sem_n = lambda n: n if n == 'samambaia2' else n.rstrip('0123456789')
 ESC = 1.; BASE = dict(ambarG=(.44, .17), ambarM=(.44, .17), ambarP=(.42, .18), carrinho=(.42, .20), musgo=(.44, .18), pedra=(.42, .17), cascalho=(0, 0), estal=(.44, .13), cogu=(.36, .10), tocha=(.20, .05), barril=(.45, .16), escora=(0, 0), tombado=(.42, .20), semroda=(.34, .14), quebrado=(.36, .15), tabuas=(.40, .14), samambaia=(.34, .12), samambaia2=(.36, .10), folhao=(.36, .13), flor=(.34, .10), moita=(.38, .13), raizes=(.26, .11), tronco=(.42, .17), cipo=(0, 0), veio=(0, 0), rocha=(.42, .17))
@@ -156,16 +163,61 @@ def liso_linha(l, s=9):
 def curva(a, b): return CAM[a, b] if (a, b) in CAM else CAM[b, a][::-1]
 serve = lambda c: tipo[c] not in ('lagoa', 'entrada'); TRI = []; run = []
 for a, b in zip(cam_[:-1], cam_[1:]):
-    if serve(a) and serve(b): run += list(curva(a, b)[(1 if run else 0):])
+    if serve(a) and serve(b) and not RIOS_: run += list(curva(a, b)[(1 if run else 0):])
     elif run: TRI.append(run); run = []
 if run: TRI.append(run)
 for c in tudo:                                   # ramais que entram nas minas dos becos
-    if tipo[c] == 'mina' and c not in cam_:
+    if tipo[c] == 'mina' and c not in cam_ and not RIOS_:
         for n in viz[c]:
             if serve(n): TRI.append(list(curva(n, c)))
 TRI = [liso_linha(l) for l in TRI]; TRI = [l[10:-10] for l in TRI if len(l) > 60]
 trava = np.zeros((h, w), np.uint8)
 for l in TRI: cv2.polylines(trava, [np.int32(l / 2)], False, 1, 62)
+# ---------------------------------------------------------------- riachos: [linha, meia largura]; quedas: [x, pé, largura]
+RIO, QUEDA = [], []; rr_ = np.random.default_rng(SEM + 900)
+if RIOS_:
+    import gruta_agua as GA
+    dentro = lambda k, p: cv2.pointPolygonTest(np.float32(LAG[k]), (float(p[0]), float(p[1])), False) >= 0
+    def poe_rio(pts, l, balanco=9.):
+        q = GA.fio(pts, rr_, balanco=balanco); u = np.arange(len(q)) * 8.; m = l * (1 + .13 * np.sin(u / 95 + rr_.uniform(0, 6)) + .07 * np.sin(u / 37 + rr_.uniform(0, 6))); RIO.append([q, m]); return q
+    def pe_da_parede(x, y, larg):
+        """sobe de (x, y) até a parede do norte; só serve parede reta e inteira na largura da queda"""
+        ys = []
+        for dx in np.linspace(-larg, larg, 7):
+            jx = int((x + dx) / 2); jy = int(y / 2)
+            if not (0 < jx < w) or not F[jy, jx]: return None
+            col = np.where(F[:jy, jx] == 0)[0]
+            if not len(col): return None
+            k = col[-1]
+            if not M_[max(0, k - 100):k, jx].all(): return None
+            ys.append(k * 2)
+        return max(ys) if np.ptp(ys) < 26 else None
+    for k, c in enumerate(LAGC):                     # quedas que alimentam as lagoas
+        l = LAG[k]; n_ = 3 if tipo[c] == 'chefe' else 1 + (k % 2); top = l[:, 1].min(); x0, x1 = l[:, 0].min(), l[:, 0].max(); feitas = []
+        for u in rr_.permutation(np.linspace(.18, .82, 15)):
+            if len(feitas) >= n_: break
+            x = x0 + (x1 - x0) * u; lg = rr_.uniform(34, 46); perto_ = l[np.abs(l[:, 0] - x) < 40]
+            if not len(perto_) or any(abs(x - q) < 190 for q in feitas): continue
+            y = perto_[:, 1].min(); b = pe_da_parede(x, y - 4, lg + 12)
+            if b is None or not 30 < y - b < 330: continue
+            poe_rio([(x, b - 26), (x + rr_.uniform(-14, 14), (b + y) / 2), (x, y + 34)], lg, 4.); QUEDA.append([x, b, lg]); feitas.append(x)
+    for (a, b), cv in CAM.items():                   # riachos que ligam duas lagoas, de um lado do túnel: sobra caminho seco do outro
+        if a in LAGC and b in LAGC and len(RIO) < 60:
+            ka, kb = LAGC.index(a), LAGC.index(b); u = np.linspace(0, 11, 200); q = np.stack([np.interp(u, np.arange(12), cv[:, i]) for i in (0, 1)], 1); i0 = max([i for i in range(200) if dentro(ka, q[i])] or [0]); i1 = min([i for i in range(200) if dentro(kb, q[i])] or [199]); q = q[max(0, i0 - 4):i1 + 5]
+            if len(q) < 40: continue
+            q = GA.fio(q, rr_, balanco=0, suave=10); t = np.gradient(q, axis=0); t /= np.hypot(t[:, 0], t[:, 1])[:, None] + 1e-9; s = np.linspace(0, 1, len(q)); r_ = 46 * GA.liso(0, .22, s) * (1 - GA.liso(.78, 1, s)) * rr_.choice([-1, 1]); poe_rio(q + np.stack([-t[:, 1], t[:, 0]], 1) * r_[:, None], rr_.uniform(29, 35))
+    for c in tudo:                                   # riachos que atravessam as outras salas: caem da parede e somem por baixo da rocha
+        if tipo[c] in ('lagoa', 'chefe', 'entrada'): continue
+        (x, y), (rx, ry) = pos[c], raio[c]
+        for _ in range(60):
+            xa, xb = x + rr_.uniform(-.6, .6) * rx, x + rr_.uniform(-.7, .7) * rx; lg = rr_.uniform(28, 36); b = pe_da_parede(xa, y, lg + 12)
+            if b is None or y - b > ry * 1.5: continue
+            col = np.where(F[int(y / 2):, int(xb / 2)] == 0)[0]
+            if not len(col) or col[0] * 2 > ry * 1.6: continue
+            f = y + col[0] * 2; poe_rio([(xa, b - 26), (xa, b + 60), ((xa + xb) / 2 + rr_.uniform(-60, 60), y), (xb, f - 70), (xb, f + 46)], lg); QUEDA.append([xa, b, lg]); break
+    RM = np.zeros((h, w), np.uint8)
+    for q, l in RIO: cv2.fillPoly(RM, [np.int32(GA.tira(q, l) / 2)], 1)
+    trava |= cv2.dilate(RM, np.ones((17, 17), np.uint8)); print(len(LAG), 'lagoas', len(RIO), 'riachos', len(QUEDA), 'quedas')
 ocup |= trava
 OCUPA = []; FOLGA_P, FOLGA_O = 16, 12          # folga da base até parede, beirada ou água; folga entre objetos (regras do Samuel)
 def base(n, e):
@@ -179,6 +231,7 @@ def cabe(n, x, y, e, folga=None):
         if not (0 < jx < w and 0 < jy < h) or dF[jy, jx] < fp: return False
     return all(np.hypot(x - q[0], (y - q[1]) * 1.6) >= a + q[2] + FOLGA_O for q in OCUPA)
 def poe(n, x, y, e=1., vira=False, folga=16, testa=True):
+    if any(abs(x - q[0]) < q[2] + 50 and -30 < y - q[1] < 120 for q in QUEDA): return False
     rx, ry = corpo(n, e); jx, jy = int(x / 2), int(y / 2)
     if rx > 38 and np.hypot(EIXO[:, 0] - x, (EIXO[:, 1] - y) * 1.3).min() < rx + 70: return False          # peça grande não fica na boca de um túnel
     if not cabe(n, x, y, e, 12 if folga < 10 else None) or trava[jy, jx]: return False
@@ -278,6 +331,7 @@ for c in tudo:
         k = col[np.argmin(np.abs(col * 2 - (y - ry)))] * 2
         if abs(k - (y - ry)) > ry * .7: continue
         py = k - r.uniform(106, 128)
+        if any(abs(q[0] - px) < q[2] + 60 and abs(q[1] - k) < 160 for q in QUEDA): continue
         if any(np.hypot(q[0] - px, q[1] - py) < 230 for q in VEIO) or any(abs(q[1] - px) < 100 and 0 < q[2] - k < 90 and T[q[0]][3] > 120 for q in PC) or not M_[int(py / 2) - 44:int(py / 2) + 46, jx - 34:jx + 34].all(): continue
         n = modelo('veio'); e = float(r.uniform(.84, 1.)); VEIO.append([round(float(px), 1), round(float(py), 1), round(.55 + T[n][3] * e / 260, 2), round(float(k), 1)]); PC.append([n, round(float(px), 1), round(float(py), 1), round(e, 3), int(r.random() < .5)]); n_v -= 1
 ESTACA = []
@@ -300,11 +354,16 @@ GRANDES = []; rg = np.random.default_rng(SEM + 301)
 def planta():
     v = np.zeros((h // 4, w // 4, 3), np.uint8); v[:] = 22; v[M_[::4, ::4]] = (70, 62, 80); v[F[::4, ::4] > 0] = (120, 112, 118); v[agua[::4, ::4] > 0] = (170, 150, 40)
     for l in TRI: cv2.polylines(v, [np.int32(l / 8)], False, (60, 100, 150), 2)
+    if RIOS_:
+        v[(RM[::4, ::4] > 0) & (F[::4, ::4] > 0)] = (220, 200, 90); [cv2.circle(v, (int(x / 8), int(y / 8)), 6, (255, 255, 255), -1) for x, y, _ in QUEDA]
     for n, x, y, e, _ in PC: cv2.circle(v, (int(x / 8), int(y / 8)), 5 if n[-1] in 'GM' else 3, dict(am=(40, 170, 250), co=(200, 220, 60), to=(60, 90, 255)).get(n[:2], (200, 200, 200)), -1)
     for c in tudo: cv2.putText(v, tipo[c][:4], (int(pos[c][0] / 8) - 14, int(pos[c][1] / 8)), 0, .4, (255, 255, 255), 1, cv2.LINE_AA)
     cv2.imwrite('/tmp/gruta_%d.png' % N, v)
 planta()
 if '--planta' in sys.argv: sys.exit()
+if '--dados' in sys.argv:          # só o json, com os blocos que já existem
+    VAO = np.array([(ex + 96 * c, YB - 2 - 196 * s) for c, s in [(np.sign(np.cos(a)) * abs(np.cos(a)) ** .55, abs(np.sin(a)) ** .80) for a in np.linspace(0, np.pi, 40)]]); x0, y0 = np.floor(VAO.min(0) - 10); x1, y1 = np.ceil(VAO.max(0) + 6); bx0, by0, bx1, by1, ARCO = x0, y0, x1, y1, [int(ex - 280), int(YB - 345)]; BLO = [[int(v) for v in os.path.basename(f)[2:-5].split('_')] for f in glob.glob('assets/cavernas/a%d/b_*.webp' % N)]
+    cx, cy = pos[CHEFE]; extra = {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); sys.exit()
 # ---------------------------------------------------------------- luz (1/16): penumbra quente perto do âmbar e das tochas, verde-água nos cogumelos e lagoas
 l1, l2 = H // 16, W // 16; L = np.zeros((l1, l2, 3), np.float32) + np.float32([.72, .70, .78]); yy, xx = np.mgrid[0:l1, 0:l2].astype(np.float32) * 16 + 8
 LUZ = dict(ambarG=(520, (1., .68, .36), 1.), ambarM=(410, (1., .68, .36), .92), ambarP=(270, (1., .68, .36), .8), tocha=(420, (1., .62, .32), .95), archote=(440, (1., .60, .30), 1.), cogu=(230, (.30, .85, .85), .55), carrinho=(200, (1., .68, .36), .4), tombado=(150, (1., .68, .36), .3), folhao=(170, (.30, .90, .75), .42), flor=(180, (.45, .75, 1.), .45))
@@ -312,12 +371,14 @@ for n, x, y, e, _ in PC:
     if sem_n(n) in LUZ: R_, c, k = LUZ[sem_n(n)]; y = y + 130 if n == 'archote' else y; d = np.hypot(xx - x, (yy - y + 10) * 1.3) / (R_ * (.6 + .4 * e)); L += (np.exp(-d * d * 2.1) * k)[..., None] * np.float32(c)
 for x, y, e, k in VEIO: d = np.hypot(xx - x, (yy - k - 30) * 1.3) / 260; L += (np.exp(-d * d * 2.1) * .62)[..., None] * np.float32((1., .68, .36))
 for l in LAG: c = l.mean(0); d = np.hypot((xx - c[0]) / 520, (yy - c[1]) / 340); L += (np.exp(-d * d * 1.6) * .20)[..., None] * np.float32([.25, .75, .95])
-d = np.hypot((xx - ex) / 330, (yy - YB - 150) / 420); L += (np.exp(-d * d * 1.5) * .85)[..., None] * np.float32([.85, 1., .80])
+for x, y, l in QUEDA: d = np.hypot((xx - x) / 250, (yy - y + 20) / 210); L += (np.exp(-d * d * 1.6) * .34)[..., None] * np.float32([.45, .85, 1.])
+if RIOS_: L *= np.float32([.90, 1.02, 1.10])
+d = np.hypot((xx - ex) / 330, (yy - YB - 150) / 420); L += (np.exp(-d * d * 1.5) * (.30 if RIOS_ else .85))[..., None] * np.float32([.85, 1., .80])
 L = L / (1 + .22 * L.max(2, keepdims=True)); L = np.clip(L / 1.02, 0, 1); cv2.imwrite('assets/cavernas/a%d_luz.webp' % N, np.uint8(L * 255)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 101])
 LUX = L
 def div(x, y): return np.maximum(LUX[int(np.clip(y / 16, 0, l1 - 1)), int(np.clip(x / 16, 0, l2 - 1))], .3)
 _T = dict(ambarG=(500, (1., .62, .30), 1.05, 110), ambarM=(410, (1., .62, .30), .95, 80), ambarP=(290, (1., .62, .30), .85, 50), tocha=(420, (1., .54, .24), 1., 140), archote=(430, (1., .52, .22), 1.05, 60), cogu=(250, (.18, .72, .80), .8, 70), flor=(190, (.35, .62, 1.), .6, 60), folhao=(190, (.18, .80, .66), .6, 40), carrinho=(190, (1., .62, .30), .4, 70))
-_l = [(x, y + (110 if n == 'archote' else 6), _T[sem_n(n)][3] * e + (50 if n == 'archote' else 0), _T[sem_n(n)][0] * (.6 + .4 * e), _T[sem_n(n)][1], _T[sem_n(n)][2]) for n, x, y, e, _ in PC if sem_n(n) in _T and n != 'carrinho2'] + [(x, k + 22, k - y, 250, (1., .60, .28), .8) for x, y, e, k in VEIO] + [(ex, YB + 200, 260, 520, (.86, 1., .78), .9)]
+_l = [(x, y + (110 if n == 'archote' else 6), _T[sem_n(n)][3] * e + (50 if n == 'archote' else 0), _T[sem_n(n)][0] * (.6 + .4 * e), _T[sem_n(n)][1], _T[sem_n(n)][2]) for n, x, y, e, _ in PC if sem_n(n) in _T and n != 'carrinho2'] + [(x, k + 22, k - y, 250, (1., .60, .28), .8) for x, y, e, k in VEIO] + [(ex, YB + 200, 260, 520, (.86, 1., .78), .3 if RIOS_ else .9)]
 umido = np.clip(.30 + .8 * G.ruido(h, w, 180, SEM + 60, 2), 0, .85)
 for l in LAG: cv2.circle(q := np.ascontiguousarray(umido), tuple(int(v) for v in l.mean(0) / 2), 260, .75, -1); umido = q
 umido = cv2.GaussianBlur(umido, (0, 0), 40); PAR = GR.Ardosia(F, topo, AL, GR.Luzes(_l), SEM, umido, LUX)
@@ -371,8 +432,8 @@ def chao(n=1536):
     f = (d[:, 1] - d[:, 0]) * 26; ox, oy = (xx.ravel() - Q[i[:, 0], 0]) / 80, (yy.ravel() - Q[i[:, 0], 1]) / 53; s = .54 + r.normal(0, .035, len(p))[id_[i[:, 0]]] - .05 * oy - .03 * ox + .05 * n1.ravel(); s -= .13 * (1 - liso(.3, 1.5, f)); s += .05 * liso(1.5, 2.2, f) * (1 - liso(2.2, 3.6, f)) * (ox + oy < 0)
     c = P.cor(s).reshape(n, n, 3) * .62 + PAL[4] * .38 * np.array([1.04, .98, 1.0]); t = liso(.05, .35, n1 + .35 * n2)[..., None]; return c * (1 - .5 * t) + (np.array([88, 75, 66]) + np.array([12, 10, 8]) * n3[..., None]) * .5 * t
 Q = [cv2.IMWRITE_WEBP_QUALITY, 90]; os.makedirs('assets/cavernas/a%d' % N, exist_ok=True); RESTO = float(os.environ.get('RESTO', 0))          # RESTO=hora (epoch): aproveita os blocos feitos depois dela e só faz o que falta, com um processo
-'--prova' in sys.argv or RESTO or [os.remove(f) for f in glob.glob('assets/cavernas/a%d/b_*' % N)]
-cv2.imwrite('assets/cavernas/a%d_chao.webp' % N, np.uint8(GR.chao(1536, SEM))[..., ::-1], Q)
+'--prova' in sys.argv or '--dados' in sys.argv or RESTO or [os.remove(f) for f in glob.glob('assets/cavernas/a%d/b_*' % N)]
+_ch = GR.chao(1536, SEM) if '--dados' not in sys.argv else None; _ch = None if _ch is None else np.clip(_ch * (np.array([.86, .97, 1.05]) if RIOS_ else 1.), 0, 255); _ch is None or cv2.imwrite('assets/cavernas/a%d_chao.webp' % N, np.uint8(_ch)[..., ::-1], Q)
 import gc; del lab, sob, ocup, F_; gc.collect(); M = Rocha('gruta', 0, 0, w, h, [AL], SEM); M.fecha([topo]); print('pintando...', flush=True); p = Pintor(M)
 # ---------------------------------------------------------------- a boca: degraus de laje, pedras empilhadas, raízes
 def escada(): return []          # a escada, a mureta e o arco são a1_fachada.webp (tools/arte_gruta_sprites.py)
@@ -472,6 +533,10 @@ for k, l in enumerate(LAG):
     for _ in range(46):
         o = l[q.integers(len(l))]; v = (o - c) / (np.hypot(*(o - c)) + 1e-6); p_ = o + v * q.uniform(16, 52) + q.normal(0, 6, 2)
         if 16 < dis[int(np.clip(p_[1] / 2, 0, h - 1)), int(np.clip(p_[0] / 2, 0, w - 1))]: z = q.uniform(4, 11); margem.append((p_, P.torto(p_[0], p_[1], z * 1.25, z, q, 8, 2.6), .5, int(q.integers(1 << 30)), 1))
+BEIRA = []
+for k, (q, l) in enumerate(RIO): bx_, by_, bo_ = GA.beirada(GA.tira(q, l), SEM + 950 + k); BEIRA.append((bx_, by_, np.round(np.clip(bo_ * np.float32([1, 1, 1, 255]), 0, 255)).astype(np.uint8))); gc.collect()
+if RIOS_:
+    _lm = np.zeros((H, W), np.uint8); [cv2.fillPoly(_lm, [np.int32(l)], 255) for l in LAG]; _ld = np.clip(cv2.distanceTransform(255 - _lm, cv2.DIST_L2, 5) / 46, 0, 1) ** 1.3; _rm = np.zeros((H, W), np.uint8); [cv2.fillPoly(_rm, [np.int32(GA.tira(q, l - 2))], 255) for q, l in RIO]
 margem = []          # a beirada das lagoas agora é tools/arte_gruta_lagos.py (lajes e paredinha até a água)
 margem.sort(key=lambda q: q[0][1]); BLO = []; tam = 0
 up = lambda a, y, x: cv2.resize(a[y // 2:(y + BL) // 2, x // 2:(x + BL) // 2], (BL, BL), interpolation=cv2.INTER_LINEAR)
@@ -497,6 +562,16 @@ def um_bloco(xy):
     for k_, l in enumerate(TRI): trilho(J, l, ch_, SEM + 400 + k_)
     for c, pts, tom, sm, mg in margem:
         if x - 60 < c[0] < x + BL + 60 and y - 40 < c[1] < y + BL + 40: P.Pintor._sombra(p, J, pts / 2); pedra_nova(J, pts, sm, .7 if mg < .3 else 0)
+    if RIOS_:
+        dn, rm_ = _lm[y:y + BL, x:x + BL] > 0, _rm[y:y + BL, x:x + BL] > 0; rm_ &= ch_ > .5; k_ = np.where(rm_ | dn, .35, 1.)[..., None] if rm_.any() or dn.any() else None
+        if k_ is not None: J.a = np.where(ch_ > .5, J.a * k_[..., 0], J.a)
+        for bi, (bx, by, bo) in enumerate(BEIRA):
+            a0, a1, b0, b1 = max(x, bx), min(x + BL, bx + bo.shape[1]), max(y, by), min(y + BL, by + bo.shape[0])
+            if a0 >= a1 or b0 >= b1: continue
+            s = (slice(b0 - y, b1 - y), slice(a0 - x, a1 - x)); q = bo[b0 - by:b1 - by, a0 - bx:a1 - bx].astype(np.float32) * np.float32([1, 1, 1, 1 / 255]) * (ch_[s] * ~dn[s])[..., None]; q[..., 3] *= np.where(rm_[s] & (q[..., 3] < .85), _ld[y:y + BL, x:x + BL][s], 1); outra = np.zeros((b1 - b0, a1 - a0), np.uint8)
+            for oi, (oq, ol) in enumerate(RIO):          # onde dois riachos se juntam, a beirada de um não corta o outro
+                if oi != bi: cv2.fillPoly(outra, [np.int32(GA.tira(oq, ol - 3) - [a0, b0])], 1)
+            q = q * (outra == 0)[..., None]; som_ = np.maximum(div((a0 + a1) / 2, (b0 + b1) / 2), .5) * 0 + 1; al_ = J.a[s][..., None]; n_ = q[..., 3:] + al_ * (1 - q[..., 3:]); J.rgb[s] = (q[..., :3] * som_ + J.rgb[s] * al_ * (1 - q[..., 3:])) / np.maximum(n_, 1e-3); J.a[s] = n_[..., 0]
     for tx, ty, sm, e in TUFO: GR.tufo(J, tx, ty, np.random.default_rng(sm), e) if x - 40 < tx < x + BL + 40 and y - 40 < ty < y + BL + 40 else None
     if abs(x + BL / 2 - ex) < 1100 and y < ey + 200:
         for pts, l, k in RAIZES: poe_raiz(J, pts, l, k)
@@ -525,8 +600,8 @@ if '--paredes' in sys.argv:          # imagem do andar inteiro só com paredes, 
             if z: T_[z[1]:z[1] + BL, z[0]:z[0] + BL] = z[2]
             if k_ % 30 == 29: print('paredes', k_ + 1, flush=True)
     T_[T_[..., 3] == 0] = 0; cv2.imwrite('/tmp/paredes_%d.png' % N, T_, [cv2.IMWRITE_PNG_COMPRESSION, 6]); print('FEITO'); sys.exit()
-cv2.setNumThreads(1); fila = [(x, y) for y in range(0, H, BL) for x in range(0, W, BL) if not PV or not (x + BL <= PV[0] or x >= PV[0] + PV[2] or y + BL <= PV[1] or y >= PV[1] + PV[3])]
-with mp.get_context('fork').Pool(1 if RESTO else 2, maxtasksperchild=4) as pool:
+del yy, xx; gc.collect(); cv2.setNumThreads(1); fila = [(x, y) for y in range(0, H, BL) for x in range(0, W, BL) if not PV or not (x + BL <= PV[0] or x >= PV[0] + PV[2] or y + BL <= PV[1] or y >= PV[1] + PV[3])]
+with mp.get_context('fork').Pool(int(os.environ.get('PROC', 1 if RESTO else 2)), maxtasksperchild=2) as pool:
     for k_, z in enumerate(pool.imap(um_bloco, fila, 1)):
         if z: BLO.append(z[:2]); tam += z[2]
         if k_ % 20 == 19: print(k_ + 1, 'de', len(fila), flush=True)
@@ -556,9 +631,9 @@ if PV:
     for x, y in BLO:
         b = cv2.imread('assets/cavernas/a%d/b_%d_%d.webp' % (N, x, y), -1); a0, a1, b0, b1 = max(x0, x), min(x0 + pw, x + BL), max(y0, y), min(y0 + ph, y + BL); b = b if b.shape[2] == 4 else np.dstack([b, np.full(b.shape[:2], 255, np.uint8)]); q = b[b0 - y:b1 - y, a0 - x:a1 - x].astype(np.float32); s = (slice(b0 - y0, b1 - y0), slice(a0 - x0, a1 - x0)); v[s] = v[s] * (1 - q[..., 3:] / 255) + q[..., :3] * q[..., 3:] / 255
     lu = cv2.resize(LUX, (W, H), interpolation=cv2.INTER_LINEAR)[y0:y0 + ph, x0:x0 + pw, ::-1]; v = v * lu; fo = {}
-    for l in ('', 'b', 'c', 'd', 'e', 'f'): j = json.load(open('data/gruta_pecas_%d%s.json' % (N, l))); fo.update({n: (cv2.imread('assets/cavernas/pecas_%d%s.webp' % (N, l), -1), m, j['_e']) for n, m in j.items() if n != '_e'})
+    for l in ('', 'b', 'c', 'd', 'e', 'f'): j = json.load(open('data/gruta_pecas_%d%s.json' % (PN, l))); fo.update({n: (cv2.imread('assets/cavernas/pecas_%d%s.webp' % (PN, l), -1), m, j['_e']) for n, m in j.items() if n != '_e'})
     a = cv2.imread('assets/cavernas/a%d_boca.webp' % N, -1); a = cv2.resize(a, None, fx=1 / 3, fy=1 / 3, interpolation=cv2.INTER_AREA)
-    for im_, ox, oy in ((a, bx0, by0), (cv2.resize(cv2.imread('assets/cavernas/a%d_pilha.webp' % N, -1), (560, 700), interpolation=cv2.INTER_AREA), *ARCO), (cv2.resize(cv2.imread('assets/cavernas/a%d_fachada.webp' % N, -1), (560, 700), interpolation=cv2.INTER_AREA), *ARCO), (cv2.resize(cv2.imread('assets/cavernas/a%d_musgo.webp' % N, -1), (560, 700), interpolation=cv2.INTER_AREA), *ARCO)):
+    for im_, ox, oy in ((a, bx0, by0), (cv2.resize(cv2.imread('assets/cavernas/a%d_pilha.webp' % PN, -1), (560, 700), interpolation=cv2.INTER_AREA), *ARCO), (cv2.resize(cv2.imread('assets/cavernas/a%d_fachada.webp' % PN, -1), (560, 700), interpolation=cv2.INTER_AREA), *ARCO), (cv2.resize(cv2.imread('assets/cavernas/a%d_musgo.webp' % PN, -1), (560, 700), interpolation=cv2.INTER_AREA), *ARCO)):
         ox, oy = int(ox) - x0, int(oy) - y0; a0, a1, b0, b1 = max(0, ox), min(pw, ox + im_.shape[1]), max(0, oy), min(ph, oy + im_.shape[0])
         if a0 < a1 and b0 < b1: q = im_[b0 - oy:b1 - oy, a0 - ox:a1 - ox].astype(np.float32); s = (slice(b0, b1), slice(a0, a1)); v[s] = v[s] * (1 - q[..., 3:] / 255) + q[..., :3] * q[..., 3:] / 255
     fo['archote'] = (fo['tocha'][0], fo['tocha'][1][:3] + [int(fo['tocha'][1][3] * .46)], fo['tocha'][2])
@@ -568,4 +643,4 @@ if PV:
         if a0 >= a1 or b0 >= b1: continue
         q = b[b0 - Y_:b1 - Y_, a0 - X_:a1 - X_]; t = div(x, y)[::-1] * 1.1 + .08; t = t * .5 + .5 if n[:2] in ('am', 'co', 'to', 'fl', 'fo', 'ar', 've') else t; s = (slice(b0, b1), slice(a0, a1)); v[s] = v[s] * (1 - q[..., 3:] / 255) + q[..., :3] * np.minimum(t, 1) * q[..., 3:] / 255
     cv2.imwrite('/tmp/gruta_prova.png', np.clip(v, 0, 255)); sys.exit()
-cx, cy = pos[CHEFE]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo]), open('data/gruta_%d.json' % N, 'w')); print(len(BLO), 'blocos', tam // 1024, 'KB')
+cx, cy = pos[CHEFE]; extra = {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); print(len(BLO), 'blocos', tam // 1024, 'KB')

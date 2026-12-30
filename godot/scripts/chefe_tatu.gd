@@ -1,16 +1,16 @@
 extends Node
-# O chefe do 1o andar das Cavernas de Âmbar: Tatu de Pedra (arte e vídeos do Samuel; folhas de tools/arte_chefe_tatu.py).
-# Dorme debaixo do chão da última sala. 4 vezes a vida do Cristalizador, golpe 2 vezes mais pesado e muito mais veloz.
+# O chefe do 1o andar das Cavernas de Âmbar: Tatu Dourado (arte e vídeos do Samuel; folhas de tools/arte_chefe_tatu.py).
+# Dorme debaixo do chão da última sala. 6 vezes a vida do Cristalizador, golpe quase 3 vezes mais pesado e muito mais veloz (1.5.0).
 # Golpes: patada, esmaga (onda e fendas no chão), bola que persegue e quica.
-# DESCONTROLE (a 75%, 50% e 25% da vida): vira bola, gira cada vez mais rápido e risca a arena inteira em linhas deitadas e em pé,
+# DESCONTROLE (a 80%, 60%, 40% e 20% da vida): vira bola, gira cada vez mais rápido e risca a arena inteira em linhas deitadas e em pé,
 # como um jogo da velha; o Jin fica dentro dos quadrados. Cada risco muda de lugar e vem mais depressa. No fim ele cai tonto: hora de bater.
-const NOME := "Tatu de Pedra"
+const NOME := "Tatu Dourado"
 const SAVE := "user://chefe_tatu.json"
 const VOLTA := 1800.0
 const ACORDA_R := 430.0
 const E := 0.622                # px da folha -> mundo (270 px de altura = 168)
 const RB := 84.0                # raio da bola no mundo
-const FORCA := {"patada": 720.0, "esmaga": 840.0, "fenda": 720.0, "bola": 800.0, "risco": 840.0}      # o Cristalizador bate 360 a 420
+const FORCA := {"patada": 960.0, "esmaga": 1120.0, "fenda": 960.0, "bola": 1060.0, "risco": 1120.0}      # o Cristalizador bate 360 a 420
 const PASSO_X := 236.0          # distância entre as linhas em pé e entre as deitadas
 const PASSO_Y := 186.0
 
@@ -382,7 +382,7 @@ func passo(dt: float, live: bool) -> void:
 			m.cd -= dt
 			if live:
 				_vira(p - q)
-				var ve := 190.0 if fu else 150.0
+				var ve := 240.0 if fu else 190.0
 				if d > 120.0 and _anda((p - q).normalized() * ve * dt):
 					var ph: float = m.passo
 					m.passo += ve * dt / (150.0 if fu else 128.0)
@@ -454,7 +454,7 @@ func passo(dt: float, live: bool) -> void:
 		"risco":
 			_risca(dt, live, p)
 		"aberto":                                    # tonto: a hora de bater
-			if a > (3.0 if fu else 3.8):
+			if a > (2.4 if fu else 3.0):
 				_faz("ruge" if int(m.crise) >= 2 else "anda")
 				m.cd = 0.4
 	_empurra(dt)
@@ -462,7 +462,7 @@ func passo(dt: float, live: bool) -> void:
 
 func _acaba(fu: bool) -> void:
 	_faz("anda")
-	m.cd = randf_range(0.15, 0.4) if fu else randf_range(0.4, 0.8)
+	m.cd = randf_range(0.08, 0.25) if fu else randf_range(0.22, 0.5)
 
 
 # a bola mira, avisa a faixa no chão e dispara; quica várias vezes
@@ -480,15 +480,15 @@ func _rola(dt: float, live: bool, p: Vector2, fu: bool) -> void:
 				f = q.lerp(centro(), 0.7)
 			m.fim = f
 			_vira(f - q)
-			_faixa_no(q, f, 0.34 if fu else 0.46)
+			_faixa_no(q, f, 0.28 if fu else 0.38)
 			if _au():
 				_au().tone(110, 420, 0.4, 0.07, "sawtooth")
 		m.giro += dt * 30.0 * (-1.0 if m.esp else 1.0)
-		if m.at > (0.34 if fu else 0.46):
+		if m.at > (0.28 if fu else 0.38):
 			m.alvo = m.fim
 			m.pegou = false
 		return
-	var v := (980.0 if fu else 820.0) * dt
+	var v := (1180.0 if fu else 1000.0) * dt
 	var al: Vector2 = m.alvo
 	var n := q.move_toward(al, v)
 	m.x = n.x
@@ -518,7 +518,7 @@ func _rola(dt: float, live: bool, p: Vector2, fu: bool) -> void:
 # ---------- o descontrole: riscos de jogo da velha ----------
 func _comeca_risco() -> void:
 	m.crise = int(m.get("crise", 0))
-	m.riscos = 3 + int(m.crise)                      # 3, 4 e 5 grades
+	m.riscos = 3 + int(m.crise)                      # 3, 4, 5 e 6 grades
 	m.ng = 0
 	m.sub = "vai"
 	m.sai = Vector2(m.x, m.y)
@@ -558,7 +558,7 @@ func _grade() -> void:
 
 
 func _aviso_t() -> float:
-	return maxf(0.62, 1.15 - 0.12 * int(m.ng) - 0.12 * int(m.crise))
+	return maxf(0.56, 1.05 - 0.11 * int(m.ng) - 0.11 * int(m.crise))
 
 
 # de ponta a ponta da sala, sem entrar na parede nem nos túneis
@@ -838,7 +838,7 @@ func apanhou() -> void:
 	m.hurtT = 0.10
 	if m.hp <= 0.0:
 		return
-	var q := int(floor((1.0 - m.hp / m.hpMax) * 4.0))
+	var q := int(floor((1.0 - m.hp / m.hpMax) * 5.0))
 	if q > int(m.crise) and not m.st in ["fecha", "rola", "risco", "abre", "nasce"]:
 		m.crise = q - 1                              # quem tira muita vida de uma vez vai direto para a grade mais difícil
 		m.depois = "risco"
@@ -859,7 +859,7 @@ func morre() -> void:
 	_linhas.clear()
 	_som("tatu_rugido", -3.0, 0.78)
 	if Loot.current:
-		Loot.current.derrama(m.x, m.y, 900 + 16 * Loot.current._nivel(), 26)
+		Loot.current.derrama(m.x, m.y, (1400 + 24 * Loot.current._nivel()) * int(Levels.forca(Loot.current._nivel())), 26)
 		for i in 7:
 			Loot.current.drop({"t": m.t, "x": m.x - 150.0 + 50.0 * i, "y": m.y + 40.0 + 12.0 * (i % 2)}, Loot.KEYS[randi() % Loot.KEYS.size()])
 		var g = Loot.current.drop({"t": m.t, "x": m.x, "y": m.y + 78.0}, Loot.KEYS[randi() % Loot.KEYS.size()])
@@ -887,6 +887,8 @@ func _morrendo(dt: float) -> void:
 	if a > 3.0:
 		m.fade = 0.0
 		mon.main.hud_node.toast("%s foi vencido!" % NOME, true)
+		if _g() != null:
+			_g().abre_descida()
 		some()
 
 
@@ -1000,7 +1002,7 @@ func _desenha_barra() -> void:
 		var c1 := Color(0.92, 0.26, 0.14, al) if f else Color(0.93, 0.66, 0.16, al)
 		var c2 := Color(0.55, 0.10, 0.08, al) if f else Color(0.62, 0.36, 0.08, al)
 		_barra.draw_polygon(PackedVector2Array([Vector2(x0, by), Vector2(x0 + fw, by), Vector2(x0 + fw, by + bh * 0.55), Vector2(x0 + fw, by + bh), Vector2(x0, by + bh), Vector2(x0, by + bh * 0.55)]), PackedColorArray([c0, c0, c1, c2, c2, c1]))
-	for q in [0.75, 0.5, 0.25]:
+	for q in [0.8, 0.6, 0.4, 0.2]:
 		_barra.draw_rect(Rect2(x0 + w * q, by, 2, bh), Color(0.14, 0.08, 0.04, 0.8 * al))
 	if ris:
 		_texto("Descontrole!", Vector2(vs.x / 2.0, by + bh + 20.0), fs - 2, Color(1, 0.55, 0.35, al))

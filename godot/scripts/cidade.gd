@@ -42,6 +42,7 @@ const VidaReino := preload("res://scripts/vida_reino.gd")
 var vida: Node                                 # aves, insetos, coelhos e arbustos
 var _mat_rua: ShaderMaterial
 var _mat_som: ShaderMaterial
+var _mat_som_o: ShaderMaterial                 # sombra deitada das peças pequenas: um pouco mais firme, senão some no capim
 var _mat_pe: ShaderMaterial                    # sombra de contato, mais escura e presa ao pé das peças
 var _pes := {}
 var _assa := []                                # calçamento e gramado de cada bloco viram uma imagem só (2 px por ponto): [bloco, textura do gramado]
@@ -90,6 +91,7 @@ func monta() -> void:
 	s.offset = Vector2(-s.texture.get_width() / 2.0, -s.texture.get_height() + 10.0)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_placa.add_child(s)
+	ShadowPass.pe_de("res://assets/reino/sombra/pe_rua_placa.png", s)
 
 
 func _prepara() -> void:
@@ -147,6 +149,7 @@ func _prepara() -> void:
 	_mat_som = ShaderMaterial.new()
 	_mat_som.shader = load("res://scripts/reino_sombra.gdshader")
 	_mat_pe = _mat_som.duplicate()
+	_mat_som_o = _mat_som.duplicate()
 	_pes = JSON.parse_string(FileAccess.get_file_as_string("res://data/reino_pes.json"))
 	var arvores := []
 	for a in d.arvores:
@@ -861,7 +864,7 @@ func _nasce(i: int, tx: Texture2D) -> void:
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		s.centered = false
 		s.flip_h = esp and tipo != "a"
-		s.material = _mat_som
+		s.material = _mat_som_o if tipo == "o" else _mat_som
 		s.z_index = -11
 		var alt := {"o": 6.0, "f": 14.0, "d": 60.0, "m": 40.0 * e, "a": 6.0}[tipo] as float
 		if tipo == "f" and _pred.has(nome):
@@ -874,7 +877,16 @@ func _nasce(i: int, tx: Texture2D) -> void:
 		raiz.add_child(s)
 		v["som"] = s
 		if tipo == "o":                            # o pé pesa no chão
-			for q in _pes.get(nome, []):
+			var fp := "res://assets/reino/sombra/pe_%s.png" % nome      # segue o contorno de baixo da peça (tools/contato.py)
+			var pronta_ := ResourceLoader.exists(fp)
+			if pronta_:
+				var c := _sombra_pe("pe_" + nome, raiz)
+				c.scale = Vector2(e, e) * 2.0
+				c.flip_h = esp
+				c.position = pe + Vector2(0, -h * e / 2.0)
+				c.z_index = -11
+				v["pes"] = [c]
+			for q in [] if pronta_ else _pes.get(nome, []):
 				var c := _sombra_pe("contato", raiz)
 				var l := (float(q[2]) * e * 1.32 + 12.0) / 256.0
 				c.scale = Vector2(l, l * (0.92 if float(q[2]) < 130.0 else 0.62))
@@ -1363,7 +1375,8 @@ func update(v: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 			_vivas[i].fogo.self_modulate.a = _vivas[i].a
 	var n := float(it.solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
 	_mat_som.set_shader_parameter("forca", 0.42 * (1.0 - 0.75 * n))
-	_mat_pe.set_shader_parameter("forca", 0.66 * (1.0 - 0.35 * n))
+	_mat_som_o.set_shader_parameter("forca", 0.56 * (1.0 - 0.75 * n))
+	_mat_pe.set_shader_parameter("forca", 0.86 * (1.0 - 0.30 * n))
 	if is_instance_valid(_agua) and _agua.is_inside_tree():
 		_mat_agua.set_shader_parameter("noite", n)
 	it.player.cam_extra = it.main.missoes.olhar if it.main.get("missoes") else Vector2.ZERO    # olha o gato no telhado

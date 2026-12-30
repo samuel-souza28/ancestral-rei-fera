@@ -365,6 +365,8 @@ func _espera() -> void:
 	_entra("espera")
 	_peixe = _sorteia()
 	var q := t + 2.2 + randf() * 4.2 * (0.7 if chove() else 1.0)
+	if Loot.efe != null:                              # isca e colar de pérolas
+		q = t + (q - t) * Loot.efe.espera_do_peixe()
 	_belisca = []
 	for i in randi() % 3:
 		_belisca.append(q + i * 0.9 + randf() * 0.3)

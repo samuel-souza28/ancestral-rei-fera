@@ -99,6 +99,10 @@ var arvore: ArvoreUi
 var loja: LojaUi
 var juke = null                    # a jukebox do Bar do Magno (jukebox_ui.gd)
 const JukeUi := preload("res://scripts/jukebox_ui.gd")
+var banco = null                   # o balcão do Banco Real (banco_ui.gd)
+const BancoUi := preload("res://scripts/banco_ui.gd")
+var mercado = null                 # as lojas do Reino (mercado_ui.gd)
+const MercadoUi := preload("res://scripts/mercado_ui.gd")
 
 
 # a loja da coruja usa esta mesma tela
@@ -107,6 +111,30 @@ func open_loja() -> void:
 		loja = LojaUi.new(self)
 	loja.abre()
 	mode = "loja"
+	root.visible = true
+	_info_rt.visible = false
+	root.queue_redraw()
+
+
+func open_mercado(l: String) -> void:
+	if l == "banco":
+		open_banco()
+		banco.aba = "compra"
+		return
+	if mercado == null:
+		mercado = MercadoUi.new(self)
+	mercado.de(l)
+	mode = "mercado"
+	root.visible = true
+	_info_rt.visible = false
+	root.queue_redraw()
+
+
+func open_banco() -> void:
+	if banco == null:
+		banco = BancoUi.new(self)
+	banco.abre()
+	mode = "banco"
 	root.visible = true
 	_info_rt.visible = false
 	root.queue_redraw()
@@ -307,6 +335,10 @@ func _draw_root() -> void:
 		loja.desenha(vs)
 	elif mode == "juke":
 		juke.desenha(vs)
+	elif mode == "banco":
+		banco.desenha(vs)
+	elif mode == "mercado":
+		mercado.desenha(vs)
 
 
 func _panel(r: Rect2, title: String, title_size: float, title_col: Color, title_h: float, spacing: float, bold_title: bool) -> void:
@@ -537,9 +569,10 @@ func _show_info(i: int) -> void:
 		_set_info("Espaço %d · vazio" % (i + 1))
 		return
 	if Loot.pocao(it):
-		_set_info("[color=#fff3c4]%s[/color] · %d\n%s" % [Loot.item_name(it), int(it.n), _small(Loot.txt(it))])
+		_set_info("[color=#%s]%s[/color] · %d\n%s" % [Loot.COR[it.q].to_html(false), Loot.item_name(it), int(it.get("n", 1)), _small(Loot.txt(it))])
 		return
-	_set_info("%s · +%d %s\n%s" % ["[color=#%s]%s[/color]" % [Loot.COR[it.q].to_html(false), Loot.item_name(it)], Loot.val(it), Loot.IT[it.k].at, _small(Loot.txt(it))])
+	var li := Loot.linha(it)
+	_set_info("%s%s\n%s" % ["[color=#%s]%s[/color]" % [Loot.COR[it.q].to_html(false), Loot.item_name(it)], (" · " + li) if li != "" else "", _small(Loot.txt(it))])
 
 
 func _mark_info() -> void:
@@ -580,6 +613,23 @@ func _bag_action(id: String) -> void:
 		"use":
 			if sel >= 0 and loot.bag[sel] != null:
 				var nm := Loot.item_name(loot.bag[sel])
+				var lk: String = loot.bag[sel].k
+				if Loot.Itens.L.has(lk) and Loot.efe != null and Loot.IT[lk].s in ["uso", "chave"]:
+					if lk == "joi_po":
+						lapida = true
+						_set_info("[color=#ffcf5c]Pó de Diamante[/color]\n" + _small("Toque na peça comum que vai virar Ambarina"))
+						return
+					var av: String = Loot.efe.usa(lk)
+					if av != "":
+						_set_info(av)
+					elif Loot.IT[lk].get("faz", "") in ["corda", "volta", "passe", "marco", "pisca", "fogo", "fogueira", "estrepe", "piquenique", "tesouro", "contrato", "rodada", "presente"]:
+						close()                                  # o efeito acontece no mundo
+					elif loot.bag[sel] == null:
+						sel = -1
+						_idle_info()
+					else:
+						_show_info(sel)
+					return
 				if Loot.pocao(loot.bag[sel]):
 					var pk: String = loot.bag[sel].k
 					var nao := Pocoes.current.nao(pk)
@@ -685,7 +735,14 @@ func _slot_at(p: Vector2) -> int:
 	return i if i < Loot.N else -1
 
 
+var lapida := false                # Pó de Diamante: o próximo toque escolhe a peça
 func _tap_slot(i: int) -> void:
+	if lapida:
+		lapida = false
+		var av: String = Loot.efe.lapida(i)
+		sel = i if av == "" else -1
+		_set_info(av if av != "" else "%s\n%s" % ["[color=#ffcf5c]%s[/color]" % Loot.item_name(loot.bag[i]), _small("Brilhou! Agora é Ambarina.")])
+		return
 	if marking:
 		if loot.bag[i] == null:
 			return
@@ -954,7 +1011,7 @@ func _draw_atr_info(x0: float, y: float, col_w: float) -> float:
 	if it == null:
 		return one.call(lbl + " · vazio", Color("#fff3c4"))
 	var nm := Loot.item_name(it)
-	var line := " · +%d %s" % [Loot.val(it), Loot.IT[it.k].at]
+	var line := " · " + Loot.linha(it)
 	var bx := x0
 	var by := y + 10 * TZ
 	_text(root, nm, Vector2(bx, by), 10, Loot.COR[it.q])
@@ -1254,7 +1311,7 @@ func _input_root(e: InputEvent) -> void:
 		if _press != null:
 			var pr: Dictionary = _press
 			var d := p.distance_to(pr.pos)
-			var lj = loja if mode == "loja" else (juke if mode == "juke" else null)
+			var lj = loja if mode == "loja" else (juke if mode == "juke" else (banco if mode == "banco" else null))
 			if lj != null and (pr.id == "grid" or pr.id.begins_with("v_") or pr.id.begins_with("s_")) and (d > SLOP or pr.moved):
 				if not pr.moved:
 					pr.sc = lj.rola
@@ -1298,6 +1355,10 @@ func _click(id: String, slot: int) -> void:
 		loja.clica(id)
 	elif mode == "juke":
 		juke.clica(id)
+	elif mode == "banco":
+		banco.clica(id)
+	elif mode == "mercado":
+		mercado.clica(id)
 
 
 # o Jin do nicho, montado à parte com o mesmo material do jogo (botas, conjunto da mesma cor)

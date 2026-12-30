@@ -138,11 +138,11 @@ func _lv() -> int:
 
 
 static func max_hp(lv: int) -> float:
-	return roundf(30.0 * (1.0 + 0.15 * (lv - 1)))
+	return roundf(30.0 * (1.0 + 0.15 * (lv - 1)) * Levels.forca(lv))
 
 
 static func bite(o: Dictionary) -> float:
-	return 3.0 * (1.0 + 0.1 * (int(o.lv) - 1))
+	return 3.0 * (1.0 + 0.1 * (int(o.lv) - 1)) * Levels.forca(int(o.lv))
 
 
 static func dir_of(vx: float, vy: float) -> int:

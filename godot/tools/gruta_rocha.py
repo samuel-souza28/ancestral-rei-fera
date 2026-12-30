@@ -259,7 +259,7 @@ class Ardosia(Macico):
             c = c[:, 0]; u = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c.astype(float), axis=0).T))]) * 2 + pos; k = np.clip(np.searchsorted(s.c, u) - 1, 0, n - 1); np.add.at(s.rumo, k, -np.stack([gx[c[:, 1], c[:, 0]], gy[c[:, 1], c[:, 0]]], 1)); np.add.at(s.tan, k, np.roll(c, -6, 0) - np.roll(c, 6, 0)); pos = u[-1] + 40
         s.rumo /= np.linalg.norm(s.rumo, axis=1, keepdims=True) + 1e-6
     def _k(s, t, i, Y, passo=104.): q = Y / passo; j = np.floor(q).astype(int); f = (q - j).astype(np.float32); return t[i, j % 256] * (1 - f) + t[i, (j + 1) % 256] * f
-    def janela(s, x0, y0, W, H_, P=512):
+    def janela(s, x0, y0, W, H_, P=256):
         C, A = np.zeros((H_, W, 3), np.float32), np.zeros((H_, W), np.float32)          # em quartos, para caber na memória
         for b in range(0, H_, P):
             for a in range(0, W, P): C[b:b + P, a:a + P], A[b:b + P, a:a + P] = s._janela(x0 + a, y0 + b, P, P)

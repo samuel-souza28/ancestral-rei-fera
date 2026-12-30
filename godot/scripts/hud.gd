@@ -45,6 +45,7 @@ var _train_btn: Button
 var _train_bar: Control
 var _bag_btn: TextureButton
 var _dia_btn: TextureButton                    # diário das missões
+var _albi_btn: TextureButton
 var talk: TalkUi
 var pocoes: PocaoBar
 var _drag_btn: Button
@@ -128,7 +129,7 @@ func _ready() -> void:
 	_bag_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	_bag_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_bag_btn.focus_mode = Control.FOCUS_NONE
-	_anchor(_bag_btn, Vector2(1, 0), Vector2(-71 - 34, 10), Vector2(34, 34))
+	_alinha(_bag_btn, 0, 0.927, Vector2(0, -0.005))
 	_bag_btn.pressed.connect(func(): if ensure_inv(): inv.toggle_bag())
 	_root.add_child(_bag_btn)
 	_dia_btn = TextureButton.new()
@@ -137,10 +138,20 @@ func _ready() -> void:
 	_dia_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	_dia_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_dia_btn.focus_mode = Control.FOCUS_NONE
-	_anchor(_dia_btn, Vector2(1, 0), Vector2(-71 - 34 - 48, 11), Vector2(34, 34))
+	_alinha(_dia_btn, 1, 0.944, Vector2(-0.003, 0.003))
 	_dia_btn.pressed.connect(func(): if main and main.missoes: main.missoes.abre("diario"))
 	_dia_btn.draw.connect(_desenha_diario)
 	_root.add_child(_dia_btn)
+	_albi_btn = TextureButton.new()                    # a companheira; só aparece depois do resgate
+	_albi_btn.texture_normal = load("res://assets/albi/icone.png")
+	_albi_btn.ignore_texture_size = true
+	_albi_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_albi_btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_albi_btn.focus_mode = Control.FOCUS_NONE
+	_albi_btn.visible = false
+	_alinha(_albi_btn, 2, 1.0, Vector2.ZERO)
+	_albi_btn.pressed.connect(func(): if main and main.albi: main.albi.chama())
+	_root.add_child(_albi_btn)
 	ensure_inv()
 	_build_train()
 	pocoes = PocaoBar.new()
@@ -428,7 +439,12 @@ func toca_balao() -> void:
 		"fala":
 			talk.next_line()
 		"gente":
+			var qm = main.torre.interior.alguem_perto()
 			main.torre.interior.conversa()
+			if qm != null and str(qm.nome) == "aurelio" and main.torre.interior.sala == "loja" and ensure_inv():      # o banqueiro abre o balcão
+				if _toast:
+					_toast.visible = false
+				inv.open_banco()
 		"coruja":
 			if ensure_inv():
 				inv.open_loja()
@@ -638,6 +654,13 @@ var _toast_y := 0.0
 var _toast_wh := Vector2.ZERO
 
 
+# ícones do alto, à direita: todos com 33 de altura visível, na mesma linha da engrenagem e a 48 um do outro.
+# cheio = quanto da imagem o desenho ocupa na altura; fora = quanto o meio do desenho foge do meio da imagem
+func _alinha(b: TextureButton, k: int, cheio: float, fora: Vector2) -> void:
+	var l := 33.0 / cheio
+	_anchor(b, Vector2(1, 0), Vector2(-88.0 - 48.0 * k, 27.0) - Vector2(l, l) * (Vector2(0.5, 0.5) + fora), Vector2(l, l))
+
+
 var _sk_shown := false
 # o progresso aparece ao lado da insígnia por três segundos; o ponto dourado avisa que há missão pronta
 func _desenha_diario() -> void:
@@ -668,6 +691,8 @@ func _desenha_diario() -> void:
 func _process(dt: float) -> void:
 	if _dia_btn:
 		_dia_btn.queue_redraw()
+	if _albi_btn:
+		_albi_btn.visible = main != null and main.albi != null and main.albi.tem
 	_update_train()
 	_ve_conversa()
 	if talk:

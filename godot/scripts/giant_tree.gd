@@ -68,6 +68,7 @@ func _ready() -> void:
 	_sign.offset /= _sign.scale
 	_sign.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ysort.add_child(_sign)
+	ShadowPass.pe_de("res://assets/shadow/pe_sign.png", _sign, _sign)
 	# terra nua sob o angelim (drawGiantSoil, desenhada antes da cena, junto das raízes do âmbar)
 	_soil = Sprite2D.new()
 	_soil.name = "SoloAngelim"

@@ -121,6 +121,7 @@ func setup_hives() -> void:
 			node.position = Vector2(hv.x, hv.y)
 			spr.position = Vector2(roundf(float(hv.x) - w / 2.0), roundf(float(hv.y) - hh)) - node.position
 			node.add_child(spr)
+			ShadowPass.pe_de("res://assets/shadow/pe_%s.png" % hv.sheet, spr)
 			_hive_nodes.append({"hv": hv, "node": node, "pivot": null})
 		ysort.add_child(node)
 

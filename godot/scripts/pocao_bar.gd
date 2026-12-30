@@ -21,7 +21,39 @@ func _centros() -> Dictionary:
 		if loot and (loot.qtd(k) > 0 or (k == "pvigor" and Pocoes.current and Pocoes.current.vigor > 0.0)):
 			o[k] = Vector2(18.0 + 24.0 + i * PASSO, size.y - 16.0 - 140.0 - 26.0)
 			i += 1
+	var u: String = Loot.efe.ultimo if Loot.efe != null else ""      # o último item usado fica à mão
+	if loot and u != "" and loot.qtd(u) > 0:
+		o[u] = Vector2(18.0 + 24.0 + i * PASSO, size.y - 16.0 - 140.0 - 26.0)
+	if _dona() != "":
+		o["_loja"] = Vector2(size.x - 210.0, size.y - 150.0)
 	return o
+
+
+# perto do dono, dentro da loja: qual loja abrir
+func _dona() -> String:
+	if Loot.efe == null or Loot.efe.main == null or not Loot.efe.main.torre.ativo:
+		return ""
+	var it: Interior = Loot.efe.main.torre.interior
+	if it.sala != "loja" or it.loja.dono == null or it.player.special:
+		return ""
+	var pc = it.loja._balcao
+	if pc.is_empty() or ((pc.pos - it.player.global_position) / Vector2(pc.rx + 60.0, pc.ry + 78.0)).length_squared() > 1.0:
+		return ""
+	return Loot.Itens.DA_CASA.get(it.loja.nome, "")
+
+
+# o que está fazendo efeito: desenhos pequenos com o tempo que falta
+var _moeda: Texture2D = load("res://assets/ui/loja/moeda_leao.png")
+func _efeitos(_f: Font) -> void:
+	if Loot.efe == null:
+		return
+	var i := 0
+	for k in Loot.efe.ativos:
+		var o := Vector2(34.0 + i * 31.0, size.y - 16.0 - 140.0 - 66.0)
+		draw_circle(o, 13.0, Color(0.05, 0.09, 0.07, 0.6), true, -1.0, true)
+		draw_texture_rect(loot.icon(k), Rect2(o - Vector2(10, 10), Vector2(20, 20)), false)
+		draw_arc(o, 13.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(float(Loot.efe.ativos[k]) / float(Loot.Itens.L[k].dur), 0.0, 1.0), 32, Color("#9fe8a0"), 2.0, true)
+		i += 1
 
 
 func acerta(p: Vector2) -> String:
@@ -37,6 +69,15 @@ func aperta(k: String, hud: Node) -> void:
 	_solta = 0.18
 	var P := Pocoes.current
 	if P == null:
+		return
+	if k == "_loja":
+		if hud.ensure_inv():
+			hud.inv.open_mercado(_dona())
+		return
+	if not Pocoes.LISTA.has(k):
+		var av: String = Loot.efe.usa(k)
+		if av != "":
+			hud.toast(av)
 		return
 	var n := P.nao(k)
 	if n != "":
@@ -58,14 +99,21 @@ func _draw() -> void:
 		return
 	var f: Font = get_theme_default_font()
 	var c := _centros()
+	_efeitos(f)
 	for k in c:
 		var o: Vector2 = c[k]
+		if k == "_loja":
+			var rl := 25.0 * (0.94 if (_apertou == k and _solta > 0.0) else 1.0 + 0.03 * sin(Time.get_ticks_msec() * 0.005))
+			draw_circle(o, rl, Color(0.05, 0.09, 0.07, 0.72), true, -1.0, true)
+			draw_texture_rect(_moeda, Rect2(o - Vector2(rl, rl) * 0.74, Vector2(rl, rl) * 1.48), false)
+			draw_arc(o, rl, 0, TAU, 48, Color(0.94, 0.75, 0.33, 0.95), 2.0, true)
+			continue
 		var r := LADO * 0.5 * (0.94 if (_apertou == k and _solta > 0.0) else 1.0)
 		var q: int = loot.qtd(k)
 		draw_circle(o, r, Color(0.05, 0.09, 0.07, 0.62), true, -1.0, true)
 		var t := loot.icon(k)
 		draw_texture_rect(t, Rect2(o - Vector2(r, r) * 0.88, Vector2(r, r) * 1.76), false, Color(1, 1, 1, 0.95 if q > 0 else 0.35))
-		var e: float = P.cd[k] / Pocoes.ESPERA[k]
+		var e: float = P.cd[k] / Pocoes.ESPERA[k] if P.cd.has(k) else Loot.efe.cd.get(k, 0.0) / maxf(0.1, float(Loot.Itens.L[k].get("espera", 1.0)))
 		if e > 0.0:                                # a sombra vai saindo enquanto espera
 			var pt := PackedVector2Array([o])
 			var n := maxi(3, int(40 * e))

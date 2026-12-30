@@ -129,7 +129,7 @@ func _corre() -> void:
 		_ok(c.m != null, "o chão treme e ele nasce (%.1f s)" % l)
 		var cm_: Dictionary = c.m
 		print("vida ", cm_.hpMax, " Cristalizador ", Monsters.MON_T.chefecristal.hp)
-		_ok(absf(float(Monsters.MON_T.chefetatu.hp) - 4.0 * float(Monsters.MON_T.chefecristal.hp)) < 1.0, "4 vezes a vida do Cristalizador")
+		_ok(absf(float(Monsters.MON_T.chefetatu.hp) - 6.0 * float(Monsters.MON_T.chefecristal.hp)) < 1.0, "6 vezes a vida do Cristalizador")
 		var foi := {}
 		var dentro := true
 		var golpes := 0
@@ -152,19 +152,19 @@ func _corre() -> void:
 				dentro = false
 			if i % 50 == 25:                            # anda em volta para ele correr atrás
 				var ds := [Vector2(-260, 120), Vector2(280, 60), Vector2(0, 220), Vector2(-120, -60), Vector2(330, -120), Vector2(-420, 0)]
-				jin.global_position = c._perto(ce + ds[(i / 50) % 6])
+				jin.global_position = c._perto(ce + ds[(i / 50) % 6]) if i % 100 == 25 else c._perto(Vector2(cm_.x, cm_.y) + Vector2(90, 60))      # ora longe, ora colado nele
 			if i in [12, 45, 70, 100]:
 				await _foto("n_%03d" % i)
 			if foi.has("patada") and foi.has("esmaga") and foi.has("rola") and foi.has("abre"):
 				break
 		_ok(foi.has("patada") and foi.has("esmaga") and foi.has("rola"), "patada, esmagada e bola %s" % str(foi.keys()))
 		_ok(dentro, "não entra na parede")
-		for vez in 3:                                 # três descontroles
+		for vez in 4:                                 # quatro descontroles
 			l = 0.0
 			while not cm_.st in ["anda", "aberto"] and l < 14.0:
 				await _dorme(0.03)
 				l += 0.03
-			cm_.hp = cm_.hpMax * (0.75 - 0.25 * vez) + 1.0
+			cm_.hp = cm_.hpMax * (0.8 - 0.2 * vez) + 1.0
 			jin.global_position = c._perto(ce + Vector2(40, 60))
 			mo.damage(cm_, 6.0, 1, 0, 0, "luta")
 			l = 0.0

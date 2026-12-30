@@ -4,7 +4,9 @@ extends Node
 # Sem class_name: o Interior faz preload.
 
 const BOCA := Vector2(5910, -288)             # boca de pedra com cipós, no 2º patamar da cordilheira norte (escolha do Samuel)
-const NOMES := {"gruta1": ["Galerias da Entrada", "Cavernas de Âmbar · 1º andar"]}
+const NOMES := {"gruta1": ["Galerias da Entrada", "Cavernas de Âmbar · 1º andar"], "gruta2": ["Lagoas Escondidas", "Cavernas de Âmbar · 2º andar"]}
+const DESCE := Vector2(9790, 1090)            # poço com degraus na sala do Tatu: abre quando ele cai
+const ATALHO := Vector2(2640, 1120)           # passagem dos anões na entrada: só depois de conhecer o 2º andar
 const LUZES := {"ambarG": [250.0, 0.62, 0], "ambarM": [185.0, 0.56, 0], "ambarP": [120.0, 0.48, 0], "carrinho": [80.0, 0.30, 0], "tocha": [150.0, 0.62, 0], "archote": [165.0, 0.62, 0], "cogu": [105.0, 0.40, 1], "tombado": [62.0, 0.24, 0], "folhao": [78.0, 0.34, 1], "flor": [82.0, 0.36, 2]}     # [raio, força, cor]
 const CORPO := {"ambarG": [0.44, 0.17], "ambarM": [0.44, 0.17], "ambarP": [0.42, 0.18], "carrinho": [0.42, 0.20], "musgo": [0.44, 0.18], "pedra": [0.42, 0.17], "cascalho": [0.0, 0.0], "estal": [0.44, 0.13], "cogu": [0.36, 0.10], "tocha": [0.20, 0.05], "barril": [0.45, 0.16],
 	"tombado": [0.42, 0.20], "semroda": [0.34, 0.14], "quebrado": [0.36, 0.15], "tabuas": [0.40, 0.14], "raizes": [0.26, 0.11], "tronco": [0.42, 0.17], "rocha": [0.42, 0.17]}      # o que não está aqui não barra
@@ -33,6 +35,12 @@ var _fachada: Sprite2D                        # arco, mureta e escada (arte do S
 var _feixe: Sprite2D                          # sol que desce a escada, por baixo do Jin
 var _fora: Sprite2D                           # a boca de pedra no Bosque
 var _vao: Sprite2D                            # o Bosque visto de dentro, pela boca
+var _rios: Array = []                         # riachos rasos: {mt, p (contorno), r}
+var _quedas: Array = []                       # quedas d'água na parede: {mt, no, p, l, voz}
+var _pocos: Array = []                        # descidas abertas: {no, p}
+var _aneis: Array = []
+var _passo_agua := Vector2.INF
+var _por_atalho := false
 
 
 static func e_gruta(n: String) -> bool:
@@ -52,8 +60,10 @@ func troca(n: String) -> void:
 	if s == "":
 		return
 	var i := s.substr(5)
+	var ar_ := "1"                              # andar de onde vêm as peças e a fachada
 	d = JSON.parse_string(FileAccess.get_file_as_string("res://data/gruta_%s.json" % i))
 	_sw = int(d.sw)
+	ar_ = str(d.get("arte", i))
 	_sol = FileAccess.get_file_as_bytes("res://data/gruta_%s.bin" % i).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	for b in d.blocos:
 		_tem[Vector2i(int(b[0]), int(b[1]))] = true
@@ -96,6 +106,11 @@ func troca(n: String) -> void:
 		be.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		be.z_index = -13
 		_raiz.add_child(be)
+	if d.has("rios"):                               # a linha já estendida até a água de cada lagoa (tools/arte_gruta_lagos.py)
+		for r in JSON.parse_string(FileAccess.get_file_as_string("res://data/gruta_rios_%s.json" % i)):
+			_rio(r)
+	for q in d.get("quedas", []):
+		_queda(q)
 	var lz := Sprite2D.new()                    # luz e penumbra pintadas por cima do chão e da rocha
 	lz.texture = load("res://assets/cavernas/a%s_luz.webp" % i)
 	lz.centered = false
@@ -118,7 +133,7 @@ func troca(n: String) -> void:
 		_raiz.add_child(_vao)
 		for q in [["pilha", -12], ["borda", -10]]:      # pedras embaixo do pé do arco; sombra da mureta sobre as pedras com musgo
 			var sq := Sprite2D.new()
-			sq.texture = load("res://assets/cavernas/a%s_%s.webp" % [i, q[0]])
+			sq.texture = load("res://assets/cavernas/a%s_%s.webp" % [ar_, q[0]])
 			sq.centered = false
 			sq.scale = Vector2(0.5, 0.5)
 			sq.position = Vector2(d.arco[0], d.arco[1])
@@ -126,7 +141,7 @@ func troca(n: String) -> void:
 			sq.z_index = q[1]
 			_raiz.add_child(sq)
 		_fachada = Sprite2D.new()                # por cima da paisagem
-		_fachada.texture = load("res://assets/cavernas/a%s_fachada.webp" % i)
+		_fachada.texture = load("res://assets/cavernas/a%s_fachada.webp" % ar_)
 		_fachada.centered = false
 		_fachada.scale = Vector2(0.5, 0.5)
 		_fachada.position = Vector2(d.arco[0], d.arco[1])
@@ -134,10 +149,10 @@ func troca(n: String) -> void:
 		_fachada.z_index = -10
 		_raiz.add_child(_fachada)
 		var mg := _fachada.duplicate() as Sprite2D      # musgo no pé da escada: esconde a linha entre a pedra e o chão
-		mg.texture = load("res://assets/cavernas/a%s_musgo.webp" % i)
+		mg.texture = load("res://assets/cavernas/a%s_musgo.webp" % ar_)
 		_raiz.add_child(mg)
 		_feixe = Sprite2D.new()
-		_feixe.texture = load("res://assets/cavernas/a%s_feixe.webp" % i)
+		_feixe.texture = load("res://assets/cavernas/a%s_feixe.webp" % ar_)
 		_feixe.centered = false
 		_feixe.scale = Vector2(2, 2)
 		_feixe.position = Vector2(float(d.porta[0]) - 210.0, float(d.porta[1]) - 24.0)
@@ -145,7 +160,12 @@ func troca(n: String) -> void:
 		_feixe.z_index = -9
 		Torre._soma(_feixe)
 		_raiz.add_child(_feixe)
-	_pecas(i, lz.texture.get_image())
+	_pecas(ar_, lz.texture.get_image())
+	if s == "gruta1":
+		if it.torre._vista.has("gruta2_aberta"):
+			_poco(DESCE)
+		if it.torre._vista.has("gruta2"):
+			_poco(ATALHO)
 	_po = CPUParticles2D.new()                  # poeira de âmbar no ar, em volta do Jin
 	_po.texture = it.torre._floco
 	_po.amount = 46
@@ -204,6 +224,13 @@ func _limpa() -> void:
 	_bl.clear()
 	_celas.clear()
 	_lag.clear()
+	_rios.clear()
+	_quedas.clear()
+	_pocos.clear()
+	_aneis.clear()
+	_passo_agua = Vector2.INF
+	if GameAudio.current:
+		GameAudio.current.na_poca = false
 	_ninhos.clear()
 	for x in _obj:
 		x.no.queue_free()
@@ -267,6 +294,212 @@ func _lagoa(l: Array, ag: Array) -> void:
 	_lag.append({"mt": mt, "p": p, "r": r, "c": c})
 
 
+# faixa de água rasa ao longo da linha do meio; as pontas que entram numa lagoa se misturam com ela
+func _rio(r: Dictionary) -> void:
+	var q := PackedVector2Array()
+	for i in range(0, r.p.size(), 2):
+		q.append(Vector2(r.p[i], r.p[i + 1]))
+	var l: Array = r.l
+	var vt := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var cs := PackedColorArray()
+	var la := PackedVector2Array()
+	var lb := PackedVector2Array()
+	var s_ := 0.0
+	for i in q.size():
+		if i > 0:
+			s_ += q[i].distance_to(q[i - 1])
+		var g := (q[mini(i + 1, q.size() - 1)] - q[maxi(i - 1, 0)]).normalized().orthogonal()
+		var m: float = float(l[i]) + 3.0
+		for x in [1.0, 0.0, -1.0]:
+			vt.append(q[i] + g * m * x)
+			uv.append(Vector2(m * x, s_))
+			cs.append(Color(0.5 + 0.5 * x, 0, 0))
+		la.append(q[i] + g * float(l[i]) * 0.86)
+		lb.append(q[i] - g * float(l[i]) * 0.86)
+	var ix := PackedInt32Array()
+	for i in q.size() - 1:
+		for j in 2:
+			var k := i * 3 + j
+			ix.append_array([k, k + 1, k + 4, k, k + 4, k + 3])
+	var ar := []
+	ar.resize(Mesh.ARRAY_MAX)
+	ar[Mesh.ARRAY_VERTEX] = vt
+	ar[Mesh.ARRAY_TEX_UV] = uv
+	ar[Mesh.ARRAY_COLOR] = cs
+	ar[Mesh.ARRAY_INDEX] = ix
+	var me := ArrayMesh.new()
+	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
+	var no := MeshInstance2D.new()
+	no.mesh = me
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://scripts/gruta_rio.gdshader")
+	mt.set_shader_parameter("fase", fposmod(q[0].x * 0.37, 50.0))
+	mt.set_shader_parameter("boca", Vector2(float(r.b[0]), s_ - float(r.b[1]) if float(r.b[1]) >= 0.0 else -1.0))
+	mt.set_shader_parameter("quina", float(r.q[1]) - float(r.b[1]) if float(r.b[1]) >= 0.0 else 0.0)
+	mt.set_shader_parameter("nasce", 1.0 if d.quedas.any(func(w): return Vector2(w[0], w[1]).distance_to(q[0]) < 70.0) else 0.0)
+	no.material = mt
+	no.z_index = -20
+	_raiz.add_child(no)
+	lb.reverse()
+	la.append_array(lb)
+	var re := Rect2(la[0], Vector2.ZERO)
+	for v in la:
+		re = re.expand(v)
+	_rios.append({"mt": mt, "p": la, "r": re, "no": no})
+
+
+func _na_lagoa(q: Vector2) -> bool:
+	for l in _lag:
+		if l.r.has_point(q) and Geometry2D.is_point_in_polygon(q, l.p):
+			return true
+	return false
+
+
+# água que brota de uma fenda no alto da parede e cai até o pé
+func _queda(q: Array) -> void:
+	var l := float(q[2])
+	var alto := 206.0
+	var bu := Sprite2D.new()                    # o buraco na parede, com borda de pedra e fundo
+	bu.texture = load("res://assets/cavernas/buraco.webp")
+	bu.scale = Vector2((l * 0.80 + 17.0) / 47.0, 1.0) * 0.5
+	bu.position = Vector2(float(q[0]), float(q[1]) - alto + 4.0 + 50.0)
+	bu.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	bu.z_index = -15
+	_raiz.add_child(bu)
+	var me := QuadMesh.new()
+	var w := l + 26.0
+	var sf := SurfaceTool.new()
+	sf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in [Vector2(-w, 0), Vector2(w, 0), Vector2(w, alto + 24.0), Vector2(-w, 0), Vector2(w, alto + 24.0), Vector2(-w, alto + 24.0)]:
+		sf.set_uv(v)
+		sf.add_vertex(Vector3(v.x, v.y, 0))
+	var no := MeshInstance2D.new()
+	no.mesh = sf.commit()
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://scripts/gruta_queda.gdshader")
+	mt.set_shader_parameter("larg", l)
+	mt.set_shader_parameter("alto", alto)
+	mt.set_shader_parameter("fase", fposmod(float(q[0]) * 0.37, 50.0))
+	no.material = mt
+	no.position = Vector2(float(q[0]), float(q[1]) - alto + 4.0)
+	no.z_index = -14
+	_raiz.add_child(no)
+	var ne := CPUParticles2D.new()              # névoa no pé
+	ne.texture = it.torre._floco
+	ne.amount = 7
+	ne.lifetime = 1.7
+	ne.preprocess = 1.7
+	ne.position = Vector2(float(q[0]), float(q[1]) + 2.0)
+	ne.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	ne.emission_rect_extents = Vector2(l, 5)
+	ne.direction = Vector2(0, -1)
+	ne.spread = 60.0
+	ne.gravity = Vector2(0, -6)
+	ne.initial_velocity_min = 8.0
+	ne.initial_velocity_max = 24.0
+	ne.scale_amount_min = 1.0
+	ne.scale_amount_max = 2.3
+	ne.z_index = -9
+	var z := Color(0.65, 0.90, 1.0, 0.0)
+	ne.color_ramp = Torre._rampa([z, Color(z, 0.16), Color(z, 0.10), z])
+	ne.visible = false
+	ne.emitting = false
+	_raiz.add_child(ne)
+	_quedas.append({"mt": mt, "no": no, "ne": ne, "p": Vector2(q[0], q[1]), "l": l})
+
+
+# o Jin (ou outro) está com o pé na água rasa?
+func raso(p: Vector2) -> bool:
+	var q := p - o()
+	for r in _rios:
+		if r.r.has_point(q) and Geometry2D.is_point_in_polygon(q, r.p):
+			return true
+	return false
+
+
+# descida com degraus; entra-se por cima (pelo norte)
+func _poco(p: Vector2) -> Sprite2D:
+	var sp := Sprite2D.new()
+	sp.texture = load("res://assets/cavernas/descida.webp")
+	sp.scale = Vector2(0.5, 0.5)
+	sp.position = p
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sp.z_index = -13
+	_raiz.add_child(sp)
+	_pocos.append({"no": sp, "p": p})
+	return sp
+
+
+# o Tatu caiu: o chão da sala dele afunda e mostra os degraus
+func abre_descida() -> void:
+	if it.torre._vista.has("gruta2_aberta"):
+		return
+	it.torre._vista["gruta2_aberta"] = true
+	it.torre._grava()
+	if s != "gruta1":
+		return
+	var sp := _poco(DESCE)
+	sp.modulate.a = 0.0
+	var c := o() + DESCE
+	it.player.shake = maxf(it.player.shake, 0.5)
+	if it.player.global_position.distance_to(c) < 150.0:      # ninguém cai no buraco
+		it.player.global_position = c + Vector2(0, -130)
+	if GameAudio.current:
+		GameAudio.current.hit(1.8, 0.24, 200.0, 50.0, 1.1, "lowpass")
+	if Vfx.current:
+		for k in 14:
+			Vfx.current.spawn("bDust", c.x + randf_range(-110, 110), c.y + randf_range(-70, 80), 0, {"sc": randf_range(1.0, 1.9), "layer": "sorted", "delay": 0.07 * k})
+			if k % 4 == 0:
+				Vfx.current.spawn("bRockfall", c.x + randf_range(-70, 70), c.y + randf_range(-40, 40), 0, {"sc": 1.0, "layer": "sorted", "delay": 0.1 * k})
+	sp.create_tween().tween_property(sp, "modulate:a", 1.0, 1.1).set_delay(0.35)
+	it.main.hud_node.toast("O chão afundou! Há degraus para o 2º andar...", true)
+
+
+func _anel(q: Vector2) -> void:
+	var sp := Sprite2D.new()
+	sp.texture = it.main.monsters.gelo.salamandra._anel_tex()
+	sp.position = q
+	sp.scale = Vector2(0.16, 0.08)
+	sp.modulate = Color(0.75, 0.95, 1.0, 0.6)
+	sp.z_index = -10
+	_raiz.add_child(sp)
+	var tw := sp.create_tween().set_parallel()
+	tw.tween_property(sp, "scale", Vector2(0.62, 0.30), 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(sp, "modulate:a", 0.0, 0.7)
+	tw.chain().tween_callback(sp.queue_free)
+
+
+func _aguas(view: Rect2, q: Vector2) -> void:
+	var tt := fmod(t, 600.0)
+	for r in _rios:
+		var on: bool = view.intersects(Rect2(r.r.position + o(), r.r.size).grow(60.0))
+		r.no.visible = on
+		if on:
+			r.mt.set_shader_parameter("t", tt)
+	var perto := 1e9
+	for r in _quedas:
+		var on: bool = view.grow(60.0).intersects(Rect2(r.p + o() + Vector2(-80, -240), Vector2(160, 300)))
+		r.no.visible = on
+		if r.ne.visible != on:
+			r.ne.visible = on
+			r.ne.emitting = on
+		if on:
+			r.mt.set_shader_parameter("t", tt)
+		perto = minf(perto, q.distance_to(r.p))
+	var au := GameAudio.current
+	if au and perto < 520.0 and au.gate("quedagruta", 1, 0.42, 0.5):      # o chiado da queda, mais alto de perto
+		au.hit(0.9, snappedf(0.045 * pow(1.0 - perto / 520.0, 1.4), 0.006) + 0.001, 1500.0, 900.0, 0.6, "lowpass")
+	var molha: bool = raso(it.player.global_position) and it.player.jump_z < 6.0
+	if au:
+		au.na_poca = molha
+	if molha and (_passo_agua == Vector2.INF or q.distance_to(_passo_agua) > (42.0 if it.player.running else 32.0)):
+		_passo_agua = q
+		_anel(q + Vector2(0, 2))
+	elif not molha:
+		_passo_agua = Vector2.INF
+
+
 func _pecas(i: String, luz: Image) -> void:
 	var T := {}                                # folhas do andar: "1", "1b"... (modelos diferentes da mesma peça)
 	for l in ["", "b", "c", "d", "e", "f"]:
@@ -282,6 +515,8 @@ func _pecas(i: String, luz: Image) -> void:
 	T["archote"] = [ar, T["tocha"][1], T["tocha"][2]]
 	var ch := it._salas[s][0] as Node2D
 	for q in d.pecas:
+		if s == "gruta1" and str(q[0]).begins_with("cascalho") and [DESCE, ATALHO].any(func(w): return Rect2(w - Vector2(150, 135), Vector2(300, 270)).has_point(Vector2(q[1], q[2]))):
+			continue                              # pedrinha solta não boia em cima dos degraus
 		var r: Array = T[q[0]][0]
 		var n: String = str(q[0]).rstrip("0123456789")
 		var co: Array = CORPO.get(n, [0.0, 0.0])
@@ -377,6 +612,10 @@ func barra(px: float, py: float) -> bool:
 	for l in _lag:
 		if l.r.grow(8.0).has_point(q) and Geometry2D.is_point_in_polygon((q - l.c) * 0.96 + l.c, l.p):
 			return true
+	for c in _pocos:                            # em volta do poço; pelo norte se entra
+		var v: Vector2 = q - c.p
+		if absf(v.x) < 112.0 and v.y > -84.0 and v.y < 90.0 and not (absf(v.x) < 76.0 and v.y < -16.0):
+			return true
 	for c in _celas.get(Vector2i(int(floor(px / 256.0)), int(floor(py / 256.0))), []):
 		if Vector2((px - c.p.x) / (float(c.rx) + 7.0), (py - c.p.y) / (float(c.ry) + 3.0)).length_squared() < 1.0:
 			return true
@@ -448,6 +687,7 @@ func update(view: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 	for l in _lag:
 		if view.intersects(Rect2(l.r.position + o(), l.r.size)):
 			l.mt.set_shader_parameter("t", fmod(t, 600.0))
+	_aguas(view, q)
 	var jin := it.player.global_position
 	_po.global_position = jin
 	var v := view.grow(40.0)
@@ -460,18 +700,26 @@ func update(view: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 			x.spr.modulate.a = lerpf(x.spr.modulate.a, 0.50 if tapa else 1.0, 1.0 - exp(-dt * 7.0))
 	_bichos(jin, view)
 	var sobe := smoothstep(620.0, 260.0, Vector2(q.x - float(d.porta[0]), (q.y - float(d.porta[1])) * 0.9).length())      # perto da escada a câmera sobe e mostra a boca
-	it.player.cam_extra = Vector2(0, -92.0 * sobe) + it.main.monsters.gelo.tatu.cam
+	it.player.cam_extra = Vector2(0, -92.0 * sobe) + it.main.monsters.gelo.tatu.cam + it.main.monsters.gelo.salamandra.cam
 	if not livre:
 		return
 	if absf(q.x - float(d.porta[0])) < 100.0 and q.y < float(d.porta[1]) + 30.0 and it.main.hud_node.stick_vector.y < -0.3:
+		if s == "gruta2":                       # sobe para o andar de cima, por onde veio
+			it.vai("gruta1", Interior.SALAS.gruta1[0] + (ATALHO if _por_atalho else DESCE) + Vector2(0, -122), 0, Color(0.02, 0.015, 0.03), 0.45, 0.8)
+			return
 		it.vai("bosque", BOCA + Vector2(0, 46), 4)
+	for c in _pocos:
+		if absf(q.x - c.p.x) < 84.0 and q.y > c.p.y - 66.0 and q.y < c.p.y + 20.0 and c.no.modulate.a > 0.9:
+			_por_atalho = c.p == ATALHO
+			entra("gruta2")
+			return
 	var c := Vector2(d.chefe[0], d.chefe[1])
 	var vis: Dictionary = it.torre._vista
-	if not vis.has(s + "_chefe") and Vector2(q.x - c.x, (q.y - c.y) * 1.4).length() < 560.0:
+	if not vis.has(s + "_chefe") and Vector2(q.x - c.x, (q.y - c.y) * 1.4).length() < (560.0 if s == "gruta1" else 1000.0):
 		vis[s + "_chefe"] = true
 		it.torre._grava()
 		it.player.shake = maxf(it.player.shake, 0.35)
-		it.main.hud_node.toast("O chão treme... Algo enorme dorme debaixo destas pedras.")
+		it.main.hud_node.toast("O chão treme... Algo enorme dorme debaixo destas pedras." if s == "gruta1" else "A água se mexe sozinha... Ela escuta cada passo seu.")
 		if GameAudio.current:
 			GameAudio.current.hit(1.6, 0.20, 160.0, 60.0, 1.1, "lowpass")
 			GameAudio.current.tone(58.0, 40.0, 1.8, 0.07, "sine")
@@ -496,6 +744,8 @@ func _bichos(jin: Vector2, view: Rect2) -> void:
 				mon.list.erase(m)
 				n.m = null
 			continue
+		if s == "gruta2" and it.main.albi and not it.main.albi.tem and n.p.distance_to(o() + it.main.albi.LUGAR) < 640.0:
+			continue                            # antes do resgate, ali só estão as três que batem na Albi
 		var l: float = n.p.distance_to(jin)
 		if l < 1500.0 and t - float(n.caiu) > VOLTA and not view.grow(90.0).has_point(n.p) and not barra(n.p.x, n.p.y):
 			var b := mon.gelo._poe(Monsters.FUNGO_KEYS.pick_random() if n.t == "fungo" else n.t, n.p, n.k)
@@ -552,7 +802,25 @@ func luz() -> void:
 		if v.has_point(c):
 			it._brilho(it.torre._clara, c, l.r.size.x * 0.62, l.r.size.y * 0.66, Color(0.40, 0.85, 0.95, 0.07 + 0.015 * sin(t * 0.9)))
 			focos.append([c, l.r.size.x * 0.55, 0.62])
-	if _vao:                                    # a claridade do Bosque entra pela boca e desce a escada
+	for r in _quedas:
+		var c: Vector2 = o() + r.p
+		if v.has_point(c):
+			it._brilho(it.torre._clara, c - Vector2(0, 96), float(r.l) + 62.0, 150, Color(0.45, 0.85, 1.0, 0.13 + 0.02 * sin(t * 2.1 + c.x)))
+			it._brilho(it.torre._clara, c + Vector2(0, 16), 130, 66, Color(0.45, 0.85, 1.0, 0.13))
+			focos.append([c - Vector2(0, 40), 200.0, 0.62])
+	for r in _rios:                             # a água guarda um pouco de claridade
+		var ce: Vector2 = o() + r.r.get_center()
+		if v.has_point(ce):
+			focos.append([ce, 150.0, 0.34])
+	for c in _pocos:
+		if v.has_point(o() + c.p):
+			focos.append([o() + c.p - Vector2(0, 30), 170.0, 0.5 * c.no.modulate.a])
+	if _vao and s != "gruta1":                  # o vão da escada que sobe: um restinho de luz quente
+		_vao.modulate = Color(1, 1, 1)
+		_fachada.modulate = Color(0.86, 0.90, 1.0)
+		_feixe.modulate = Color(1.0, 0.86, 0.62, 0.13 + 0.02 * sin(t * 0.8))
+		focos.append([o() + Vector2(d.porta[0], float(d.porta[1]) + 70.0), 300.0, 0.66])
+	elif _vao:                                  # a claridade do Bosque entra pela boca e desce a escada
 		var pt := o() + Vector2(d.porta[0], d.porta[1])
 		var n := float(it.solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0
 		var dia := 1.0 - n
@@ -564,6 +832,10 @@ func luz() -> void:
 			_feixe.modulate = Color(cor, (0.40 + 0.05 * sin(t * 0.7) + 0.03 * sin(t * 1.9)) * fo)
 			it._brilho(it.torre._floco, pt - Vector2(0, 100), 76, 92, Color(cor, 0.10 * fo))          # clarão dentro da abertura, sem tocar nas pedras
 			focos.append([pt + Vector2(0, 70), 330.0, 0.85 * fo])
+	if it.main.albi:
+		it.main.albi.luz(it, focos)
+	if Loot.efe != null:                      # tocha, lanterna, olhar noturno, fogueira
+		focos.append_array(Loot.efe.focos())
 	it.catarata._abre_noite(focos)
 
 

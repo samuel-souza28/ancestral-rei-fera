@@ -262,7 +262,7 @@ func _passo(dt: float) -> void:
 		jumped.emit()
 	if jump_v > 0.0 or jump_z > 0.0:
 		jump_elapsed += dt
-		jump_v -= JUMP_GRAVITY * dt
+		jump_v -= JUMP_GRAVITY * (0.62 if jump_v < 0.0 and Loot.ef("pulo") > 0.0 else 1.0) * dt
 		jump_z += jump_v * dt
 		if jump_z <= 0.0:
 			jump_z = 0.0
@@ -285,6 +285,8 @@ func _passo(dt: float) -> void:
 
 # Passo sobre as Águas: a margem e a água rasa quase não atrasam
 static func _na_agua(f: float) -> float:
+	if f > 0.0 and f < 1.0 and Loot.ef("agua") > 0.0:
+		f = maxf(f, 0.9)
 	return lerpf(f, 1.0, 0.8) if f > 0.0 and f < 1.0 and Passivas.tem("a6") else f
 
 
