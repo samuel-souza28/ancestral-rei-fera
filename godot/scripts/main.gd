@@ -539,7 +539,7 @@ func _ready() -> void:
 	monsters.boss = boss
 	runes.boss = boss
 	if GameAudio.current:
-		GameAudio.current.fight_check = func(): return train.fighting() or boss.eng or monsters.gelo.chefe.luta
+		GameAudio.current.fight_check = func(): return train.fighting() or boss.eng or monsters.gelo.chefe.luta or monsters.gelo.tatu.luta
 	if feral.feral:
 		train.relocate_jupiter()   # start(): if(FERAL) jupRelocateToHill()
 	dapples = Dapples.new()
@@ -860,7 +860,7 @@ func _process(dt: float) -> void:
 		if torre.interior and torre.interior._preto:
 			torre.interior._preto.visible = torre.interior._preto.color.a > 0.002
 		atmosphere.lugar_de_nevoa = not torre.ativo or (torre.interior != null and torre.interior.sala in ["reino", "catarata"])
-		_bosque_dorme(dorme_liga and torre.ativo and torre.interior != null and torre.interior.sala in ["reino", "loja"], dt)
+		_bosque_dorme(dorme_liga and torre.ativo and torre.interior != null and (torre.interior.sala in ["reino", "loja"] or torre.interior.sala.begins_with("gruta")), dt)
 		if torre.ativo:
 			_quadro_torre(_view_rect(), dt)
 			return
@@ -1080,6 +1080,10 @@ func onde_jin() -> Dictionary:
 		fora = "reino"
 		casa = Loja.CASAS[torre.interior.loja.nome][3]
 		p = torre.interior.loja.saida()
+	if s.begins_with("gruta"):              # nas cavernas não há planta: aparece na boca de pedra
+		fora = "bosque"
+		casa = "Nas Cavernas de Âmbar"
+		p = torre.interior.gruta.BOCA
 	var o := {"lugar": fora, "ponto": p, "dentro": DENTRO.get(s, ""), "dir": (j.dir - 2) * PI / 4.0}
 	if o.dentro != "":
 		o.lugar = s
@@ -1314,7 +1318,7 @@ func ground_progress() -> float:
 			n += 1
 			if _ground_spr.has(Vector2i(cx * GCHUNK, cy * GCHUNK)):
 				ok += 1
-	return minf(mt, float(ok) / maxf(1.0, float(n)))
+	return minf(mt, float(ok) / n) if n > 0 else mt      # na cordilheira do norte a vista não tem bloco de chão nenhum
 
 
 func set_zoom(z: float) -> void:

@@ -83,8 +83,19 @@ static func _init_types() -> void:
 		"a": A_SLIME, "end": "", "markZ": 32, "gelo": 1}
 	MON_T.geleiacristal = {"sheet": "geleiacristal", "kind": "one", "sc": 1.0, "hp": 60, "r": 54, "speed": 24, "chase": 48, "sense": 400, "atkR": 96, "atkCd": 1.8, "hitAt": 0.62, "pow": 432, "fps": 9, "glow": 38,
 		"a": A_SLIME, "end": "", "markZ": 78, "gelo": 2, "firme": true}
+	# cavernas de Âmbar: a grande em âmbar fervente, sempre raivosa; mais que o dobro da vida da geleia e golpe bem mais pesado
+	MON_T.ambarraiva = {"sheet": "ambarraiva", "kind": "one", "sc": 1.0, "hp": 150, "r": 54, "speed": 40, "chase": 92, "sense": 430, "atkR": 100, "atkCd": 1.1, "hitAt": 0.55, "pow": 680, "fps": 9, "glow": 38,
+		"a": A_SLIME, "end": "", "markZ": 78, "firme": true, "raiva": true, "cav": true, "liso": true, "slam": {"r": 84, "at": 0.62, "cd": 2.6, "min": 130, "max": 300}}
+	# morcego: dorme pendurado na parede; acorda com o Jin perto, ronda em volta dele e mergulha para morder
+	MON_T.morcego = {"sheet": "morcego", "kind": "dir8", "sc": 0.5, "fly": 44, "shadow": 22, "hp": 80, "r": 34, "speed": 60, "chase": 215, "sense": 460, "atkR": 62, "atkCd": 1.5, "hitAt": 0.45, "pow": 540, "fps": 11, "glow": 30,
+		"a": {"idle": "Fly", "walk": "Fly", "chase": "Dive", "attack": "Bite", "hurt": "Hurt", "death": "Fall"}, "end": "deathPoof", "markZ": 34, "morcego": true, "cav": true, "liso": true}
+	# tatu: couraça de bronze; garrada, golpe duplo e a bola que atravessa a sala. Fechado quase não sente; tonto na parede, sente mais
+	MON_T.tatu = {"sheet": "tatu", "kind": "dir8", "sc": 0.55, "shadow": 46, "hp": 190, "r": 50, "speed": 34, "chase": 84, "sense": 420, "atkR": 84, "atkCd": 1.0, "hitAt": 0.5, "pow": 600, "fps": 9,
+		"a": {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Claw", "hurt": "Hurt", "death": "Fall"}, "end": "deathPoof", "markZ": 46, "tatu": true, "cav": true, "liso": true, "firme": true}
 	MON_T.chefecristal = {"sheet": "geleiacristal", "kind": "one", "sc": 1.0, "hp": 240, "r": 104, "speed": 62, "chase": 62, "sense": 0, "atkR": 200, "atkCd": 1.0, "hitAt": 0.5, "pow": 360.0, "fps": 9,
 		"a": A_SLIME, "end": "", "markZ": 128, "gelo": 2, "firme": true, "mestre": true}      # chefe_cristal.gd
+	MON_T.chefetatu = {"sheet": "tatu", "kind": "dir8", "sc": 1.0, "hp": 960, "r": 92, "speed": 150, "chase": 150, "sense": 0, "atkR": 190, "atkCd": 0.5, "hitAt": 0.5, "pow": 800.0, "fps": 9,
+		"a": {"idle": "Idle", "walk": "Walk", "chase": "Walk", "attack": "Claw", "hurt": "Hurt", "death": "Fall"}, "end": "", "markZ": 128, "cav": true, "firme": true, "mestre": true}      # chefe_tatu.gd
 	MON_T.besouro = {"sheet": "besouro", "kind": "dir8", "ground": 176, "cx": 96, "sc": 1.35, "shadow": 72, "hp": 90, "r": 62, "speed": 36, "chase": 36, "sense": 0,
 		"atkR": 86, "atkCd": 1.3, "hitAt": 0.5, "pow": 320, "fps": 8, "dmg": 0, "a": {"idle": "Idle", "walk": "Walk", "chase": "Walk", "attack": "Attack", "hurt": "Idle", "death": "Death"},
 		"end": "", "markZ": 80, "boss": true}
@@ -219,6 +230,9 @@ func _world() -> Vector2:
 var gelo: Gelo = null           # Catarata: quem nasce lá, as magias de gelo e onde se pode andar
 func mon_free(x: float, y: float, fly := false) -> bool:
 	if gelo and gelo.sala != "":
+		var gr = main.torre.interior.gruta if fly and main and main.torre and gelo.sala.begins_with("gruta") else null
+		if gr != null:                             # quem voa passa por cima de cristais, carrinhos e água; só a parede segura
+			return not (gr.parede(x - 14.0, y) or gr.parede(x + 14.0, y) or gr.parede(x, y - 8.0) or gr.parede(x, y))
 		return gelo.livre(x, y)
 	var W := _world()
 	if x < 30 or y < 30 or x > W.x - 30 or y > W.y - 30:
@@ -389,7 +403,8 @@ func hit_player(m: Dictionary, forca := -1.0) -> void:
 	var dy: float = P.y - m.y
 	var l := maxf(0.0001, Vector2(dx, dy).length())
 	if not (player.skill != null and Passivas.tem("pfk")) and not (Passivas.current and Passivas.current.barreira > 0.0):
-		player.knock = {"vx": dx / l * pw, "vy": dy / l * pw * 0.7, "t": 0.2}
+		var em := minf(pw, 440.0)               # golpe muito forte machuca mais, mas não arremessa mais longe
+		player.knock = {"vx": dx / l * em, "vy": dy / l * em * 0.7, "t": 0.2}
 		player.stagger = 0.28
 	player.hurt_flash = 0.3
 	player.shake = maxf(player.shake, 0.18)
@@ -407,9 +422,16 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		if not (dmg > 0.0):
 			return false
 	if T.get("mestre", false):
-		dmg = gelo.chefe.dano(dmg)
+		dmg = gelo.mestre(m.t).dano(dmg)
 		if not (dmg > 0.0):
 			return false
+	if T.get("tatu", false):
+		if m.st in ["fecha", "rola"]:
+			dmg *= 0.2
+			if GameAudio.current:                    # a couraça tine
+				GameAudio.current.tone(1900, 1300, 0.12, 0.05 * _vol(m.x, m.y), "triangle")
+		elif m.st == "tonteia":
+			dmg *= 1.6
 	var lvm := {"m": 1.0, "c": false}
 	if kind != "luta" and levels:
 		lvm = levels.atk(kind)
@@ -429,7 +451,7 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 	if T.get("boss", false) and boss:
 		boss.clamp_hp(m)
 	if T.get("mestre", false):
-		gelo.chefe.apanhou()
+		gelo.mestre(m.t).apanhou()
 	m.barUntil = time + 3.0
 	if floats:
 		floats.hit(m, T, d, focus > 1.0 or bool(lvm.c))
@@ -461,9 +483,11 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		m.st = "dead"
 		if T.has("gelo"):
 			gelo.quebra(m, kind)
+		elif T.get("mestre", false):
+			gelo.mestre(m.t).morre()
 		set_anim(m, T.a.death)
 		_snd_death(_vol(m.x, m.y))
-	elif m.st != "waking" and not T.get("boss", false) and not T.get("mestre", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]):
+	elif m.st != "waking" and not T.get("boss", false) and not T.get("mestre", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]) and not (T.get("tatu", false) and m.st in TATU_ST):
 		m.st = "chase"
 	if kind == "punhos" and not m.dead and Loot.current and Loot.current.veste("luvaambar"):
 		_pedra_conta(m)
@@ -477,7 +501,7 @@ func atordoa(m: Dictionary, s: float) -> bool:
 	var T: Dictionary = MON_T[m.t]
 	var chefe: bool = T.get("boss", false) or T.get("mestre", false)
 	if chefe:
-		if m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto"] or float(m.z) > 0.0:
+		if m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto", "fecha", "rola", "risco"] or float(m.z) > 0.0:
 			return false
 		s *= 0.4
 	m.tonto = s
@@ -502,7 +526,7 @@ func _pedra_conta(m: Dictionary) -> void:
 	m.punhos = 0
 	var T: Dictionary = MON_T[m.t]
 	var chefe: bool = T.get("boss", false) or T.get("mestre", false)
-	if chefe and (m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto"] or float(m.z) > 0.0):
+	if chefe and (m.st in ["fury", "furyGo", "armorUp", "intro", "casca", "nasce", "salto", "fecha", "rola", "risco"] or float(m.z) > 0.0):
 		return
 	var lenda: bool = Loot.current.raridade("luvaambar") == "l"
 	m.pedra = (PEDRA_CHEFE if chefe else PEDRA_T) + ((0.6 if chefe else 1.0) if lenda else 0.0)
@@ -656,6 +680,9 @@ func update(dt: float) -> void:
 	if solar:
 		night = float(solar.state.get("nightness", 0.0))
 	clk = clock_min()
+	if gelo and gelo.sala.begins_with("gruta"):      # debaixo da terra é sempre noite para eles
+		night = 1.0
+		clk = 1380.0
 	_pump_loads()
 	_sheet_gc()
 	var fora: bool = gelo != null and gelo.sala != ""
@@ -693,6 +720,7 @@ func update(dt: float) -> void:
 		_draw_mon(m)
 	if fora:
 		gelo.chefe.desenha(dt)
+		gelo.tatu.desenha(dt)
 
 
 # um monstro; devolve true quando ele sai do jogo
@@ -713,12 +741,14 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 		return false
 	m.at += dt
 	m.born = minf(1.0, m.born + dt * 2.0)
+	if T.get("raiva", false):
+		m.bate = float(m.get("bate", m.id * 0.37)) + dt * (0.55 if m.st == "wander" else 1.15)
 	if T.get("boss", false):
 		if boss:
 			boss.step(m, dt)
 		return false
 	if T.get("mestre", false):
-		gelo.chefe.passo(dt, live)
+		gelo.mestre(m.t).passo(dt, live)
 		return m.dead and m.fade <= 0.0
 	if m.get("recua", false):                 # o chefe da caverna chegou ou caiu: some sem lutar
 		m.fade -= dt * 1.2
@@ -760,6 +790,10 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 		if T.has("fly"):
 			m.z = maxf(0.0, m.z - dt * 90.0)
 		return false
+	if T.get("tatu", false) and _tatu(m, dt, live, dist, dpx, dpy, P):
+		return false
+	if T.get("morcego", false) and _morcego(m, dt, live, dist, dpx, dpy):
+		return false
 	# empurrão do golpe
 	if m.kvx != 0.0 or m.kvy != 0.0:
 		move(m, m.kvx * dt, m.kvy * dt)
@@ -768,7 +802,7 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 		if absf(m.kvx) + absf(m.kvy) < 4.0:
 			m.kvx = 0.0
 			m.kvy = 0.0
-	if T.has("fly"):
+	if T.has("fly") and not T.get("morcego", false):
 		m.z = float(T.fly) + sin(time * 3.1 + m.id) * 7.0
 	if m.cd > 0.0:
 		m.cd -= dt
@@ -891,12 +925,14 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 				Vfx.current.spawn("targetMark", m.slamX, m.slamY, 0, {"sc": 1.0, "layer": "ground", "alpha": 0.8})
 			_snd_rumble(_vol(m.slamX, m.slamY))
 			return false
-		if dist < float(T.atkR) and m.cd <= 0.0 and not (player.stagger > 0.0):
+		if dist < float(T.atkR) and m.cd <= 0.0 and not T.get("tatu", false) and not (player.stagger > 0.0):
 			m.st = "attack"
 			m.hit = false
 			set_anim(m, T.a.attack)
 			m.fx = dpx
 			m.fy = dpy
+			if T.get("morcego", false):
+				_guincho(m)
 			_snd_claw(_vol(m.x, m.y))
 			return false
 		if dist > float(T.atkR) * 0.75:
@@ -904,6 +940,12 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 			var ve := float(T.chase) * (gelo.bravo() if T.has("gelo") else 1.0)
 			vx = dpx / l * ve
 			vy = dpy / l * ve
+		if T.get("morcego", false) and m.cd > 0.0:       # entre um mergulho e outro, ronda em círculo
+			var l := maxf(0.0001, Vector2(dpx, dpy).length())
+			var gi := 1.0 if int(m.id) % 2 == 0 else -1.0
+			var pu := clampf((l - 165.0) / 60.0, -1.0, 1.0)
+			vx = (dpx / l * pu - dpy / l * gi) * 165.0
+			vy = (dpy / l * pu + dpx / l * gi) * 125.0
 	elif m.rv != null and not m.rv.dead and not day_off:
 		var rdx: float = m.rv.x - m.x
 		var rdy: float = m.rv.y - m.y
@@ -1104,7 +1146,7 @@ func _make_node(m: Dictionary) -> void:
 	var spr := Sprite2D.new()
 	spr.centered = false
 	spr.region_enabled = true
-	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if not MON_T[m.t].get("liso", false) else CanvasItem.TEXTURE_FILTER_LINEAR
 	spr.visible = false
 	n.add_child(spr)
 	if MON_T[m.t].get("boss", false):
@@ -1139,6 +1181,213 @@ func _free_node(m: Dictionary) -> void:
 
 static func dir8(dx: float, dy: float) -> int:
 	return posmod(int(round(atan2(dy, dx) / (PI / 4.0))) + 2, 8)
+
+
+const TATU_ST := ["ruge", "garra", "golpe", "fecha", "rola", "abre", "tonteia"]
+# tatu: devolve true quando está num golpe; andando, segue o caminho comum
+func _tatu(m: Dictionary, dt: float, live: bool, dist: float, dpx: float, dpy: float, P: Vector2) -> bool:
+	var T: Dictionary = MON_T[m.t]
+	var v := _vol(m.x, m.y)
+	m.crola = float(m.get("crola", 1.2)) - dt
+	match str(m.st):
+		"ruge":
+			set_anim(m, "Roar")
+			if not m.hit and m.at > 0.22:
+				m.hit = true
+				player.shake = maxf(player.shake, 0.16 * v)
+				if GameAudio.current and v > 0.02:
+					GameAudio.current.tone(190, 78, 0.6, 0.12 * v, "sawtooth")
+					GameAudio.current.hit(0.5, 0.09 * v, 1500, 320, 0.8)
+			if m.at >= anim_len(m, "Roar"):
+				m.st = "chase"
+				m.cd = 0.1
+			return true
+		"garra", "golpe":
+			var duplo: bool = m.st == "golpe"
+			var nome := "Slam" if duplo else "Claw"
+			set_anim(m, nome)
+			if m.at < 0.28:
+				m.fx = dpx
+				m.fy = dpy
+				if duplo and dist > 46.0:          # avança no golpe duplo
+					var l := maxf(0.0001, Vector2(dpx, dpy).length())
+					move(m, dpx / l * 130.0 * dt, dpy / l * 130.0 * dt)
+			if not m.hit and m.at >= (0.44 if duplo else 0.30):
+				m.hit = true
+				var u := Vector2(m.fx, m.fy).normalized()
+				var c := Vector2(m.x, m.y) + u * (44.0 if duplo else 36.0)
+				if duplo:
+					if Vfx.current:
+						Vfx.current.spawn("groundSlam", c.x, c.y, 0, {"sc": 1.25, "layer": "ground", "alpha": 0.85})
+					_snd_slam(v)
+					player.shake = maxf(player.shake, 0.16 * v)
+				if live and Vector2(P.x - c.x, (P.y - c.y) * 1.4).length() < (96.0 if duplo else 74.0):
+					hit_player(m, float(T.pow) * (1.25 if duplo else 1.0))
+			if m.at >= anim_len(m, nome):
+				m.st = "chase"
+				m.cd = float(T.atkCd) * (1.3 if duplo else 1.0)
+			return true
+		"fecha":
+			set_anim(m, "Curl")
+			if m.at >= anim_len(m, "Curl") + 0.12:
+				m.st = "rola"
+				m.at = 0.0
+				m.rt = 1.7
+				m.pinga = 0
+				m.giro = 0.0
+				m.hit = false
+				m.po = 0.0
+				var u := Vector2(dpx, dpy).normalized()
+				m.ru = u
+				set_anim(m, "Ball")
+				_snd_rumble(v)
+			return true
+		"rola":
+			set_anim(m, "Ball")
+			m.rt = float(m.rt) - dt
+			var u: Vector2 = m.ru
+			if int(m.pinga) == 0 and m.rt > 1.0:         # no começo ainda corrige um pouco a mira
+				u = u.slerp(Vector2(dpx, dpy).normalized(), minf(1.0, dt * 1.1)) if u.dot(Vector2(dpx, dpy).normalized()) > -0.2 else u
+				m.ru = u
+			var ve := 345.0 * minf(1.0, (1.7 - m.rt) * 4.0 + 0.25) * clampf(float(m.rt) * 3.0, 0.35, 1.0)
+			var d := u * ve * dt
+			var bx := mon_free(m.x + d.x + signf(d.x) * 22.0, m.y)
+			var by := mon_free(m.x, m.y + d.y + signf(d.y) * 12.0)
+			if bx and by and move(m, d.x, d.y):
+				pass
+			else:                                        # bateu na parede: quica uma vez, na segunda fica tonto
+				m.pinga = int(m.pinga) + 1
+				player.shake = maxf(player.shake, 0.18 * v)
+				_snd_slam(v)
+				if Vfx.current:
+					Vfx.current.spawn("bDust", m.x, m.y, 10, {"sc": 1.2})
+				if int(m.pinga) >= 2:
+					m.st = "tonteia"
+					m.at = 0.0
+					set_anim(m, "Dizzy")
+					m.crola = randf_range(3.5, 5.5)
+					return true
+				m.ru = Vector2(-u.x if not bx else u.x, -u.y if not by else u.y)
+				m.hit = false
+			m.fx = m.ru.x
+			m.fy = m.ru.y
+			m.giro = fposmod(float(m.giro) + ve * dt / 36.0 * (1.0 if m.ru.x >= 0.0 else -1.0), TAU)
+			m.z = absf(sin(float(m.giro) * 1.5)) * 3.0
+			m.po = float(m.po) - dt
+			if m.po <= 0.0 and Vfx.current:
+				m.po = 0.13
+				Vfx.current.spawn("dashDust", m.x - m.ru.x * 26.0, m.y - m.ru.y * 12.0, 4, {"sc": 0.9})
+			if live and not m.hit and dist < 58.0:
+				m.hit = true
+				hit_player(m, float(T.pow) * 1.15)
+			if m.rt <= 0.0:
+				m.st = "abre"
+				m.at = 0.0
+				m.crola = randf_range(3.5, 5.5)
+			return true
+		"abre":
+			m.z = 0.0
+			set_anim(m, "Open")
+			if m.at >= anim_len(m, "Open"):
+				m.st = "chase"
+				m.cd = 0.3
+			return true
+		"tonteia":                               # de barriga no chão: a hora de bater
+			m.z = 0.0
+			set_anim(m, "Dizzy")
+			if m.at >= 1.9:
+				m.st = "chase"
+				m.cd = 0.2
+				m.at = 0.0
+			return true
+	var pega: bool = live and player.jump_z < 60.0 and not player.stagger > 0.0 and (dist < float(T.sense) or m.prov > 0.0)
+	if not pega:
+		return false
+	if not m.get("rugiu", false):
+		m.rugiu = true
+		m.st = "ruge"
+		m.at = 0.0
+		m.hit = false
+		m.fx = dpx
+		m.fy = dpy
+		return true
+	if m.cd <= 0.0 and dist < float(T.atkR):
+		m.st = "golpe" if randf() < 0.4 else "garra"
+		m.at = 0.0
+		m.hit = false
+		m.fx = dpx
+		m.fy = dpy
+		_snd_claw(v)
+		return true
+	if m.crola <= 0.0 and dist > 130.0:
+		m.st = "fecha"
+		m.at = 0.0
+		m.fx = dpx
+		m.fy = dpy
+		return true
+	return false
+
+
+# morcego: pendurado -> acorda (e chama os de perto) -> voa. Devolve true enquanto não voa.
+func _morcego(m: Dictionary, dt: float, live: bool, dist: float, dpx: float, dpy: float) -> bool:
+	var T: Dictionary = MON_T[m.t]
+	if m.st == "pendura" or m.st == "solta":
+		m.kvx = 0.0
+		m.kvy = 0.0
+	if m.st == "pendura":
+		set_anim(m, "Hang")
+		m.z = float(m.alto)
+		if m.has("acorda"):
+			m.acorda = float(m.acorda) - dt
+		if live and (dist < 185.0 or float(m.get("acorda", 1.0)) <= 0.0):
+			m.st = "solta"
+			m.sai = 0.75
+			_guincho(m)
+			for o in list:
+				if o.t == m.t and o.st == "pendura" and not o.has("acorda") and Vector2(o.x - m.x, o.y - m.y).length() < 520.0:
+					o.acorda = randf_range(0.15, 0.8)
+		return true
+	if m.st == "solta":                          # abre os olhos, abre as asas e mergulha da parede (folha "se soltando")
+		m.sai = float(m.sai) - dt
+		m.an = "Wake"
+		m.at = 0.75 - float(m.sai)
+		if m.sai > 0.47:
+			m.z = float(m.alto) + sin(time * 60.0) * 1.0
+		else:
+			m.z = move_toward(m.z, float(T.fly) - 14.0, 150.0 * dt)
+			if m.sai <= 0.18 and m.has("lado"):
+				m.erase("lado")
+				m.fx = dpx
+				m.fy = dpy
+			if m.sai <= 0.0:
+				m.st = "chase"
+				m.cd = randf_range(0.2, 0.9)
+				set_anim(m, "Dive")
+		return true
+	m.erase("lado")
+	var alvo := float(T.fly) + sin(time * 4.2 + m.id) * 9.0
+	if m.st == "attack" and not m.hit:           # o mergulho: desce até o Jin enquanto abre a boca
+		alvo = 16.0
+		var l := maxf(0.0001, Vector2(dpx, dpy).length())
+		if l > 20.0:
+			move(m, dpx / l * 150.0 * dt, dpy / l * 150.0 * dt)
+	m.z = move_toward(m.z, alvo, (170.0 if m.st == "attack" else 85.0) * dt)
+	return false
+
+
+func _guincho(m: Dictionary) -> void:
+	var v := _vol(m.x, m.y)
+	if GameAudio.current and v > 0.02:
+		GameAudio.current.tone(5200, 3400, 0.09, 0.035 * v, "triangle")
+		get_tree().create_timer(0.11).timeout.connect(func(): GameAudio.current.tone(5800, 3900, 0.07, 0.028 * v, "triangle"))
+
+
+# batida da slime raivosa (0 a 1): duas pancadas, como um coração
+func pulso(m: Dictionary) -> float:
+	if m.dead:
+		return 0.0
+	var f := fposmod(float(m.get("bate", 0.0)), 1.0)
+	return maxf(exp(-pow((f - 0.18) / 0.10, 2.0)), 0.7 * exp(-pow((f - 0.46) / 0.11, 2.0)))
 
 
 func _draw_mon(m: Dictionary) -> void:
@@ -1178,7 +1427,7 @@ func _draw_mon(m: Dictionary) -> void:
 		return
 	var C: float = float(an.get("cell", me.cell))
 	var sc: float = float(T.sc) * float(an.get("sc", 1.0)) * float(m.get("tam", 1.0))      # tam: fera marcada da caça, maior
-	var once: bool = m.dead or m.an == T.a.attack or (T.a.has("wake") and m.an == T.a.wake) or (m.an == T.a.hurt and T.a.hurt != T.a.idle)
+	var once: bool = m.dead or m.an == T.a.attack or (T.a.has("wake") and m.an == T.a.wake) or (m.an == T.a.hurt and T.a.hurt != T.a.idle) or (T.get("tatu", false) and m.an in ["Roar", "Curl", "Open", "Slam"]) or m.an == "Wake"
 	var fps: float = float(an.get("fps", T.fps))
 	var f := int(floor(m.at * fps))
 	if m.has("passo") and m.an == T.a.walk:              # o quadro segue o chão andado: a perna nunca escorrega
@@ -1191,6 +1440,9 @@ func _draw_mon(m: Dictionary) -> void:
 		row = (3 if m.fx > 0 else 2) if absf(m.fx) > absf(m.fy) else (1 if m.fy < 0 else 0)
 	elif T.kind == "dir8":
 		row = int(m.lado) if m.has("lado") else dir8(m.fx, m.fy if (m.fx != 0.0 or m.fy != 0.0) else 1.0)
+		if me.get("esp", false) and row > 4:           # folha com 5 vistas: SO, O e NO são o espelho
+			row = 8 - row
+			flip = true
 	elif T.kind != "one":
 		flip = m.fx < 0
 	var gy: float = float(an.get("ground", T.get("ground", me.get("ground", C))))
@@ -1202,6 +1454,21 @@ func _draw_mon(m: Dictionary) -> void:
 	spr.offset = Vector2(-cx, -gy)
 	spr.position = Vector2(0, -z)
 	spr.modulate.a = a
+	if T.get("morcego", false):
+		spr.rotation = 0.0
+	if T.get("tatu", false):
+		var bola: bool = m.an == "Ball"
+		spr.rotation = float(m.get("giro", 0.0)) if bola else 0.0
+		if bola:                                 # gira em volta do meio da bola
+			spr.offset = Vector2(-cx, -148.0)
+			spr.position.y = -z - (gy - 148.0) * sc
+		elif m.an == "Idle" or m.an == "Dizzy":
+			spr.scale.y = sc * (1.0 + 0.018 * sin(time * 2.6 + m.id))
+	if T.get("morcego", false):
+		spr.rotation = clampf(m.deadT * 5.0, 0.0, 1.9) * (1.0 if int(m.id) % 2 == 0 else -1.0) if m.dead else 0.0      # cai rodando
+	if T.get("raiva", false):                    # raivosa: pulsa em amarelo, mais depressa quando persegue
+		var pu := pulso(m)
+		spr.modulate = Color(0.90 + 0.42 * pu, 0.80 + 0.50 * pu, 0.72 + 0.30 * pu, a)
 	if m.has("pedra_spr"):
 		_pedra_desenha(m, spr)
 	if m.has("emit"):
@@ -1218,7 +1485,9 @@ func _draw_mon(m: Dictionary) -> void:
 	if bh != null:
 		hc = bh
 	elif not m.dead and a > 0.05:
-		if m.st == "slam" or m.st == "fight" or m.st == "mag" or m.an == T.a.attack:
+		if T.get("raiva", false):
+			hc = [Color("#ffdf3a"), (0.25 + 0.75 * pulso(m)) * a, 2.0 + 3.0 * pulso(m)]
+		elif m.st == "slam" or m.st == "fight" or m.st == "mag" or m.an == T.a.attack:
 			hc = [Color("#ff7a2a") if not T.has("gelo") else Color("#6fd8ff"), 0.9 * a, 3.0]
 		elif m.has("marcada"):                    # fera marcada da caça: contorno dourado que pulsa
 			hc = [Color("#ffcf5c"), (0.55 + 0.3 * sin(time * 4.0)) * a, 3.0]

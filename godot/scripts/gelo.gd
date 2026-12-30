@@ -6,12 +6,14 @@ extends Node
 # [tipo, ponto na arte da sala, só depois da memória do Jin bebê]
 const NASCE := {"catarata": [["slimecristal", Vector2(400, 930), false], ["slimecristal", Vector2(1010, 1345), false], ["slimecristal", Vector2(1420, 1330), false],
 		["slimecristal", Vector2(2220, 880), true], ["geleiacristal", Vector2(2330, 1120), true]],
+	"gruta1": [],
 	"caverna": [["slimecristal", Vector2(860, 760), false], ["slimecristal", Vector2(720, 1180), false], ["slimecristal", Vector2(1960, 1200), false], ["geleiacristal", Vector2(1260, 1130), false]]}
 const VOLTA := 150.0            # segundos até um derrotado nascer de novo
 const VEL := 270.0              # estilhaço
 
 var mon: Monsters
 var chefe: ChefeCristal
+var tatu: Node                  # chefe_tatu.gd: 1o andar das Cavernas de Âmbar
 var sala := ""                  # sala com monstros em que o Jin está
 var pausa := false              # a memória do Jin bebê esconde todos
 var t := 0.0
@@ -29,6 +31,15 @@ func _ready() -> void:
 	chefe.gelo = self
 	chefe.name = "ChefeCristal"
 	add_child(chefe)
+	tatu = preload("res://scripts/chefe_tatu.gd").new()
+	tatu.gelo = self
+	tatu.name = "ChefeTatu"
+	add_child(tatu)
+
+
+# quem comanda este chefe
+func mestre(tipo: String) -> Node:
+	return tatu if tipo == "chefetatu" else chefe
 
 
 # 1 de dia, 1,4 à noite: dano, resistência, velocidade e pressa de lançar magia
@@ -57,6 +68,7 @@ func vigia(dt: float) -> void:
 	_limpa()
 	sala = s
 	chefe.some()
+	tatu.some()
 	if s != "":
 		var i := 0
 		for d in NASCE[s]:
@@ -313,6 +325,7 @@ func quadro(dt: float, live: bool) -> void:
 	var p: Vector2 = mon.player.global_position
 	var nt := clampf(mon.night, 0.0, 1.0)
 	chefe.quadro(dt, live)
+	tatu.quadro(dt, live)
 	for m in mon.list:
 		var nv: int = mon.levels.lv if mon.levels else 1
 		if not m.dead and Monsters.MON_T[m.t].has("gelo") and int(m.get("lv", nv)) != nv:      # o Jin subiu de nível: elas também
@@ -380,8 +393,9 @@ func luz(it: Interior, n: float) -> Array:
 	var esc := maxf(n, 0.45 if sala == "caverna" else 0.0)
 	var cla: Texture2D = it.torre._clara
 	chefe.luz(it, focos)
+	tatu.luz(it, focos)
 	for m in mon.list:
-		if m.t == "chefecristal":
+		if m.t == "chefecristal" or not Monsters.MON_T[m.t].has("gelo"):      # só as de gelo brilham azul
 			continue
 		var g: bool = m.t == "geleiacristal"
 		var f := _forca(m)

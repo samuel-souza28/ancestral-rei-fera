@@ -82,7 +82,7 @@ func _process(dt: float) -> void:
 		_mat.set_shader_parameter("player_pos", sp / cam_zoom)
 	# drawAtmosphere da v510 só desenha com a Luz ligada; o céu coberto (drawSkyCover) continua
 	var lit := Solar.lighting
-	var esc: float = minf(s.nightness, 0.60) if dentro == 2 else (0.42 if dentro == 1 else (0.34 if dentro == 3 else (0.80 * s.nightness if dentro == 5 else s.nightness)))     # nas salas da Torre há velas
+	var esc: float = minf(s.nightness, 0.60) if dentro == 2 else (0.42 if dentro == 1 else (0.34 if dentro == 3 else (0.80 * s.nightness if dentro == 5 else (0.24 if dentro == 6 else s.nightness))))     # nas salas da Torre há velas
 	_mat.set_shader_parameter("nightness", esc if lit else 0.0)
 	_torch_dark(vp)
 	if acima and veu_fundo:
@@ -96,7 +96,7 @@ func _process(dt: float) -> void:
 	_mat.set_shader_parameter("night_progress", s.nightProgress)
 	_mat.set_shader_parameter("cloud", s.cloud)
 	_sky_cover(screen)
-	if dentro == 1 or dentro == 3 or dentro == 5:
+	if dentro == 1 or dentro == 3 or dentro == 5 or dentro == 6:
 		for n in ["warm", "ambient", "moon_vis", "beam_op"]:
 			_mat.set_shader_parameter(n, 0.0)
 		return

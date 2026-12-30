@@ -157,6 +157,9 @@ func _corre() -> void:
 			for pc in it._pecas.reino:
 				if pc.nome == q:
 					jin.global_position = pc.pos + Vector2(30, 60)
+					for ou in it._pecas.reino:          # podem estar batendo papo (1.3.3): chega pelo lado de fora
+						if ou.nome != q and ou.nome in ["rosa", "bento"] and ou.pos.distance_to(pc.pos) < 200.0:
+							jin.global_position = pc.pos + (pc.pos - ou.pos).normalized() * 50.0
 			await _dorme(1.2)
 			_ok(hud.com_quem() == "missao" and ms._perto.get("quem", "") == q, q + ": oferta na praça (%s)" % str(ms._perto))
 			await _balao()

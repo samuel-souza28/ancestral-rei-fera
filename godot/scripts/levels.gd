@@ -133,7 +133,7 @@ func scale(m: Dictionary) -> void:
 		return
 	var r := randf()
 	var l := clampi(lv + (-1 if r < 0.2 else (1 if r > 0.8 else 0)), 1, MAXLV)
-	if T.has("gelo"):                      # sempre no nível do Jin, como as onças
+	if T.has("gelo") or T.has("cav"):    # sempre no nível do Jin, como as onças
 		m.lv = lv
 		m.hpMax = float(T.hp) * (1.0 + 0.15 * (lv - 1))
 		m.hp = m.hpMax
@@ -189,7 +189,7 @@ func kill(m: Dictionary) -> int:
 		vitals.v.hp = minf(vitals.mx.hp, vitals.v.hp + vitals.mx.hp * 0.04)
 	if (lv >= MAXLV and xp >= need(MAXLV)):
 		return 0
-	var x := float(T.hp) * (2.5 if T.has("gelo") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
+	var x := float(T.hp) * (2.5 if T.has("gelo") or T.has("cav") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
 	if (m.t == "slimeambar" or m.t == "tronco") and _night():
 		x *= 1.5
 	var gain := maxi(1, int(round(x)))

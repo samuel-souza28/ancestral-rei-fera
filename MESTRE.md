@@ -1,6 +1,6 @@
 # MD MESTRE: Ancestral: Rei Fera (para o Claude Duet continuar)
 
-Escrito em 27/12/2026, na versão **1.2.1**; atualizado em 29/12/2026, na **1.3.2**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
+Escrito em 27/12/2026, na versão **1.2.1**; atualizado em 30/12/2026, na **1.4.4**. Leia este arquivo inteiro antes de mexer em qualquer coisa. O histórico técnico completo está em `godot/CONTINUAR.md` (comece pelas seções 1.1.0 em diante) e as 100 missões aprovadas para começar estão em `docs/MISSOES-100.md`.
 
 ## 1. Quem é o Samuel e como trabalhar com ele
 - Criador do jogo e do livro (Wattpad). Fala português do Brasil. **Usa só o celular**: testa no aparelho e manda prints e vídeos. Nunca peça terminal, computador ou edição de arquivo.
@@ -116,6 +116,8 @@ Capítulos de 4; o seguinte abre com 3 prontas; até 3 missões ao mesmo tempo. 
 - 1.2.9 (aprovada: "Pode colocar no GitHub", 28/12): missões 17 a 20 dos quatro (80 no total, 20 cada), presentes da 20ª e boatos dos soldados sobre as cavernas e o reino dos anões.
 - 1.3.0 (aprovada: "Pode salvar no GitHub", 28/12): as 20 missões da Zaira (100 no jogo) e o selo do carimbo na entrega. Detalhes de todas em `godot/CONTINUAR.md`.
 - 1.3.1 e 1.3.2 (aprovadas: "Pode salvar", 29/12): 7 NPCs andando pela cidade (Íris, Brena, Zaira, Rosa, Seu Bento, Bia e Caio), com arte de caminhada do Gemini dele; 21 falas dos cidadãos sobre a Lila, o Bartolomeu e o rei Saul (do livro do Wattpad); Íris do tamanho do Jin na rua (na Guilda, em cima de um banco); na 1.3.2, braço do Seu Bento inteiro e a insígnia da missão acompanhando quem anda, sem tremer.
+- 1.3.3 a 1.4.4 (aprovadas: "Ficou perfeito!", 30/12): crianças andando e conversas entre moradores; 1º andar das cavernas (Galerias da Entrada) com a pedra da fachada, lagos afundados, slime de âmbar raivosa, morcego, tatu e o chefe Tatu de Pedra. Detalhes no `godot/CONTINUAR.md`, seções 1.3.3 a 1.4.4.
+- **Próximo (30/12): "correção geral" do jogo**: sombra de contato, luz, ordem de frente/trás e espaço entre as peças no jogo inteiro. Depois, o 2º andar (Lagoas Escondidas, Salamandra Cega).
 - Desempenho medido só no computador (ele disse que travava "o tempo todo, principalmente no Reino"; depois da 1.2.5: "Ficou ótimo!").
 
 ## 9. O que falta, em ordem

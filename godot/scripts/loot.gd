@@ -367,7 +367,7 @@ func _night() -> bool:
 func drop(m: Dictionary, force = null):
 	if m == null:
 		return null
-	var amb: bool = ((m.t == "slimeambar" or m.t == "tronco") and _night()) or Monsters.MON_T.get(m.t, {}).has("gelo")
+	var amb: bool = ((m.t == "slimeambar" or m.t == "tronco") and _night()) or Monsters.MON_T.get(m.t, {}).has("gelo") or Monsters.MON_T.get(m.t, {}).has("cav")
 	if force == null and randf() >= (DROP_A if amb else DROP_C):
 		return null
 	var k: String = force if force is String else KEYS[randi() % KEYS.size()]
@@ -399,7 +399,7 @@ func do_monstro(m: Dictionary) -> void:
 	var T: Dictionary = Monsters.MON_T.get(m.t, {})
 	if T.get("boss", false) or T.get("mestre", false):
 		return
-	var x := float(T.get("hp", 5)) * (2.5 if T.has("gelo") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
+	var x := float(T.get("hp", 5)) * (2.5 if T.has("gelo") or T.has("cav") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
 	derrama(m.x, m.y, maxi(1, int(round(sqrt(x) * randf_range(0.7, 1.3)))), 5)
 
 

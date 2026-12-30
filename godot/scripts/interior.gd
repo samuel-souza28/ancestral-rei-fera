@@ -12,6 +12,8 @@ const CATARATA := Vector2(76000, 0)           # Catarata de Cristal e a caverna 
 const CAVERNA := Vector2(82000, 0)
 const REINO := Vector2(90112, 0)              # Reino Nobre a pé: cidade.gd
 const LOJA := Vector2(108000, 0)              # dentro dos prédios do reino: loja.gd
+const GRUTA1 := Vector2(120320, 0)            # cavernas do Bosque de Âmbar, 1º andar: gruta.gd
+const GrutaS := preload("res://scripts/gruta.gd")
 const EH := 1.15
 const EQ := 0.88
 const EK := 0.72
@@ -24,7 +26,7 @@ const TAM_S := Vector2(1344, 756)
 const TAM_L := Vector2(2576, 1449)
 const TAM_J := Vector2(1344, 756)
 const TAM_C := Vector2(2576, 1449)
-const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)], "loja": [LOJA, 1.0, Vector2(1800, 1100)]}
+const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)], "loja": [LOJA, 1.0, Vector2(1800, 1100)], "gruta1": [GRUTA1, 1.0, Vector2(10240, 7680)]}
 const ENTRADA := Vector2(672, 668)
 const TOPO := Vector2(940, 142)              # onde o Jin reaparece quando desce do laboratório
 const ALCAPAO := [Vector2(1672, 1082), Vector2(1872, 1000), Vector2(2095, 1130), Vector2(1893, 1215)]      # esquerda, cima, direita, baixo: entra pelo lado do meio da sala
@@ -67,10 +69,11 @@ var jardim: Jardim
 var catarata: Catarata
 var cidade: Cidade
 var loja: Loja
+var gruta: Node
 var arte: Dictionary
 var t := 0.0
 var _salas := {}                             # nome: [Node2D do chão, nós na ordem do Jin]
-var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": [], "loja": []}       # {no, spr, pos, rx, ry, fala, nome, e}
+var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": [], "loja": [], "gruta1": []}       # {no, spr, pos, rx, ry, fala, nome, e}
 var _luz: Node2D                             # por cima da escuridão
 var _preto: ColorRect
 var _passa := {}                             # {t, fase, sala, pos, dir}
@@ -138,6 +141,10 @@ func _ready() -> void:
 	loja.it = self
 	add_child(loja)
 	loja.monta()
+	gruta = GrutaS.new()
+	gruta.name = "Gruta"
+	gruta.it = self
+	add_child(gruta)
 	await main._respira()
 	_luz = Node2D.new()
 	Torre._soma(_luz)
@@ -173,7 +180,7 @@ func _raizes(n: String) -> Array:
 
 
 func _dorme_sala(n: String) -> void:
-	if _dormindo.has(n) or n == "reino" or n == "loja":
+	if _dormindo.has(n) or n == "reino" or n == "loja" or GrutaS.e_gruta(n):
 		return
 	var l := []
 	for r in _raizes(n):
@@ -714,6 +721,8 @@ func _barra(sala: String, px: float, py: float) -> bool:
 	elif sala == "loja":
 		if loja.barra(Vector2(px, py)):
 			return true
+	elif GrutaS.e_gruta(sala):
+		return gruta.s == sala and gruta.barra(px, py)
 	elif sala == "salao":
 		if na_escada(q) or (absf(q.x - 1160.0) < 44.0 and q.y > 400.0 and q.y < 470.0):
 			return false
@@ -778,7 +787,7 @@ func _anda_passagem(dt: float) -> void:
 			_passa.fase = 1
 			_passa.t = 0.0
 	else:
-		var falta: bool = (sala == "" and main.ground_progress() < 1.0 and v < 4.0) or (sala == "reino" and cidade.progresso(main._view_rect()) < 1.0 and v < 12.0)
+		var falta: bool = (sala == "" and main.ground_progress() < 1.0 and v < 4.0) or (sala == "reino" and cidade.progresso(main._view_rect()) < 1.0 and v < 12.0) or (GrutaS.e_gruta(sala) and gruta.progresso(main._view_rect()) < 1.0 and v < 6.0)
 		if falta:
 			_passa["espera"] = float(_passa.get("espera", 0.0)) + dt
 			if float(_passa.espera) < 9.0:            # nunca fica preso no escuro
@@ -815,6 +824,8 @@ func _apresenta() -> void:
 		catarata.apresenta()
 	elif sala == "reino":
 		torre._mostra_nome("Reino Nobre", "A capital de Gaia")
+	elif GrutaS.e_gruta(sala):
+		torre._mostra_nome(gruta.NOMES[sala][0], gruta.NOMES[sala][1])
 	elif sala == "caverna":
 		torre._mostra_nome("Caverna dos Cristais", "Atrás da queda, a mana brilha sozinha")
 	else:
@@ -834,6 +845,7 @@ func poe(s: String) -> void:
 		for o in _salas[n][1]:
 			o.visible = n == s
 	jardim.troca(s)
+	gruta.troca(s)
 	if s != "loja":
 		cidade.liga(s == "reino")               # dentro de uma casa a cidade fica na memória
 	loja.liga(s == "loja")
@@ -850,11 +862,11 @@ func poe(s: String) -> void:
 		jardim._lume[n].visible = false
 	torre._cena(s)
 	if main.sky_fx and main.sky_fx.moon_layer:
-		main.sky_fx.moon_layer.visible = s != "salao" and s != "caverna" and s != "loja"
+		main.sky_fx.moon_layer.visible = s != "salao" and s != "caverna" and s != "loja" and not GrutaS.e_gruta(s)
 	if main.fire:
 		main.fire.luz_fixa = []
-		main.fire.penumbra = 0.55 if s == "salao" or s == "caverna" else 0.0
-	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else (3 if s == "caverna" else (4 if s == "catarata" or s == "reino" else (5 if s == "loja" else 0))))
+		main.fire.penumbra = 0.55 if s == "salao" or s == "caverna" or GrutaS.e_gruta(s) else 0.0
+	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else (3 if s == "caverna" else (4 if s == "catarata" or s == "reino" else (5 if s == "loja" else (6 if GrutaS.e_gruta(s) else 0)))))
 	for k in catarata._po:
 		catarata._po[k].visible = false
 	if GameAudio.current:
@@ -868,7 +880,7 @@ func poe(s: String) -> void:
 	var fo := Rect2(a.position + Vector2(-30, -60), a.size + Vector2(60, 90)) if s == "salao" else Rect2(a.position + Vector2(-90, -150), a.size + Vector2(180, 480))
 	if s == "jardim":
 		fo = Rect2(a.position + Vector2(0, -sobe), a.size)
-	elif s == "catarata" or s == "caverna" or s == "reino":
+	elif s == "catarata" or s == "caverna" or s == "reino" or GrutaS.e_gruta(s):
 		fo = Rect2(a.position + Vector2(0, -sobe), a.size)
 	elif s == "colina":
 		fo = Rect2(a.position + Vector2(0, -600.0 - sobe), a.size + Vector2(0, 600))
@@ -911,6 +923,8 @@ func update(view: Rect2, dt: float) -> void:
 		cidade.update(view, q, livre, dt)
 	elif sala == "loja":
 		loja.update(p, livre, dt)
+	elif GrutaS.e_gruta(sala):
+		gruta.update(view, q, livre, dt)
 	else:
 		_livro.queue_redraw()
 		_nuvem.region_rect = Rect2(t * 7.0, 2, 3400, 500)
@@ -1101,6 +1115,8 @@ func _desenha_luz() -> void:
 		catarata.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
 	elif sala == "reino":
 		cidade.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
+	elif GrutaS.e_gruta(sala):
+		gruta.luz()
 	elif sala == "loja":
 		loja.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
 	else:

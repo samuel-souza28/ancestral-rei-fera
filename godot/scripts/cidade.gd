@@ -63,6 +63,8 @@ var _quedas: MeshInstance2D
 var _tx_fogo: Texture2D
 var _donos := {}
 const NpcAndaS := preload("res://scripts/npc_anda.gd")     # NPCs que andam (1.3.1)
+const PaposS := preload("res://scripts/papos.gd")          # conversas entre os moradores, em balõezinhos (1.3.3)
+var papos: Node2D
 var povo := {}                                # nome -> Cidadao vivo (só perto da tela)
 var _rondas := {}                             # quem anda pela cidade: caminho (tools/reino_rondas.py), quanto já andou, ida ou volta
 var _treino: Array = []
@@ -428,6 +430,8 @@ func liga(sim: bool) -> void:
 	for q in povo.keys():
 		povo[q].queue_free()
 	povo.clear()
+	if papos:
+		papos.limpa()
 	_povo_tx.clear()
 	for q in _lugar:                              # na próxima visita, todos em outro lugar
 		_muda_lugar(q, Rect2())
@@ -1062,16 +1066,25 @@ func _anda_rondas(v: Rect2, dt: float) -> void:
 				continue
 			g.estado = "ronda"
 		var a := _na_ronda(r)
+		if g and papos.de(q) != null:                      # batendo papo com alguém
+			if g is Soldado:
+				g._respira(dt)
+			continue
 		if g:
 			var fr: float = 96.0 if q == "cavalo" else 52.0
 			var para := g._papo > 0.0
+			var perto_npc := false
 			for z in [jin] + povo.values().filter(func(w): return w != g).map(func(w): return w.position):
 				var d: Vector2 = z - a[0]
 				if d.length() < fr and d.normalized().dot(a[1]) > 0.35:
-					para = true
+					if z != jin and q != "cavalo":             # outro morador: já conversaram, então passa pelo lado
+						perto_npc = true
+					else:
+						para = true
 			if r.has("passeio") and a[0].distance_to(jin) < 140.0:      # quem passeia para quando o Jin chega perto, para dar tempo de conversar
 				g.anda(0.0, jin)
 				continue
+			r["lado"] = move_toward(float(r.get("lado", 0.0)), 25.0 if perto_npc else 0.0, dt * (60.0 if perto_npc else 22.0))
 			r["parado"] = float(r.get("parado", 0.0)) + dt if para else 0.0
 			if para and (g._papo > 0.0 or float(r.parado) < 4.0 or a[0].distance_to(jin) < fr):
 				if g is Soldado:
@@ -1084,6 +1097,7 @@ func _anda_rondas(v: Rect2, dt: float) -> void:
 			if r.has("passeio"):
 				r.espera = 5.0 + randf() * 8.0
 		a = _na_ronda(r)
+		a[0] += Vector2(-a[1].y, a[1].x) * float(r.get("lado", 0.0))      # cada um desvia para a própria direita
 		_lugar[q].pos = a[0]
 		if g and g._papo <= 0.0:
 			g.marcha(a[0], a[1], dt)
@@ -1092,6 +1106,11 @@ func _anda_rondas(v: Rect2, dt: float) -> void:
 # cidadãos: nascem com a folha já carregada, um por quadro, e somem longe da tela
 func _poe_povo(v: Rect2, dt: float) -> void:
 	var nasceu := false
+	if papos == null:
+		papos = PaposS.new()
+		papos.c = self
+		(it.main._glow_layer if it.main._glow_layer else it.ysort).add_child(papos)
+	papos.update(dt)
 	_anda_rondas(v, dt)
 	for q in _lugar:
 		var p: Vector2 = _lugar[q].pos
@@ -1102,7 +1121,8 @@ func _poe_povo(v: Rect2, dt: float) -> void:
 				_povo_tx.erase(q)
 				_muda_lugar(q, v)
 			else:
-				povo[q].anda(dt, it.player.global_position)
+				var par = papos.olha(q)
+				povo[q].anda(dt, par if par != null else it.player.global_position)
 		elif v.grow(260.0).has_point(p) and Rotina.na_rua(q, hora):      # quem está à vista não some de repente: só não volta
 			var tropa := Cidadao.TROPA.has(q)
 			var anda := NpcAndaS.tem(q)

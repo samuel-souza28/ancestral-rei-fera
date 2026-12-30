@@ -2,8 +2,8 @@
 # (tools/npc_video.py -> assets/reino/anda_NOME.webp, data/anda_NOME.json). Quem leva pelo passeio é a Cidade (data/reino_passeios.json).
 extends Cidadao                               # sem class_name: classe nova não entra por atualização (.pck); quem usa faz preload
 
-const QUEM := ["rosa", "bento", "iris", "zaira", "brena", "bia", "caio"]
-const ALTURA := {"rosa": 136.0, "bento": 136.0, "iris": 118.0, "zaira": 134.0, "brena": 134.0, "bia": 94.0, "caio": 110.0}      # px no jogo, como os cidadãos; a Íris tem a altura do Jin (118)
+const QUEM := ["rosa", "bento", "iris", "zaira", "brena", "bia", "caio", "nico", "teo", "mila", "livia"]
+const ALTURA := {"rosa": 136.0, "bento": 136.0, "iris": 118.0, "zaira": 134.0, "brena": 134.0, "bia": 94.0, "caio": 110.0, "nico": 98.0, "teo": 77.0, "mila": 110.0, "livia": 96.0}      # px no jogo, como os cidadãos; a Íris tem a altura do Jin (118)
 const PASSO := 50.0                            # px por segundo
 const PASSADA := 104.0                         # chão andado em um ciclo (dois passos)
 static var _an := {}
@@ -82,7 +82,7 @@ func marcha(p: Vector2, rumo: Vector2, dt: float) -> void:
 		if _gira > 0.09:
 			_gira = 0.0
 			vista = posmod(vista + (1 if posmod(_alvo - vista, 8) <= 4 else -1), 8)
-	_ta = fmod(_ta + PASSO * dt / PASSADA, 1.0)
+	_ta = fmod(_ta + PASSO * dt / (PASSADA * clampf(float(m.alt) / 124.0, 0.62, 1.0)), 1.0)      # perna curta, passo curto
 	_quadro("anda", int(_ta * 12.0))
 
 

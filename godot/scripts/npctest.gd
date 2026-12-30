@@ -33,7 +33,7 @@ func _corre() -> void:
 	jin._cam.reset_smoothing()
 	await _dorme(3.0)
 	var c: Cidade = it.cidade
-	_ok(c._rondas.has("rosa") and c._rondas.has("bento") and c._rondas.has("iris") and c._rondas.has("zaira") and c._rondas.has("brena") and c._rondas.has("bia") and c._rondas.has("caio"), "os 7 têm passeio")
+	_ok(c._rondas.has("rosa") and c._rondas.has("bento") and c._rondas.has("iris") and c._rondas.has("zaira") and c._rondas.has("brena") and c._rondas.has("bia") and c._rondas.has("caio") and c._rondas.has("nico") and c._rondas.has("teo") and c._rondas.has("mila") and c._rondas.has("livia"), "os 11 têm passeio")
 	for q in NpcAndaS.QUEM:                                 # os da cidade saem para a fila da foto
 		if c.povo.has(q):
 			c.povo[q].queue_free()
@@ -51,7 +51,7 @@ func _corre() -> void:
 	for q in NpcAndaS.QUEM:
 		var g := NpcAndaS.new()
 		it.ysort.add_child(g)
-		g.position = aqui + Vector2(-300 + i * 76, 0)
+		g.position = aqui + Vector2(-320 + i * 62, 0)
 		g.monta(q, 0, load("res://assets/reino/anda_%s.webp" % q), c._fumo)
 		fila.append(g)
 		i += 1
@@ -94,7 +94,7 @@ func _corre() -> void:
 		c._lugar[q].pos = onde[q]
 	# passeio de verdade: de dia a Rosa e o Seu Bento andam pela rua
 	m.solar.set_mode("night" if noite else "day")
-	for par in [["rosa", 10.0], ["bento", 10.0], ["bia", 10.0], ["caio", 10.0], ["iris", 20.0], ["zaira", 20.0], ["brena", 20.0]]:
+	for par in [["rosa", 10.0], ["bento", 10.0], ["bia", 10.0], ["caio", 10.0], ["nico", 10.0], ["teo", 10.0], ["mila", 10.0], ["livia", 10.0], ["iris", 20.0], ["zaira", 20.0], ["brena", 20.0]]:
 		var q: String = par[0]
 		Rotina.teste = par[1]
 		if par[1] > 18.0:

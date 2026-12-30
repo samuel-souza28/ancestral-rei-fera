@@ -799,7 +799,7 @@ func sincroniza() -> void:
 
 # o que se vê do pico: tudo lá fora, só a paisagem na cúpula do laboratório, nada no salão
 func _cena(s: String) -> void:
-	_raiz.visible = ativo and not s in ["salao", "jardim", "catarata", "caverna", "reino", "loja"]
+	_raiz.visible = ativo and not s in ["salao", "jardim", "catarata", "caverna", "reino", "loja"] and not s.begins_with("gruta")
 	for n in _so_pico:
 		n.visible = s == ""
 	for n in _objs:
@@ -1015,6 +1015,7 @@ func update(view: Rect2, dt: float) -> void:
 	if not ativo:
 		interior.catarata.no_bosque(view, dt)
 		interior.cidade.no_bosque(dt)
+		interior.gruta.no_bosque()
 		if not interior._passa.is_empty():
 			interior._anda_passagem(dt)
 		return

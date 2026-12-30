@@ -1,0 +1,2547 @@
+{
+"pares": {
+"bia+nico": [
+[
+[
+0,
+"Te achei!",
+[
+"riso"
+]
+],
+[
+1,
+"Não valeu!",
+[
+"lingua"
+]
+],
+[
+0,
+"Valeu sim!",
+[
+"corre"
+]
+]
+],
+[
+[
+1,
+"Aposto corrida!",
+[
+"corre"
+]
+],
+[
+0,
+"Até a fonte?",
+[]
+],
+[
+1,
+"Já!",
+[
+"opa"
+]
+]
+],
+[
+[
+0,
+"Cadê o gato?",
+[
+"gato"
+]
+],
+[
+1,
+"Fugiu de novo...",
+[
+"suor"
+]
+]
+]
+],
+"bia+caio": [
+[
+[
+1,
+"Extra! Extra!",
+[
+"opa"
+]
+],
+[
+0,
+"Notícia boa?",
+[
+"uau"
+]
+],
+[
+1,
+"Tem torta na padaria!",
+[
+"torta"
+]
+]
+],
+[
+[
+0,
+"Brinca comigo?",
+[]
+],
+[
+1,
+"Falta vender três!",
+[
+"suor"
+]
+]
+]
+],
+"bia+teo": [
+[
+[
+1,
+"Eu sou cavaleiro!",
+[
+"espada"
+]
+],
+[
+0,
+"E eu sou o dragão!",
+[
+"dragao"
+]
+],
+[
+1,
+"Aaaah!",
+[
+"corre"
+]
+]
+],
+[
+[
+0,
+"Me dá a mão?",
+[]
+],
+[
+1,
+"Já sou grande!",
+[
+"raiva"
+]
+]
+]
+],
+"bia+livia": [
+[
+[
+0,
+"Vem brincar!",
+[
+"feliz"
+]
+],
+[
+1,
+"Não posso sujar...",
+[
+"chora"
+]
+],
+[
+0,
+"Eu te empresto um avental!",
+[]
+],
+[
+1,
+"",
+[
+"amor"
+]
+]
+]
+],
+"bia+mila": [
+[
+[
+0,
+"Posso ver o rabo?",
+[
+"lobo"
+]
+],
+[
+1,
+"Só se não puxar!",
+[
+"lingua"
+]
+],
+[
+0,
+"Prometo!",
+[
+"riso"
+]
+]
+]
+],
+"caio+nico": [
+[
+[
+0,
+"Quer ajudar a vender?",
+[]
+],
+[
+1,
+"Quanto eu ganho?",
+[
+"moeda"
+]
+],
+[
+0,
+"Um pão!",
+[
+"pao"
+]
+],
+[
+1,
+"Fechado!",
+[
+"acordo"
+]
+]
+]
+],
+"caio+teo": [
+[
+[
+0,
+"Extra! Extra!",
+[]
+],
+[
+1,
+"O que é extra?",
+[
+"quem"
+]
+],
+[
+0,
+"...Nem eu sei.",
+[
+"pensa"
+]
+]
+]
+],
+"caio+livia": [
+[
+[
+1,
+"Um jornal, por favor.",
+[
+"moeda"
+]
+],
+[
+0,
+"Para a senhorita, é grátis!",
+[]
+],
+[
+1,
+"",
+[
+"timido"
+]
+]
+]
+],
+"caio+mila": [
+[
+[
+0,
+"Cheirou alguma novidade?",
+[
+"olhos"
+]
+],
+[
+1,
+"Pão queimado.",
+[
+"pao"
+]
+],
+[
+0,
+"Isso é manchete!",
+[
+"uau"
+]
+]
+]
+],
+"mila+nico": [
+[
+[
+0,
+"Você se machucou!",
+[
+"uau"
+]
+],
+[
+1,
+"Foi um dragão!",
+[
+"dragao"
+]
+],
+[
+0,
+"Cheira a gato.",
+[
+"gato"
+]
+],
+[
+1,
+"...",
+[
+"timido"
+]
+]
+]
+],
+"nico+teo": [
+[
+[
+1,
+"Me ensina a correr?",
+[
+"corre"
+]
+],
+[
+0,
+"Primeiro, amarra a bota!",
+[
+"riso"
+]
+]
+],
+[
+[
+0,
+"Shhh! Se esconde!",
+[
+"segredo"
+]
+],
+[
+1,
+"De quem?",
+[]
+],
+[
+0,
+"Da Bia!",
+[
+"olhos"
+]
+]
+]
+],
+"livia+nico": [
+[
+[
+0,
+"Suas mãos estão sujas!",
+[
+"uau"
+]
+],
+[
+1,
+"É terra de aventura!",
+[
+"legal"
+]
+],
+[
+0,
+"...Posso ir junto?",
+[
+"timido"
+]
+]
+]
+],
+"livia+teo": [
+[
+[
+1,
+"Princesa! Eu protejo você!",
+[
+"escudo"
+]
+],
+[
+0,
+"Que gentil, cavaleiro.",
+[
+"timido"
+]
+]
+]
+],
+"livia+mila": [
+[
+[
+0,
+"Que orelhas lindas!",
+[
+"lobo"
+]
+],
+[
+1,
+"Que laço lindo!",
+[]
+],
+[
+0,
+"",
+[
+"amor"
+]
+],
+[
+1,
+"",
+[
+"amor"
+]
+]
+]
+],
+"mila+teo": [
+[
+[
+0,
+"Auuuu!",
+[
+"lobo"
+]
+],
+[
+1,
+"Auuuuuu!",
+[
+"lobo"
+]
+],
+[
+0,
+"Melhorou bastante!",
+[
+"palmas"
+]
+]
+]
+],
+"bia+rosa": [
+[
+[
+1,
+"Já lanchou, Bia?",
+[
+"pao"
+]
+],
+[
+0,
+"Já! Duas vezes!",
+[
+"riso"
+]
+]
+]
+],
+"nico+rosa": [
+[
+[
+1,
+"Outro curativo, menino?",
+[]
+],
+[
+0,
+"Foi sem querer!",
+[
+"suor"
+]
+]
+]
+],
+"rosa+teo": [
+[
+[
+0,
+"Aonde vai, Téo?",
+[
+"pensa"
+]
+],
+[
+1,
+"Estou de patrulha!",
+[
+"escudo"
+]
+]
+]
+],
+"mila+rosa": [
+[
+[
+1,
+"Quer uma flor, Mila?",
+[
+"flor"
+]
+],
+[
+0,
+"Cheira tão bem!",
+[
+"amor"
+]
+]
+]
+],
+"caio+rosa": [
+[
+[
+0,
+"Jornal, dona Rosa!",
+[
+"opa"
+]
+],
+[
+1,
+"Tem notícia de flor?",
+[
+"flor"
+]
+]
+]
+],
+"livia+rosa": [
+[
+[
+1,
+"Uma flor para o cabelo?",
+[
+"flor"
+]
+],
+[
+0,
+"Obrigada! É linda!",
+[
+"timido"
+]
+]
+]
+],
+"bento+rosa": [
+[
+[
+0,
+"Bom dia, flor do dia!",
+[
+"flor"
+]
+],
+[
+1,
+"Já almoçou, Seu Bento?",
+[]
+],
+[
+0,
+"Peixe! De novo.",
+[
+"peixe"
+]
+]
+],
+[
+[
+1,
+"Como vai o rio?",
+[]
+],
+[
+0,
+"Cheio de história!",
+[
+"peixe"
+]
+],
+[
+1,
+"E de peixe?",
+[]
+],
+[
+0,
+"Um pouco menos.",
+[
+"riso"
+]
+]
+]
+],
+"bento+damiao": [
+[
+[
+0,
+"Pesquei um DESTE tamanho!",
+[
+"peixe"
+]
+],
+[
+1,
+"Ontem era menor!",
+[
+"riso"
+]
+],
+[
+0,
+"Ele cresceu.",
+[
+"pisca"
+]
+]
+]
+],
+"bento+teo": [
+[
+[
+1,
+"Conta do peixe gigante!",
+[
+"uau"
+]
+],
+[
+0,
+"Ele me puxou até a lua!",
+[
+"lua"
+]
+],
+[
+1,
+"Uaaau!",
+[
+"estrela"
+]
+]
+]
+],
+"bento+nico": [
+[
+[
+1,
+"O senhor já viu dragão?",
+[
+"dragao"
+]
+],
+[
+0,
+"Já. Pesquei um.",
+[
+"pisca"
+]
+],
+[
+1,
+"",
+[
+"uau"
+]
+]
+]
+],
+"bento+bia": [
+[
+[
+1,
+"Eu pego peixe também?",
+[]
+],
+[
+0,
+"Pega é resfriado!",
+[
+"riso"
+]
+],
+[
+1,
+"Seu Bento!",
+[
+"lingua"
+]
+]
+]
+],
+"bento+caio": [
+[
+[
+1,
+"Tem notícia do rio?",
+[]
+],
+[
+0,
+"O peixe ganhou de novo.",
+[
+"peixe"
+]
+],
+[
+1,
+"Manchete!",
+[
+"opa"
+]
+]
+]
+],
+"bento+kael": [
+[
+[
+1,
+"Uma canção de pescador!",
+[
+"musica"
+]
+],
+[
+0,
+"Desde que o peixe perca!",
+[
+"riso"
+]
+]
+]
+],
+"bento+marta": [
+[
+[
+1,
+"Seu Bento, e as tilápias?",
+[
+"peixe"
+]
+],
+[
+0,
+"Amanhã, sem falta!",
+[
+"suor"
+]
+],
+[
+1,
+"Faz três dias que é amanhã.",
+[]
+]
+]
+],
+"bento+bras": [
+[
+[
+1,
+"BOM DIA, SEU BENTO!",
+[
+"opa"
+]
+],
+[
+0,
+"Assustou o rio inteiro!",
+[
+"peixe"
+]
+]
+]
+],
+"marta+zaira": [
+[
+[
+0,
+"O chá curou meu joelho!",
+[
+"palmas"
+]
+],
+[
+1,
+"Aquilo era sopa, Dona Marta.",
+[]
+],
+[
+0,
+"Então quero a receita!",
+[
+"sopa"
+]
+]
+]
+],
+"bia+marta": [
+[
+[
+1,
+"Já comeu, menina?",
+[
+"sopa"
+]
+],
+[
+0,
+"Já, Dona Marta!",
+[
+"suor"
+]
+],
+[
+1,
+"Come de novo!",
+[
+"pao"
+]
+]
+]
+],
+"marta+nico": [
+[
+[
+0,
+"Já comeu, menino?",
+[
+"sopa"
+]
+],
+[
+1,
+"Já, Dona Marta!",
+[
+"suor"
+]
+],
+[
+0,
+"Come de novo!",
+[
+"pao"
+]
+]
+]
+],
+"marta+teo": [
+[
+[
+0,
+"Já comeu, meu anjo?",
+[
+"sopa"
+]
+],
+[
+1,
+"Tem doce?",
+[
+"olhos"
+]
+],
+[
+0,
+"Depois da sopa!",
+[
+"pisca"
+]
+]
+]
+],
+"marta+mila": [
+[
+[
+0,
+"Já comeu, querida?",
+[
+"sopa"
+]
+],
+[
+1,
+"Já, Dona Marta!",
+[
+"suor"
+]
+],
+[
+0,
+"Come de novo!",
+[
+"pao"
+]
+]
+]
+],
+"caio+marta": [
+[
+[
+1,
+"Está magrinho! Já comeu?",
+[
+"sopa"
+]
+],
+[
+0,
+"Já, Dona Marta!",
+[
+"suor"
+]
+],
+[
+1,
+"Come de novo!",
+[
+"pao"
+]
+]
+]
+],
+"livia+marta": [
+[
+[
+0,
+"Boa tarde, Dona Marta.",
+[
+"timido"
+]
+],
+[
+1,
+"Que modos lindos! Quer pão?",
+[
+"pao"
+]
+]
+]
+],
+"brena+kael": [
+[
+[
+1,
+"Afina meu alaúde?",
+[
+"musica"
+]
+],
+[
+0,
+"Com martelo?",
+[
+"martelo"
+]
+],
+[
+1,
+"...Deixa para lá.",
+[
+"suor"
+]
+]
+]
+],
+"brena+iris": [
+[
+[
+1,
+"Fechou a forja cedo!",
+[
+"uau"
+]
+],
+[
+0,
+"E você desceu do banco!",
+[
+"riso"
+]
+],
+[
+1,
+"Segredo de guilda!",
+[
+"segredo"
+]
+]
+]
+],
+"brena+zaira": [
+[
+[
+0,
+"Aquilo explodiu?",
+[
+"pocao"
+]
+],
+[
+1,
+"Só um pouquinho!",
+[
+"suor"
+]
+],
+[
+0,
+"",
+[
+"riso"
+]
+]
+]
+],
+"iris+zaira": [
+[
+[
+0,
+"Esse frasco está fumegando...",
+[]
+],
+[
+1,
+"Tinta para os seus carimbos!",
+[]
+],
+[
+0,
+"É segura?",
+[
+"pensa"
+]
+],
+[
+1,
+"É... quase!",
+[
+"pisca"
+]
+]
+]
+],
+"bras+brena": [
+[
+[
+1,
+"Essa espada está cega.",
+[
+"espada"
+]
+],
+[
+0,
+"CEGA? ELA NUNCA RECLAMOU!",
+[]
+],
+[
+1,
+"",
+[
+"riso"
+]
+]
+]
+],
+"kael+nico": [
+[
+[
+0,
+"Um herói pede uma canção!",
+[
+"musica"
+]
+],
+[
+1,
+"Põe um dragão nela!",
+[
+"dragao"
+]
+]
+]
+],
+"kael+mila": [
+[
+[
+0,
+"Orelhas de lobo, como eu!",
+[
+"lobo"
+]
+],
+[
+1,
+"Uivamos juntos?",
+[]
+],
+[
+0,
+"Em dó maior!",
+[
+"musica"
+]
+]
+]
+],
+"kael+nina": [
+[
+[
+0,
+"Fiz uma rima com leite.",
+[
+"musica"
+]
+],
+[
+1,
+"Lá vem...",
+[
+"suor"
+]
+],
+[
+0,
+"...Enfeite!",
+[
+"riso"
+]
+]
+]
+],
+"nina+teo": [
+[
+[
+0,
+"Leite fresquinho!",
+[
+"leite"
+]
+],
+[
+1,
+"Deixa bigode?",
+[]
+],
+[
+0,
+"Deixa!",
+[
+"riso"
+]
+]
+]
+],
+"aurora+livia": [
+[
+[
+1,
+"Bom dia, Lady Aurora!",
+[
+"timido"
+]
+],
+[
+0,
+"Que laço encantador!",
+[]
+],
+[
+1,
+"",
+[
+"amor"
+]
+]
+]
+],
+"aurora+silvano": [
+[
+[
+0,
+"O senhor nunca sorri?",
+[
+"feliz"
+]
+],
+[
+1,
+"Sorri uma vez. No outono.",
+[
+"livro"
+]
+],
+[
+0,
+"",
+[
+"riso"
+]
+]
+]
+],
+"livia+silvano": [
+[
+[
+0,
+"O que está lendo?",
+[
+"livro"
+]
+],
+[
+1,
+"As leis do reino.",
+[]
+],
+[
+0,
+"Tem figuras?",
+[]
+],
+[
+1,
+"...Não.",
+[
+"suor"
+]
+]
+]
+],
+"aurora+rosa": [
+[
+[
+0,
+"Que perfume!",
+[
+"flor"
+]
+],
+[
+1,
+"Guardei as melhores para você!",
+[
+"pisca"
+]
+]
+]
+],
+"cassio+tomas": [
+[
+[
+1,
+"Carta para o Lorde!",
+[
+"carta"
+]
+],
+[
+0,
+"De quem?",
+[
+"pensa"
+]
+],
+[
+1,
+"Não li! Quase...",
+[
+"suor"
+]
+]
+]
+],
+"damiao+tomas": [
+[
+[
+0,
+"Que pressa, rapaz!",
+[]
+],
+[
+1,
+"Quatro minutos e meio!",
+[
+"corre"
+]
+],
+[
+0,
+"",
+[
+"palmas"
+]
+]
+]
+],
+"augusto+livia": [
+[
+[
+0,
+"Senhorita.",
+[]
+],
+[
+1,
+"General!",
+[
+"escudo"
+]
+],
+[
+0,
+"Postura impecável!",
+[
+"palmas"
+]
+]
+]
+],
+"augusto+silvano": [
+[
+[
+0,
+"Alguma ordem do rei?",
+[
+"coroa"
+]
+],
+[
+1,
+"Só silêncio.",
+[]
+],
+[
+0,
+"De novo...",
+[
+"pensa"
+]
+]
+]
+],
+"dante+guto": [
+[
+[
+0,
+"Aqui bate mais sol!",
+[
+"sol"
+]
+],
+[
+1,
+"Aqui tem mais sombra!",
+[
+"legal"
+]
+],
+[
+0,
+"...Troca comigo?",
+[]
+],
+[
+1,
+"Nunca!",
+[
+"riso"
+]
+]
+],
+[
+[
+1,
+"Está acordado?",
+[]
+],
+[
+0,
+"Claro que estou!",
+[
+"sono"
+]
+],
+[
+1,
+"",
+[
+"riso"
+]
+]
+],
+[
+[
+0,
+"Que fome...",
+[]
+],
+[
+1,
+"Pensa em pão.",
+[
+"pao"
+]
+],
+[
+0,
+"Piorou!",
+[
+"chora"
+]
+]
+]
+],
+"bia+bras": [
+[
+[
+0,
+"Bom dia, Sargento!",
+[]
+],
+[
+1,
+"BOM DIA, PEQUENA!",
+[]
+],
+[
+0,
+"Ele fala tão alto!",
+[
+"riso"
+]
+]
+]
+],
+"bras+teo": [
+[
+[
+1,
+"Sentido!",
+[
+"escudo"
+]
+],
+[
+0,
+"DESCANSAR, RECRUTA!",
+[]
+],
+[
+1,
+"Quando eu ganho espada?",
+[
+"espada"
+]
+],
+[
+0,
+"QUANDO ALCANÇAR A MESA!",
+[]
+]
+]
+],
+"bras+nico": [
+[
+[
+0,
+"NÃO CORRA NA PRAÇA!",
+[
+"raiva"
+]
+],
+[
+1,
+"Estou andando rápido!",
+[
+"corre"
+]
+]
+]
+],
+"caio+tadeu": [
+[
+[
+0,
+"Uma notícia, Cabo!",
+[]
+],
+[
+1,
+"A rua tem 4.012 pedras.",
+[]
+],
+[
+0,
+"...Isso é notícia?",
+[
+"pensa"
+]
+]
+]
+],
+"bia+tadeu": [
+[
+[
+0,
+"Quantas pedras hoje?",
+[]
+],
+[
+1,
+"Quatro mil e doze.",
+[]
+],
+[
+0,
+"Faltou esta!",
+[
+"riso"
+]
+],
+[
+1,
+"Vou recomeçar...",
+[
+"chora"
+]
+]
+]
+],
+"rosa+tadeu": [
+[
+[
+1,
+"Atchim!",
+[]
+],
+[
+0,
+"Flor faz bem, Cabo!",
+[
+"flor"
+]
+],
+[
+1,
+"Não dentro do elmo...",
+[
+"chora"
+]
+]
+]
+],
+"bras+tadeu": [
+[
+[
+0,
+"TUDO EM ORDEM?",
+[]
+],
+[
+1,
+"Perdi a conta agora...",
+[
+"chora"
+]
+],
+[
+0,
+"RECOMECE!",
+[
+"riso"
+]
+]
+]
+],
+"bras+rosa": [
+[
+[
+0,
+"UMA FLOR, POR FAVOR!",
+[]
+],
+[
+1,
+"Para quem, Sargento?",
+[
+"olhos"
+]
+],
+[
+0,
+"...para a minha mãe.",
+[
+"timido"
+]
+]
+]
+],
+"ivana+valdemar": [
+[
+[
+1,
+"Esse gato entrou no jardim!",
+[
+"gato"
+]
+],
+[
+0,
+"É da patrulha aérea.",
+[
+"legal"
+]
+]
+]
+],
+"damiao+valdemar": [
+[
+[
+0,
+"Bom dia, Barão!",
+[
+"oi"
+]
+],
+[
+1,
+"Hum.",
+[
+"coroa"
+]
+],
+[
+0,
+"...Quase um bom-dia.",
+[
+"suor"
+]
+]
+]
+],
+"rosa+valdemar": [
+[
+[
+0,
+"Uma flor, Barão?",
+[
+"flor"
+]
+],
+[
+1,
+"Quanto custa?",
+[
+"moeda"
+]
+],
+[
+0,
+"Um sorriso!",
+[
+"feliz"
+]
+],
+[
+1,
+"...Caro demais.",
+[]
+]
+]
+],
+"celeste+valdemar": [
+[
+[
+0,
+"Sua capa ficou limpinha!",
+[
+"sabao"
+]
+],
+[
+1,
+"Era a cor dela?!",
+[
+"uau"
+]
+]
+]
+]
+},
+"grupos": {
+"crianca+crianca": [
+[
+[
+0,
+"Pega-pega?",
+[]
+],
+[
+1,
+"Você é o pegador!",
+[
+"corre"
+]
+]
+],
+[
+[
+0,
+"",
+[
+"feliz"
+]
+],
+[
+1,
+"",
+[
+"feliz"
+]
+],
+[
+0,
+"",
+[
+"corre"
+]
+]
+],
+[
+[
+0,
+"O que você achou?",
+[
+"olhos"
+]
+],
+[
+1,
+"Uma borboleta!",
+[
+"borboleta"
+]
+]
+],
+[
+[
+0,
+"Adivinha o que eu vi!",
+[]
+],
+[
+1,
+"Um coelho?",
+[
+"coelho"
+]
+],
+[
+0,
+"Um fantasma!",
+[
+"fantasma"
+]
+],
+[
+1,
+"",
+[
+"uau"
+]
+]
+],
+[
+[
+0,
+"",
+[
+"lingua"
+]
+],
+[
+1,
+"",
+[
+"lingua"
+]
+],
+[
+0,
+"",
+[
+"riso"
+]
+]
+]
+],
+"crianca+povo": [
+[
+[
+0,
+"Oi!",
+[
+"oi"
+]
+],
+[
+1,
+"Oi! Cuidado ao correr!",
+[
+"feliz"
+]
+]
+],
+[
+[
+0,
+"Me conta uma história?",
+[
+"livro"
+]
+],
+[
+1,
+"Era uma vez um dragão...",
+[
+"dragao"
+]
+],
+[
+0,
+"",
+[
+"uau"
+]
+]
+],
+[
+[
+1,
+"Comportou-se hoje?",
+[
+"pensa"
+]
+],
+[
+0,
+"Mais ou menos!",
+[
+"suor"
+]
+],
+[
+1,
+"",
+[
+"riso"
+]
+]
+]
+],
+"crianca+guarda": [
+[
+[
+0,
+"Essa espada é de verdade?",
+[]
+],
+[
+1,
+"É. E a sua?",
+[
+"espada"
+]
+],
+[
+0,
+"É de graveto!",
+[
+"legal"
+]
+]
+],
+[
+[
+0,
+"Eu também sou guarda!",
+[
+"escudo"
+]
+],
+[
+1,
+"Sentido, colega!",
+[
+"palmas"
+]
+]
+],
+[
+[
+1,
+"Em casa antes de escurecer!",
+[]
+],
+[
+0,
+"Sim, senhor!",
+[
+"escudo"
+]
+]
+]
+],
+"crianca+nobre": [
+[
+[
+0,
+"Oi!",
+[
+"oi"
+]
+],
+[
+1,
+"Modos, criança.",
+[
+"coroa"
+]
+],
+[
+0,
+"...Boa tarde!",
+[
+"timido"
+]
+]
+],
+[
+[
+0,
+"Seu chapéu é engraçado!",
+[]
+],
+[
+1,
+"É elegante!",
+[
+"raiva"
+]
+],
+[
+0,
+"",
+[
+"riso"
+]
+]
+]
+],
+"povo+povo": [
+[
+[
+0,
+"Tudo bem com você?",
+[]
+],
+[
+1,
+"Tudo em paz! E aí?",
+[]
+],
+[
+0,
+"Vamos levando!",
+[
+"feliz"
+]
+]
+],
+[
+[
+0,
+"O pão está cheiroso hoje!",
+[
+"pao"
+]
+],
+[
+1,
+"Guarda um para mim!",
+[
+"pisca"
+]
+]
+],
+[
+[
+0,
+"Ouviu a última?",
+[
+"segredo"
+]
+],
+[
+1,
+"Conta, conta!",
+[
+"olhos"
+]
+],
+[
+0,
+"Aqui não. As paredes ouvem!",
+[]
+]
+],
+[
+[
+0,
+"",
+[
+"oi"
+]
+],
+[
+1,
+"",
+[
+"oi"
+]
+],
+[
+0,
+"Até mais tarde!",
+[]
+]
+],
+[
+[
+0,
+"Que saudade da Lila...",
+[]
+],
+[
+1,
+"Fala baixo!",
+[
+"segredo"
+]
+],
+[
+0,
+"",
+[
+"chora"
+]
+]
+],
+[
+[
+0,
+"Hoje tem música no bar!",
+[
+"musica"
+]
+],
+[
+1,
+"Então nos vemos lá!",
+[
+"caneca"
+]
+]
+]
+],
+"guarda+povo": [
+[
+[
+1,
+"Bom serviço!",
+[
+"oi"
+]
+],
+[
+0,
+"Obrigado, cidadão!",
+[
+"escudo"
+]
+]
+],
+[
+[
+0,
+"Tudo tranquilo por aqui?",
+[]
+],
+[
+1,
+"Na mais santa paz!",
+[
+"feliz"
+]
+]
+],
+[
+[
+1,
+"Essa armadura esquenta?",
+[]
+],
+[
+0,
+"Dá para fritar um ovo.",
+[
+"sol"
+]
+],
+[
+1,
+"",
+[
+"riso"
+]
+]
+]
+],
+"guarda+guarda": [
+[
+[
+0,
+"Alguma novidade?",
+[]
+],
+[
+1,
+"Nenhuma. Do jeito que eu gosto.",
+[]
+]
+],
+[
+[
+0,
+"Senha!",
+[]
+],
+[
+1,
+"...Pão?",
+[
+"pao"
+]
+],
+[
+0,
+"Está certo.",
+[
+"riso"
+]
+]
+],
+[
+[
+0,
+"",
+[
+"escudo"
+]
+],
+[
+1,
+"",
+[
+"escudo"
+]
+]
+],
+[
+[
+0,
+"Que horas troca o turno?",
+[]
+],
+[
+1,
+"Acabou de trocar.",
+[
+"chora"
+]
+]
+]
+],
+"guarda+nobre": [
+[
+[
+0,
+"Passagem livre, excelência.",
+[]
+],
+[
+1,
+"Muito bem, soldado.",
+[
+"coroa"
+]
+]
+],
+[
+[
+1,
+"Meus sapatos sujaram!",
+[
+"raiva"
+]
+],
+[
+0,
+"Vou prender a lama.",
+[
+"riso"
+]
+]
+]
+],
+"nobre+nobre": [
+[
+[
+0,
+"Viu os trajes de ontem?",
+[
+"olhos"
+]
+],
+[
+1,
+"Um horror.",
+[
+"riso"
+]
+]
+],
+[
+[
+0,
+"O rei apareceu?",
+[
+"coroa"
+]
+],
+[
+1,
+"Ninguém o vê há dias.",
+[
+"pensa"
+]
+],
+[
+0,
+"Que estranho...",
+[
+"segredo"
+]
+]
+],
+[
+[
+0,
+"",
+[
+"coroa"
+]
+],
+[
+1,
+"",
+[
+"coroa"
+]
+]
+]
+],
+"nobre+povo": [
+[
+[
+1,
+"Bom dia!",
+[
+"oi"
+]
+],
+[
+0,
+"Bom dia... suponho.",
+[
+"coroa"
+]
+]
+],
+[
+[
+0,
+"Este bairro cheira a pão.",
+[
+"pao"
+]
+],
+[
+1,
+"E é o melhor do reino!",
+[
+"feliz"
+]
+]
+]
+]
+},
+"chuva": [
+[
+[
+0,
+"Lá vem chuva!",
+[
+"chuva"
+]
+],
+[
+1,
+"Corre!",
+[
+"corre"
+]
+]
+],
+[
+[
+0,
+"Minha roupa no varal!",
+[
+"chuva"
+]
+],
+[
+1,
+"",
+[
+"uau"
+]
+]
+],
+[
+[
+0,
+"Eu gosto de chuva.",
+[
+"chuva"
+]
+],
+[
+1,
+"Eu gosto de telhado.",
+[
+"suor"
+]
+]
+]
+],
+"noite": [
+[
+[
+0,
+"Boa noite!",
+[
+"lua"
+]
+],
+[
+1,
+"Boa noite!",
+[
+"sono"
+]
+]
+],
+[
+[
+0,
+"Que lua bonita!",
+[
+"lua"
+]
+],
+[
+1,
+"Dá vontade de cantar!",
+[
+"musica"
+]
+]
+],
+[
+[
+0,
+"Já é tarde...",
+[
+"sono"
+]
+],
+[
+1,
+"Só mais uma volta!",
+[
+"lua"
+]
+]
+]
+],
+"sozinho": {
+"crianca": [
+"oi",
+"feliz",
+"corre",
+"lingua",
+"estrela"
+],
+"povo": [
+"oi",
+"feliz",
+"timido"
+],
+"guarda": [
+"escudo",
+"olhos",
+"oi"
+],
+"nobre": [
+"coroa",
+"olhos",
+"oi"
+],
+"bento": [
+"peixe",
+"oi",
+"pisca"
+],
+"rosa": [
+"flor",
+"amor",
+"oi"
+],
+"kael": [
+"musica",
+"legal"
+],
+"marta": [
+"sopa",
+"pao",
+"amor"
+],
+"tomas": [
+"carta",
+"corre"
+],
+"nina": [
+"leite",
+"coelho",
+"oi"
+],
+"mila": [
+"lobo",
+"oi",
+"feliz"
+],
+"caio": [
+"opa",
+"oi"
+],
+"celeste": [
+"sabao",
+"oi"
+],
+"damiao": [
+"milho",
+"oi"
+],
+"brena": [
+"martelo",
+"oi"
+],
+"zaira": [
+"pocao",
+"pisca"
+],
+"iris": [
+"gato",
+"oi",
+"legal"
+],
+"tadeu": [
+"suor",
+"olhos"
+],
+"livia": [
+"timido",
+"borboleta"
+],
+"silvano": [
+"livro",
+"pensa"
+],
+"valdemar": [
+"raiva",
+"coroa"
+]
+}
+}

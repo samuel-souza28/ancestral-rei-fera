@@ -362,6 +362,8 @@ func _noite() -> String:                # a mesma noite vai do escurecer até a 
 
 func morreu(m: Dictionary, kind: String) -> void:
 	var tp: String = str(m.t)
+	if tp == "ambarraiva":                      # conta como Slime de Âmbar
+		tp = "slimeambar"
 	if m.has("marcada"):
 		caca_venceu(str(m.marcada))
 	for a in ativas:
@@ -869,6 +871,7 @@ func _ve_corrida(dt: float) -> void:     # entrega frágil: correndo, quebra
 	_correu = 0.0
 
 
+
 func _marca(p: Vector2, tipo: String, fase := -1.0) -> void:       # insígnia sobre quem tem algo a dizer: dourada para oferta, com brilho quando está pronta
 	var y := sin(t * 2.4 + (p.x if fase < 0.0 else fase)) * 3.0          # quem anda leva a fase dele: com p.x a insígnia tremia (1.3.2)
 	var c := p + Vector2(0, y)
@@ -925,6 +928,8 @@ func _desenha() -> void:
 				var alto := 172.0
 				if g and g.get("m") is Dictionary and g.m.has("alt"):
 					alto = float(g.m.alt) + 37.0
+				if it.sala == "reino" and it.cidade and it.cidade.papos and it.cidade.papos.falando(str(pc.nome)):
+					continue
 				_marca((g.position if g else pc.pos) - Vector2(0, alto), s.tipo, float(hash(str(pc.nome)) % 628) / 100.0)
 	if it.sala == "reino":                               # na rua, a marca fica sobre a porta de quem está lá dentro
 		var portas := {"dalia": Vector2(5840, 7615), "otto": Vector2(7300, 8776)}

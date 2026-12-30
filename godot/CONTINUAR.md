@@ -655,3 +655,59 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - **Passeios**: `tools/reino_passeios.py` -> `data/reino_passeios.json` (A* como as rondas). Na Cidade entram em `_rondas` com `passeio` e `espera` (parada de 5 a 13 s nas pontas); param com o Jin a menos de 140 px. Rosa, Bento, Bia e Caio de dia; `Rotina.PASSEIA` (Íris, Zaira, Brena) das 19h às 22h, com falas `Cidadao.PASSEIO` (a Íris conta do banco da Guilda). Na Guilda a Íris continua com escala 1,14.
 - **Insígnia** (`missoes.gd: _marca`): fase do balanço fixa por nome (com `p.x` tremia), segue a posição do NPC, na altura `alt + 37`; a porta da loja fica sem insígnia enquanto a dona passeia.
 - Teste: `JOGO=npctest` (SO=noite): fila com o Jin nas 8 vistas, andando, passeio de cada um, Íris na Guilda, vídeo da Rosa com a insígnia (`vid_rosa`).
+
+
+## 1.3.3 (29/12, aprovada em 30/12): crianças andando e conversas entre os moradores
+- **Crianças**: Nico, Téo, Mila e Lívia com caminhada do vídeo (`tools/npc_video.py`), passeios em `data/reino_passeios.json`; `npc_anda.gd: QUEM, ALTURA` (passada pela altura).
+- **Conversas**: `scripts/papos.gd` (sem `class_name`, preload em `cidade.gd`). Dois moradores a menos de 112 px (e mais de 50) param, se olham e trocam falas curtas com emojis; depois passam um pelo lado do outro (`r.lado`). Acaba se o Jin fala com um deles ou se começa uma luta. Sozinhos, às vezes acenam para o Jin.
+- **Textos**: `tools/papos_textos.txt` (até 32 letras por fala) -> `python3 tools/papos_textos.py` -> `data/papos.json`. **Emojis**: `tools/arte_emojis.py` (Noto Color Emoji, licença OFL) -> `assets/papos/emojis.png`.
+- A insígnia de missão some enquanto o morador fala (`papos.falando`).
+- Teste: `JOGO=papotest` (SO=noite, SO=longo), `JOGO=npctest`.
+
+
+## Cavernas do Bosque de Âmbar (plano, 29/12; decisões do Samuel)
+- **Entrada**: a boca de pedra com cipós já pintada na cordilheira norte (42.9930 N, 0.9279 L no medalhão).
+- **10 andares**, cada um um labirinto enorme (várias cavernas, becos sem saída, lagoas, minas) e **um chefe por andar** (10). O chefe do 10º é o Golem de Âmbar, que dorme no cristal.
+- **Reino dos Anões** no fim: do tamanho do Reino Nobre ou maior, cachoeiras, minas, vegetação; no teto um sol de âmbar **fraco de dia e aceso à noite**. Aprovou a passagem secreta: um beco do 10º andar tem uma fresta por onde a luz vaza só à noite. Imagem de referência dele: castelo no rochedo, pilar com estátua, ponte, forja à direita, vila e rio de lava.
+- **Arte**: o interior das cavernas é por código, no sistema dos paredões (`tools/gerar_paredoes.py` + `pintar_paredoes.py`), com a borda parecida com a da colina do Bosque; do Gemini vêm só as peças (uma folha por andar). Protótipo em `/home/claude/cavernas-conceito/` (`cave2d.py`, `amostra.py`, `cena.py`; conceitos 3D em Blender: `lib.py`, `s*.py`).
+
+## 1.4.0 (29/12, aprovada em 30/12): 1º andar das cavernas, "Galerias da Entrada"
+- **Código**: `scripts/gruta.gd` (sem `class_name`; `interior.gd: GrutaS`). Cada andar é uma sala do Interior ("gruta1" em x 120320, 10240x7680). Para um andar novo: entrada em `ANDAR` do gerador, sala em `SALAS`/`_pecas` do Interior, `NOMES` na gruta, chave vazia em `Gelo.NASCE`, piso e música em `game_audio.gd`.
+- **Entrada**: `gruta.gd: BOCA` (5910, -288) no Bosque; dentro, a boca fica ao norte com escada (desenho escolhido pelo Samuel) e a saída é por ela. `_vao` escurece à noite.
+- **Arte**: `tools/gerar_gruta.py 1 [--planta]` (labirinto, trilhos, lagoas, peças, blocos, luz, colisão; ~4 min) e `tools/arte_gruta_pecas.py 1|1b|1c` (folhas do Gemini em `tools/grutas/`; pedras vão para a paleta da parede). Peça com número no fim é outro modelo da mesma. Depois de gerar: importar, pôr `compress/mode=1` e qualidade 0.86 nos blocos e mipmaps nas peças, importar de novo.
+- **Monstros** por tipo de sala (`BICHOS`), nascem fora da tela; lá dentro é sempre noite para eles (`monsters.gd`).
+- **Falta**: Tatu de Pedra (chefe; a sala só treme e avisa), descida para o 2º andar, carrinho que anda nos trilhos.
+- Teste: `JOGO=grutatest` (SO=noite, SO=longo anda da entrada ao chefe).
+
+## 1.4.1 (29/12, aprovada em 30/12): visual novo das cavernas (regras do Samuel)
+- **Estilo**: ardósia fria facetada igual aos sprites; paredão é uma massa contínua com fendas verticais (nunca pedras empilhadas), só ao norte; lados e sul têm aro de blocos largos (42 e 57 px). `tools/gruta_rocha.py: Ardosia` (parede e aro), `massa` (rocha lascada atrás da entrada), `bisel` (arco e mureta), `bloco` (pedras com musgo), `chao`, `estaca`. As classes `Parede` e `Macico._janela` são tentativas anteriores.
+- **Gerador** (`tools/gerar_gruta.py 1`, ~20 min em 2 processos): `--prova x y w h` monta um pedaço em /tmp/gruta_prova.png; `--paredes` faz o andar só com paredes, transparente. Contorno poligonal (`facetado`) e quinas finas chanfradas (`pontas`).
+- **Objetos**: `cabe()` exige 16 px até parede/água e 12 px entre objetos; peça com `rx` 0 (planta, escora) não barra. Sombra de contato e halo em `gruta.gd`.
+- **Boca em camadas**: `a1_boca` (paisagem) < `a1_arco` (contraluz, com o topo da mureta na frente do pé) < `a1_arco_luz` (fio dourado, some à noite); feixes nascem na soleira. Sem raízes na entrada.
+- **Pedido para depois**: aplicar sombra de contato, luz, profundidade e distância entre objetos no jogo inteiro ("correção geral").
+
+## 1.4.2 (29/12, aprovada em 30/12): arte do Gemini na entrada e nos cristais; pedras no tom do chão
+- **Fachadas**: de dentro `a1_fachada` (`gruta.gd: _fachada`) e de fora `boca_fora` (`_fora`, na cordilheira do Bosque). Fontes em `tools/grutas/`.
+- **Peças novas**: `pecas_1d` (âmbar de chão), `pecas_1e` (`veio1-8`, âmbar na parede), `pecas_1f` (`rocha1-8`, com musgo).
+- **Ordem das artes** (a última não pode rodar duas vezes seguidas sobre a mesma arte): `arte_gruta_pecas.py 1`, `1b`, `1c` e `arte_gruta_sprites.py`, depois `arte_gruta_ardosia.py` (pedra no tom do piso, pé escuro com capim). Depois importar.
+- **Pedras da entrada** ficam ao lado da mureta, nunca sobre a escada; rocha lança sombra na parede.
+- **Corrigido**: tela preta de uns 9 s ao sair da caverna (`main.gd: ground_progress`).
+- **Gerador**: rodar sozinho (~25 min); com outro trabalho pesado junto falta memória.
+
+## 1.4.3 (30/12, aprovada em 30/12): pedra da fachada no andar todo, lagos afundados, slime raivosa, morcego e tatu
+- **Entrada**: `tools/arte_gruta_pilha.py` (pedras embaixo do pé do arco e sombra da mureta), `tools/arte_gruta_musgo.py` (musgo no pé da escada). Camadas em `gruta.gd`: pilha -12 < rochas da entrada -11 < borda/fachada/musgo -10 < peças.
+- **Pele da fachada**: `tools/gruta_blocos.py` recorta blocos da fachada; `gruta_rocha.py: Ardosia` veste o aro e as colunas com eles (`pele`).
+- **Lagos**: `tools/arte_gruta_lagos.py 1` (lajes e paredinha que desce até a água; divisões quase retas) -> `a1_lago_K.webp` e `data/gruta_lagos_1.json`. Rodar depois do gerador.
+- **Gerador e memória**: se cair, retomar com `RESTO=<epoch do começo> python3 tools/gerar_gruta.py 1` (1 processo, aproveita os blocos prontos).
+- **Monstros da caverna** (`monsters.gd`, marca `cav`: nível do Jin, recompensa maior): `ambarraiva` (`tools/arte_slime_raiva.py`, `pulso()`), `morcego` (`tools/arte_morcego.py`, `_morcego`; dorme na parede do norte, voa por cima das peças), `tatu` (`tools/arte_tatu.py`, `_tatu`; ruge, garrada, golpe duplo, bola que quica, tonto na 2a batida). Quem mora onde: `gruta.gd: BICHOS`. O tatu NÃO é o chefe; o Samuel vai mandar a arte do chefe.
+- Corrigido: chão aparecendo onde a rocha é maciça (blocos sem arte agora são tapados de preto).
+- Teste: `JOGO=grutatest SO=slime` (slime, morcego, tatu e lago).
+
+## 1.4.4 (30/12, aprovada em 30/12): Tatu de Pedra, chefe do 1º andar das cavernas
+- **`scripts/chefe_tatu.gd`** (nó `gelo.tatu`; `gelo.mestre(tipo)` diz quem comanda cada chefe). Monstro `chefetatu` em `monsters.gd`: vida 960 (4x o Cristalizador), golpes 720 a 840 (2x). Acorda com o Jin a 430 do centro da sala; volta 30 min depois de vencido (`user://chefe_tatu.json`); se o Jin foge da sala ele volta a dormir com a vida cheia.
+- **Golpes**: patada (até 3 seguidas), esmaga (onda e 5 a 8 fendas), bola (3 a 4 investidas). **Descontrole** a 75/50/25%: 3, 4 e 5 grades de "jogo da velha" cada vez mais rápidas; uma linha deitada e uma em pé passam sempre onde o Jin está; não leva dano; no fim cai tonto (dano 1,8x).
+- **Arte**: `tools/arte_chefe_tatu.py`; vídeos em `/home/claude/chefe_tatu_{a,b,i,n}.mp4` (fora do repositório), desenhos em `tools/chefes/`. `i` = caminhada, `w` = corrida da fúria, `g` = golpe e rugido, `n` = nascimento (só de frente), `c` = fecha e bola. Sons `tatu_nasce/rugido/estrondo.ogg` vêm dos vídeos.
+- **Tatu comum**: caminhada nova do vídeo (`/home/claude/tatu_anda.mp4`, `tools/arte_tatu.py`). Folhas do tatu e do morcego com 5 linhas (`esp` em `mon_sheets.json`: SO, O e NO são espelho).
+- Corrigido: monstros da caverna ganhavam brilho azul das slimes de gelo.
+- Teste: `JOGO=grutatest SO=chefe`. Se o teste instalado der "Illegal instruction", apagar `/tmp/up/casa4/.cache/mesa_shader_cache` e reinstalar a atualização.
+- Falta: descida para o 2º andar quando ele cai (o 2º andar ainda não existe).
