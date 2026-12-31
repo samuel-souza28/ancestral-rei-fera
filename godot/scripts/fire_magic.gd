@@ -142,7 +142,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _blocked_mag() -> bool:
-	return player.special or player.skill != null or player.dash != null or player.cast != null or player.stagger > 0.0 or player.jump_z > 0.0 or player.jump_v > 0.0
+	return player.special or player.conjura != null or player.skill != null or player.dash != null or player.cast != null or player.stagger > 0.0 or player.jump_z > 0.0 or player.jump_v > 0.0
 
 
 func tip(walk: bool, charge := false) -> Vector3:
@@ -155,7 +155,7 @@ func tip(walk: bool, charge := false) -> Vector3:
 
 
 func start_cast() -> void:
-	if player.special or player.skill != null or player.stagger > 0.0 or player.cast != null or player.cast_cd > 0.0 or player.jump_z > 0.0 or player.jump_v > 0.0:
+	if player.special or player.conjura != null or player.skill != null or player.stagger > 0.0 or player.cast != null or player.cast_cd > 0.0 or player.jump_z > 0.0 or player.jump_v > 0.0:
 		return
 	casts.append(clock)
 	while not casts.is_empty() and clock - casts[0] > 2.6:

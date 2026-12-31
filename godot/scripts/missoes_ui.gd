@@ -46,7 +46,7 @@ func _ready() -> void:
 func _entrega(i: String) -> void:
 	var lv: Node = ms.main.levels
 	if lv:
-		_antes = {"lv": int(lv.lv), "xp": float(lv.xp) / float(lv.need(lv.lv))}
+		_antes = {"lv": int(lv.upadas()), "xp": float(lv.xp) / float(lv.precisa())}
 	ms.entrega(i)
 	_feito = true
 
@@ -254,8 +254,8 @@ func _premios(m: Dictionary, p: Vector2, cor: Color) -> void:
 		_esc("XP", Vector2(x, p.y), 15, Color("#8fe07a"))
 		x += _larg("XP", 15) + 8 * _u
 		var bw := (104 if m.has("presente") else 150) * _u      # com presente, a barra encolhe para caber tudo
-		var agora := float(lv.xp) / float(lv.need(lv.lv))
-		_barra("premio_xp", Rect2(x, p.y - 7 * _u, bw, 14 * _u), agora, 0.0, "verde", false, {"recebe": [float(_antes.xp), float(m.xp), int(lv.lv) > int(_antes.lv), agora]})
+		var agora := float(lv.xp) / float(lv.precisa())
+		_barra("premio_xp", Rect2(x, p.y - 7 * _u, bw, 14 * _u), agora, 0.0, "verde", false, {"recebe": [float(_antes.xp), float(m.xp), int(lv.upadas()) > int(_antes.lv), agora]})
 		x += bw + 8 * _u
 		_esc("+%d%%" % int(round(float(m.xp) * 100.0)), Vector2(x, p.y), 13.5, Color("#a9f09a"))
 		x += _larg("+00%", 13.5) + 14 * _u
@@ -565,7 +565,7 @@ func _cartao_grande(c: Rect2, a: Dictionary) -> void:
 	_esc("XP", Vector2(bx, y2), 15, Color("#8fe07a"))
 	var xw := _larg("XP", 15) + 8 * _u
 	var lv: Node = ms.main.levels
-	var atual := float(lv.xp) / float(lv.need(lv.lv)) if lv else 0.0
+	var atual := float(lv.xp) / float(lv.precisa()) if lv else 0.0
 	_barra("g_xp", Rect2(bx + xw, y2 - 7 * _u, bw - xw, 14 * _u), atual, float(m.xp), "verde")
 	_esc("+%d%%" % int(round(float(m.xp) * 100.0)), Vector2(bx + bw + 8 * _u, y2), 13.5, Color("#a9f09a"))
 	var rx := c.end.x - pad - dir

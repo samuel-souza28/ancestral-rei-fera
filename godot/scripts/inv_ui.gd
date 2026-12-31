@@ -896,7 +896,7 @@ func _draw_atr(vs: Vector2) -> void:
 	var hh := 9.0 * TZ + 14.0 * TZ
 	var hx := x0 + 4.0
 	var st: Dictionary = levels.state() if levels else {"lv": 1, "xp": 0, "need": 50}
-	for kv in [["NOME", "Jin"], ["CLASSE", "Herdeiro Feral"], ["NÍVEL", str(st.lv)]]:
+	for kv in [["NOME", "Jin"], ["CLASSE", "Herdeiro Feral"], ["NÍVEL", str(st.lv) + (" +%d" % st.extra if int(st.get("extra", 0)) > 0 else "")]]:
 		var kw := _tw(kv[0], 7.5, font, 0.14)
 		var vw := _tw(kv[1], 12)
 		_text(root, kv[0], Vector2(hx, y + 7.5 * TZ), 7.5, gold, HORIZONTAL_ALIGNMENT_LEFT, -1, font, 0.14)

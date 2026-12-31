@@ -9,7 +9,8 @@ const FILE := "user://elemental.json"
 const NIVEIS := 10
 const MAXIMO := 2
 const TROCA := 3                          # 1 ponto de passiva = 3 de atributo
-const PRONTOS := ["fogo10", "agua10", "raio10", "terra10", "vento10"]                       # poderes de luta já programados (os "p" estão todos prontos)
+const BARRA := 4                          # poderes de luta que cabem na tela
+const PRONTOS := ["fogo1", "fogo2", "fogo3", "fogo4", "fogo6", "fogo8", "fogo10", "raio1", "raio2", "raio3", "raio4", "raio7", "agua10", "raio10", "terra10", "vento10"]                       # poderes de luta já programados (os "p" estão todos prontos)
 const ORDEM := ["fogo", "agua", "raio", "terra", "vento"]
 # água, raio e vento mudam o estilo do cachecol; o fogo fica mais intenso; terra e âmbar só trocam a cor (Samuel, 30/12)
 const ESTILO := {"fogo": 0, "agua": 1, "raio": 2, "vento": 3, "terra": 0}
@@ -54,7 +55,7 @@ const LISTA := {
 		["Faísca", "p", "{0}% de chance de o golpe soltar um raio que pula para outro inimigo.", [10, 3]],
 		["Corrente de Raios", "a", "O raio pula entre {0} inimigos. Força {1}%.", [3, 0.4], [120, 18]],
 		["Lança do Trovão", "a", "Um raio reto, na mesma hora. Força {0}%.", [180, 28]],
-		["Passo Relâmpago", "a", "O Jin some e aparece à frente, ferindo quem estiver no caminho. Espera {0} s.", [9, -0.5]],
+		["Passo Relâmpago", "a", "Some e surge à frente, ferindo no caminho. Volta em {0} s.", [9, -0.5]],
 		["Nuvem de Tempestade", "a", "Uma nuvem segue o Jin e solta raios por {0} s.", [6, 0.6]],
 		["Punho Trovejante", "p", "O terceiro golpe seguido dá choque e atordoa por {0} s.", [0.4, 0.1]],
 		["Armadura Elétrica", "p", "Quem bate no Jin leva choque de {0}% do dano.", [15, 6]],
@@ -89,6 +90,7 @@ const LISTA := {
 
 var escolhidos: Array = []               # até dois; o primeiro manda na cor perto do pescoço
 var n := {}                              # "fogo3": nível
+var barra: Array = []                     # os poderes de luta escolhidos para a tela
 var troca := 0                            # pontos de passiva que viraram atributo (negativo: atributo que virou passiva)
 
 
@@ -102,12 +104,14 @@ func _init() -> void:
 		for k in j.get("n", {}):
 			n[str(k)] = clampi(int(j.n[k]), 0, NIVEIS)
 		troca = int(j.get("troca", 0))
+		for k in j.get("barra", []):
+			barra.append(str(k))
 
 
 func grava() -> void:
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"el": escolhidos, "n": n, "troca": troca}))
+		f.store_string(JSON.stringify({"el": escolhidos, "n": n, "troca": troca, "barra": barra}))
 
 
 # as 50 passivas aprendidas abrem a árvore
@@ -160,7 +164,7 @@ func falta(id: String) -> String:
 		return "Este poder chega em breve."
 	if nivel(id) >= NIVEIS:
 		return "Nível máximo."
-	for i in range(num(id) - 1, -1, -1):               # o anterior que já dá para usar
+	for i in range(num(id) - 1 if nivel(id) == 0 else -1, -1, -1):               # o anterior que já dá para usar
 		var a := elem(id) + str(i)
 		if pronto(a):
 			if nivel(a) == 0:
@@ -175,8 +179,26 @@ func aprende(id: String) -> bool:
 	if falta(id) != "":
 		return false
 	n[id] = int(n.get(id, 0)) + 1
+	if dados(id)[1] == "a" and n[id] == 1 and not id in barra and barra_viva().size() < BARRA:      # o recém-aprendido já vai para a tela
+		barra = barra_viva() + [id]
 	grava()
 	_refaz_vida()
+	return true
+
+
+func barra_viva() -> Array:
+	return barra.filter(func(k): return nivel(k) > 0)
+
+
+func troca_barra(id: String) -> bool:             # põe ou tira da tela; false = não há lugar
+	barra = barra_viva()
+	if id in barra:
+		barra.erase(id)
+	elif barra.size() >= BARRA:
+		return false
+	else:
+		barra.append(id)
+	grava()
 	return true
 
 
@@ -238,7 +260,7 @@ static func texto(id: String, nivel: int) -> String:
 		var v: float = float(d[i][0]) + float(d[i][1]) * (maxi(1, nivel) - 1)
 		var inteiro := "{%d} meteoros" % (i - 3) in s or "{%d} inimigos" % (i - 3) in s or "{%d} vezes" % (i - 3) in s or absf(v - roundf(v)) < 0.04
 		s = s.replace("{%d}" % (i - 3), str(int(floor(v + 0.001))) if inteiro and "inimigos" in s else (str(roundi(v)) if inteiro else ("%.1f" % v).replace(".", ",")))
-	return s
+	return s.replace(" s.", "\u00a0s.")
 
 
 # o cachecol: [tons do pescoço, tons da ponta, força], ou [] sem elemento

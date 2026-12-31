@@ -173,8 +173,11 @@ func _sky_cover(screen: Vector2) -> void:
 var leao = null
 var duplicata = null
 var anc = null
+var lut = null
 func extra_luz() -> Array:
 	var f: Array = anc.luzes() if anc else []
+	if f.is_empty() and lut:
+		f = lut.luzes()
 	if not f.is_empty():
 		return f
 	var a: Array = leao.luzes() if leao else []

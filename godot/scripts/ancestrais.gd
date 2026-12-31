@@ -109,11 +109,19 @@ func chama(e: String) -> bool:
 	if not pode(e):
 		return false
 	_prepara()
+	if not pod.lut.livre():
+		pod.lut.guarda(e + "10")
+		return true
 	pod.vitals.v.mp -= mana()
 	cd[e] = DESCANSO * pod.recarga() * (0.95 if Passivas.tem("a4") else 1.0) * (1.0 - Loot.ef("cd"))
+	pod.lut.conjura(e, 0.72, 1.7, _comeca.bind(e, pod.nv(e + "10")))      # o cajado erguido por mais tempo: a esfera das Ancestrais é maior
+	return true
+
+
+func _comeca(e: String, nivel: int) -> void:
 	agora = e
 	f = 0.0
-	_nv = pod.nv(e + "10")
+	_nv = nivel
 	_feito = {}
 	_bateu = {}
 	_espera = 0.0
@@ -137,7 +145,6 @@ func chama(e: String) -> bool:
 	if GameAudio.current:
 		GameAudio.current.file("anc_" + ("tigre_ruge" if e == "raio" else FERA[e]), 1.7, 1.0)
 	player.shake = maxf(player.shake, 0.20)
-	return true
 
 
 func _v(i: int) -> float:

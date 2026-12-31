@@ -6,6 +6,7 @@ var el
 var _aviso := ""
 var _aviso_t := -9.0
 var _b_deixar: Button
+var _b_barra: Button                  # põe ou tira o poder da tela de luta
 var _caixa: PanelContainer            # a troca com o Júpiter
 var _c_pontos: Label
 var _c_b: Array = []
@@ -52,11 +53,23 @@ func _ready() -> void:
 		_b_deixar.add_theme_stylebox_override(e, sb)
 	for k in ["font_color", "font_hover_color", "font_pressed_color"]:
 		_b_deixar.add_theme_color_override(k, Color("#e0c89a"))
+	_b_barra = _botao("", _na_barra)
+	_b_aprender.get_parent().add_child(_b_barra)
 	_b_aprender.get_parent().add_child(_b_deixar)
 	_monta_troca()
 	gui_input.connect(_toque)
 	get_viewport().size_changed.connect(_cobre)
 	_cobre()
+
+
+func _na_barra() -> void:
+	if el.troca_barra(sel):
+		_som(523, 784, 0.2)
+	else:
+		_aviso = "Só cabem %d poderes na tela. Tire um antes." % Regras.BARRA
+		_aviso_t = t
+		_som(240, 180, 0.12)
+	_mostra(sel)
 
 
 func _monta_troca() -> void:
@@ -227,6 +240,8 @@ func _desenha_abertas() -> void:
 				for k in 3:
 					var a := t * 0.9 + k * TAU / 3.0
 					c.draw_arc(p, R, a, a + 0.7, 14, Color(cor.lerp(Color.WHITE, 0.45), 0.9), 3.2 * z, true)
+		if s == 2 and id in el.barra:                  # está na tela de luta: aro claro
+			c.draw_arc(p, r + 5.0 * z, 0, TAU, 56, Color(cor.lerp(Color.WHITE, 0.55), 0.9), 1.8 * z, true)
 		if s == 2:                                    # o nível, numa plaquinha embaixo da esfera
 			var tx := str(el.nivel(id))
 			var fs := int(maxf(10.0, 15.0 * z))
@@ -275,12 +290,19 @@ func _mostra(id: String) -> void:
 	var d: Array = Regras.dados(id)
 	_p_nome.text = d[0]
 	_p_ramo.text = "%s · %s" % [Regras.ELEMENTOS[e][0], Regras.tipo(id)]
+	if d[1] != "p":
+		var lu = Passivas.current.el.lut
+		var cu: Array = [40, 45.0] if d[1] == "x" else (lu.CUSTO.get(id, []) if lu != null else [])
+		if not cu.is_empty():
+			_p_ramo.text += ("\n%d de mana" % int(cu[0]) if id == "raio3" else "\n%d de mana · volta em %d s" % [int(cu[0]), int(cu[1])])
 	_p_ramo.add_theme_color_override("font_color", _cor(id))
 	var s := _estado(e)
 	var nv: int = el.nivel(id)
 	_p_efeito.text = Regras.texto(id, maxi(1, nv))
 	_p_estado.text = ("Nível %d de %d" % [nv, Regras.NIVEIS]) if nv >= Regras.NIVEIS else ("No nível %d: %s" % [nv + 1 if nv > 0 else Regras.NIVEIS, Regras.texto(id, nv + 1 if nv > 0 else Regras.NIVEIS)])
 	_b_deixar.visible = s == 2
+	_b_barra.visible = nv > 0 and d[1] == "a"
+	_b_barra.text = "Tirar da luta" if id in el.barra_viva() else "Pôr na luta"
 	_b_deixar.text = "Deixar " + Regras.ELEMENTOS[e][0]
 	if s == 2:
 		var f: String = el.falta(id)
@@ -291,6 +313,7 @@ func _mostra(id: String) -> void:
 	else:
 		_b_aprender.text = "Escolher " + Regras.ELEMENTOS[e][0]
 		_b_aprender.disabled = s == 0
+	_p_icone.custom_minimum_size.y = 44.0 if _b_barra.visible else (62.0 if s == 2 else 84.0)
 	_caixa.visible = false
 	_painel.visible = true
 	_p_icone.queue_redraw()

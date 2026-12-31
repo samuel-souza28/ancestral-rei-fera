@@ -470,7 +470,7 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 	m.kvx = nx * kb
 	m.kvy = ny * kb
 	m.hurtT = 0.10 if T.get("firme", false) else minf(0.45, anim_len(m, T.a.hurt))
-	if Vfx.current:
+	if Vfx.current and not kind.begins_with("el_"):
 		Vfx.current.spawn("hitSpark", m.x, m.y, float(m.z) + float(m.markZ) * 0.6, {"sc": 1.5, "add": true})
 	_snd_hit_mon(_vol(m.x, m.y), kind == "luta")
 	if m.hp <= 0:

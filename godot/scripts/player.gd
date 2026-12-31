@@ -62,6 +62,7 @@ var jump_requested := false
 var cast = null                 # {t, fired, walk, wild} enquanto lança a chama
 var cast_cd := 0.0
 var torch_hold := 0.0
+var conjura = null              # {t, solta, max, cor}: o cajado erguido, conjurando um poder elemental (lutas.gd)
 var _jump_tex: Texture2D
 var _cast_idle: Texture2D
 var _cast_walk: Texture2D
@@ -207,7 +208,7 @@ func _passo(dt: float) -> void:
 		shake = maxf(0.0, shake - dt)
 	var v := _input_vector()
 	# update() da v508: sem andar durante cena especial, tontura ou segurando a tocha
-	if special or skill != null or dash != null or stagger > 0.0 or torch_hold > 0.0:
+	if special or skill != null or dash != null or stagger > 0.0 or torch_hold > 0.0 or conjura != null:
 		v = Vector2.ZERO
 	running = (hud != null and hud.run_held) or Input.is_key_pressed(KEY_SHIFT)
 	var old := global_position
@@ -254,7 +255,7 @@ func _passo(dt: float) -> void:
 	jump_requested = false
 	if hud:
 		hud.jump_requested = false
-	if req and not special and skill == null and stagger <= 0.0 and jump_z <= 0.0 and jump_v <= 0.0 and jump_cd <= 0.0:
+	if req and not special and conjura == null and skill == null and stagger <= 0.0 and jump_z <= 0.0 and jump_v <= 0.0 and jump_cd <= 0.0:
 		jump_v = JUMP_VELOCITY * (1.058 if Passivas.tem("a3") else 1.0) * (Passivas.current.el.pulo() if Passivas.current and Passivas.current.el != null else 1.0)
 		jump_elapsed = 0.0
 		jump_cd = 0.16
@@ -552,7 +553,7 @@ const JIN_HALO := {"garras": Color("#ffb14a"), "rugido": Color("#ff7a2a"), "olha
 func _update_halo() -> void:
 	if roupa:
 		roupa.atualiza()
-	var on := (skill != null or cast != null) and _spr.texture != null
+	var on := (skill != null or cast != null or conjura != null) and _spr.texture != null
 	if _halo.visible != on:
 		_halo.visible = on
 	if not on:
@@ -569,7 +570,7 @@ func _update_halo() -> void:
 	_halo.position = _spr.position
 	var mat: ShaderMaterial = _halo.material
 	var k: String = str(skill.k) if skill != null else "magia"
-	mat.set_shader_parameter("col", JIN_HALO.get(k, Color("#ffa040")))
+	mat.set_shader_parameter("col", conjura.cor if conjura != null else JIN_HALO.get(k, Color("#ffa040")))
 	mat.set_shader_parameter("amp", 0.9)
 	mat.set_shader_parameter("rad", 3.0 / maxf(0.01, _spr.scale.x))
 	var cw := 1.0 / _spr.hframes
@@ -609,6 +610,9 @@ func _update_sprite() -> void:
 	var air := airborne()
 	if cast != null and not air:
 		_set_frame(_cast_walk if moving else _cast_idle, 4, 8, dir * 4 + _cast_frame(cast.t))
+		return
+	if conjura != null and not air:                # ergue o cajado e segura, como quem acende o Ignis
+		_set_frame(_cast_idle, 4, 8, dir * 4 + (0 if conjura.t < 0.07 else (1 if conjura.t < conjura.max - 0.08 else 3)))
 		return
 	if torch_hold > 0.0 and not air:
 		_set_frame(_cast_idle, 4, 8, dir * 4 + 1)

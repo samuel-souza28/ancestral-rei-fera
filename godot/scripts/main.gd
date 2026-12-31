@@ -393,6 +393,13 @@ func _ready() -> void:
 	anc.monsters = monsters
 	add_child(anc)
 	pod.anc = anc
+	var lut = load("res://scripts/lutas.gd").new()          # os poderes de luta
+	lut.name = "Lutas"
+	lut.pod = pod
+	lut.player = player
+	lut.monsters = monsters
+	add_child(lut)
+	pod.lut = lut
 	await _respira()
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
@@ -514,6 +521,8 @@ func _ready() -> void:
 	if passivas.el != null:
 		atmosphere.anc = passivas.el.anc
 		night_lights.providers.append(passivas.el.anc)
+		atmosphere.lut = passivas.el.lut
+		night_lights.providers.append(passivas.el.lut)
 	night_lights.providers.append(leao)
 	night_lights.providers.append(duplicata)
 	fire.liga_brilho(_glow_layer, night_lights)

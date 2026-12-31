@@ -36,7 +36,7 @@ func _corre() -> void:
 		await _dorme(1.6)
 		_ok(anc.prontas().has(e), e + " pronta")
 		var pt: Vector2 = m.hud_node.anc_btn._lugares()[e]
-		_ok(m.hud_node.anc_btn.toque(pt) == e, "o botão responde")
+		_ok(m.hud_node.anc_btn.toque(pt) == e + "10", "o botão responde")
 		var ds := []
 		for r in m.hud_node.anc_btn._lugares().values():
 			for id in ["magic", "jump", "run"]:
@@ -53,6 +53,10 @@ func _corre() -> void:
 		ev.position = pt
 		ev.pressed = true
 		m.hud_node._input(ev)
+		_ok(jin.conjura != null, "ergueu o cajado")
+		await _dorme(0.35)
+		await _foto(e + "_cajado")
+		await _dorme(0.7)
 		_ok(anc.agora == e, "chamou " + e)
 		var ev2 := ev.duplicate()
 		ev2.pressed = false

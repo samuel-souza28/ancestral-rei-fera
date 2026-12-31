@@ -382,9 +382,10 @@ func _monta_painel() -> void:
 	_p_icone.draw.connect(func():
 		if sel != "":
 			var p := _p_icone.size / 2.0
-			_p_icone.draw_texture_rect(_pinta, Rect2(p - Vector2(68, 68), Vector2(136, 136)), false, Color(_cor(sel), 0.35))
-			_icone(_p_icone, sel, p, 40.0)
-			_p_icone.draw_arc(p, 41.0, 0, TAU, 56, Color("#c7973e"), 2.2, true))
+			_p_icone.draw_texture_rect(_pinta, Rect2(p - Vector2(1.6, 1.6) * p.y, Vector2(3.2, 3.2) * p.y), false, Color(_cor(sel), 0.35))
+			var r := _p_icone.size.y / 2.0 - 2.0
+			_icone(_p_icone, sel, p, r)
+			_p_icone.draw_arc(p, r + 1.0, 0, TAU, 56, Color("#c7973e"), 2.2, true))
 	v.add_child(_p_icone)
 	_p_nome = _rot(17, Color("#ffe9b8"), true)
 	_p_ramo = _rot(12, AMBAR)

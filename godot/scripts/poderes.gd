@@ -34,6 +34,7 @@ var _luz: Node2D
 var _dentro := false
 var _viu := -9.0
 var _luta := false
+var lut = null                          # lutas.gd: os poderes de luta
 var anc = null                          # ancestrais.gd: as cinco feras
 
 

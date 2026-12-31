@@ -774,3 +774,15 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - As 5 Ancestrais prontas com os vídeos do Samuel: `scripts/ancestrais.gd` (cenas), `scripts/ancestral_btn.gd` (botões acima do arco), `scripts/ancestral.gdshader`, `tools/arte_ancestrais.py PASTA [tigre]` (vídeos fora do repositório, em /home/claude/videos_ancestrais: v1 a v5, t1, t2), `data/anc_*.bin/json`, `assets/sfx/anc_*.ogg`, `assets/hud/anc_asa.png`. Teste `anctest` SO=x|fogo|agua|raio|terra|vento, NOITE=1.
 - Mana 40, recarga 45 s. Tigre: rugido com raios, saltos, último salto em dobro. Fogo do Jin não queima mais aliado da Albi.
 - FALTAM os 31 poderes de luta (tipo "a").
+
+## 1.9.3 (30/12, aprovada pelo Samuel em 30/12)
+- Os 6 poderes de luta do Fogo: `scripts/lutas.gd` (mana, recarga, mira, golpes; CUSTO por id), `scripts/poder_fogo.gd` (efeitos), `scripts/elem_chama.gdshader`, `tools/arte_poder_fogo.py` (peças tiradas dos ícones, `assets/elem/fogo_*.png`). Teste `lutatest` SO=fogo|fogo1.., NV, NOITE.
+- Barra de luta com 4 lugares (`elemental.gd` barra/troca_barra; botão "Pôr na luta" na árvore); `ancestral_btn.gd` desenha poderes e Ancestrais.
+- Para os próximos elementos: criar `scripts/poder_<elemento>.gd` com usa(i, nv), luzes(), brilho e _ob; pôr os ids em CUSTO e em PRONTOS.
+- FALTAM 25: Água 7 (1,2,3,4,5,6,8), Raio 5 (1,2,3,4,7), Terra 7 (1,2,3,4,5,6,8), Vento 6 (1,2,3,5,7,8).
+
+## 1.9.4 e 1.9.5 (aprovadas pelo Samuel em 30/12)
+- 1.9.4: `lutas.conjura(e, tempo, tamanho, faz)` ergue o cajado (`player.conjura`), a esfera de luz cresce na ponta e o poder só sai quando ela enche; vale para todos os poderes e Ancestrais. Pedido feito no meio de golpe ou pulo espera até 1,1 s. Serpente mais fina e comprida.
+- 1.9.5: Raio completo (`scripts/poder_raio.gd`, arte de `tools/arte_poder_raio.py`, `scripts/elem_plasma.gdshader`): Corrente, Lança do Trovão, Passo Relâmpago, Nuvem de Tempestade, Esfera de Plasma.
+- Pontos depois do nível 99 (`levels.extra`, `UPADAS` = 270): 50 da árvore de passivas + 220 para dois elementos inteiros no nível 10 (confirmado pelo Samuel). Só dão ponto de passiva; o nível fica em 99. Teste: `JOGO=upadatest`.
+- Faltam 20 poderes de luta: Água e Gelo 7, Terra e Âmbar 7, Vento 6.

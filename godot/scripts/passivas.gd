@@ -147,7 +147,7 @@ func gastos() -> int:
 
 
 func pontos() -> int:
-	return maxi(0, (levels.lv if levels else 1) - gastos() - (el.el.gasto() + el.el.troca if el != null and el.el != null else 0))
+	return maxi(0, (levels.upadas() if levels else 1) - gastos() - (el.el.gasto() + el.el.troca if el != null and el.el != null else 0))
 
 
 func no_ramo(r: String) -> int:

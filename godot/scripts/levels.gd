@@ -8,6 +8,7 @@ extends Node
 # crítico (×1,5). Cada nível: +5 vida, +3 mana.
 
 const MAXLV := 99
+const UPADAS := 270                     # depois do nível máximo a experiência ainda rende pontos: 50 da árvore de passivas + 220 para levar os dois elementos inteiros ao nível 10 (pedido do Samuel, 30/12)
 const FILE := "user://nivel.json"
 const ATR_FILE := "user://atributos.json"
 const PHYS := {"garras": 1, "pisadas": 1, "punhos": 1, "rugido": 1}
@@ -19,6 +20,7 @@ const MAXS := 10                       # das habilidades do Jin no começo; a ca
 static var current: Levels = null
 var lv := 1
 var xp := 0
+var extra := 0                         # upadas depois do nível máximo: só dão ponto de passiva
 var atr := {"base": {"FOR": 5, "AGI": 5, "VIT": 5, "INT": 5, "DES": 5, "SOR": 5}, "pts": 5}
 var skl := {"lv": {}, "pts": -1}     # sklV474: nível de cada habilidade feral e pontos de habilidade
 var vitals: Vitals = null
@@ -26,6 +28,14 @@ var player: Node2D = null
 var floats: FloatText = null
 var monsters = null               # Monsters (para o relógio da noite)
 var _recalc_t := 0.0
+
+
+func upadas() -> int:                  # os pontos de passiva ganhos até hoje
+	return lv + extra
+
+
+func precisa() -> int:                 # experiência da próxima upada
+	return need(upadas())
 
 
 static func need(L: int) -> int:
@@ -38,6 +48,7 @@ func _ready() -> void:
 	if j is Dictionary and float(j.get("lv", 0)) >= 1 and float(j.get("lv", 0)) <= MAXLV and float(j.get("xp", -1)) >= 0:
 		lv = int(j.lv)
 		xp = int(j.xp)
+		extra = clampi(int(j.get("extra", 0)), 0, UPADAS - MAXLV) if lv >= MAXLV else 0
 	var a = JSON.parse_string(FileAccess.get_file_as_string(ATR_FILE)) if FileAccess.file_exists(ATR_FILE) else null
 	if a is Dictionary and a.has("base") and a.has("pts"):
 		atr = a
@@ -52,7 +63,7 @@ func _ready() -> void:
 func _save() -> void:
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"lv": lv, "xp": xp}))
+		f.store_string(JSON.stringify({"lv": lv, "xp": xp, "extra": extra}))
 
 
 func save_atr() -> void:
@@ -203,6 +214,17 @@ func _level_up() -> void:
 		get_tree().create_timer(0.14).timeout.connect(func(): au.tone(784, 1568, 0.3, 0.03, "triangle"))
 
 
+# no nível máximo: o número do nível não muda, mas vem mais um ponto de passiva
+func _upada_extra() -> void:
+	if floats and player:
+		floats.lvl_float("+1 ponto de passiva", Color("#ffcf5c"), player.global_position.x, player.global_position.y, true)
+		floats.level_ring()
+		get_tree().create_timer(0.9).timeout.connect(func(): floats.lvl_float("Elemental: %d de %d" % [upadas() - 50, UPADAS - 50], Color("#7fe6da"), player.global_position.x, player.global_position.y, false))
+	var au := GameAudio.current
+	if au:
+		au.tone(523, 1047, 0.35, 0.04, "triangle")
+
+
 func kill(m: Dictionary) -> int:
 	var T: Dictionary = Monsters.MON_T.get(m.t, {})
 	if T.is_empty():
@@ -213,7 +235,7 @@ func kill(m: Dictionary) -> int:
 	if (m.t == "slimeambar" or m.t == "tronco") and _night():
 		x *= 1.5
 	var gain := maxi(1, int(round(x)))
-	if (lv >= MAXLV and xp >= need(MAXLV)):         # o Jin já está no máximo, mas a Albi continua aprendendo
+	if upadas() >= UPADAS:         # o Jin já está no máximo, mas a Albi continua aprendendo
 		_albi_xp(gain)
 		return 0
 	add_xp(gain, m.x, m.y)
@@ -229,6 +251,12 @@ func add_xp(gain: int, fx := INF, fy := INF) -> void:
 		xp -= need(lv)
 		lv += 1
 		_level_up()
+	while lv >= MAXLV and extra < UPADAS - MAXLV and xp >= precisa():
+		xp -= precisa()
+		extra += 1
+		_upada_extra()
+	if upadas() >= UPADAS:
+		xp = 0
 	_save()
 	_albi_xp(gain)
 
@@ -295,4 +323,4 @@ func dmg_in(pw: float, m = null) -> int:
 
 
 func state() -> Dictionary:
-	return {"lv": lv, "xp": xp, "need": need(lv)}
+	return {"lv": lv, "xp": xp if upadas() < UPADAS else 1, "need": precisa() if upadas() < UPADAS else 1, "extra": extra}
