@@ -8,6 +8,7 @@ const NASCE := {"catarata": [["slimecristal", Vector2(400, 930), false], ["slime
 		["slimecristal", Vector2(2220, 880), true], ["geleiacristal", Vector2(2330, 1120), true]],
 	"gruta1": [],
 	"gruta2": [],
+	"gruta3": [],
 	"caverna": [["slimecristal", Vector2(860, 760), false], ["slimecristal", Vector2(720, 1180), false], ["slimecristal", Vector2(1960, 1200), false], ["geleiacristal", Vector2(1260, 1130), false]]}
 const VOLTA := 150.0            # segundos até um derrotado nascer de novo
 const VEL := 270.0              # estilhaço
@@ -16,6 +17,7 @@ var mon: Monsters
 var chefe: ChefeCristal
 var tatu: Node                  # chefe_tatu.gd: 1o andar das Cavernas de Âmbar
 var salamandra: Node            # chefe_salamandra.gd: 2o andar
+var rei: Node                  # chefe_rei.gd: 3o andar
 var sala := ""                  # sala com monstros em que o Jin está
 var pausa := false              # a memória do Jin bebê esconde todos
 var t := 0.0
@@ -40,16 +42,20 @@ func _ready() -> void:
 	salamandra = load("res://cenas/salamandra.tscn").instantiate()
 	salamandra.gelo = self
 	add_child(salamandra)
+	rei = preload("res://scripts/chefe_rei.gd").new()
+	rei.gelo = self
+	rei.name = "ChefeRei"
+	add_child(rei)
 
 
 # quem comanda este chefe
 func mestre(tipo: String) -> Node:
-	return tatu if tipo == "chefetatu" else (salamandra if tipo == "salamandra" else chefe)
+	return rei if tipo == "chefecogumelo" else tatu if tipo == "chefetatu" else (salamandra if tipo == "salamandra" else chefe)
 
 
 # algum chefe em luta?
 func em_luta() -> bool:
-	return chefe.luta or tatu.luta or salamandra.luta
+	return chefe.luta or tatu.luta or salamandra.luta or rei.luta
 
 
 # 1 de dia, 1,4 à noite: dano, resistência, velocidade e pressa de lançar magia
@@ -80,6 +86,7 @@ func vigia(dt: float) -> void:
 	chefe.some()
 	tatu.some()
 	salamandra.some()
+	rei.some()
 	if s != "":
 		var i := 0
 		for d in NASCE[s]:
@@ -338,6 +345,7 @@ func quadro(dt: float, live: bool) -> void:
 	chefe.quadro(dt, live)
 	tatu.quadro(dt, live)
 	salamandra.quadro(dt, live)
+	rei.quadro(dt, live)
 	for m in mon.list:
 		var nv: int = mon.levels.lv if mon.levels else 1
 		if not m.dead and Monsters.MON_T[m.t].has("gelo") and int(m.get("lv", nv)) != nv:      # o Jin subiu de nível: elas também

@@ -11,8 +11,9 @@ from scipy.spatial import cKDTree
 import gerar_paredoes as G, pintar_paredoes as P, gruta_rocha as GR
 PAL, liso = G.PAL, P.liso
 ANDAR = {1: dict(sem=41, cel=(6, 5), passo=(1700, 1500), lacos=3, musgo=.0, lagoas=4),
-         2: dict(sem=207, cel=(6, 5), passo=(1700, 1500), lacos=4, musgo=.2, lagoas=14, pecas=1, agua=True)}          # Lagoas Escondidas: quase toda sala tem água
-N = int(sys.argv[1]); A = ANDAR[N]; SEM = A['sem']; NX, NY = A['cel']; W, H = 10240, 7680; w, h = W // 2, H // 2; AL = 118; BL = 512; PN = A.get('pecas', N); RIOS_ = A.get('agua', False)
+         2: dict(sem=207, cel=(6, 5), passo=(1700, 1500), lacos=4, musgo=.2, lagoas=14, pecas=1, agua=True),          # Lagoas Escondidas: quase toda sala tem água
+         3: dict(sem=333, cel=(6, 5), passo=(1700, 1500), lacos=4, musgo=.4, lagoas=3, pecas=1, fungo=True)}          # Bosque de Cogumelos: sombrio, salas grandes de fungo, quase sem âmbar
+N = int(sys.argv[1]); A = ANDAR[N]; SEM = A['sem']; NX, NY = A['cel']; W, H = 10240, 7680; w, h = W // 2, H // 2; AL = 118; BL = 512; PN = A.get('pecas', N); RIOS_ = A.get('agua', False); FUN = A.get('fungo', False)
 r = np.random.default_rng(SEM)
 # ---------------------------------------------------------------- labirinto em malha: árvore sorteada + alguns laços
 tudo = [(i, j) for j in range(NY) for i in range(NX)]; E0 = (1, 0); viz = {}
@@ -53,8 +54,13 @@ if RIOS_:
     for k, c in enumerate(hubs): tipo[c] = ('lagoa', 'lagoa', 'cristais')[k % 3]
     for k, c in enumerate(becos): tipo[c] = ('lagoa', 'cristais', 'lagoa', 'vazia')[k % 4]
     for k, c in enumerate(pas): tipo[c] = ('lagoa', 'cogumelos', 'lagoa', 'curva', 'vazia')[k % 5]
+if FUN:
+    for k, c in enumerate(hubs): tipo[c] = ('cogumelos', 'cogumelos', 'lagoa')[k % 3]
+    for k, c in enumerate(becos): tipo[c] = ('cogumelos', 'vazia', 'cogumelos', 'lagoa')[k % 4]
+    for k, c in enumerate(pas): tipo[c] = ('cogumelos', 'curva', 'cogumelos', 'vazia', 'cogumelos')[k % 5]
 RAIO = dict(entrada=(590, 350), chefe=(700, 470), lagoa=(560, 370), cristais=(480, 320), mina=(480, 300), vazia=(330, 230), cogumelos=(400, 270), curva=(170, 140))
 if RIOS_: RAIO.update(chefe=(860, 570), lagoa=(600, 400))
+if FUN: RAIO.update(chefe=(770, 520), cogumelos=(560, 380))
 raio = {c: tuple(q * r.uniform(.92, 1.1) for q in RAIO[tipo[c]]) for c in tudo}
 pos = {c: (float(np.clip(pos[c][0], raio[c][0] + 130, W - raio[c][0] - 130)), float(np.clip(pos[c][1], raio[c][1] + 260, H - raio[c][1] - 130))) for c in tudo}
 pos[E0] = (pos[E0][0], 1010.); ex, ey = pos[E0]; YB = ey - raio[E0][1] - 150          # YB: soleira da boca
@@ -163,11 +169,11 @@ def liso_linha(l, s=9):
 def curva(a, b): return CAM[a, b] if (a, b) in CAM else CAM[b, a][::-1]
 serve = lambda c: tipo[c] not in ('lagoa', 'entrada'); TRI = []; run = []
 for a, b in zip(cam_[:-1], cam_[1:]):
-    if serve(a) and serve(b) and not RIOS_: run += list(curva(a, b)[(1 if run else 0):])
+    if serve(a) and serve(b) and not RIOS_ and not FUN: run += list(curva(a, b)[(1 if run else 0):])
     elif run: TRI.append(run); run = []
 if run: TRI.append(run)
 for c in tudo:                                   # ramais que entram nas minas dos becos
-    if tipo[c] == 'mina' and c not in cam_ and not RIOS_:
+    if tipo[c] == 'mina' and c not in cam_ and not RIOS_ and not FUN:
         for n in viz[c]:
             if serve(n): TRI.append(list(curva(n, c)))
 TRI = [liso_linha(l) for l in TRI]; TRI = [l[10:-10] for l in TRI if len(l) > 60]
@@ -262,8 +268,21 @@ for lado in (-1, 1):
         x = ex + lado * (u + rg.uniform(-8, 8)); x += 30 * (lado < 0 and u == 508); jx = int(x / 2); col = np.where(F[int(YB / 2):int(ey / 2), jx])[0]; n = 'rocha%d' % next(ord_)
         if not len(col): continue
         e = rg.uniform(.88, 1.04); y = YB + col[0] * 2 + 40 + rg.uniform(0, 8); PC.append([n, round(float(x), 1), round(float(y), 1), round(float(e), 3), int(rg.random() < .5)]); OCUPA.append((x, y, T[n][2] * e * .46)); cv2.ellipse(livre, (jx, int(y / 2)), (int(corpo(n, e)[0] / 2) + 1, int(corpo(n, e)[1] / 2) + 1), 0, 0, 360, 0, -1)
+def mata(c, n, quer, e0, e1, tent=900):
+    """cogumelos também no meio da sala, em moitas, sem fechar o caminho"""
+    (x, y), (rx, ry) = pos[c], raio[c]; ok = 0
+    for _ in range(tent):
+        if ok >= quer: break
+        a, q = r.uniform(0, 6.283), r.uniform(.05, .85) ** .5
+        if poe(modelo(n), x + np.cos(a) * q * rx, y + np.sin(a) * q * ry, r.uniform(e0, e1), r.random() < .5): ok += 1
 for c in tudo:
     t = tipo[c]
+    if FUN and t in ('cogumelos', 'chefe', 'lagoa', 'vazia', 'curva'):
+        g = dict(cogumelos=1., chefe=1.2, lagoa=.45, vazia=.4, curva=.2)[t]
+        perto_parede(c, 'cogu', 1.45, round(4 * g), norte=.9); mata(c, 'cogu', 0 if t == 'chefe' else round(5 * g), .9, 1.3); perto_parede(c, 'cogu', .75, round(6 * g), norte=.3); perto_parede(c, 'raizes', .9, round(2 * g), norte=.9); perto_parede(c, 'tronco', 1.05, round(1.6 * g), norte=.4); perto_parede(c, 'musgo', .85, round(2 * g), norte=.7); perto_parede(c, 'folhao', 1., round(3 * g), norte=.3); perto_parede(c, 'samambaia2', 1., round(2 * g), norte=.4)
+        if t == 'vazia': perto_parede(c, 'estal', .8, 1); perto_parede(c, 'pedra', .8, 2)
+        if t == 'lagoa': perto_parede(c, 'samambaia', 1., 2, norte=.4); perto_parede(c, 'flor', 1., 1, norte=.3)
+        continue
     if t == 'cristais': perto_parede(c, 'ambarG', r.uniform(.85, 1.), 1); perto_parede(c, 'ambarM', .95, 2); perto_parede(c, 'ambarP', .95, 3, norte=.4)
     elif t == 'lagoa': perto_parede(c, 'ambarM', .9, 1); perto_parede(c, 'cogu', .7, 3, norte=.4); perto_parede(c, 'ambarP', .9, 1); perto_parede(c, 'musgo', .7, 1); perto_parede(c, 'samambaia', 1., 2, norte=.4); perto_parede(c, 'flor', 1., 2, norte=.3); perto_parede(c, 'folhao', 1., 2, norte=.3); perto_parede(c, 'moita', .9, 1)
     elif t == 'mina': perto_parede(c, 'barril', .85, 2); perto_parede(c, 'carrinho', 1., 1, norte=.3); perto_parede(c, 'tocha', 1., 2); perto_parede(c, 'ambarM', .8, 1); perto_parede(c, 'cascalho', .7, 2); perto_parede(c, 'tabuas', .9, 1, norte=.4); perto_parede(c, ('tombado', 'semroda', 'quebrado')[tudo.index(c) % 3], 1., 1, norte=.3)
@@ -277,13 +296,13 @@ for c in tudo:
     elif t == 'vazia': perto_parede(c, 'raizes', .85, 1, norte=.9); perto_parede(c, 'tronco', .95, 1, norte=.5); perto_parede(c, 'samambaia2', 1., 3, norte=.3); perto_parede(c, 'moita', .9, 1); perto_parede(c, 'estal', .7, 1); perto_parede(c, 'pedra', .7, 1); perto_parede(c, 'ambarP', .85, 1)
     else: perto_parede(c, 'ambarP', .9, 1); perto_parede(c, 'pedra', .55, 1); perto_parede(c, 'samambaia2', .9, 1, norte=.3)
 for k, f in enumerate(BOLSO):
-    c = ('b', k); pos[c], raio[c] = tuple(f), (210, 170); t = ('ambarM', 'cogu', 'barril', 'estal', 'musgo', 'carrinho')[k % 6]; perto_parede(c, t, .75, 1, norte=.8); perto_parede(c, ('ambarP', 'cogu')[k % 2], .8, 1, norte=.3)
+    c = ('b', k); pos[c], raio[c] = tuple(f), (210, 170); t = ('cogu', 'cogu', 'raizes', 'estal', 'musgo', 'cogu')[k % 6] if FUN else ('ambarM', 'cogu', 'barril', 'estal', 'musgo', 'carrinho')[k % 6]; perto_parede(c, t, 1.1 if FUN else .75, 1, norte=.8); perto_parede(c, 'cogu' if FUN else ('ambarP', 'cogu')[k % 2], .8, 1, norte=.3)
 # nos túneis: um ponto de luz de vez em quando, encostado, e pedras; tochas dos mineiros no caminho certo
 cam = cam_
 certo = {frozenset(q) for q in zip(cam, cam[1:])}
 for (a, b), cv in CAM.items():
     for i, t in enumerate((.36, .62)):
-        p = cv[int(t * 11)]; n = ('tocha' if frozenset((a, b)) in certo and i == 0 else ('ambarP', 'cogu', 'ambarP')[r.integers(3)]); e = dict(tocha=1., ambarP=.85, cogu=.6)[n]
+        p = cv[int(t * 11)]; n = ('cogu', 'cogu', 'cogu', 'cogu', 'ambarP')[r.integers(5)] if FUN else ('tocha' if frozenset((a, b)) in certo and i == 0 else ('ambarP', 'cogu', 'ambarP')[r.integers(3)]); e = dict(tocha=1., ambarP=.85, cogu=.6)[n]
         for _ in range(40):
             q = p + r.uniform(-130, 130, 2); jx, jy = int(q[0] / 2), int(q[1] / 2)
             if 0 < jx < w and 0 < jy < h and F[jy, jx] and dF[jy, jx] < (46 if n[:5] == 'tocha' else 112) and poe(modelo(n), *q, e, r.random() < .5, 10): break
@@ -323,7 +342,7 @@ for (a, b), cv in CAM.items():
 # veios de âmbar brotando da parede
 VEIO = []
 for c in tudo:
-    n_v = dict(cristais=3, lagoa=2, chefe=4, mina=1, cogumelos=1, vazia=1).get(tipo[c], 0); (x, y), (rx, ry) = pos[c], raio[c]
+    n_v = dict(cristais=3, lagoa=2, chefe=4, mina=1, cogumelos=1, vazia=1).get(tipo[c], 0) * (not FUN); (x, y), (rx, ry) = pos[c], raio[c]
     for _ in range(200):
         if n_v <= 0: break
         px = x + r.uniform(-1, 1) * rx * .95; jx = int(px / 2); col = np.where((F[1:, jx] == 1) & M_[:-1, jx])[0]
@@ -363,22 +382,23 @@ planta()
 if '--planta' in sys.argv: sys.exit()
 if '--dados' in sys.argv:          # só o json, com os blocos que já existem
     VAO = np.array([(ex + 96 * c, YB - 2 - 196 * s) for c, s in [(np.sign(np.cos(a)) * abs(np.cos(a)) ** .55, abs(np.sin(a)) ** .80) for a in np.linspace(0, np.pi, 40)]]); x0, y0 = np.floor(VAO.min(0) - 10); x1, y1 = np.ceil(VAO.max(0) + 6); bx0, by0, bx1, by1, ARCO = x0, y0, x1, y1, [int(ex - 280), int(YB - 345)]; BLO = [[int(v) for v in os.path.basename(f)[2:-5].split('_')] for f in glob.glob('assets/cavernas/a%d/b_*.webp' % N)]
-    cx, cy = pos[CHEFE]; extra = {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); sys.exit()
+    cx, cy = pos[CHEFE]; extra = dict(arte=str(PN), fungo=True) if FUN else {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); sys.exit()
 # ---------------------------------------------------------------- luz (1/16): penumbra quente perto do âmbar e das tochas, verde-água nos cogumelos e lagoas
-l1, l2 = H // 16, W // 16; L = np.zeros((l1, l2, 3), np.float32) + np.float32([.72, .70, .78]); yy, xx = np.mgrid[0:l1, 0:l2].astype(np.float32) * 16 + 8
-LUZ = dict(ambarG=(520, (1., .68, .36), 1.), ambarM=(410, (1., .68, .36), .92), ambarP=(270, (1., .68, .36), .8), tocha=(420, (1., .62, .32), .95), archote=(440, (1., .60, .30), 1.), cogu=(230, (.30, .85, .85), .55), carrinho=(200, (1., .68, .36), .4), tombado=(150, (1., .68, .36), .3), folhao=(170, (.30, .90, .75), .42), flor=(180, (.45, .75, 1.), .45))
+l1, l2 = H // 16, W // 16; L = np.zeros((l1, l2, 3), np.float32) + np.float32([.33, .39, .43] if FUN else [.72, .70, .78]); yy, xx = np.mgrid[0:l1, 0:l2].astype(np.float32) * 16 + 8
+LUZ = dict(ambarG=(520, (1., .68, .36), 1.), ambarM=(410, (1., .68, .36), .92), ambarP=(270, (1., .68, .36), .8), tocha=(420, (1., .62, .32), .95), archote=(440, (1., .60, .30), 1.), cogu=(330 if FUN else 230, (.22, .95, .72) if FUN else (.30, .85, .85), .62 if FUN else .55), carrinho=(200, (1., .68, .36), .4), tombado=(150, (1., .68, .36), .3), folhao=(170, (.30, .90, .75), .42), flor=(180, (.45, .75, 1.), .45))
 for n, x, y, e, _ in PC:
     if sem_n(n) in LUZ: R_, c, k = LUZ[sem_n(n)]; y = y + 130 if n == 'archote' else y; d = np.hypot(xx - x, (yy - y + 10) * 1.3) / (R_ * (.6 + .4 * e)); L += (np.exp(-d * d * 2.1) * k)[..., None] * np.float32(c)
 for x, y, e, k in VEIO: d = np.hypot(xx - x, (yy - k - 30) * 1.3) / 260; L += (np.exp(-d * d * 2.1) * .62)[..., None] * np.float32((1., .68, .36))
 for l in LAG: c = l.mean(0); d = np.hypot((xx - c[0]) / 520, (yy - c[1]) / 340); L += (np.exp(-d * d * 1.6) * .20)[..., None] * np.float32([.25, .75, .95])
 for x, y, l in QUEDA: d = np.hypot((xx - x) / 250, (yy - y + 20) / 210); L += (np.exp(-d * d * 1.6) * .34)[..., None] * np.float32([.45, .85, 1.])
 if RIOS_: L *= np.float32([.90, 1.02, 1.10])
-d = np.hypot((xx - ex) / 330, (yy - YB - 150) / 420); L += (np.exp(-d * d * 1.5) * (.30 if RIOS_ else .85))[..., None] * np.float32([.85, 1., .80])
+if FUN: L *= np.float32([.86, 1.06, .98])
+d = np.hypot((xx - ex) / 330, (yy - YB - 150) / 420); L += (np.exp(-d * d * 1.5) * (.30 if RIOS_ or FUN else .85))[..., None] * np.float32([.85, 1., .80])
 L = L / (1 + .22 * L.max(2, keepdims=True)); L = np.clip(L / 1.02, 0, 1); cv2.imwrite('assets/cavernas/a%d_luz.webp' % N, np.uint8(L * 255)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 101])
 LUX = L
 def div(x, y): return np.maximum(LUX[int(np.clip(y / 16, 0, l1 - 1)), int(np.clip(x / 16, 0, l2 - 1))], .3)
-_T = dict(ambarG=(500, (1., .62, .30), 1.05, 110), ambarM=(410, (1., .62, .30), .95, 80), ambarP=(290, (1., .62, .30), .85, 50), tocha=(420, (1., .54, .24), 1., 140), archote=(430, (1., .52, .22), 1.05, 60), cogu=(250, (.18, .72, .80), .8, 70), flor=(190, (.35, .62, 1.), .6, 60), folhao=(190, (.18, .80, .66), .6, 40), carrinho=(190, (1., .62, .30), .4, 70))
-_l = [(x, y + (110 if n == 'archote' else 6), _T[sem_n(n)][3] * e + (50 if n == 'archote' else 0), _T[sem_n(n)][0] * (.6 + .4 * e), _T[sem_n(n)][1], _T[sem_n(n)][2]) for n, x, y, e, _ in PC if sem_n(n) in _T and n != 'carrinho2'] + [(x, k + 22, k - y, 250, (1., .60, .28), .8) for x, y, e, k in VEIO] + [(ex, YB + 200, 260, 520, (.86, 1., .78), .3 if RIOS_ else .9)]
+_T = dict(ambarG=(500, (1., .62, .30), 1.05, 110), ambarM=(410, (1., .62, .30), .95, 80), ambarP=(290, (1., .62, .30), .85, 50), tocha=(420, (1., .54, .24), 1., 140), archote=(430, (1., .52, .22), 1.05, 60), cogu=(330 if FUN else 250, (.14, .82, .62) if FUN else (.18, .72, .80), .85, 70), flor=(190, (.35, .62, 1.), .6, 60), folhao=(190, (.18, .80, .66), .6, 40), carrinho=(190, (1., .62, .30), .4, 70))
+_l = [(x, y + (110 if n == 'archote' else 6), _T[sem_n(n)][3] * e + (50 if n == 'archote' else 0), _T[sem_n(n)][0] * (.6 + .4 * e), _T[sem_n(n)][1], _T[sem_n(n)][2]) for n, x, y, e, _ in PC if sem_n(n) in _T and n != 'carrinho2'] + [(x, k + 22, k - y, 250, (1., .60, .28), .8) for x, y, e, k in VEIO] + [(ex, YB + 200, 260, 520, (.86, 1., .78), .3 if RIOS_ or FUN else .9)]
 umido = np.clip(.30 + .8 * G.ruido(h, w, 180, SEM + 60, 2), 0, .85)
 for l in LAG: cv2.circle(q := np.ascontiguousarray(umido), tuple(int(v) for v in l.mean(0) / 2), 260, .75, -1); umido = q
 umido = cv2.GaussianBlur(umido, (0, 0), 40); PAR = GR.Ardosia(F, topo, AL, GR.Luzes(_l), SEM, umido, LUX)
@@ -433,7 +453,7 @@ def chao(n=1536):
     c = P.cor(s).reshape(n, n, 3) * .62 + PAL[4] * .38 * np.array([1.04, .98, 1.0]); t = liso(.05, .35, n1 + .35 * n2)[..., None]; return c * (1 - .5 * t) + (np.array([88, 75, 66]) + np.array([12, 10, 8]) * n3[..., None]) * .5 * t
 Q = [cv2.IMWRITE_WEBP_QUALITY, 90]; os.makedirs('assets/cavernas/a%d' % N, exist_ok=True); RESTO = float(os.environ.get('RESTO', 0))          # RESTO=hora (epoch): aproveita os blocos feitos depois dela e só faz o que falta, com um processo
 '--prova' in sys.argv or '--dados' in sys.argv or RESTO or [os.remove(f) for f in glob.glob('assets/cavernas/a%d/b_*' % N)]
-_ch = GR.chao(1536, SEM) if '--dados' not in sys.argv else None; _ch = None if _ch is None else np.clip(_ch * (np.array([.86, .97, 1.05]) if RIOS_ else 1.), 0, 255); _ch is None or cv2.imwrite('assets/cavernas/a%d_chao.webp' % N, np.uint8(_ch)[..., ::-1], Q)
+_ch = GR.chao(1536, SEM) if '--dados' not in sys.argv else None; _ch = None if _ch is None else np.clip(_ch * (np.array([.86, .97, 1.05]) if RIOS_ else np.array([.66, .77, .76]) if FUN else 1.), 0, 255); _ch is None or cv2.imwrite('assets/cavernas/a%d_chao.webp' % N, np.uint8(_ch)[..., ::-1], Q)
 import gc; del lab, sob, ocup, F_; gc.collect(); M = Rocha('gruta', 0, 0, w, h, [AL], SEM); M.fecha([topo]); print('pintando...', flush=True); p = Pintor(M)
 # ---------------------------------------------------------------- a boca: degraus de laje, pedras empilhadas, raízes
 def escada(): return []          # a escada, a mureta e o arco são a1_fachada.webp (tools/arte_gruta_sprites.py)
@@ -554,8 +574,8 @@ def um_bloco(xy):
         vz = cv2.GaussianBlur(vz.astype(np.float32), (0, 0), .6)[..., None]; C_ = C_ * (1 - vz) + C2 * vz
     for q in ESTACA: GR.estaca(C_, A_, x, y, *q[:4], np.random.default_rng(q[4]), PAR.luz.em(q[0], q[1], 40, True), div(q[0], q[1]))
     im, a = C_, A_[..., None]; N1, N2, N3, d, ks = (up(v, y, x) for v in (n1, n2, n3, dis, kS))
-    g = N1 * .7 + N2 * .45 + .10 * N3; mu = (liso(-.15, .5, g) * .50 * np.exp(-np.maximum(0, d - 14) / 46) * (d > 0))[..., None]; som = (1 - (1 - .60 * np.exp(-np.maximum(d, 0) / 26)) * (1 - .55 * np.exp(-np.maximum(ks, 0) / 40)))[..., None] * (d > 0)[..., None]
-    c1 = np.array([44, 74, 36]) + np.array([16, 24, 10]) * N3[..., None]; a1 = mu; c1 = c1 * (1 - som) + np.array([14, 11, 18]) * som; a1 = som + a1 * (1 - som); c1 = np.where(mu > 0, c1, np.array([14, 11, 18]))
+    g = N1 * .7 + N2 * .45 + .10 * N3; mu = (liso(-.35 if FUN else -.15, .5, g) * (.56 if FUN else .50) * np.exp(-np.maximum(0, d - 14) / 46) * (d > 0))[..., None]; som = (1 - (1 - .60 * np.exp(-np.maximum(d, 0) / 26)) * (1 - .55 * np.exp(-np.maximum(ks, 0) / 40)))[..., None] * (d > 0)[..., None]
+    c1 = np.array([28, 50, 42] if FUN else [44, 74, 36]) + np.array([16, 24, 10]) * N3[..., None]; a1 = mu; c1 = c1 * (1 - som) + np.array([14, 11, 18]) * som; a1 = som + a1 * (1 - som); c1 = np.where(mu > 0, c1, np.array([14, 11, 18]))
     ao = a + a1 * (1 - a); co = (im * a + c1 * a1 * (1 - a)) / np.maximum(ao, 1e-4)
     J = P.Janela(x, y, BL, BL); J.rgb, J.a = co.astype(np.float32), ao[..., 0].astype(np.float32)
     ch_ = np.clip(up(F.astype(np.float32), y, x), 0, 1)
@@ -643,4 +663,4 @@ if PV:
         if a0 >= a1 or b0 >= b1: continue
         q = b[b0 - Y_:b1 - Y_, a0 - X_:a1 - X_]; t = div(x, y)[::-1] * 1.1 + .08; t = t * .5 + .5 if n[:2] in ('am', 'co', 'to', 'fl', 'fo', 'ar', 've') else t; s = (slice(b0, b1), slice(a0, a1)); v[s] = v[s] * (1 - q[..., 3:] / 255) + q[..., :3] * np.minimum(t, 1) * q[..., 3:] / 255
     cv2.imwrite('/tmp/gruta_prova.png', np.clip(v, 0, 255)); sys.exit()
-cx, cy = pos[CHEFE]; extra = {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); print(len(BLO), 'blocos', tam // 1024, 'KB')
+cx, cy = pos[CHEFE]; extra = dict(arte=str(PN), fungo=True) if FUN else {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); print(len(BLO), 'blocos', tam // 1024, 'KB')

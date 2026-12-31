@@ -11,7 +11,7 @@ const FORTE := 1.5
 const GOLPE := {"fogo": "fogo", "brasa": "fogo", "esfera": "fogo", "el_fogo": "fogo", "el_agua": "agua", "el_raio": "raio", "el_terra": "terra", "el_vento": "vento"}
 const BICHO := {"slime1": "terra", "slime2": "agua", "slime3": "fogo", "crabred": "fogo", "crabblue": "agua", "crabpurple": "raio", "crabgreen": "terra", "crabgold": "terra",
 	"fungolanterncap": "raio", "fungosporeshaman": "raio", "fungoghostcap": "vento", "slimecristal": "agua", "geleiacristal": "agua", "chefecristal": "agua", "salamandra": "agua",
-	"morcego": "vento", "onca": "vento", "dragao": "fogo"}      # os outros são de Terra e Âmbar
+	"morcego": "vento", "cg_lanterna": "raio", "cg_geleia": "agua", "onca": "vento", "dragao": "fogo"}      # os outros são de Terra e Âmbar
 const MINI := {"fogo": 0, "agua": 1, "raio": 2, "terra": 3, "vento": 4}
 static var _mini: Texture2D
 

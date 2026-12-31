@@ -94,6 +94,18 @@ static func _init_types() -> void:
 	# tatu: couraça de bronze; garrada, golpe duplo e a bola que atravessa a sala. Fechado quase não sente; tonto na parede, sente mais
 	MON_T.tatu = {"sheet": "tatu", "kind": "dir8", "sc": 0.55, "shadow": 46, "hp": 190, "r": 50, "speed": 34, "chase": 84, "sense": 420, "atkR": 84, "atkCd": 1.0, "hitAt": 0.5, "pow": 600, "fps": 9,
 		"a": {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Claw", "hurt": "Hurt", "death": "Fall"}, "end": "deathPoof", "markZ": 46, "tatu": true, "cav": true, "liso": true, "firme": true}
+	# 3o andar, Bosque de Cogumelos (arte e vídeos do Samuel, tools/arte_cogumelos.py). passada: chão andado em um ciclo da caminhada, para o pé não escorregar
+	var CG := {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Attack", "hurt": "Hurt", "death": "Death"}
+	MON_T.cg_geleia = {"sheet": "cg_geleia", "kind": "dir8", "sc": 0.68, "shadow": 46, "hp": 240, "r": 50, "speed": 30, "chase": 70, "sense": 430, "atkR": 92, "atkCd": 1.2, "hitAt": 0.58, "pow": 740, "fps": 10, "passada": 78.0,
+		"a": CG, "end": "deathPoof", "markZ": 60, "cav": true, "liso": true, "firme": true, "esporo": true, "slam": {"r": 82, "at": 0.56, "cd": 3.2, "min": 130, "max": 250}}
+	MON_T.cg_esqueleto = {"sheet": "cg_esqueleto", "kind": "dir8", "sc": 0.60, "shadow": 34, "hp": 160, "r": 38, "speed": 42, "chase": 126, "sense": 480, "atkR": 78, "atkCd": 0.9, "hitAt": 0.62, "pow": 690, "fps": 10, "passada": 96.0,
+		"a": CG, "end": "deathPoof", "markZ": 60, "cav": true, "liso": true, "esporo": true}
+	MON_T.cg_bruto = {"sheet": "cg_bruto", "kind": "dir8", "sc": 0.76, "shadow": 54, "hp": 340, "r": 56, "speed": 30, "chase": 78, "sense": 430, "atkR": 102, "atkCd": 1.4, "hitAt": 0.58, "pow": 880, "fps": 10, "passada": 92.0,
+		"a": CG, "end": "deathPoof", "markZ": 72, "cav": true, "liso": true, "firme": true, "esporo": true}
+	MON_T.cg_lanterna = {"sheet": "cg_lanterna", "kind": "dir8", "sc": 0.61, "shadow": 34, "hp": 140, "r": 38, "speed": 36, "chase": 84, "sense": 500, "atkR": 76, "atkCd": 1.2, "hitAt": 0.62, "pow": 620, "fps": 10, "passada": 96.0,
+		"a": CG, "end": "deathPoof", "markZ": 60, "cav": true, "liso": true, "esporo": true, "slam": {"r": 0, "at": 0.62, "cd": 2.8, "min": 120, "max": 330, "nuvem": 74.0}}
+	MON_T.chefecogumelo = {"sheet": "cg_bruto", "kind": "dir8", "sc": 1.0, "hp": 2500, "r": 150, "speed": 0, "chase": 0, "sense": 0, "atkR": 190, "atkCd": 0.5, "hitAt": 0.5, "pow": 950.0, "fps": 9,
+		"a": CG, "end": "", "markZ": 190, "cav": true, "firme": true, "mestre": true}      # chefe_rei.gd
 	MON_T.chefecristal = {"sheet": "geleiacristal", "kind": "one", "sc": 1.0, "hp": 240, "r": 104, "speed": 62, "chase": 62, "sense": 0, "atkR": 200, "atkCd": 1.0, "hitAt": 0.5, "pow": 360.0, "fps": 9,
 		"a": A_SLIME, "end": "", "markZ": 128, "gelo": 2, "firme": true, "mestre": true}      # chefe_cristal.gd
 	MON_T.salamandra = {"sheet": "tatu", "kind": "dir8", "sc": 1.0, "hp": 1900, "r": 98, "speed": 90, "chase": 90, "sense": 0, "atkR": 190, "atkCd": 0.5, "hitAt": 0.5, "pow": 900.0, "fps": 9,
@@ -496,6 +508,8 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 			gelo.quebra(m, kind)
 		elif T.get("mestre", false):
 			gelo.mestre(m.t).morre()
+		elif T.get("esporo", false):
+			gelo.rei.estouro(m.x, m.y)
 		set_anim(m, T.a.death)
 		_snd_death(_vol(m.x, m.y))
 	elif m.st != "waking" and not T.get("boss", false) and not T.get("mestre", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]) and not (T.get("tatu", false) and m.st in TATU_ST):
@@ -734,6 +748,7 @@ func update(dt: float) -> void:
 		gelo.chefe.desenha(dt)
 		gelo.tatu.desenha(dt)
 		gelo.salamandra.desenha(dt)
+		gelo.rei.desenha(dt)
 
 
 # um monstro; devolve true quando ele sai do jogo
@@ -765,6 +780,13 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 		return m.dead and m.fade <= 0.0
 	if nevoa > 0.0:
 		live = false
+	if m.has("brota"):                         # nasce do chão, chamado pelo Rei Cogumelo
+		m.brota = float(m.brota) + dt / 1.05
+		set_anim(m, T.a.idle)
+		if m.brota >= 1.0:
+			m.erase("brota")
+		if not m.dead:
+			return false
 	if m.has("surra"):                         # as três que batem na Albi (albi.gd)
 		if m.dead or main.albi == null:
 			m.erase("surra")
@@ -909,7 +931,9 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 		set_anim(m, T.a.attack)
 		if not m.hit and m.at >= float(T.slam.at):
 			m.hit = true
-			if Vfx.current:
+			if T.slam.has("nuvem"):                # Lanterna: sopro de esporos onde o Jin estava
+				gelo.rei.nuvem(Vector2(m.slamX, m.slamY), float(T.slam.nuvem), 1.8, m, -1.0, float(T.pow) * 0.5)
+			elif Vfx.current:
 				Vfx.current.spawn("groundSlam", m.slamX, m.slamY, 0, {"sc": 1.2, "layer": "ground", "alpha": 0.85})
 			_snd_slam(_vol(m.slamX, m.slamY))
 			if Vector2(P.x - m.slamX, (P.y - m.slamY) * 1.4).length() < float(T.slam.r):
@@ -1031,6 +1055,8 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 			m.rvBlk = 0.0
 		m.fx = vx
 		m.fy = vy
+		if T.has("passada") and ok:
+			m.passo = float(m.get("passo", 0.0)) + Vector2(vx, vy).length() * dt / float(T.passada)
 		set_anim(m, T.a.chase if m.st == "chase" else T.a.walk)
 	else:
 		set_anim(m, T.a.idle)
@@ -1456,7 +1482,7 @@ func _draw_mon(m: Dictionary) -> void:
 	var once: bool = m.dead or m.an == T.a.attack or (T.a.has("wake") and m.an == T.a.wake) or (m.an == T.a.hurt and T.a.hurt != T.a.idle) or (T.get("tatu", false) and m.an in ["Roar", "Curl", "Open", "Slam"]) or m.an == "Wake"
 	var fps: float = float(an.get("fps", T.fps))
 	var f := int(floor(m.at * fps))
-	if m.has("passo") and m.an == T.a.walk:              # o quadro segue o chão andado: a perna nunca escorrega
+	if m.has("passo") and (m.an == T.a.walk or (T.has("passada") and m.an == T.a.chase)):              # o quadro segue o chão andado: a perna nunca escorrega
 		f = int(floor(fposmod(float(m.passo), 1.0) * int(an.n)))
 	f = mini(int(an.n) - 1, f) if once else f % int(an.n)
 	var col: int = int(an.seq[f]) if an.has("seq") else int(an.get("c0", 0)) + f
@@ -1479,6 +1505,12 @@ func _draw_mon(m: Dictionary) -> void:
 	spr.scale = Vector2(-sc if flip else sc, sc)
 	spr.offset = Vector2(-cx, -gy)
 	spr.position = Vector2(0, -z)
+	if m.has("brota"):                         # só o que já saiu da terra
+		var bu := 1.0 - pow(1.0 - clampf(float(m.brota), 0.0, 1.0), 2.0)
+		var bh := (gy - 26.0) * bu
+		spr.region_rect = Rect2(col * C, row * C + 26.0, C, maxf(1.0, bh))
+		spr.offset = Vector2(-cx, -bh)
+		spr.position.x = sin(float(m.brota) * 40.0) * 2.0 * (1.0 - bu)
 	spr.modulate.a = a
 	if T.get("morcego", false):
 		spr.rotation = 0.0

@@ -364,7 +364,7 @@ func usa(k: String) -> String:
 				return "Não há lugar livre à frente."
 		"fogo": _bola()
 		"cartaz":
-			for c in [main.monsters.gelo.tatu, main.monsters.gelo.salamandra, main.monsters.gelo.chefe]:
+			for c in [main.monsters.gelo.tatu, main.monsters.gelo.salamandra, main.monsters.gelo.rei, main.monsters.gelo.chefe]:
 				if not c.luta:
 					c._venceu = 0.0
 					if FileAccess.file_exists(c.SAVE):

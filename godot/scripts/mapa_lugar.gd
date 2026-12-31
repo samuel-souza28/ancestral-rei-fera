@@ -12,6 +12,8 @@ const LUGARES := {
 		["Saída", Vector2(120320, 0) + Vector2(2345, 530), "marco"], ["O chão treme aqui", Vector2(120320, 0) + Vector2(9444, 1066), "mina"]]},
 	"gruta2": {"rect": Rect2(133120, 0, 10240, 7680), "hex": 110.0, "z": 0.18, "zmax": 0.6, "nome": "Lagoas Escondidas", "marcas": [
 		["Escada", Vector2(133120, 0) + Vector2(2800, 512), "marco"], ["A água se mexe aqui", Vector2(133120, 0) + Vector2(9174, 6700), "catarata"]]},
+	"gruta3": {"rect": Rect2(145920, 0, 10240, 7680), "hex": 110.0, "z": 0.18, "zmax": 0.6, "nome": "Bosque de Cogumelos", "marcas": [
+		["Escada", Vector2(145920, 0) + Vector2(2602, 528), "marco"], ["Os esporos vêm daqui", Vector2(145920, 0) + Vector2(6134, 3810), "mina"]]},
 	"torre": {"rect": Rect2(51580, 1000, 3500, 2960), "hex": 60.0, "z": 0.32, "zmax": 0.95, "nome": "Torre Ancestral", "marcas": [
 		["", Vector2(53760, 1800), "torre"], ["Portal", Vector2(53040, 3190), "marco"]]},
 	"catarata": {"rect": Rect2(76000, 0, 2266.88, 1275.12), "hex": 42.24, "z": 0.46, "zmax": 1.4, "nome": "Catarata de Cristal", "marcas": [

@@ -842,6 +842,8 @@ func _morrendo(dt: float) -> void:
 	if a > 3.6:
 		m.fade = 0.0
 		mon.main.hud_node.toast("%s foi vencida!" % NOME, true)
+		if _g() != null:
+			_g().abre_descida("gruta2")
 		some()
 
 
