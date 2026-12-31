@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dcd4dgboourdn"
-path="res://.godot/imported/fogo_cobra_goela.png-e20ad175d2250a3c81676bdd943d193d.ctex"
+uid="uid://xr3tbbrx61fr"
+path="res://.godot/imported/lava_respingo.webp-909876c7301670e3db81d06c4e0823b4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/elem/fogo_cobra_goela.png"
-dest_files=["res://.godot/imported/fogo_cobra_goela.png-e20ad175d2250a3c81676bdd943d193d.ctex"]
+source_file="res://assets/elem/lava_respingo.webp"
+dest_files=["res://.godot/imported/lava_respingo.webp-909876c7301670e3db81d06c4e0823b4.ctex"]
 
 [params]
 

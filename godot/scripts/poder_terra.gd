@@ -89,12 +89,13 @@ func usa(i: int, nv: int) -> void:
 			lutas.som(1.5, 1.3, 130, 40)
 			lutas.treme(0.55)
 		4:
+			_rai()
 			var l: Array = lutas.vivos(P, 430.0)
 			l.sort_custom(func(a, b): return P.distance_squared_to(Vector2(a.x, a.y)) < P.distance_squared_to(Vector2(b.x, b.y)))
 			for m in l.slice(0, int(_val(4, nv) + 0.001)):
 				_ob.append({"q": "raiz", "t": 0.0, "max": 4.9, "de": P, "m": m, "p": Vector2(m.x, m.y), "nos": [], "s": randi(), "pegou": false, "f": 60.0 * (1.0 + 0.08 * (nv - 1)), "fim": 4.9})
 			if l.is_empty():
-				_ob.append({"q": "raiz", "t": 0.0, "max": 1.6, "de": P, "m": null, "p": P + lutas.frente() * Vector2(150, 110), "nos": [], "s": randi(), "pegou": false, "f": 0.0, "fim": 1.6})
+				_ob.append({"q": "raiz", "t": 0.0, "max": 1.6, "de": P, "m": null, "p": P + lutas.frente() * Vector2(150, 110), "nos": [], "s": randi(), "pegou": false, "f": 0.0, "fim": 2.2})
 			lutas.som(0.9, 0.8, 220, 90)
 		5:
 			var c: Vector2 = lutas.meio(430.0, 150.0)
@@ -326,33 +327,78 @@ func _tremor(o: Dictionary) -> void:
 		monsters.atordoa(m, o.s)
 
 
+# Raízes que Prendem: a arte e o vídeo do Samuel (tools/arte_vulcao_raizes.py). Correm pelo chão uma atrás da outra, brotam em volta do bicho e apertam: uma parte atrás dele, outra na frente
+const RAI := "res://assets/elem/raizes.webp"
+var _rj := {}
+func _rai() -> bool:
+	if _rj.is_empty():
+		_rj = JSON.parse_string(FileAccess.get_file_as_string("res://data/raizes_prendem.json"))
+		ResourceLoader.load_threaded_request(RAI)
+	if not _rj.has("tx"):
+		if ResourceLoader.load_threaded_get_status(RAI) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		_rj["tx"] = load(RAI)
+	return true
+
+
 func _raiz(o: Dictionary, dt: float) -> void:
 	var m = o.m
+	var tem := _rai()
 	if m != null and not o.pegou and not m.dead:
 		o.p = Vector2(m.x, m.y)
-	if o.nos.is_empty() and o.t > 0.34:
-		for k in 2:                                       # uma na frente e outra atrás: abraçam o bicho
-			var s := _no("raizes", o.p + Vector2(0, 14 if k == 0 else -5))
-			s.flip_h = (k == 1) != (o.s % 2 == 0)
+	if not o.has("vai"):                                    # quanto demora para chegar lá
+		var d: float = o.p.distance_to(o.de)
+		o["vai"] = clampf(d / 640.0, 0.18, 0.55)
+		o["n"] = clampi(ceili((d - 30.0) / 92.0), 0, 6)
+		o["alvo0"] = o.p
+		o["ja"] = 0
+	while o.ja < o.n and o.t > o.vai * o.ja / float(o.n):    # terra que salta por onde a raiz passa
+		var q: Vector2 = (o.de as Vector2).lerp(o.alvo0, (o.ja + 0.6) / float(o.n))
+		_poeira(q, 2, 0.7, 18.0)
+		_lascas(q, 1, 70.0)
+		o.ja += 1
+	if o.nos.is_empty() and o.t > o.vai and tem:
+		for k in 2:
+			var s := Sprite2D.new()
+			s.texture = _rj.tx
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			s.centered = false
+			s.region_enabled = true
+			Vfx.current.ysort.add_child(s)
 			o.nos.append(s)
-		_poeira(o.p, 5, 0.8, 26.0)
-		_lascas(o.p, 3, 110.0)
-		lutas.som(0.3, 0.7, 320, 110)
+		_poeira(o.p, 7, 0.9, 34.0)
+		_lascas(o.p, 4, 120.0)
+		lutas.som(0.4, 0.8, 320, 110)
+		lutas.treme(0.10)
 		if m != null and not m.dead:
 			o.pegou = true
 			monsters.atordoa(m, 4.0)
 			lutas.golpeia(m, o.f, "terra", o.p, 0.0)
-			o.fim = o.t + maxf(0.7, float(m.get("tonto", 0.0)))
+			o.fim = o.t + maxf(0.9, float(m.get("tonto", 0.0)))
 	if m != null and m.dead:
 		o.fim = minf(o.fim, o.t + 0.25)
 	if o.pegou and not m.dead:
 		o.p = Vector2(m.x, m.y)
-	o.max = o.fim + 0.35
-	var g := 0.44 + (0.010 * float(Monsters.MON_T[m.t].r) if m != null else 0.1)
+	o.max = o.fim + 0.55
+	var g := minf(0.27 + (0.0078 * float(Monsters.MON_T[m.t].r) if m != null else 0.2), 1.05)
+	var ult: int = int(_rj.n) - 1
 	for k in o.nos.size():
-		var v: float = o.t - 0.34 - k * 0.06
-		o.nos[k].position = o.p + Vector2(0, 14 if k == 0 else -5)
-		_brota(o.nos[k], _cresce(clampf(v / 0.28, 0.0, 1.0)) * (1.0 - smoothstep(o.fim, o.fim + 0.32, o.t)), minf(g, 0.95) * (1.0 + 0.015 * sin(o.t * 7.0 + k)))
+		var s: Sprite2D = o.nos[k]
+		var cre := clampf((o.t - o.vai - 0.05 * k) / 0.50, 0.0, 1.0)
+		cre = 1.0 - pow(1.0 - cre, 1.7)
+		var volta := smoothstep(o.fim, o.fim + 0.46, o.t)
+		var i := clampi(roundi(minf(cre, 1.0 - volta) * ult), 0, ult)
+		var r: Array = _rj["atras" if k == 0 else "frente"][i]
+		var y := -7.0 if k == 0 else 16.0                    # lugar na fila de profundidade; o desenho fica onde está
+		var fica := cre * (1.0 - volta)
+		var aperta := pow(maxf(0.0, sin((o.t - o.vai) * 4.2)), 3.0) * fica      # de tempos em tempos, um aperto
+		var e := Vector2(g * (1.0 - 0.055 * aperta + 0.010 * sin(o.t * 5.0 + k)), g * (1.0 + 0.030 * aperta + 0.012 * sin(o.t * 3.7 + k * 2.0)))
+		s.position = o.p + Vector2(0, y)
+		s.region_rect = Rect2(r[0], r[1], r[2], r[3])
+		s.offset = Vector2(r[4], r[5] + (6.0 - y) / e.y)
+		s.scale = e
+		s.skew = (0.030 * sin(o.t * 2.6 + k * 1.3) + 0.012 * sin(o.t * 7.1)) * fica * (1.0 if k == 0 else -1.0)
+		s.modulate.a = smoothstep(0.0, 0.10, o.t - o.vai - 0.05 * k) * (1.0 - smoothstep(o.fim + 0.40, o.fim + 0.55, o.t))
 
 
 func _areia(o: Dictionary, dt: float) -> void:
@@ -510,30 +556,27 @@ func _desenha_chao() -> void:
 	_chao.draw_set_transform(Vector2.ZERO)
 
 
-func _rasteja(o: Dictionary) -> void:                       # a raiz corre pelo chão, do Jin até o alvo
+func _rasteja(o: Dictionary) -> void:                       # as raízes correm pelo chão, do Jin até o alvo: cada uma nasce da ponta da anterior
+	if int(o.get("n", 0)) == 0 or not _rj.has("tx"):
+		return
+	var v: Vector2 = o.alvo0 - o.de
+	var ult: int = int(_rj.n) - 1
+	var u := v.normalized()
+	var some := smoothstep(o.fim, o.fim + 0.40, o.t)
+	for i in int(o.n):
+		var cre := clampf((o.t - o.vai * i / float(o.n)) / 0.42, 0.0, 1.0)
+		if cre <= 0.0:
+			break
+		cre = 1.0 - pow(1.0 - cre, 1.6)
+		var lado := 1.0 if (i + int(o.s)) % 2 == 0 else -1.0
+		var k := clampi(roundi(minf(cre, 1.0 - some) * ult), 0, ult)
+		var r: Array = _rj.chao[k]
+		var q: Vector2 = o.de + v * (i / float(o.n)) + u.orthogonal() * lado * 7.0
+		var e := 0.42 + 0.05 * sin(i * 2.3 + float(int(o.s) % 10))
+		_chao.draw_set_transform(q, u.angle() + lado * 0.10 + 0.012 * sin(o.t * 3.0 + i), Vector2(e, e * lado))
+		_chao.draw_texture_rect_region(_rj.tx, Rect2(r[4] + 3.0, r[5] + 7.0, r[2], r[3]), Rect2(r[0], r[1], r[2], r[3]), Color(0, 0, 0, 0.30 * (1.0 - some)))      # sombra
+		_chao.draw_texture_rect_region(_rj.tx, Rect2(r[4], r[5], r[2], r[3]), Rect2(r[0], r[1], r[2], r[3]), Color(1, 1, 1, 1.0 - smoothstep(0.8, 1.0, some)))
 	_chao.draw_set_transform(Vector2.ZERO)
-	var v: Vector2 = o.p - o.de
-	if v.length() < 20.0:
-		return
-	var u: float = clampf(o.t / 0.34, 0.0, 1.0)
-	var some := 1.0 - smoothstep(0.9, 1.5, o.t)
-	if some <= 0.0:
-		return
-	var n := maxi(6, int(v.length() / 11.0))
-	var lado := v.normalized().orthogonal()
-	for fio in 3:
-		var pt := PackedVector2Array()
-		for i in int(n * u) + 1:
-			var q := i / float(n)
-			pt.append(o.de + v * q + lado * (sin(q * 13.0 + fio * 2.1 + float(o.s % 100)) * (9.0 + fio * 4.0) * sin(q * PI) + (fio - 1) * 5.0 * sin(q * PI)))
-		for i in pt.size() - 1:
-			var g := lerpf(3.4, 7.5, i / float(n)) * (1.0 - 0.25 * fio) * some
-			_chao.draw_line(pt[i], pt[i + 1], Color(0.13, 0.07, 0.03, some), g + 3.0, true)
-		for i in pt.size() - 1:
-			var g := lerpf(3.4, 7.5, i / float(n)) * (1.0 - 0.25 * fio) * some
-			_chao.draw_line(pt[i], pt[i + 1], Color(Color("#6b4526").lerp(Color("#5f7a2a"), 0.5 + 0.5 * sin(i * 0.9 + fio)), some), g, true)
-			_chao.draw_line(pt[i] - Vector2(0, g * 0.25), pt[i + 1] - Vector2(0, g * 0.25), Color(0.72, 0.52, 0.30, 0.55 * some), g * 0.28, true)
-
 
 func _desenha_brasa() -> void:
 	for o in _ob:

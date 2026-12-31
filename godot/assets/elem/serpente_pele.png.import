@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://e2jr4d0ggmq6"
-path="res://.godot/imported/fogo_cobra_corpo.png-4fd8983650657c53417d9bc671113458.ctex"
+uid="uid://834ejykcgfg6"
+path="res://.godot/imported/serpente_pele.png-7361d3a2c0c34064e7fc79f26484a207.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/elem/fogo_cobra_corpo.png"
-dest_files=["res://.godot/imported/fogo_cobra_corpo.png-4fd8983650657c53417d9bc671113458.ctex"]
+source_file="res://assets/elem/serpente_pele.png"
+dest_files=["res://.godot/imported/serpente_pele.png-7361d3a2c0c34064e7fc79f26484a207.ctex"]
 
 [params]
 

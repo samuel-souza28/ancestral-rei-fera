@@ -819,3 +819,14 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - `_falcao_quadro`: bate as asas, fecha, mergulha, abre as garras no golpe e vai embora voando. Alvo acima do Jin: ataque rasante (dir 3 e 4), para não cair de ré.
 - Corrigido: depois do golpe o cajado podia ficar erguido (`conjura` era refeito).
 - A caminho: cabeça da Serpente de Fogo em 5 direções (folha e vídeo do Gemini, fundo AZUL); o corpo continua por código.
+
+## 2.0.2 (aprovada): Serpente de Fogo com a cabeça do vídeo do Samuel
+- `tools/arte_serpente_video.py serpente.mp4` -> `assets/elem/serpente.webp` (cabeça em 5 direções: calma, língua, abre, aberta, morde), `serpente_pele.png` e `data/serpente.json`. De costas a boca não aparece (o vídeo virava o rosto), então usa a pose calma.
+- A pele do corpo são as escamas do pescoço da própria arte (quadro de costas, desenrolado e sem sombra); a barriga é por código.
+- `_desenha_cobra`: o corpo é um cilindro (uma malha só); `vira` mostra a barriga quando o trecho está de lado. O corpo nasce do corte do pescoço (`corte`, `meia` no json) e alcança o caminho aos poucos, sem dobrar. Cabeça erguida, sombra embaixo, chão achatado (0,64).
+- Espírito de fogo (pedido do Samuel): `elem_espectro.gdshader` deixa o corpo meio transparente com véus e veios em brasa; `_desenha_aura` é o contorno que brilha, `_desenha_crina` as chamas atrás e `_desenha_lambe` as da frente; o rabo se desfaz em fogo; quatro luzes ao longo do corpo.
+
+## 2.0.3 (aprovada): Vulcão e Raízes que Prendem com as artes e vídeos do Samuel
+- `tools/arte_vulcao_raizes.py PASTA [vulcao|raizes]` (vulcao.jpg, vulcao.mp4, raizes.mp4).
+- Vulcão: a rocha é a imagem; a lava dos rios corre por `elem_lava.gdshader` com `vulcao_fluxo.png` (direção da correnteza, achada andando por dentro da lava a partir da cratera); o jato é um `Filme` (data/vulcao.bin) só com a lava, sem a rocha: ini, meio que se repete conforme a duração, sai. Gotas, respingo e poça usam a lava do vídeo; a poça esfria até virar pedra. Nasce atrás do alvo.
+- Raízes: `raizes.webp` + `data/raizes_prendem.json` (NÃO usar data/raizes.json: é das árvores). O sumiço do vídeo tocado ao contrário é o brotar. Pedaços correm pelo chão em sequência; a gaiola tem parte de trás e da frente, aperta de tempos em tempos.

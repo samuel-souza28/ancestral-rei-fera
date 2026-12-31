@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ypxeajkp7qdi"
-path="res://.godot/imported/terra_raizes.png-0464014b1649277c6e225124df041345.ctex"
+uid="uid://dayvpaj4ksnhx"
+path="res://.godot/imported/serpente.webp-61c898822a76b8834295a99f1f63bcae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/elem/terra_raizes.png"
-dest_files=["res://.godot/imported/terra_raizes.png-0464014b1649277c6e225124df041345.ctex"]
+source_file="res://assets/elem/serpente.webp"
+dest_files=["res://.godot/imported/serpente.webp-61c898822a76b8834295a99f1f63bcae.ctex"]
 
 [params]
 

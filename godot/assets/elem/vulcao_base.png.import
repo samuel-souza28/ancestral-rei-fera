@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6gwcl8xdmsag"
-path="res://.godot/imported/fogo_vulcao.png-c8257d984771b0cb0e5cd1fe922a992b.ctex"
+uid="uid://cj6lk2sw77r3n"
+path="res://.godot/imported/vulcao_base.png-dbdd927a3f0fbe649d1fb04e4399c125.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/elem/fogo_vulcao.png"
-dest_files=["res://.godot/imported/fogo_vulcao.png-c8257d984771b0cb0e5cd1fe922a992b.ctex"]
+source_file="res://assets/elem/vulcao_base.png"
+dest_files=["res://.godot/imported/vulcao_base.png-dbdd927a3f0fbe649d1fb04e4399c125.ctex"]
 
 [params]
 

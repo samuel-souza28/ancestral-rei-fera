@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cods3io1cshih"
-path="res://.godot/imported/fogo_cobra_cranio.png-b7299e08bcf0f4bacc52c12894a6a5aa.ctex"
+uid="uid://chrbx8c2veha7"
+path="res://.godot/imported/raizes.webp-a23c20bedfc6c8a0c66202b5fc9eeaba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/elem/fogo_cobra_cranio.png"
-dest_files=["res://.godot/imported/fogo_cobra_cranio.png-b7299e08bcf0f4bacc52c12894a6a5aa.ctex"]
+source_file="res://assets/elem/raizes.webp"
+dest_files=["res://.godot/imported/raizes.webp-a23c20bedfc6c8a0c66202b5fc9eeaba.ctex"]
 
 [params]
 

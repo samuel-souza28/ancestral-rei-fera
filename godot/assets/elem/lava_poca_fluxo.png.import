@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddrt8ykmtcvv8"
-path="res://.godot/imported/fogo_cobra_queixo.png-d7e10e01a5ae6be8430035b3d36d4687.ctex"
+uid="uid://d27jtosnlsp5j"
+path="res://.godot/imported/lava_poca_fluxo.png-67cf8b34faba2f1f7c65e46f2146031e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/elem/fogo_cobra_queixo.png"
-dest_files=["res://.godot/imported/fogo_cobra_queixo.png-d7e10e01a5ae6be8430035b3d36d4687.ctex"]
+source_file="res://assets/elem/lava_poca_fluxo.png"
+dest_files=["res://.godot/imported/lava_poca_fluxo.png-67cf8b34faba2f1f7c65e46f2146031e.ctex"]
 
 [params]
 
