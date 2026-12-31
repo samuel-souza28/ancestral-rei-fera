@@ -31,6 +31,7 @@ var hives: Node
 var jupiter: Node2D
 var ysort: Node2D
 var main: Node
+var nevoa := 0.0                 # Névoa do Lago: enquanto dura, os bichos perdem o Jin de vista (os chefes não)
 var meta := {}                  # MVFX_META.mon
 var list: Array = []            # MON
 var portals: Array = []         # PORTALS
@@ -701,6 +702,7 @@ func update(dt: float) -> void:
 	if inv > 0.0:
 		inv -= dt
 	var live := active_zone()
+	nevoa = maxf(0.0, nevoa - dt)
 	spawn_t -= dt
 	var mx := 9 if night > 0.5 else 7
 	var alive := 0
@@ -759,6 +761,8 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 	if T.get("mestre", false):
 		gelo.mestre(m.t).passo(dt, live)
 		return m.dead and m.fade <= 0.0
+	if nevoa > 0.0:
+		live = false
 	if m.has("surra"):                         # as três que batem na Albi (albi.gd)
 		if m.dead or main.albi == null:
 			m.erase("surra")

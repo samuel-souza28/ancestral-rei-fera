@@ -10,7 +10,7 @@ const NIVEIS := 10
 const MAXIMO := 2
 const TROCA := 3                          # 1 ponto de passiva = 3 de atributo
 const BARRA := 4                          # poderes de luta que cabem na tela
-const PRONTOS := ["fogo1", "fogo2", "fogo3", "fogo4", "fogo6", "fogo8", "fogo10", "raio1", "raio2", "raio3", "raio4", "raio7", "terra1", "terra2", "terra3", "terra4", "terra5", "terra6", "terra8", "agua10", "raio10", "terra10", "vento10"]                       # poderes de luta já programados (os "p" estão todos prontos)
+const PRONTOS := ["fogo1", "fogo2", "fogo3", "fogo4", "fogo6", "fogo8", "fogo10", "raio1", "raio2", "raio3", "raio4", "raio7", "terra1", "terra2", "terra3", "terra4", "terra5", "terra6", "terra8", "agua1", "agua2", "agua3", "agua4", "agua5", "agua6", "agua8", "agua10", "raio10", "terra10", "vento10"]                       # poderes de luta já programados (os "p" estão todos prontos)
 const ORDEM := ["fogo", "agua", "raio", "terra", "vento"]
 # água, raio e vento mudam o estilo do cachecol; o fogo fica mais intenso; terra e âmbar só trocam a cor (Samuel, 30/12)
 const ESTILO := {"fogo": 0, "agua": 1, "raio": 2, "vento": 3, "terra": 0}
@@ -44,7 +44,7 @@ const LISTA := {
 		["Lâmina d'Água", "a", "Um corte de água que vai e volta. Força {0}%.", [140, 22]],
 		["Onda Gigante", "a", "Uma onda empurra todos à frente. Força {0}%.", [130, 20]],
 		["Névoa do Lago", "a", "A névoa esconde o Jin por {0} s: os inimigos o perdem de vista.", [3, 0.4]],
-		["Espinhos de Gelo", "a", "O gelo sobe do chão em volta do Jin. Força {0}%.", [150, 22]],
+		["Espinhos de Gelo", "a", "O gelo sobe em volta do Jin e deixa todos lentos. Força {0}%.", [150, 22]],
 		["Prisão de Gelo", "a", "Congela o inimigo mais forte por {0} s.", [2, 0.3]],
 		["Redemoinho", "a", "Puxa os inimigos para o meio por {0} s.", [3, 0.3]],
 		["Escudo de Gelo", "p", "A cada {0} s, um golpe quebra no gelo e não fere.", [30, -1.5]],

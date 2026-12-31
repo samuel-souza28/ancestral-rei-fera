@@ -71,6 +71,7 @@ func _corre() -> void:
 		var h0: Array = bs.map(func(x): return x.hp)
 		var l := 0.0
 		var n := 0
+		var perseguiu := false
 		var mod = lut._mod[e]
 		while (l < 1.0 or not mod._ob.is_empty()) and l < 16.0:
 			await get_tree().process_frame
@@ -78,11 +79,19 @@ func _corre() -> void:
 			if n % 2 == 0:
 				_foto_ja("%s_%03d" % [k, n / 2])
 			n += 1
+			if k == "agua3" and l > 1.6 and l < 3.2:             # três quadros seguidos: um bicho atordoado ou levando golpe guarda o estado antigo sem andar
+				for x in bs:
+					var cor: int = int(x.get("corre", 0)) + 1 if x.st == "chase" and float(x.get("tonto", 0.0)) <= 0.0 and float(x.hurtT) <= 0.0 and not x.dead else 0
+					x["corre"] = cor
+					perseguiu = perseguiu or cor >= 3
 		var fer := []
 		for i in bs.size():
 			fer.append(snappedf(h0[i] - bs[i].hp, 0.1))
 		_ok(mod._ob.is_empty(), "%s acabou em %.1f s" % [k, l])
-		_ok(fer.any(func(x): return x > 1.0), "%s feriu %s" % [k, fer])
+		if k == "agua3":
+			_ok(not perseguiu and jin.modulate.a > 0.99, "na névoa ninguém persegue o Jin, e ele volta a aparecer")
+		else:
+			_ok(fer.any(func(x): return x > 1.0), "%s feriu %s" % [k, fer])
 	var sobra := 0
 	for x in Vfx.current.ysort.get_children():
 		if x is Sprite2D and x.texture != null and "elem/" in x.texture.resource_path:

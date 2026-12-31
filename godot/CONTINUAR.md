@@ -798,3 +798,10 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 ## 1.9.8 (aprovada pelo Samuel em 31/12)
 - Fogo pintado que se mexe (`scripts/elem_fogo.gdshader`): meteoros, lança de fogo, erupções do vulcão e estouros. O meteoro cai em 0,92 s (`QUEDA`), acelerando, com brasas e duas labaredas soltas atrás.
 - Serpente viva: cabeça em três peças (`fogo_cobra_cranio/queixo/goela.png`), mandíbula gira em `DOBRA`; boca fechada sem inimigo, entreabre a 250 e escancara no bote, fecha na mordida; língua bífida que sai e volta; chamas no lombo; passeia devagar e acelera no bote; sibilo. Teste: `JOGO=cobratest`.
+
+## 1.9.9 (aprovada pelo Samuel em 31/12, menos a Onda Gigante, refeita na 1.9.10)
+- Água e Gelo completa (`scripts/poder_agua.gd`, arte de `tools/arte_poder_agua.py`, shaders `elem_agua`, `elem_giro`, `elem_geada`, `elem_neve`): Lâmina d'Água (vai e volta), Onda Gigante (carrega os inimigos; chefes aguentam), Névoa do Lago (`monsters.nevoa`: os bichos perdem o Jin de vista, os chefes não), Espinhos de Gelo (fere e deixa 35% lento por 2,5 s), Prisão de Gelo (congela o de mais vida; estoura e fere), Redemoinho, Nevasca. Teste de perto: `JOGO=aguatest SO=1..8`.
+- Faltam 6 poderes de luta: Vento (1,2,3,5,7,8).
+
+## 1.9.10 (aprovada pelo Samuel em 31/12)
+- Onda Gigante refeita: não é mais figura, é uma superfície de água (`elem_onda.gdshader` + `_malha/_faz_onda/_onda` em `poder_agua.gd`). O corte da onda passa por três formas no vértice (inchada, enrolada com tubo, quebrada), do meio para as pontas; os quadrados da malha vão ordenados por profundidade (chão y + altura) para cada uma das 16 direções; 8 pedaços na fila de profundidade. Quebra em `QUEBRA` = 1,18 s. 40% da força no contato, 60% na quebra. Espuma no chão: `elem_espuma.gdshader`. Teste: `JOGO=aguatest SO=2 DIR=graus`.
