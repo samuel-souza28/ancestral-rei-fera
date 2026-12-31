@@ -742,3 +742,35 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - **Albi, comportamento**: Controle no nível 45 dela (`CONTROLE_*` em `albi.gd`: até duas slimes por 20 s, recarga 45 s; `aliada` no dicionário do monstro, `monsters.gd` passa o quadro para `albi.aliada`). Busca moedas e itens (`BUSCA`, `loot.gd: perto_da_albi, pega_albi`). Jin parado: ela roda em volta aos pulos e mostra emojis (`_humor()`). Teste: `JOGO=albitest` (inteiro) ou `SO=forca` (só ataque, tentáculos, Controle, moedas, Reino e Bosque).
 - **Albi, próximos passos pedidos pelo Samuel**: sistema de habilidades e de equipamentos dela (ainda não começou).
 
+
+## 1.8.0 (30/12, aguardando aprovação do Samuel): habilidades da Albi e as do Jin até o nível 40
+- **Albi**: `scripts/albi_habil.gd` (12 habilidades, 5 graus, números em `texto()` e nas funções; `CUSTO` 1,1,2,2; `PEDE` 0,3,7,11 graus no caminho), tela `scripts/albi_ui.gd` (modo "albi" da `inv_ui.gd`, aberta pelo ícone do alto), ícones `assets/albi/hab/` (`tools/arte_albi_habil.py`, folha `tools/albi/habilidades.jpg`). Salva em `albi.json` (`hab`, `casulo`). Ganchos: `vitals.hurt` (escudo), `desmaio.gd` (casulo), `monsters.move` (gosma), `loot.do_monstro` (moedas). Use `load(...).atual`, não `preload`: com preload a referência circular dá outra cópia.
+- **Experiência da Albi**: a mesma do Jin; o custo do nível dela cai quanto mais atrás ela está (`albi.gd: custo()`): ao lado do Jin custa o dobro, 30 níveis atrás custa 0,35.
+- **Jin**: `Levels.teto_hab(lv)` = 10 + 10 a cada 30 níveis (20, 30, 40). Dano +15% por nível; recarga 4% até o 10 e 0,8% depois. Ícones na aba Habilidades, cor do número por faixa, e segurar o + repete.
+- **Efeitos com a arte dos ícones** (pedido dele: "pegue sempre a textura das habilidades"): `tools/arte_albi_efeitos.py` tira da folha `assets/albi/ef/` (tentáculo endireitado numa tira, gota, respingo, terra, pedrinhas, baú, bolha). Tentáculo: espinha de 26 ossos com molas (`_mexe`), cercam o inimigo, base redonda e ondulada, nunca reta. Filme: `SO=tent QUAIS=tent N=46`.
+- Teste: `JOGO=albitest SO=hab` (telas, as 12 habilidades, teto do Jin).
+- **Falta**: equipamentos da Albi.
+- **1.8.1**: efeito em folha que repete (`loop` em `data/vfx.json`) sem `until` nem `follow` agora acaba sozinho (`vfx.gd: spawn`, opção `dura`); eram os raios (`lightRing`, da Albi) e as miras (`targetMark`, do pulo dos monstros) esquecidos no chão. Molduras da árvore em Sprite2D (Control anda de pixel em pixel e tremia). Teste: `JOGO=albitest SO=sobra`.
+
+## Próximo (pedido do Samuel, 30/12): Árvore Elemental
+- 50 habilidades (Fogo, Água e Gelo, Raio, Terra e Âmbar, Vento; 10 cada) e 5 Ancestrais (fênix, leviatã, tigre, tartaruga, águia). Pedidos do Gemini enviados em 30/12: 10 ícones por folha (5x2, magenta), mais uma folha com as 5 Ancestrais. A ordem dos desenhos é a do pedido.
+- **Troca com o Mago Júpiter, só quando esta árvore existir**: trocar pontos de passivas por pontos de atributos e vice-versa (ele já aprendeu as 50 passivas e tem 39 pontos sobrando).
+
+## 1.9.0 (30/12, aprovada)
+- Árvore Elemental: `scripts/elemental.gd` (regras, LISTA das 55, ESTILO, FOCO), `scripts/elemental_ui.gd` (tela, herda ArvoreUi), ícones `assets/hud/elemental.png` (`tools/arte_elemental.py`, folhas em `tools/elemental/`), teste `elementaltest`. os poderes prontos ficam em PRONTOS.
+- Regras do Samuel: só abre com as 50 passivas; no máximo dois elementos; cada habilidade (e as Ancestrais) tem 10 níveis; água, raio, vento e fogo mudam o ESTILO do cachecol (fogo mais intenso), terra/âmbar só a cor; uns elementos são ataque, outros reforço/enfraquecimento; cada monstro e chefe terá um elemento.
+- Cachecol: `Cachecol.cores()/tinge()`, estilos em `cachecol_fogo.gdshader` e `cachecol_chama.gdshader`. Primeiro elemento = pescoço, segundo = ponta.
+- Aba Visual: chaves por peça (`Loot.mostra/aparece/troca_visual`, `user://visual.json`); só aparência.
+- Aprovado: fraquezas Água > Fogo > Vento > Terra > Raio > Água, elemento de cada monstro, de onde vêm os pontos, troca com o Júpiter (1 passiva = 3 atributos).
+
+## 1.9.1 (30/12, aprovada)
+- Samuel aprovou: papéis, fraquezas (+50%), elementos dos monstros, pontos (1 de passiva por nível) e troca com o Júpiter (1 passiva = 3 atributos).
+- `scripts/poderes.gd` (nó Poderes, ganchos em `Passivas.el`): elemento de cada monstro, selo ao lado da vida (`assets/hud/elem_mini.png`), os 19 poderes sempre ligados. Teste `podertest`.
+- FALTAM os 31 poderes de luta (tipo "a") e as 5 Ancestrais: aparecem como "Em breve"; ao programar, pôr o id em `PRONTOS` (elemental.gd) e criar o botão na barra de luta.
+- Ancestrais: ele vai gerar imagem e vídeo no Gemini (fundo preto, fantasmas translúcidos; preto vira transparência). Referências em envio/ref_*.png.
+- Depois da 1.9.1 (vai na próxima): fogo do Jin não queima mais o monstro controlado pela Albi (`Passivas.queima`).
+
+## 1.9.2 (30/12, aprovada)
+- As 5 Ancestrais prontas com os vídeos do Samuel: `scripts/ancestrais.gd` (cenas), `scripts/ancestral_btn.gd` (botões acima do arco), `scripts/ancestral.gdshader`, `tools/arte_ancestrais.py PASTA [tigre]` (vídeos fora do repositório, em /home/claude/videos_ancestrais: v1 a v5, t1, t2), `data/anc_*.bin/json`, `assets/sfx/anc_*.ogg`, `assets/hud/anc_asa.png`. Teste `anctest` SO=x|fogo|agua|raio|terra|vento, NOITE=1.
+- Mana 40, recarga 45 s. Tigre: rugido com raios, saltos, último salto em dobro. Fogo do Jin não queima mais aliado da Albi.
+- FALTAM os 31 poderes de luta (tipo "a").

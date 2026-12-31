@@ -172,7 +172,11 @@ func _sky_cover(screen: Vector2) -> void:
 # luzes do equipamento: o leão ou a aura do corpo vale mais que a das peças; a duplicata tem a sua
 var leao = null
 var duplicata = null
+var anc = null
 func extra_luz() -> Array:
+	var f: Array = anc.luzes() if anc else []
+	if not f.is_empty():
+		return f
 	var a: Array = leao.luzes() if leao else []
 	if a.is_empty() and player.roupa:
 		a = player.roupa.luzes()

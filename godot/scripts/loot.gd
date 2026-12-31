@@ -104,6 +104,33 @@ static func _junta_itens() -> Dictionary:
 
 
 # soma de um efeito das lojas (0 quando não há)
+# ---------- o que aparece no corpo do Jin (aba Visual): só a aparência, os bônus ficam ----------
+const VISUAL_FILE := "user://visual.json"
+static var _oculto = null
+static func mostra(k: String) -> bool:
+	if _oculto == null:
+		var j = JSON.parse_string(FileAccess.get_file_as_string(VISUAL_FILE)) if FileAccess.file_exists(VISUAL_FILE) else null
+		_oculto = {}
+		if j is Array:
+			for x in j:
+				_oculto[str(x)] = true
+	return not _oculto.has(k)
+
+
+static func aparece(k: String) -> bool:            # a peça e o "Mostrar tudo" ligados
+	return mostra("tudo") and mostra(k)
+
+
+static func troca_visual(k: String) -> void:
+	if mostra(k):
+		_oculto[k] = true
+	else:
+		_oculto.erase(k)
+	var f := FileAccess.open(VISUAL_FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(_oculto.keys()))
+
+
 static func ef(n: String) -> float:
 	return efe.soma(n) if efe != null else 0.0
 
@@ -440,7 +467,7 @@ func do_monstro(m: Dictionary) -> void:
 	if T.get("boss", false) or T.get("mestre", false):
 		return
 	var x := float(T.get("hp", 5)) * (2.5 if T.has("gelo") or T.has("cav") else 4.0) * (1.0 + 0.1 * (int(m.get("lv", 1)) - 1))
-	derrama(m.x, m.y, maxi(1, int(round((1.0 + ef("moedas")) * sqrt(x) * Levels.forca(int(m.get("lv", 1))) * randf_range(0.7, 1.3)))), 5)
+	derrama(m.x, m.y, maxi(1, int(round((1.0 + ef("moedas") + (load("res://scripts/albi_habil.gd").atual.moedas() if load("res://scripts/albi_habil.gd").atual != null else 0.0)) * sqrt(x) * Levels.forca(int(m.get("lv", 1))) * randf_range(0.7, 1.3)))), 5)
 
 
 func derrama(x: float, y: float, total: int, discos: int) -> void:

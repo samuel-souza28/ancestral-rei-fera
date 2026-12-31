@@ -373,6 +373,26 @@ func _ready() -> void:
 	passivas.vitals = hud.vitals
 	passivas.feral = feral
 	add_child(passivas)
+	var pod = load("res://scripts/poderes.gd").new()        # Árvore Elemental: regras e poderes
+	pod.name = "Poderes"
+	pod.el = load("res://scripts/elemental.gd").new()
+	pod.pas = passivas
+	pod.main = self
+	pod.player = player
+	pod.levels = levels
+	pod.monsters = monsters
+	pod.vitals = hud.vitals
+	pod.fire = fire
+	add_child(pod)
+	passivas.el = pod
+	levels._recalc.call_deferred()
+	var anc = load("res://scripts/ancestrais.gd").new()     # as feras Ancestrais e os botões delas
+	anc.name = "Ancestrais"
+	anc.pod = pod
+	anc.player = player
+	anc.monsters = monsters
+	add_child(anc)
+	pod.anc = anc
 	await _respira()
 	ripples = WaterRipples.new()
 	ripples.name = "WaterRipples"
@@ -491,6 +511,9 @@ func _ready() -> void:
 	night_lights.providers.append(loot)
 	atmosphere.leao = leao
 	atmosphere.duplicata = duplicata
+	if passivas.el != null:
+		atmosphere.anc = passivas.el.anc
+		night_lights.providers.append(passivas.el.anc)
 	night_lights.providers.append(leao)
 	night_lights.providers.append(duplicata)
 	fire.liga_brilho(_glow_layer, night_lights)

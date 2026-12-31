@@ -239,8 +239,9 @@ func _estrelas() -> void:
 
 # ---------- aura do corpo ----------
 func _posa_aura(dt: float, on: bool) -> void:
+	on = on and Loot.aparece("ouro")
 	_ouro = move_toward(_ouro, 1.0 if on else 0.0, dt * 1.5)
-	var pr: bool = Loot.current != null and Loot.current.veste("anelcristal")
+	var pr: bool = Loot.current != null and Loot.current.veste("anelcristal") and Loot.aparece("cristais")
 	_cristal = move_toward(_cristal, 1.0 if pr else 0.0, dt * 1.5)
 	var ver := (_ouro > 0.0 or _cristal > 0.0) and jin._spr.texture != null
 	_aura.visible = ver

@@ -1167,6 +1167,7 @@ func _draw_bar() -> void:
 	var gold := Color("#f4d98a")
 	var sh := Color(0, 0, 0, 0.9)
 	_text_c("Besouro de Âmbar", Vector2(vs.x / 2.0, y0 + fs_n), fs_n, gold, sh)
+	Monsters.Poderes.selo(_bar, "terra", Vector2(vs.x / 2.0 - _font.get_string_size("Besouro de Âmbar", HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs_n)).x / 2.0 - fs_n, y0 + fs_n * 0.66), fs_n * 0.72)
 	var by := y0 + fs_n + 3 + 2
 	var fury_on: bool = m.st == "fury" or m.st == "furyGo"
 	if m.armor:

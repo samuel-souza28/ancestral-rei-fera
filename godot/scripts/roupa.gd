@@ -25,6 +25,7 @@ var _fagulhas: Array = []
 var _conta := 0.0
 var _t := 0.0
 var _luz_e: Texture2D
+var _luz_elem := {}
 var _luz_l: Texture2D
 var _luz_t: Array = []             # luz da lendária por tom
 
@@ -84,6 +85,12 @@ func _tom(k: String) -> int:
 
 
 func _cor(k: String) -> Texture2D:
+	if k == "cachecol":                                      # a luz dele acompanha o elemento
+		var e := Cachecol.luz()
+		if e.a > 0.0:
+			if not _luz_elem.has(e):
+				_luz_elem[e] = NightLights._radial(64, [[0.0, Color(e.lerp(Color.WHITE, 0.55), 1.0)], [0.4, Color(e, 0.46)], [1.0, Color(e, 0.0)]])
+			return _luz_elem[e]
 	return _luz_t[_tom(k)] if _rar(k) == "l" else _luz_e
 
 
@@ -174,6 +181,8 @@ func pecas() -> Array:
 
 
 func _pronta(k: String) -> bool:
+	if not Loot.aparece(k):
+		return false
 	if Loot.current == null or not Loot.current.veste(PECAS[k]):
 		if _tex.has(k):
 			_tex.erase(k)
@@ -264,6 +273,8 @@ func _pinta(k: String, s: Sprite2D) -> void:
 		_copia(_mt.pano)
 		if simples and get_parent() and get_parent().get_parent() is Duplicata:
 			_mt.pano.set_shader_parameter("tema", 2)             # na duplicata de cristal, a chama é gelada
+		else:
+			Cachecol.tinge(_mt.pano, Cachecol.cores())
 		var an: Array = _dados.anel[_nome(jin.texture)][str(jin.frame)]
 		_mt.pano.set_shader_parameter("anel", Vector4(an[0], an[1], an[2], an[3]))
 		_mt.pano.set_shader_parameter("canto", Vector4(s.region_rect.position.x, s.region_rect.position.y, s.offset.x - jin.offset.x, s.offset.y - jin.offset.y))

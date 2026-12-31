@@ -82,6 +82,7 @@ var contra := false
 var correu := -9.0
 var vento := 0.0
 var barreira := 0.0
+var el = null                     # poderes.gd: a Árvore Elemental em jogo
 var barreira_cd := 0.0
 var tiros := 0
 var ondas: Array = []             # ondas de luar que se abrem no chão
@@ -146,7 +147,7 @@ func gastos() -> int:
 
 
 func pontos() -> int:
-	return maxi(0, (levels.lv if levels else 1) - gastos())
+	return maxi(0, (levels.lv if levels else 1) - gastos() - (el.el.gasto() + el.el.troca if el != null and el.el != null else 0))
 
 
 func no_ramo(r: String) -> int:
@@ -188,6 +189,8 @@ func aprende(id: String) -> bool:
 
 func devolve() -> void:
 	tidas.clear()
+	if el != null:                    # sem as 50 passivas a Árvore Elemental fecha: os pontos dela voltam também
+		el.el.refaz()
 	fogos.clear()
 	barreira = 0.0
 	grava()
@@ -205,7 +208,7 @@ func ha_escolha() -> bool:
 # ---------------------------------------------------------------- golpes
 # multiplicador do golpe do Jin (levels.atk); vida cheia do alvo é vista em monsters
 func dano(kind: String) -> float:
-	var x := 1.0
+	var x: float = el.dano(kind) if el != null else 1.0
 	var fis := FISICO.has(kind)
 	if kind == "fogo" and tidas.has("m1"):
 		x *= 1.06
@@ -233,6 +236,8 @@ func dano(kind: String) -> float:
 
 # um golpe do Jin acertou (chamado por monsters.damage e pela onça)
 func acertou(m: Dictionary, kind: String) -> void:
+	if el != null:
+		el.acertou(m, kind)
 	var fis := FISICO.has(kind)
 	if not fis and kind != "fogo":
 		return
@@ -280,6 +285,8 @@ func _em_volta(P: Vector2, raio: float, f: Callable) -> int:
 
 # queimadura: três segundos, um pouco de dano por meio segundo, sem travar o monstro
 func queima(m: Dictionary, s := 3.0) -> void:
+	if m.has("aliada"):               # controlado pela Albi: não queima
+		return
 	m["brasa"] = maxf(float(m.get("brasa", 0.0)), s)
 
 
@@ -289,6 +296,7 @@ func _brasas(dt: float) -> void:
 	for m in monsters.list.duplicate():
 		var b: float = m.get("brasa", 0.0)
 		if b <= 0.0 or m.dead:
+			m.erase("el_q")
 			continue
 		m["brasa"] = b - dt
 		var tq: float = float(m.get("brasa_t", 0.0)) + dt
@@ -296,7 +304,9 @@ func _brasas(dt: float) -> void:
 			fire.parts.append({"x": m.x + (randf() - 0.5) * 26, "y": m.y + 2.0, "z": float(m.z) + randf() * 34, "vx": 0.0, "vy": 0.0, "vz": 24 + randf() * 30, "life": 0.35, "age": 0.0, "col": "fire", "r": 1.3 + randf() * 1.3})
 		if tq >= 0.5:
 			tq = 0.0
-			_fere(m, 0.10 * (levels.atk("fogo").m if levels else 1.0) * (2.0 if feral and feral.feral else 1.0))
+			_fere(m, 0.10 * (levels.atk("fogo").m if levels else 1.0) * (2.0 if feral and feral.feral else 1.0) * (el.fraqueza(el.do_monstro(m), "brasa") if el != null else 1.0))
+			if m.has("el_q") and el != null and not m.dead:                    # Brasa Viva
+				_fere(m, el.forca(float(m.el_q), "fogo") * 0.5 * el.fraqueza(el.do_monstro(m), "brasa"))
 		m["brasa_t"] = tq
 
 
@@ -316,6 +326,10 @@ func _fere(m: Dictionary, d: float) -> void:
 func recebe(d: int) -> int:
 	if barreira > 0.0:
 		return 0
+	if el != null:
+		d = el.recebe(d)
+		if d <= 0:
+			return 0
 	contra = true
 	if tidas.has("f8"):
 		var p := mini(int(vitals.v.mp), roundi(d * 0.15))
@@ -345,7 +359,7 @@ func esquivou() -> void:
 
 
 func passo() -> float:
-	return (1.04 if tidas.has("a1") else 1.0) * (1.15 if vento > 0.0 else 1.0)
+	return (el.passo() if el != null else 1.0) * (1.04 if tidas.has("a1") else 1.0) * (1.15 if vento > 0.0 else 1.0)
 
 
 func mana_volta() -> float:

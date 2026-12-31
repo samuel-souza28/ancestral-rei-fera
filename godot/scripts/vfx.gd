@@ -58,6 +58,10 @@ func spawn(k: String, x: float, y: float, z := 0.0, o := {}) -> Dictionary:
 		"follow": o.get("follow", null), "speed": float(o.get("speed", 1.0)), "add": bool(o.get("add", false)),
 		"ground": str(o.get("layer", "top")) == "ground", "glow": bool(o.get("glow", false)), "light": float(o.get("light", 0.0)),
 		"layer": str(o.get("layer", "top")), "split": str(o.get("split", "")), "sdy": float(o.get("sdy", 0.0))}
+	# efeito que gira sem parar precisa de hora para acabar: sem "until" e sem dono, some sozinho (ficavam raios e miras no chão para sempre)
+	e.a0 = e.alpha
+	if meta[k].loop and e.until <= 0.0 and e.follow == null:
+		e.until = clock + float(o.get("delay", 0.0)) + float(o.get("dura", 0.9))
 	if e.layer == "sorted" and ysort:
 		_make_parts(e)
 	list.append(e)
@@ -160,6 +164,8 @@ func _process(dt: float) -> void:
 			if p.has("z"):
 				e.z = p.z
 		if d.loop:
+			if e.until > 0.0 and e.follow == null:                  # apaga aos poucos no fim
+				e.alpha = e.a0 * clampf((e.until - clock) / 0.25, 0.0, 1.0)
 			if e.until > 0.0 and clock >= e.until:
 				_drop(e)
 				list.remove_at(i)

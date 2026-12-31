@@ -988,6 +988,7 @@ func _desenha_barra() -> void:
 	var by := vs.y - 34.0 - bh
 	var al := float(m.fade) * (smoothstep(3.4, 4.2, float(m.at)) if m.st == "nasce" else 1.0)
 	_texto(NOME, Vector2(vs.x / 2.0, by - 8.0), fs, Color(1, 0.93, 0.78, al))
+	Monsters.Poderes.selo(_barra, "terra", Vector2(vs.x / 2.0 - _fonte.get_string_size(NOME, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2.0 - fs, by - 8.0 - fs * 0.34), fs * 0.72, al)
 	_mostra += (clampf(m.hp / m.hpMax, 0.0, 1.0) - _mostra) * 0.2
 	var ris: bool = m.st == "risco"
 	if ris or m.st == "aberto":

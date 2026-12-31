@@ -23,7 +23,8 @@ var _alvo_z := 0.55
 var _pos := {}
 var _tex: Texture2D
 var _rosto: Texture2D
-var _molduras := {}                         # id da maestria: Control com moldura.gdshader
+var _branco: Texture2D
+var _molduras := {}                         # id da maestria: Sprite2D com moldura.gdshader
 var _forca := {}                            # id: quanto a moldura está acordada (0 a 1)
 var _pinta: Texture2D
 var _fundo: Control
@@ -76,9 +77,13 @@ func _ready() -> void:
 	_vivas = _camada(_desenha_abertas)
 	for c in [_cinza, _vivas]:
 		c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var im := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	im.fill(Color.WHITE)
+	_branco = ImageTexture.create_from_image(im)
 	for i in MOLDURAS.size() + 1:              # a última é o aro do Jin, no centro
-		var q := ColorRect.new()
-		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var q := Sprite2D.new()                  # Sprite2D e não Control: um Control anda de pixel em pixel e a moldura tremia em volta do ícone
+		q.texture = _branco
+		q.centered = false
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://scripts/moldura.gdshader")
 		sm.set_shader_parameter("arte", load("res://assets/hud/molduras.png"))
@@ -216,6 +221,11 @@ func _laco(a: Vector2, b: Vector2, id: String, r: String, curva: float, fase: fl
 	var corre := 9.0                          # recém-aprendida: a energia sai da anterior e chega na nova
 	if _brilhos.has(id):
 		corre = (t - _brilhos[id]) / 0.9 * 1.4
+	_fita(a, b, est, tem, corre, RAMO_N[r], Passivas.RAMOS[r][1], curva, fase, grossa)
+
+
+# est: 0 fechada, 0,5 ao alcance, 1 acesa; corre: até onde a energia já chegou (0 a 1 ao longo do cordão)
+func _fita(a: Vector2, b: Vector2, est: float, tem: bool, corre: float, ramo: int, cor: Color, curva: float, fase: float, grossa: float) -> void:
 	var n := 14 + int(a.distance_to(b) / 9.0)
 	var reta := (b - a).orthogonal()
 	var fino := reta.normalized() * (2.4 if grossa > 0.7 else 0.0)
@@ -229,8 +239,7 @@ func _laco(a: Vector2, b: Vector2, id: String, r: String, curva: float, fase: fl
 	var cs := PackedColorArray()
 	var ix := PackedInt32Array()
 	var x := fase * 40.0
-	var base: float = 2.0 * RAMO_N[r]
-	var cor: Color = Passivas.RAMOS[r][1]
+	var base: float = 2.0 * ramo
 	for i in n + 1:
 		var d := (pts[mini(i + 1, n)] - pts[maxi(i - 1, 0)]).normalized()
 		var lado := Vector2(-d.y, d.x) * meia
@@ -251,9 +260,6 @@ func _laco(a: Vector2, b: Vector2, id: String, r: String, curva: float, fase: fl
 
 func _icone(c: Control, id: String, p: Vector2, r: float) -> void:
 	var l: Array = Passivas.LISTA[id]
-	if id == "f10" and c == _vivas:
-		var b := fmod(t, 1.5)
-		r *= 1.0 + 0.035 * (exp(-pow((b - 0.15) * 11.0, 2.0)) + 0.7 * exp(-pow((b - 0.45) * 10.0, 2.0)))
 	c.draw_texture_rect_region(_tex, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), Rect2(int(l[3]) * 192, int(l[2]) * 192, 192, 192))
 
 
@@ -474,7 +480,9 @@ func _process(dt: float) -> void:
 		var k := 1.0 - exp(-dt * 7.0)
 		cam = cam.lerp(_alvo_cam, k)
 		z = lerpf(z, _alvo_z, k)
-		if cam.distance_to(_alvo_cam) < 0.5 and absf(z - _alvo_z) < 0.002:
+		if cam.distance_to(_alvo_cam) < 0.15 and absf(z - _alvo_z) < 0.0008:      # chega de vez, sem ficar rastejando
+			cam = _alvo_cam
+			z = _alvo_z
 			_alvo_cam = null
 	_anima_molduras(dt)
 	_certeza = maxf(0.0, _certeza - dt)
@@ -495,10 +503,10 @@ func _anima_molduras(dt: float) -> void:
 		var alvo := 1.0 if tem or sel == id else (0.6 if pas.falta(id) == "" else 0.34)
 		_forca[id] = lerpf(_forca[id], alvo, 1.0 - exp(-dt * 4.0))
 		var h := (37.0 if id == "jin" else _raio(id)) * z * 1.98 * 1.5     # meia largura do quadro: a célula e metade a mais para chamas e raios
-		var q: ColorRect = _molduras[id]
+		var q: Sprite2D = _molduras[id]
 		q.position = tela(_pos.get(id, Vector2.ZERO)) - Vector2(h, h)
-		q.size = Vector2(h, h) * 2.0
-		q.visible = Rect2(Vector2.ZERO, size).intersects(Rect2(q.position, q.size))
+		q.scale = Vector2(h, h) * 2.0 / 4.0
+		q.visible = Rect2(Vector2.ZERO, size).intersects(Rect2(q.position, Vector2(h, h) * 2.0))
 		q.material.set_shader_parameter("t", fmod(t, 600.0))
 		q.material.set_shader_parameter("forca", _forca[id])
 

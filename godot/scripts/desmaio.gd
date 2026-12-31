@@ -37,7 +37,8 @@ func _process(dt: float) -> void:
 	if fase == "":
 		Cachecol.inteiro()
 		if vitals.v.hp <= 0.0 and not vitals.fighting_train and not player.special and player.skill == null and player.dash == null and player.jump_z <= 0.0 and player.jump_v <= 0.0:
-			if not (Loot.efe != null and Loot.efe.fenix()):
+			var ah = load("res://scripts/albi_habil.gd").atual      # o Casulo da Albi, antes da Lágrima de Fênix
+			if not (ah != null and ah.casulo()) and not (Loot.efe != null and Loot.efe.fenix()):
 				_cai()
 		return
 	t += dt

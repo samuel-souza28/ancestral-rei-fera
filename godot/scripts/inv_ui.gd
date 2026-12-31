@@ -91,11 +91,12 @@ func _ready() -> void:
 
 
 func is_open() -> bool:
-	return mode != "" or (arvore != null and arvore.visible)
+	return mode != "" or (arvore != null and arvore.visible) or (elemental != null and elemental.visible)
 
 
 # a árvore das passivas (arvore_ui.gd), em tela cheia por cima da mochila
 var arvore: ArvoreUi
+var elemental = null               # a Árvore Elemental (elemental_ui.gd)
 var loja: LojaUi
 var juke = null                    # a jukebox do Bar do Magno (jukebox_ui.gd)
 const JukeUi := preload("res://scripts/jukebox_ui.gd")
@@ -103,6 +104,8 @@ var banco = null                   # o balcão do Banco Real (banco_ui.gd)
 const BancoUi := preload("res://scripts/banco_ui.gd")
 var mercado = null                 # as lojas do Reino (mercado_ui.gd)
 const MercadoUi := preload("res://scripts/mercado_ui.gd")
+var albi_ui = null                 # a companheira e as habilidades dela (albi_ui.gd)
+const AlbiUi := preload("res://scripts/albi_ui.gd")
 
 
 # a loja da coruja usa esta mesma tela
@@ -135,6 +138,20 @@ func open_banco() -> void:
 		banco = BancoUi.new(self)
 	banco.abre()
 	mode = "banco"
+	root.visible = true
+	_info_rt.visible = false
+	root.queue_redraw()
+
+
+func open_albi(a) -> void:
+	if mode == "albi":
+		close()
+		return
+	if albi_ui == null:
+		albi_ui = AlbiUi.new(self)
+	albi_ui.albi = a
+	albi_ui.abre()
+	mode = "albi"
 	root.visible = true
 	_info_rt.visible = false
 	root.queue_redraw()
@@ -178,6 +195,23 @@ func abre_arvore() -> void:
 		c.add_child(arvore)
 	close()
 	arvore.abre()
+
+
+func abre_elemental(troca := false) -> void:
+	var E = load("res://scripts/elemental.gd")
+	if elemental == null:
+		var c := CanvasLayer.new()
+		c.layer = 13
+		add_child(c)
+		elemental = load("res://scripts/elemental_ui.gd").new()
+		elemental.el = E.atual if E.atual != null else E.new()
+		elemental.player = player
+		elemental.pas = Passivas.current
+		c.add_child(elemental)
+	close()
+	elemental.abre()
+	if troca:
+		elemental.mostra_troca()
 
 
 # ---------- abrir e fechar ----------
@@ -229,6 +263,13 @@ func _process(dt: float) -> void:
 				_mark_info()
 			elif sel >= 0:
 				_show_info(sel)
+	# segurar o + de uma habilidade ou atributo repete
+	if _press != null and mode == "atr" and (String(_press.id).begins_with("skl_") or String(_press.id).begins_with("plus_") or String(_press.id).begins_with("minus_")) and _clock - float(_press.t) > 0.4 and _clock - float(_press.get("rep", 0.0)) > 0.09:
+		_press.rep = _clock
+		if _hit_at(_press.pos) == _press.id:
+			_press.moved = true                       # ao soltar, não conta mais um
+			_atr_action(_press.id)
+			root.queue_redraw()
 	# segurar 0,28 s num item começa o arrasto
 	if _press != null and _press.get("i", -1) >= 0 and _drag == null and _clock - float(_press.t) >= HOLD and mode == "bag":
 		_start_drag(_press.i, _press.pos)
@@ -339,6 +380,8 @@ func _draw_root() -> void:
 		banco.desenha(vs)
 	elif mode == "mercado":
 		mercado.desenha(vs)
+	elif mode == "albi":
+		albi_ui.desenha(vs)
 
 
 func _panel(r: Rect2, title: String, title_size: float, title_col: Color, title_h: float, spacing: float, bold_title: bool) -> void:
@@ -928,6 +971,9 @@ func white_c() -> Color:
 	return Color("#fffbe1")
 
 
+const VISUAIS := [["tudo", "Mostrar tudo"], ["cachecol", "Cachecol"], ["ombreira", "Ombreira"], ["luvas", "Luvas"], ["botas", "Botas"], ["colar", "Colar"], ["cristais", "Cristais"], ["ouro", "Aura do Leão"]]
+
+
 func _draw_eq(x0: float, y: float, col_w: float) -> float:
 	var lado := 24.0
 	var lbl_h := 8.4 * TZ
@@ -967,7 +1013,26 @@ func _draw_eq(x0: float, y: float, col_w: float) -> float:
 				_text(root, e[1], Vector2(cx - 40.0, cy + lado + 7.0 * TZ), 7, Color("#c7973e"), HORIZONTAL_ALIGNMENT_CENTER, 80)
 				cy += blk + 1.0
 	else:
-		_text(root, "Nenhum traje visual ainda", Vector2(x0, y + row_h + 1.0), 9, Color("#c7973e"), HORIZONTAL_ALIGNMENT_CENTER, col_w)
+		var tudo: bool = Loot.mostra("tudo")
+		for side in 2:
+			var ls: Array = VISUAIS.slice(0, 4) if side == 0 else VISUAIS.slice(4, 8)
+			for i in ls.size():
+				var k: String = ls[i][0]
+				var on: bool = Loot.mostra(k) and (tudo or k == "tudo")
+				var vw := minf(74.0, (col_w - niche_w - 8.0) / 2.0)
+				var q := Rect2(nr.position.x - 4.0 - vw if side == 0 else nr.end.x + 4.0, y + 4.0 + i * (row_h - 4.0) / 4.0, vw, (row_h - 4.0) / 4.0 - 6.0)
+				var cz := Color(1, 1, 1, 1.0 if (tudo or k == "tudo") else 0.45)
+				_text(root, ls[i][1], Vector2(q.position.x, q.position.y + 8.5 * TZ), 8.5, Color("#f1d58b") * cz, HORIZONTAL_ALIGNMENT_CENTER, vw)
+				var ch := Rect2(q.position.x + (vw - 38.0) / 2.0, q.position.y + 14.0, 38, 18)      # a chave: verde ligada, marrom desligada
+				var sb := StyleBoxFlat.new()
+				sb.set_corner_radius_all(9)
+				sb.set_border_width_all(1)
+				sb.border_color = Color("#c7973e") * cz
+				sb.bg_color = (Color("#2f7a5c") if on else Color("#2a1a10")) * cz
+				root.draw_style_box(sb, ch)
+				root.draw_circle(Vector2(ch.end.x - 9.0 if on else ch.position.x + 9.0, ch.get_center().y), 6.5, (Color("#fff3c4") if on else Color("#8a765a")) * cz, true, -1.0, true)
+				_hit(q.grow(3), "ver_" + k)
+		_text(root, "Só muda a aparência: os bônus continuam", Vector2(x0, y + row_h + 3.0), 8.5, Color("#9fd8cf"), HORIZONTAL_ALIGNMENT_CENTER, col_w)
 	return y + row_h + 5.0
 
 
@@ -995,6 +1060,9 @@ func _draw_atr_info(x0: float, y: float, col_w: float) -> float:
 		var sz := font.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, int(10 * TZ), 3)
 		root.draw_multiline_string(font, Vector2(x0, y + 10 * TZ), s, HORIZONTAL_ALIGNMENT_LEFT, w, int(10 * TZ), 3, c)
 		return maxf(24.0, sz.y)
+	if atr_tab == "skills":                            # o teto das habilidades sobe com o nível do Jin
+		var tt := Levels.teto_hab(levels.lv)
+		return one.call("No nível %d do Jin, as habilidades vão até %d" % [tt * 3, tt + 10] if tt * 3 < Levels.MAXLV else "As habilidades já vão até o nível 40!", Color("#7fe6da"))
 	if eq_sel == "":
 		if loot.ressonancia():
 			return one.call("Ressonância do Leão: +%d em todos os atributos" % Loot.RESSOA_BONUS, Loot.COR.l)
@@ -1037,6 +1105,10 @@ func _draw_atr_info(x0: float, y: float, col_w: float) -> float:
 var _eq_msg := ""
 
 
+const GRAU_COR := [Color("#d08a4a"), Color("#cfd8e4"), Color("#ffd257"), Color("#ff9a3c")]      # até 10, 20, 30 e 40
+var _sk_ic := {}
+
+
 func _draw_skills(x0: float, y: float, col_w: float, bottom: float) -> void:
 	var w := 214.0 * 1.12
 	var pr := Rect2(x0, y, w, 20.0 * 1.15)
@@ -1056,25 +1128,38 @@ func _draw_skills(x0: float, y: float, col_w: float, bottom: float) -> void:
 		var cm := roundi((1.0 - levels.cd_mul(k)) * 100.0) if levels else 0
 		var h1 := (11.0 * TZ + 2.0) * sq
 		var h2 := 12.0 * TZ * 0.95 * sq
-		_text(root, SK_NM[k], Vector2(x0, ry + 3.0 + 11.0 * TZ * 0.95), 11, white_c())
-		_text(root, "Nv %d/%d" % [L, Levels.MAXS], Vector2(x0, ry + 3.0 + 11.0 * TZ * 0.95), 10, Color("#c7973e"), HORIZONTAL_ALIGNMENT_RIGHT, w - 19.0 - 6.0)
-		_text(root, "dano +%d%% · recarga %d%% menor" % [dm, cm], Vector2(x0, ry + 3.0 + h1 + 9.5 * TZ * 0.9), 9.5, Color("#9fd8cf"))
+		var mx := Levels.teto_hab(levels.lv) if levels else 10
+		var cor: Color = GRAU_COR[clampi((L - 1) / 10, 0, 3)]
+		var tx := x0 + 33.0
+		if not _sk_ic.has(k):
+			_sk_ic[k] = load("res://assets/hud/sk_%s.png" % k)
+		var ih := minf(29.0, 3.0 + h1 + h2)
+		root.draw_texture_rect(_sk_ic[k], Rect2(x0, ry + (6.0 + h1 + h2 - ih) / 2.0, ih, ih), false)
+		_text(root, SK_NM[k], Vector2(tx, ry + 3.0 + 11.0 * TZ * 0.95), 11, white_c())
+		_text(root, "Nv %d/%d" % [L, mx], Vector2(x0, ry + 3.0 + 11.0 * TZ * 0.95), 10, cor, HORIZONTAL_ALIGNMENT_RIGHT, w - 19.0 - 6.0)
+		_text(root, "dano +%d%% · recarga %d%% menor" % [dm, cm], Vector2(tx, ry + 3.0 + h1 + 9.5 * TZ * 0.9), 9.5, Color("#9fd8cf"))
 		var rh := 3.0 + h1 + h2 + 3.0
-		var can := pts > 0 and L < Levels.MAXS
+		var can := pts > 0 and L < mx
 		_plus(Rect2(x0 + w - 19.0, ry + (rh - 19.0) / 2.0, 19, 19), "+", can, "skl_" + k)
 		ry += rh
 		root.draw_line(Vector2(x0, ry), Vector2(x0 + w, ry), Color(199 / 255.0, 151 / 255.0, 62 / 255.0, 0.2), 1.0)
 		ry += 1.0
 	if show_hint:
-		root.draw_multiline_string(font, Vector2(x0, ry + 5.0 + 9.0 * TZ), "Cada nível: dano +15% e recarga 4% menor (máx. nível 10).", HORIZONTAL_ALIGNMENT_LEFT, w, int(9 * TZ), 2, Color("#c7973e"))
+		root.draw_multiline_string(font, Vector2(x0, ry + 5.0 + 9.0 * TZ), "Cada nível: dano +15% e recarga menor. A cada 30 níveis do Jin, mais 10.", HORIZONTAL_ALIGNMENT_LEFT, w, int(9 * TZ), 2, Color("#c7973e"))
 
 
-func _botao_arvore(r: Rect2) -> void:
+func _botao_arvore(r: Rect2) -> void:                  # as duas árvores, lado a lado
 	var n: int = Passivas.current.pontos() if Passivas.current else 0
-	_vgrad(root, r, [[0, Color("#2f6a58")], [1, Color("#173a30")]])
-	root.draw_rect(r, Color("#c7973e"), false, 1.0)
-	_text(root, "Árvore de Passivas" + (" · %d" % n + (" ponto" if n == 1 else " pontos") if n else ""), Vector2(r.position.x, _base(r.position.y, r.size.y, 11)), 11, Color("#fff3c4"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	_hit(r.grow(2), "arvore")
+	var E = load("res://scripts/elemental.gd")
+	var m := (r.size.x - 4.0) / 2.0
+	for k in 2:
+		var q := Rect2(r.position.x + k * (m + 4.0), r.position.y, m, r.size.y)
+		var on: bool = k == 0 or E.aberta()
+		_vgrad(root, q, [[0, Color("#2f6a58")], [1, Color("#173a30")]] if k == 0 else ([[0, Color("#7a4a86")], [0.5, Color("#3a4a86")], [1, Color("#1c3a56")]] if on else [[0, Color("#3a3a38")], [1, Color("#242422")]]))
+		root.draw_rect(q, Color("#c7973e") if on else Color("#6a5a3c"), false, 1.0)
+		var tx := ("Passivas" + (" · %d" % n if n else "")) if k == 0 else ("Elemental" if on else "Elemental · faltam %d" % E.faltam())
+		_text(root, tx, Vector2(q.position.x, _base(q.position.y, q.size.y, 10)), 10 if on else 8.5, Color("#fff3c4") if on else Color("#a89878"), HORIZONTAL_ALIGNMENT_CENTER, q.size.x)
+		_hit(q.grow(2), ["arvore", "elemental"][k])
 
 
 func _box(r: Rect2) -> void:
@@ -1247,6 +1332,13 @@ func _atr_action(id: String) -> void:
 	if id == "arvore":
 		abre_arvore()
 		return
+	if id == "elemental":
+		abre_elemental()
+		return
+	if id.begins_with("ver_"):                          # aba Visual: mostra ou esconde a peça no corpo do Jin
+		Loot.troca_visual(id.substr(4))
+		_tone(620, 880 if Loot.mostra(id.substr(4)) else 440, 0.08, 0.03)
+		return
 	if id.begins_with("atab_"):
 		atr_tab = id.substr(5)
 		return
@@ -1359,6 +1451,8 @@ func _click(id: String, slot: int) -> void:
 		banco.clica(id)
 	elif mode == "mercado":
 		mercado.clica(id)
+	elif mode == "albi":
+		albi_ui.clica(id)
 
 
 # o Jin do nicho, montado à parte com o mesmo material do jogo (botas, conjunto da mesma cor)

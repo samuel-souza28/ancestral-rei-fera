@@ -1,5 +1,6 @@
 class_name Monsters
 extends Node
+const Poderes := preload("res://scripts/poderes.gd")
 # Monstros da v508 (MON_T, monSpawn, monTrySpawn, monUpdate, monDamage, monHitArc, monFireHit, drawMonster,
 # monHalo, portais das 19h e Troncos que caem ao amanhecer). Mesmos números, mesmas regras.
 # Folhas: as da v508 cortadas por animação (assets/mon/<folha>_r<linha>.png); cada uma é aberta numa thread
@@ -365,6 +366,10 @@ func move(m: Dictionary, dx: float, dy: float) -> bool:
 	var fly: bool = MON_T[m.t].has("fly")
 	if dx == 0.0 and dy == 0.0:
 		return true
+	if float(m.get("gosma_ate", -1.0)) > time:                 # Gosma Lenta da Albi (os chefes resistem à metade)
+		var gl := 1.0 - float(m.gosma) * (0.5 if MON_T[m.t].get("boss", false) or MON_T[m.t].get("mestre", false) else 1.0)
+		dx *= gl
+		dy *= gl
 	var nx: float = m.x + dx
 	var ny: float = m.y + dy
 	if mon_free(nx, ny, fly):
@@ -390,7 +395,7 @@ func hit_player(m: Dictionary, forca := -1.0) -> void:
 	var mtn = player.get("mountains")
 	if mtn and int(mtn.level) > 0 and not T.has("fly"):
 		return
-	if player.special or inv > 0.0 or player.jump_z > 22.0 or not active_zone() or (Passivas.current and Passivas.current.no_ar()):
+	if player.special or inv > 0.0 or player.jump_z > 22.0 or not active_zone() or (Passivas.current and Passivas.current.el != null and Passivas.current.el.anc != null and Passivas.current.el.anc.protege()) or (Passivas.current and Passivas.current.no_ar()):
 		return
 	inv = 1.1
 	if T.has("gelo") and Loot.aquecido():      # a Labareda derrete o gelo antes de ele pegar
@@ -439,6 +444,7 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		lvm = levels.atk(kind)
 	var focus := 1.25 if float(player.get("focus_t") if player.get("focus_t") != null else 0.0) > 0.0 else 1.0
 	var d: float = dmg * focus * float(lvm.m)
+	d *= Poderes.fraqueza(Poderes.do_monstro(m), kind)
 	if T.has("gelo"):
 		d /= gelo.bravo()
 	if kind != "luta" and Passivas.current:
@@ -936,7 +942,7 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 			m.slamY = P.y
 			set_anim(m, T.a.attack)
 			if Vfx.current:
-				Vfx.current.spawn("targetMark", m.slamX, m.slamY, 0, {"sc": 1.0, "layer": "ground", "alpha": 0.8})
+				Vfx.current.spawn("targetMark", m.slamX, m.slamY, 0, {"sc": 1.0, "layer": "ground", "alpha": 0.8, "dura": anim_len(m, T.a.attack) * float(T.slam.get("at", T.get("hitAt", 0.6))) + 0.1})
 			_snd_rumble(_vol(m.slamX, m.slamY))
 			return false
 		if dist < float(T.atkR) and m.cd <= 0.0 and not T.get("tatu", false) and not (player.stagger > 0.0):
@@ -1554,6 +1560,7 @@ func _draw_bar(m: Dictionary, c: Node2D) -> void:
 	var y0 := roundf(-float(m.z) - float(T.get("markZ", 30)) * 1.6 - 14.0)
 	var al := minf(1.0, left / 0.4) * float(m.fade)
 	c.draw_texture_rect_region(_bar_tex, Rect2(x0, y0, w, h), Rect2(0, 0, BW, BH), Color(1, 1, 1, al))
+	Poderes.selo(c, Poderes.do_monstro(m), Vector2(x0 + w + 10.0, y0 + h / 2.0), 9.0, al)
 	var fw := roundf(BW * float(m.barShow))
 	if fw > 0:
 		c.draw_texture_rect_region(_bar_tex, Rect2(x0, y0, roundf(fw * 1.5), h), Rect2(0, BH, fw, BH), Color(1, 1, 1, al))

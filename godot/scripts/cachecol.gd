@@ -74,6 +74,36 @@ static func pano(ponta: bool) -> ShaderMaterial:
 	return m
 
 
+# as cores do elemento escolhido (elemental.gd); só troca quando muda
+static var prova = null                # os testes põem aqui uma cor
+static func cores() -> Array:
+	if prova != null:
+		return prova
+	var e = load("res://scripts/elemental.gd").atual
+	return e.cachecol() if e != null else []
+
+
+static func tinge(m: ShaderMaterial, c: Array) -> void:
+	if m.get_meta("elem", null) == c:
+		return
+	m.set_meta("elem", c.duplicate())
+	m.set_shader_parameter("elem", 0.0 if c.is_empty() else 1.0)
+	if not c.is_empty():
+		for k in 2:
+			var v := PackedVector3Array()
+			for x: Color in c[k]:
+				v.append(Vector3(x.r, x.g, x.b))
+			m.set_shader_parameter(["eA", "eB"][k], v)
+		m.set_shader_parameter("eforca", Vector2(c[2], c[3]))
+		m.set_shader_parameter("estilo", Vector2i(c[4], c[5]))
+
+
+# a cor da luz e das brasas que ele solta
+static func luz(ponta := false) -> Color:
+	var c := cores()
+	return Color(0, 0, 0, 0) if c.is_empty() else (c[1 if ponta else 0][1] as Color)
+
+
 func _ready() -> void:
 	_mat = pano(true)
 	material = _mat
@@ -174,6 +204,9 @@ func anda(q, dt: float) -> void:
 	_sobra -= n * PASSO
 	for k in 2:                                      # a raiz fica sempre presa no nó
 		_p[k][0] = a + _raiz(k)
+	var ce := cores()
+	for m in [_mat, _chama.material, _fogo.material]:
+		tinge(m, ce)
 	_mat.set_shader_parameter("tempo", _t)
 	_mat.set_shader_parameter("vida", vida)
 	_mat.set_shader_parameter("volta", renascendo)
@@ -331,8 +364,12 @@ func _graos(dt: float) -> void:
 				"t": 0.0, "d": randf_range(1.7, 3.0) if cinza else randf_range(0.5, 1.1), "r": randf_range(1.0, 2.3) if cinza else randf_range(0.9, 1.9), "f": randf() * TAU, "c": cinza})
 	if _grao.is_empty():
 		return
+	var ce := cores()
+	var agua: bool = not ce.is_empty() and ce[5] == 1 and vida > 0.999
 	for g: Dictionary in _grao:
 		g.t += dt
+		if agua:
+			g.v.y += 190.0 * dt                                # gota cai; brasa sobe
 		g.p += (g.v + Vector2(sin(g.t * 3.2 + g.f) * 11.0, 0.0)) * dt
 	_grao = _grao.filter(func(g): return g.t < g.d)
 	_po.queue_redraw()
@@ -340,6 +377,7 @@ func _graos(dt: float) -> void:
 
 func _draw_po() -> void:
 	var e := 1.0 / maxf(0.01, global_scale.x)
+	var ce := cores()
 	for g: Dictionary in _grao:
 		var u: float = g.t / g.d
 		var a := smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.45, 1.0, u))
@@ -353,6 +391,18 @@ func _draw_po() -> void:
 			co.a = a * 0.9
 			_po.draw_colored_polygon(PackedVector2Array([p - x - y, p + x - y * 0.6, p + x * 0.8 + y, p - x * 0.7 + y]), co)
 		else:
+			var es: Array = [] if ce.is_empty() else [ce[5], (ce[1][2] as Color)]
+			if not es.is_empty() and es[0] == 2:               # raio: faísca em risco quebrado
+				var d: Vector2 = Vector2(cos(g.f), sin(g.f)) * g.r * 2.6 * e
+				_po.draw_polyline(PackedVector2Array([p - d, p + Vector2(-d.y, d.x) * 0.45, p - Vector2(-d.y, d.x) * 0.35, p + d]), Color(es[1], a * (0.4 + 0.6 * float(int(g.t * 22.0) % 2))), 0.9 * e, true)
+				continue
+			if not es.is_empty() and es[0] == 1:               # água: gota
+				_po.draw_circle(p, g.r * 0.9 * e, Color(ce[1][1], a * 0.75), true, -1.0, true)
+				_po.draw_circle(p - Vector2(0.3, 0.3) * g.r * e, g.r * 0.38 * e, Color(1, 1, 1, a * 0.9), true, -1.0, true)
+				continue
+			if not es.is_empty() and es[0] == 3:               # vento: um cacho de ar
+				_po.draw_arc(p, g.r * 1.9 * e, g.f + g.t * 3.0, g.f + g.t * 3.0 + 3.6, 10, Color(es[1], a * 0.55), 0.7 * e, true)
+				continue
 			for q in [[g.r * 2.4, 0.42], [g.r, 0.95]]:
 				var r: float = q[0] * e
 				_po.draw_texture_rect(roupa._cor("cachecol"), Rect2(p.x - r, p.y - r, r * 2, r * 2), false, Color(1.0, 0.86, 0.66, a * q[1]))

@@ -17,6 +17,7 @@ var _ic := {}
 var _cd := {}
 var _ring := {}                 # k -> {p, tp, on, f0}
 var _press := ""
+var _des := Vector2.ZERO
 var _clock := 0.0
 # o arco só aparece com inimigo por perto (pedido do Samuel, 0.9.27); os botões ao lado não mudam de lugar
 const PERTO := 430.0            # aparece quando um inimigo chega a esta distância do Jin (px do mundo)
@@ -81,7 +82,7 @@ func _atualiza_presenca(dt: float) -> void:
 
 
 func _xf() -> Transform2D:
-	return Transform2D(deg_to_rad(-49.0), center)
+	return Transform2D(deg_to_rad(-49.0), center + _des)
 
 
 func _btn_center(k: String) -> Vector2:
@@ -115,7 +116,7 @@ func _process(dt: float) -> void:
 		return
 	var e := smoothstep(0.0, 1.0, presenca)
 	modulate.a = e
-	position = Vector2(26.0, 18.0) * (1.0 - e)      # entra deslizando do canto
+	_des = Vector2(26.0, 18.0) * (1.0 - e)          # entra deslizando do canto (no desenho, e não na posição, que anda de pixel em pixel e tremia)
 	for k in Feral.ORDER:
 		var q := feral.cd_frac(k)
 		var st: Dictionary = _ring[k]

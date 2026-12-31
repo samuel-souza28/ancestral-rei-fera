@@ -14,7 +14,7 @@ const PHYS := {"garras": 1, "pisadas": 1, "punhos": 1, "rugido": 1}
 const KEYS := ["FOR", "AGI", "VIT", "INT", "DES", "SOR"]
 const SKL_FILE := "user://habilidades.json"
 const SK := ["garras", "rugido", "olhar", "punhos", "pisadas"]
-const MAXS := 10
+const MAXS := 10                       # das habilidades do Jin no começo; a cada 30 níveis dele, mais 10 (pedido do Samuel, 30/12)
 
 static var current: Levels = null
 var lv := 1
@@ -95,9 +95,13 @@ func atr_add(k: String, d: int) -> void:
 	_recalc()
 
 
-# ---------- habilidades (sklV474): cada nível dano +15% e recarga 4% menor, até o nível 10 ----------
+# ---------- habilidades (sklV474): cada nível dano +15% e recarga menor (4% até o nível 10, depois 0,8%) ----------
+static func teto_hab(l: int) -> int:
+	return MAXS + 10 * int(l / 30)
+
+
 func skill_lv(k: String) -> int:
-	return clampi(int(skl.lv.get(k, 1)), 1, MAXS)
+	return clampi(int(skl.lv.get(k, 1)), 1, teto_hab(lv))
 
 
 func dmg_mul(k: String) -> float:
@@ -105,11 +109,11 @@ func dmg_mul(k: String) -> float:
 
 
 func cd_mul(k: String) -> float:
-	return (maxf(0.6, 1.0 - 0.04 * (skill_lv(k) - 1)) if k in SK else 1.0) * (0.95 if Passivas.tem("a4") else 1.0) * (0.8 if k == "olhar" and Passivas.tem("s2") else 1.0) * (1.0 - Loot.ef("cd"))
+	return (1.0 - 0.04 * (mini(skill_lv(k), 10) - 1) - 0.008 * maxi(0, skill_lv(k) - 10) if k in SK else 1.0) * (0.95 if Passivas.tem("a4") else 1.0) * (0.8 if k == "olhar" and Passivas.tem("s2") else 1.0) * (1.0 - Loot.ef("cd")) * (Passivas.current.el.recarga() if Passivas.current and Passivas.current.el != null else 1.0)
 
 
 func skill_up(k: String) -> bool:
-	if int(skl.pts) <= 0 or skill_lv(k) >= MAXS:
+	if int(skl.pts) <= 0 or skill_lv(k) >= teto_hab(lv):
 		return false
 	skl.lv[k] = skill_lv(k) + 1
 	skl.pts = int(skl.pts) - 1
@@ -159,7 +163,7 @@ func scale(m: Dictionary) -> void:
 
 func maxes() -> Dictionary:
 	var T := totals()
-	return {"hp": round((1.0 + Loot.ef("vida_max")) * 100.0 + (T.VIT - 5) * 6 + (lv - 1) * 5) + (25 if Passivas.tem("f2") else 0), "mp": round((1.0 + Loot.ef("mana_max")) * 100.0 + (T.INT - 5) * 5 + (lv - 1) * 3) + (20 if Passivas.tem("m2") else 0)}
+	return {"hp": round((Passivas.current.el.vida() if Passivas.current and Passivas.current.el != null else 1.0) * ((1.0 + Loot.ef("vida_max")) * 100.0 + (T.VIT - 5) * 6 + (lv - 1) * 5)) + (25 if Passivas.tem("f2") else 0), "mp": round((1.0 + Loot.ef("mana_max")) * 100.0 + (T.INT - 5) * 5 + (lv - 1) * 3) + (20 if Passivas.tem("m2") else 0)}
 
 
 func _recalc() -> Dictionary:
@@ -187,6 +191,8 @@ func _level_up() -> void:
 	if floats and player:
 		floats.lvl_float("Nível %d!" % lv, Color("#ffcf5c"), player.global_position.x, player.global_position.y, true)
 		floats.level_ring()
+		if lv % 30 == 0:
+			get_tree().create_timer(2.7).timeout.connect(func(): floats.lvl_float("Habilidades até o nível %d!" % teto_hab(lv), Color("#7fe6da"), player.global_position.x, player.global_position.y, true))
 		if lv % DEGRAU == 0:
 			get_tree().create_timer(1.8).timeout.connect(func(): floats.lvl_float("Os monstros ficaram 2x mais fortes!", Color("#ff8a5c"), player.global_position.x, player.global_position.y, true))
 		if Passivas.current:
@@ -208,7 +214,7 @@ func kill(m: Dictionary) -> int:
 		x *= 1.5
 	var gain := maxi(1, int(round(x)))
 	if (lv >= MAXLV and xp >= need(MAXLV)):         # o Jin já está no máximo, mas a Albi continua aprendendo
-		_albi_xp(gain / float(need(MAXLV)))
+		_albi_xp(gain)
 		return 0
 	add_xp(gain, m.x, m.y)
 	return gain
@@ -216,7 +222,6 @@ func kill(m: Dictionary) -> int:
 
 func add_xp(gain: int, fx := INF, fy := INF) -> void:
 	gain = int(round(gain * (1.0 + Loot.ef("xp"))))
-	var antes := lv + float(xp) / need(lv)
 	xp += gain
 	if floats and fx != INF:
 		floats.lvl_float("+%d XP" % gain, Color("#7fe6da"), fx, fy, false)
@@ -225,10 +230,10 @@ func add_xp(gain: int, fx := INF, fy := INF) -> void:
 		lv += 1
 		_level_up()
 	_save()
-	_albi_xp(lv + float(xp) / need(lv) - antes)
+	_albi_xp(gain)
 
 
-# a companheira recebe a mesma experiência, contada em níveis do Jin
+# a companheira recebe a mesma experiência
 func _albi_xp(q: float) -> void:
 	var a = player.get_node_or_null("../Albi") if player else null
 	if a:
@@ -245,7 +250,7 @@ func atk(kind: String) -> Dictionary:
 		mul = maxf(0.7, 1.0 + (T.FOR - 5) * 0.06)
 	elif mag:
 		mul = maxf(0.7, 1.0 + (T.INT - 5) * 0.06)
-	var c: bool = (phys or mag) and randf() < T.SOR * 0.003 + (0.04 if Passivas.tem("a5") else 0.0)
+	var c: bool = (phys or mag) and randf() < T.SOR * 0.003 + (0.04 if Passivas.tem("a5") else 0.0) + (Passivas.current.el.critico() if Passivas.current and Passivas.current.el != null else 0.0)
 	if c:
 		mul *= 1.7 if Passivas.tem("k9") else 1.5
 	if kind == "leao" or kind == "cristal":         # o leão e a duplicata usam o que o Jin tem de mais forte
@@ -279,6 +284,7 @@ func dmg_in(pw: float, m = null) -> int:
 		if m is Dictionary and Loot.aquecido() and Monsters.MON_T.get(m.get("t", ""), {}).has("gelo"):
 			red *= Loot.ANTIGELO                      # Labareda do Dragão: proteção contra queimadura de gelo
 	red *= 1.0 - Loot.ef("menos")
+	red *= (Passivas.current.el.defende() if Passivas.current and Passivas.current.el != null else 1.0)
 	if m is Dictionary and Monsters.MON_T.get(m.get("t", ""), {}).has("gelo"):
 		red *= 1.0 - Loot.ef("gelo")
 	if m is Dictionary and str(m.get("t", "")) == "dragao":

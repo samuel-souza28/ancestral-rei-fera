@@ -110,6 +110,7 @@ var _box: PanelContainer
 var _name: Label
 var _text: Label
 var _next: Button
+var _troca: Button
 var _news: Control
 var _card: PanelContainer
 var _scroll: ScrollContainer
@@ -209,6 +210,16 @@ func _build_jup() -> void:
 	_style_button(_next, _sb(Color("#e8c46a"), Color("#e8c46a"), 0, 10, 14, 7, Color(0, 0, 0, 0), 0, 0.0), Color("#0b1510"), 14)
 	_next.pressed.connect(next_line)
 	row.add_child(_next)
+	_troca = Button.new()                       # trocar pontos de passiva por atributo (só com a Árvore Elemental aberta)
+	_troca.text = "Trocar pontos"
+	_troca.add_theme_font_override("font", bold)
+	_style_button(_troca, _sb(Color("#2f6a58"), Color("#c7973e"), 1, 10, 14, 7, Color(0, 0, 0, 0), 0, 0.0), Color("#fff3c4"), 14)
+	_troca.pressed.connect(func():
+		close()
+		if hud.ensure_inv():
+			hud.inv.abre_elemental(true))
+	row.add_child(_troca)
+	row.add_theme_constant_override("separation", 10)
 
 
 func _ok(conds: Array, c: Dictionary) -> bool:
@@ -412,6 +423,7 @@ func _show() -> void:
 		j.speaking = who == "J"
 		j.cena = evento if evento in ["triste", "ajoelha", "aponta"] else ""
 		j.olha = 7 if evento == "gaia" else -1
+	_troca.visible = who == "J" and not _depois.is_valid() and load("res://scripts/elemental.gd").aberta()
 	_box.visible = true
 	_btn.visible = false
 	_lay_box()

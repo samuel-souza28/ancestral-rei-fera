@@ -25,7 +25,7 @@ func _process(dt: float) -> void:
 	dt = minf(0.1, dt)
 	clock += dt
 	if v.hp < mx.hp and clock - last_hit > HP_DELAY - (2.0 if Passivas.tem("f6") else 0.0):
-		v.hp = minf(mx.hp, v.hp + HP_REGEN * mx.hp / 100.0 * dt * (1.0 + Loot.ef("vida_volta")))
+		v.hp = minf(mx.hp, v.hp + HP_REGEN * mx.hp / 100.0 * dt * (1.0 + Loot.ef("vida_volta")) * (Passivas.current.el.vida_volta() if Passivas.current and Passivas.current.el != null else 1.0))
 	if v.mp < mx.mp:
 		v.mp = minf(mx.mp, v.mp + MP_REGEN * mx.mp / 100.0 * dt * (1.0 + Loot.ef("mana_volta")) * (Passivas.current.mana_volta() if Passivas.current else 1.0) * (1.4 if Loot.current and Loot.current.veste("mantofogo") else 1.0))
 	for s in ["hp", "mp"]:
@@ -62,6 +62,9 @@ func hurt(pow: float, m = null) -> int:
 	var ms = load("res://scripts/missoes.gd").atual                 # a armadura da Brena (presente da missão 20)
 	if dmg > 0 and ms != null and ms.tem.has("peitoral_brena"):
 		dmg = maxi(1, int(round(dmg * 0.9)))
+	var ah = load("res://scripts/albi_habil.gd").atual            # Escudo de Geleia da Albi
+	if dmg > 0 and ah != null:
+		dmg = ah.segura(dmg)
 	if dmg <= 0:
 		return 0
 	v.hp = maxf(0.0, v.hp - dmg)
@@ -69,6 +72,8 @@ func hurt(pow: float, m = null) -> int:
 	last_hit = clock
 	if Passivas.current:
 		Passivas.current.feriu()
+		if Passivas.current.el != null:
+			Passivas.current.el.feriu(dmg, m)
 	if Loot.current:
 		Loot.current.devolve(dmg, m)
 	return dmg

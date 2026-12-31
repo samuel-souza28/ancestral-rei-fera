@@ -14,6 +14,7 @@ const DANO_NIVEL := 0.13
 const RECARGA := 2.3
 const BUSCA := 380.0                    # até onde ela vai buscar moedas e itens (a partir do Jin)
 const LONGE := 620.0                    # daqui em diante ela se desfaz e brota perto do Jin
+const GOTA_PX := 52.0                   # comprimento da gota com o rastro
 const VEL_GOTA := 460.0                 # velocidade dos tiros de âmbar
 const RECARGA_TENTACULO := 5.0
 const DANO_TENTACULO := 1.9             # vezes o dano de uma gota
@@ -26,6 +27,7 @@ const CONTROLE_DURA := 20.0
 const CONTROLE_RECARGA := 45.0           # conta a partir da hora em que ela usa
 const CONTROLE_ALCANCE := 420.0
 const SLIMES := ["slime1", "slime2", "slime3", "slimeambar", "slimecristal", "geleiacristal", "ambarraiva"]
+const Habil := preload("res://scripts/albi_habil.gd")
 const Tentaculo := preload("res://scripts/albi_tentaculo.gd")
 # ============================================================
 const SAVE := "user://albi.json"
@@ -37,6 +39,7 @@ var tem := false                        # já é companheira
 var desde := 1                          # nível do Jin quando se conheceram
 var nivel := 1                          # nível dela
 var xp := 0.0                           # de 0 a 1: quanto falta para o próximo
+var hab = Habil.new(self)               # as habilidades (albi_habil.gd)
 var estado := ""                        # "", surra, espera (salva, chama o Jin), segue, pula, ataca, some, brota
 var t := 0.0
 var at := 0.0
@@ -96,6 +99,8 @@ func _ready() -> void:
 			tem = bool(j.get("tem", false))
 			desde = int(j.get("desde", 1))
 			nivel = int(j.get("nivel", 1))
+			hab.carrega(j.get("hab", {}))
+			hab.casulo_em = float(j.get("casulo", 0.0))
 			xp = clampf(float(j.get("xp", 0.0)), 0.0, 0.999)
 	_somb = Sprite2D.new()
 	_somb.texture = NightLights._radial(64, [[0.0, Color(0.01, 0.01, 0.05, 0.60)], [0.6, Color(0.01, 0.01, 0.05, 0.36)], [1.0, Color(0.01, 0.01, 0.05, 0)]])
@@ -125,7 +130,7 @@ func _exit_tree() -> void:
 func _salva() -> void:
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"tem": tem, "desde": desde, "nivel": nivel, "xp": xp}))
+		f.store_string(JSON.stringify({"tem": tem, "desde": desde, "nivel": nivel, "xp": xp, "hab": hab.g, "casulo": hab.casulo_em}))
 
 
 func fase() -> Array:
@@ -174,6 +179,7 @@ func _process(dt: float) -> void:
 	t += dt
 	at += dt
 	_anda_brasas(dt)
+	hab.anda(dt)
 	if not tem:
 		_encontro(dt)
 	else:
@@ -253,8 +259,7 @@ func _encontro(dt: float) -> void:
 			xp = 0.0
 			_salva()
 			main.torre._mostra_nome("Albi", "Filhote albina de slime de Âmbar · agora ela vai com você")
-			if Vfx.current:
-				Vfx.current.spawn("lightRing", p.x, p.y, 0, {"sc": 1.2, "layer": "ground", "alpha": 0.8})
+			hab._anel(p, 1.2)
 			_rasto.clear()
 			_troca("segue")
 			_mimo = 9.0
@@ -512,12 +517,12 @@ func _vai_buscar() -> bool:
 	var lo: Loot = Loot.current
 	if lo == null or jin.special or mon.gelo.em_luta():
 		return false
-	var r: Array = lo.pega_albi(p, 24.0)
+	var r: Array = lo.pega_albi(p, 24.0 + 6.0 * hab.grau("ima"))
 	if int(r[0]) > 0 or int(r[1]) > 0:
 		_tenta = 0
 		if _fala.is_empty():
 			fala("", ["moeda" if int(r[1]) == 0 else "legal"], 1.0)
-	var c = lo.perto_da_albi(p, BUSCA)
+	var c = lo.perto_da_albi(p, hab.alcance_busca())
 	if c == null:
 		_busca = null
 		return false
@@ -571,7 +576,7 @@ func _ataca() -> void:
 	var q := Vector2(_alvo.x, _alvo.y)
 	if at < 0.3:
 		_olha(q - p)
-	if _fez == 0 and at > 0.20 and int(fase()[5]) > 0 and _cdt <= 0.0:      # os espinhos crescem e mergulham na terra
+	if _fez == 0 and at > 0.20 and hab.mais_tentaculos(int(fase()[5])) > 0 and _cdt <= 0.0:      # os espinhos crescem e mergulham na terra
 		_cdt = RECARGA_TENTACULO
 		_tentaculos(q)
 	if _fez == 0 and at > 0.34:
@@ -581,6 +586,14 @@ func _ataca() -> void:
 		for k in n:
 			_brasa(a + (k - (n - 1) / 2.0) * 0.24)
 		_som(1250, 520, 0.12, 0.035)
+		if randf() < 0.12 * hab.grau("gota2"):       # Gota Dupla: outra leva na mesma hora
+			_fez = 2
+	if _fez == 2 and at > 0.52:
+		_fez = 3
+		_estv += 2.0
+		for k in int(fase()[3]):
+			_brasa((q - p).angle() + (k - (int(fase()[3]) - 1) / 2.0) * 0.24)
+		_som(1400, 620, 0.12, 0.035)
 	if at > 0.68:
 		_alvo = null
 		_troca("segue")
@@ -604,7 +617,7 @@ func _escolhe_slimes() -> Array:
 	if sl.size() + outros < 2 or _acha(p) == null:      # precisa haver briga
 		return []
 	sl.sort_custom(func(a, b): return a.hpMax > b.hpMax)      # as mais fortes primeiro
-	return sl.slice(0, CONTROLE_QUANTAS if outros > 0 or sl.size() > CONTROLE_QUANTAS else sl.size() - 1)
+	return sl.slice(0, hab.quantas() if outros > 0 or sl.size() > hab.quantas() else sl.size() - 1)
 
 
 func _controla() -> void:
@@ -612,8 +625,8 @@ func _controla() -> void:
 		_fez = 1
 		_estv += 4.0
 		_som(520, 1560, 0.5, 0.05)
-		if Vfx.current:
-			Vfx.current.spawn("lightRing", p.x, p.y, 0, {"sc": 1.5, "layer": "ground", "alpha": 0.9})
+		hab._anel(p, 1.5)
+		hab._brota("hab/controle", p + Vector2(0, 1), 24.0, 84.0, 0.35, 0.0)
 		main.hud_node.toast("Albi usou Controle!", true)
 		for m in _domina:                             # um caroço de luz voa até cada uma
 			var c := Sprite2D.new()
@@ -644,16 +657,14 @@ func _toma(m: Dictionary) -> void:
 	s.draw.connect(func():
 		if not m.has("aliada"):
 			return
-		var f := clampf(float(m.aliada.t) / CONTROLE_DURA, 0.0, 1.0)
+		var f := clampf(float(m.aliada.t) / hab.dura(), 0.0, 1.0)
 		var o := Vector2(0, -float(m.markZ) - 24.0 + 2.5 * sin(t * 4.0))
 		s.draw_circle(o, 9.5, Color(0.20, 0.17, 0.42, 0.9))
 		s.draw_arc(o, 8.0, -PI / 2.0, -PI / 2.0 + TAU * f, 28, Color(0.80, 0.76, 1.0), 2.4, true)
-		s.draw_set_transform(o, -0.5, Vector2(1.0, 0.78))
-		s.draw_circle(Vector2.ZERO, 5.2, Color(1.0, 0.95, 0.80))
-		s.draw_circle(Vector2(-1.4, -1.6), 1.7, Color.WHITE)
-		s.draw_set_transform_matrix(Transform2D.IDENTITY))
+		s.draw_texture_rect(Habil.arte("hab/controle"), Rect2(o - Vector2(7.5, 7.5), Vector2(15, 15)), false))
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.node.add_child(s)
-	m.aliada = {"t": CONTROLE_DURA, "no": s, "alvo": null, "cd": 0.2, "foi": false}
+	m.aliada = {"t": hab.dura(), "no": s, "alvo": null, "cd": 0.2, "foi": false}
 	m.st = "wander"
 	m.prov = 0.0
 	if Vfx.current:
@@ -720,7 +731,8 @@ func aliada(m: Dictionary, dt: float) -> bool:
 
 
 func _tentaculos(alvo: Vector2) -> void:
-	var n: int = fase()[5]
+	var n: int = hab.mais_tentaculos(int(fase()[5]))
+	var gt: int = hab.grau("tent")
 	var a := (alvo - p).angle()
 	for k in n:
 		var x := Tentaculo.new()
@@ -731,24 +743,24 @@ func _tentaculos(alvo: Vector2) -> void:
 		x.de = p
 		x.q = p + Vector2.from_angle(b) * Vector2(1, 0.7) * 54.0
 		x.lado = 1.0 if k % 2 == 0 else -1.0
-		x.dano = DANO * DANO_TENTACULO * (1.0 + DANO_NIVEL * (_lv() - 1))
+		x.cerca = TAU * (k + 0.25) / n + randf_range(-0.25, 0.25)
+		x.passo = k * 1.9
+		x.dano = DANO * DANO_TENTACULO * (1.0 + 0.2 * gt) * (1.0 + DANO_NIVEL * (_lv() - 1))
 		x.vel = 250.0 + 40.0 * k * 0.5 + float(fase()[4]) * 0.12
 		x.folego = 1.4 + float(fase()[4]) / 300.0
-		x.vezes = int(fase()[6])
-		x.alto = 80.0 + 4.0 * float(fase()[5])
+		x.vezes = maxi(1, int(fase()[6]))
+		x.alto = (80.0 + 4.0 * float(fase()[5])) * (1.0 + 0.09 * gt) * randf_range(0.88, 1.08)
 		mon.ysort.add_child(x)
 	_som(240, 120, 0.2, 0.05)
 
 
 # gota de âmbar: sai do corpo como um tiro
 func _brasa(a: float) -> void:
-	var no := Sprite2D.new()
-	var r: Array = _D.brasa
-	no.texture = _folha()
-	no.region_enabled = true
-	no.region_rect = Rect2(r[0], r[1], r[2], r[3])
+	var no := Sprite2D.new()                          # a gota do ícone, com o rastro dela
+	no.texture = Habil.arte("gota")
+	no.offset = Vector2(-no.texture.get_width() * 0.18, 0)
 	no.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	no.scale = Vector2.ONE * 0.76
+	no.scale = Vector2.ONE * 0.1
 	no.rotation = a
 	mon.ysort.add_child(no)
 	_brasas.append({"no": no, "p": p + Vector2.from_angle(a) * 16.0, "z": 20.0, "a": a, "v": float(fase()[4]) * 1.12 / VEL_GOTA, "alvo": _alvo, "r": 0.0})
@@ -764,22 +776,9 @@ func _anda_brasas(dt: float) -> void:
 		b.p += Vector2.from_angle(b.a) * VEL_GOTA * dt
 		b.no.position = b.p + Vector2(0, -b.z)
 		b.no.rotation = b.a
-		b.r -= dt
-		if b.r <= 0.0:                                # rastro da gota
-			b.r = 0.03
-			var g := Sprite2D.new()
-			g.texture = b.no.texture
-			g.region_enabled = true
-			g.region_rect = b.no.region_rect
-			g.scale = b.no.scale * 0.8
-			g.rotation = b.a
-			g.position = b.no.position
-			g.modulate = Color(1.0, 0.8, 0.4, 0.45)
-			mon.ysort.add_child(g)
-			var tw := g.create_tween().set_parallel()
-			tw.tween_property(g, "modulate:a", 0.0, 0.2)
-			tw.tween_property(g, "scale", g.scale * 0.4, 0.2)
-			tw.chain().tween_callback(g.queue_free)
+		b.r += dt
+		var ch := minf(1.0, b.r / 0.12)                # nasce pequena e se estica no voo, tremendo como geleia
+		b.no.scale = Vector2(1.0 + 0.10 * sin(b.r * 26.0), 1.0 - 0.10 * sin(b.r * 26.0)) * GOTA_PX / b.no.texture.get_width() * (0.35 + 0.65 * ch) * Vector2(0.55 + 0.45 * ch, 1.0)
 		var foi: bool = b.v <= 0.0
 		for x in mon.list:
 			if foi or x.dead or x.has("surra") or x.has("aliada"):
@@ -788,53 +787,61 @@ func _anda_brasas(dt: float) -> void:
 			if Vector2(x.x - b.p.x, (x.y - b.p.y) * 1.3).length() < float(T.r) * 0.62 + 10.0:
 				var u := Vector2.from_angle(b.a)
 				mon.damage(x, DANO * (1.0 + DANO_NIVEL * (_lv() - 1)), u.x, u.y, 40.0, "albi")
+				hab.acertou(x, b.p)
 				foi = true
 		if foi:
 			if Vfx.current:
-				Vfx.current.spawn("hitSpark", b.p.x, b.p.y, b.z, {"sc": 0.7, "add": true})
+				Vfx.current.spawn("hitSpark", b.p.x, b.p.y, b.z, {"sc": 0.6, "add": true})
 			b.no.queue_free()
 			_brasas.remove_at(i)
 
 
-# tocou no ícone dela: ela responde e mostra o nível e quanto falta para o próximo
-func chama() -> void:
-	if not tem:
-		return
-	fala("", [["amor", "feliz", "estrela"].pick_random()], 1.8)
-	_som(700, 1240, 0.18, 0.05)
-	main.hud_node.toast("Albi · %s · nível %d · %d%%" % [fase()[1], nivel, int(xp * 100.0)], true)
+# ela ganha a mesma experiência que o Jin. Perto do nível dele, cada nível dela custa o dobro (ele sobe 4, ela sobe 2);
+# quanto mais atrás ela está, mais barato fica, para alcançar o Jin e acompanhar.
+func custo() -> float:
+	var atras := _lv() - nivel
+	var k := 2.0 if atras <= 2 else (remap(atras, 2, 10, 2.0, 1.0) if atras < 10 else maxf(0.35, remap(atras, 10, 30, 1.0, 0.35)))
+	return k * Levels.need(nivel)
 
 
-# ela ganha a mesma experiência que o Jin, mas cada nível dela custa o dobro: ele sobe 4, ela sobe 2 (levels.gd: add_xp)
-const CUSTO := 2.0
-func ganha_xp(quanto: float) -> void:                # em níveis do Jin: 1.0 = um nível inteiro dele
+func ganha_xp(g: float) -> void:
 	if not tem or nivel >= Levels.MAXLV:
 		return
-	xp += quanto / CUSTO
-	while xp >= 0.9995 and nivel < Levels.MAXLV:   # a folga engole o arredondamento
-		xp = maxf(0.0, xp - 1.0)
-		cresce()
+	var era := nivel
+	var antes: String = fase()[1]
+	while g > 0.0 and nivel < Levels.MAXLV:
+		var falta := custo() * (1.0 - xp)
+		if g < falta - 0.01:
+			xp += g / custo()
+			break
+		g -= falta
+		xp = 0.0
+		nivel += 1
+	if nivel > era:
+		_cresceu(era, antes)
 	_salva()
 
 
-func cresce() -> void:
-	if not tem:
-		return
+func cresce() -> void:                              # um nível de presente (testes)
 	var antes: String = fase()[1]
 	nivel += 1
+	_cresceu(nivel - 1, antes)
 	_salva()
+
+
+func _cresceu(era: int, antes: String) -> void:
 	fala("", ["estrela"], 1.8)
+	_estv += 3.0
 	if mon.floats:
 		mon.floats.lvl_float("Albi · nível %d" % nivel, Color("#fff3cf"), p.x, p.y - 60.0, false)
-	if nivel == CONTROLE_NIVEL:
+	if era < CONTROLE_NIVEL and nivel >= CONTROLE_NIVEL:
 		main.hud_node.toast("Albi aprendeu Controle! Ela domina até duas slimes por 20 segundos.", true)
 		_cdc = 1.0
 		_som(520, 2080, 0.7, 0.08)
-	if fase()[1] != antes:                            # mudou de fase
-		main.hud_node.toast("Albi evoluiu! " + ("Os tiros vão mais longe e um espinho virou tentáculo!" if int(fase()[5]) == 1 else "Tiros mais longos e %d tentáculos debaixo da terra!" % fase()[5]), true)
+	elif fase()[1] != antes:                          # mudou de fase
+		main.hud_node.toast("Albi evoluiu para %s!" % fase()[1], true)
 		_som(660, 1760, 0.5, 0.07)
-		if Vfx.current:
-			Vfx.current.spawn("lightRing", p.x, p.y, 0, {"sc": 1.6, "layer": "ground", "alpha": 0.9})
+		hab._anel(p, 1.6)
 
 
 # ============================================================ desenho

@@ -32,6 +32,8 @@ var jin: Node2D
 var vitals: Vitals
 var top: HudTop
 var skills: SkillBar
+var anc_btn = null             # botões das Ancestrais
+var _anc_id := -1
 var feral: Feral
 var _sk_id := -1
 var solar: Solar
@@ -76,6 +78,10 @@ func _ready() -> void:
 	skills.vitals = vitals
 	skills.player = jin
 	_root.add_child(skills)
+	anc_btn = load("res://scripts/ancestral_btn.gd").new()
+	anc_btn.name = "AncestralBtn"
+	anc_btn.hud = self
+	_root.add_child(anc_btn)
 	top = HudTop.new()
 	top.name = "Top"
 	top.on_vitals = func(): if ensure_inv(): inv.open_atr()
@@ -150,7 +156,11 @@ func _ready() -> void:
 	_albi_btn.focus_mode = Control.FOCUS_NONE
 	_albi_btn.visible = false
 	_alinha(_albi_btn, 2, 1.0, Vector2.ZERO)
-	_albi_btn.pressed.connect(func(): if main and main.albi: main.albi.chama())
+	_albi_btn.pressed.connect(func(): if main and main.albi and ensure_inv(): inv.open_albi(main.albi))
+	_albi_btn.draw.connect(func():                     # bolinha: há ponto para gastar
+		if main and main.albi and main.albi.hab.pontos() > 0:
+			_albi_btn.draw_circle(Vector2(31, 3), 5.5, Color("#2a1608"), true, -1.0, true)
+			_albi_btn.draw_circle(Vector2(31, 3), 4.0, Color("#ffcf5c"), true, -1.0, true))
 	_root.add_child(_albi_btn)
 	ensure_inv()
 	_build_train()
@@ -513,6 +523,10 @@ func _input(event: InputEvent) -> void:
 				_stick.modulate.a = 1.0
 				_stick_move(e.position)
 				get_viewport().set_input_as_handled()
+			elif _anc_id < 0 and anc_btn and anc_btn.toque(e.position) != "":
+				_anc_id = e.index
+				anc_btn.aperta(anc_btn.toque(e.position))
+				get_viewport().set_input_as_handled()
 			elif _sk_id < 0 and skills and skills.hit(e.position) != "":
 				_sk_id = e.index
 				var k := skills.hit(e.position)
@@ -560,6 +574,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _release(index: int) -> void:
+	if index == _anc_id:
+		_anc_id = -1
+		anc_btn.aperta("")
 	if index == _sk_id:
 		_sk_id = -1
 		if skills:
@@ -693,6 +710,7 @@ func _process(dt: float) -> void:
 		_dia_btn.queue_redraw()
 	if _albi_btn:
 		_albi_btn.visible = main != null and main.albi != null and main.albi.tem
+		_albi_btn.queue_redraw()
 	_update_train()
 	_ve_conversa()
 	if talk:

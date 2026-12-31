@@ -255,7 +255,7 @@ func _passo(dt: float) -> void:
 	if hud:
 		hud.jump_requested = false
 	if req and not special and skill == null and stagger <= 0.0 and jump_z <= 0.0 and jump_v <= 0.0 and jump_cd <= 0.0:
-		jump_v = JUMP_VELOCITY * (1.058 if Passivas.tem("a3") else 1.0)
+		jump_v = JUMP_VELOCITY * (1.058 if Passivas.tem("a3") else 1.0) * (Passivas.current.el.pulo() if Passivas.current and Passivas.current.el != null else 1.0)
 		jump_elapsed = 0.0
 		jump_cd = 0.16
 		land_t = 0.0
