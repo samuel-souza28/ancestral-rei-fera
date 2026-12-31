@@ -2,7 +2,8 @@ extends Node2D
 # Os poderes de luta da Árvore Elemental: a barra (até 4), mana, recarga e os golpes. Cada elemento tem o seu arquivo de efeitos (poder_<elemento>.gd).
 # id: [mana, segundos de recarga]
 const CUSTO := {"fogo1": [12, 7.0], "fogo2": [16, 14.0], "fogo3": [22, 16.0], "fogo4": [18, 15.0], "fogo6": [22, 18.0], "fogo8": [16, 15.0],
-	"raio1": [14, 8.0], "raio2": [14, 9.0], "raio3": [8, 9.0], "raio4": [22, 17.0], "raio7": [18, 14.0]}
+	"raio1": [14, 8.0], "raio2": [14, 9.0], "raio3": [8, 9.0], "raio4": [22, 17.0], "raio7": [18, 14.0],
+	"terra1": [13, 8.0], "terra2": [15, 15.0], "terra3": [16, 13.0], "terra4": [15, 14.0], "terra5": [18, 15.0], "terra6": [20, 12.0], "terra8": [18, 13.0]}
 
 var pod
 var player: Node2D

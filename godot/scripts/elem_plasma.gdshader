@@ -5,6 +5,7 @@ uniform sampler2D ruido : repeat_enable, filter_linear;
 uniform float t = 0.0;
 uniform float clarao = 0.0;
 uniform int modo = 0;
+uniform vec2 foco = vec2(0.5, 0.5);
 varying vec4 vc;
 void vertex() { vc = COLOR; }
 void fragment() {
@@ -25,10 +26,18 @@ void fragment() {
 		c.rgb = max(c.rgb, c2.rgb * 0.85 * m);
 		c.rgb *= 1.0 + 0.12 * sin(t * 17.0) + clarao;
 	} else {
-		q += vec2(a, b * 0.8) * 0.035 * smoothstep(0.0, 0.15, UV.y) ;
+		// nuvem: cor do vértice r = fase, g = claridade, b = quanto se revolve
+		float f = vc.r * 7.0;
+		vec2 p1 = UV * vec2(1.0, 0.55) * 0.75 + vec2(t * 0.060 + f, -t * 0.085 + f * 0.37);
+		vec2 w = vec2(texture(ruido, p1).r, texture(ruido, p1.yx * 1.1 + 0.31).r) - 0.5;
+		vec2 w2 = vec2(texture(ruido, UV * vec2(1.6, 0.9) + w * 0.35 - vec2(t * 0.11, t * 0.07) + f).r, texture(ruido, UV.yx * 1.5 + w * 0.35 + vec2(t * 0.09, -t * 0.10)).r) - 0.5;
+		vec2 meio = vec2(1.0) - pow(abs(UV * 2.0 - 1.0), vec2(6.0));          // a beirada da textura fica presa
+		q += (w * 0.17 + w2 * 0.085) * vec2(1.0, 1.25) * vc.b * meio.x * meio.y;
 		c = texture(TEXTURE, clamp(q, 0.005, 0.995));
-		float l = smoothstep(0.75, 0.0, distance(vec2(UV.x, UV.y * 0.6), vec2(0.5 + a * 0.5, 0.42)));
-		c.rgb += vec3(0.55, 0.66, 0.95) * l * clarao * (0.35 + c.rgb);
+		c.a *= smoothstep(-0.32, -0.12, w2.x + (c.a - 0.55) * 0.9);            // a borda se desfia e se refaz
+		c.rgb *= vc.g * (1.0 + 0.55 * (w.y + w2.y * 0.6));                     // sombra que corre pelos rolos
+		float l = smoothstep(0.62, 0.0, distance(vec2(UV.x, UV.y * 0.6), vec2(foco.x + w.x * 0.4, foco.y * 0.6)));
+		c.rgb += (vec3(0.60, 0.72, 1.0) * l * (0.30 + c.rgb * 1.4) + vec3(0.10, 0.12, 0.18)) * clarao;
 	}
 	c.a *= vc.a;
 	COLOR = vec4(min(c.rgb, vec3(1.0)) * c.a, c.a);

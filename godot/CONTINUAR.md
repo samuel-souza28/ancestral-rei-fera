@@ -786,3 +786,15 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 - 1.9.5: Raio completo (`scripts/poder_raio.gd`, arte de `tools/arte_poder_raio.py`, `scripts/elem_plasma.gdshader`): Corrente, Lança do Trovão, Passo Relâmpago, Nuvem de Tempestade, Esfera de Plasma.
 - Pontos depois do nível 99 (`levels.extra`, `UPADAS` = 270): 50 da árvore de passivas + 220 para dois elementos inteiros no nível 10 (confirmado pelo Samuel). Só dão ponto de passiva; o nível fica em 99. Teste: `JOGO=upadatest`.
 - Faltam 20 poderes de luta: Água e Gelo 7, Terra e Âmbar 7, Vento 6.
+
+## 1.9.6 (aprovada pelo Samuel em 31/12)
+- Terra e Âmbar completa (`scripts/poder_terra.gd`, arte de `tools/arte_poder_terra.py`, `scripts/elem_areia.gdshader`): Estacas, Muralha (empurra os inimigos, o Jin passa), Tremor (atordoa), Raízes (prende; chefes menos tempo), Areia Movediça (puxa e usa `gosma` para a lentidão), Punho da Montanha, Avalanche (primeira pedra com força cheia, as outras 35%).
+- Faltam 13 poderes de luta: Água e Gelo 7, Vento 6.
+
+## 1.9.7 (aprovada pelo Samuel em 31/12)
+- Muralha de Pedra com arte própria vista de cima (folha do Gemini de 31/12: deitada, em pé e diagonal; `tools/arte_poder_terra.py FOLHA`). `_ergue_muro` escolhe a vista pela direção do Jin; `scripts/elem_muro.gdshader` faz a parede subir de dentro do próprio rastro. A diagonal vai em 10 fatias, cada uma na sua profundidade; se uma copa cruza a parede, ela fica toda na frente. Teste: `JOGO=murotest` (oito direções).
+- Nuvem de Tempestade viva: camadas e 14 rolos que giram (`raio_rolos.png`), relâmpagos por dentro, carga antes do raio, tranco, chuva com pingos no chão; forma-se e se desfaz.
+
+## 1.9.8 (aprovada pelo Samuel em 31/12)
+- Fogo pintado que se mexe (`scripts/elem_fogo.gdshader`): meteoros, lança de fogo, erupções do vulcão e estouros. O meteoro cai em 0,92 s (`QUEDA`), acelerando, com brasas e duas labaredas soltas atrás.
+- Serpente viva: cabeça em três peças (`fogo_cobra_cranio/queixo/goela.png`), mandíbula gira em `DOBRA`; boca fechada sem inimigo, entreabre a 250 e escancara no bote, fecha na mordida; língua bífida que sai e volta; chamas no lombo; passeia devagar e acelera no bote; sibilo. Teste: `JOGO=cobratest`.

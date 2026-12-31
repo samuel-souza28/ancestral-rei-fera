@@ -28,3 +28,9 @@ for n, p, y0 in (('cai1', [(455, 455), (545, 455), (560, 560), (640, 610), (700,
 # plasma: a esfera inteira, com o brilho da beirada; centro (500, 490)
 f = cel(7); r = np.hypot(xx - 500, yy - 487); dentro = np.clip((302 - r) / 6, 0, 1); fora = np.clip((345 - r) / 20, 0, 1) * aceso(f, 150, 70) * np.clip((yy - xx * .0 - 190) / 20 + (xx > 420), 0, 1); k = np.maximum(dentro * np.clip(.42 + aceso(f, 70, 120), 0, 1), fora)
 a = np.dstack([f, k * 255])[487 - 350:487 + 350, 150:850]; cv2.imwrite('assets/elem/raio_plasma.png', des(cv2.resize(pre(a.astype(np.float32)), (300, 300), interpolation=cv2.INTER_AREA)).round().astype(np.uint8))
+# rolos soltos da nuvem, para ela girar de verdade: cinco pedaços redondos numa tira
+f = cel(4); t = []
+for i, (x, y, r) in enumerate(((345, 325, 118), (545, 270, 118), (675, 325, 112), (785, 455, 92), (215, 445, 92))):
+    g = f[y - r:y + r, x - r:x + r]; v, u = np.mgrid[-1:1:2 * r * 1j, -1:1:2 * r * 1j]; an = np.arctan2(v, u); q = np.hypot(u, v) * (1 + .07 * np.sin(an * 5 + i) + .05 * np.sin(an * 9 + 2 * i)); fora = np.clip((f[y - r:y + r, x - r:x + r].max(2) - 48) / 30, 0, 1)
+    t.append(cv2.resize(pre(np.dstack([g, np.clip((.96 - q) / .34, 0, 1) * fora * 255]).astype(np.float32)), (128, 128), interpolation=cv2.INTER_AREA))
+cv2.imwrite('assets/elem/raio_rolos.png', des(np.hstack(t)).round().astype(np.uint8))

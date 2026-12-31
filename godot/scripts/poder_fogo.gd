@@ -10,6 +10,7 @@ var _ob: Array = []                            # tudo que está em cena
 var _luz: Node2D                                # soma de luz, por cima
 var _chao: Node2D                               # luz e rachaduras no chão
 var _mc: ShaderMaterial
+var _vivos := {}                                # nome da peça -> nó com o fogo que se mexe (elem_fogo.gdshader)
 var _tx := {}
 const RACHA := Color("#ff8a2a")
 
@@ -32,6 +33,40 @@ func _ready() -> void:
 	_mc = ShaderMaterial.new()
 	_mc.shader = load("res://scripts/elem_chama.gdshader")
 	_mc.set_shader_parameter("ruido", load("res://assets/menu/vivo/ruido.png"))
+	_vivo("meteoro", Vector2(0.70, -0.714), Vector2(74, 205), 46.0, 225.0)
+	_vivo("lanca", Vector2(-1, 0), Vector2(520, 120), 60.0, 470.0)
+	_vivo("erupcao", Vector2(0, -1), Vector2(124, 165), 16.0, 150.0)
+
+
+func _vivo(n: String, d: Vector2, raiz: Vector2, r0: float, r1: float) -> void:
+	var no := Node2D.new()
+	var mt := ShaderMaterial.new()
+	mt.shader = load("res://scripts/elem_fogo.gdshader")
+	mt.set_shader_parameter("ruido", load("res://assets/menu/vivo/ruido.png"))
+	mt.set_shader_parameter("tam", _t(n).get_size())
+	mt.set_shader_parameter("dir", d)
+	mt.set_shader_parameter("raiz", raiz)
+	mt.set_shader_parameter("r0", r0)
+	mt.set_shader_parameter("r1", r1)
+	no.material = mt
+	no.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	no.draw.connect(_desenha_vivo.bind(n, no))
+	add_child(no)
+	move_child(no, 0)
+	_vivos[n] = no
+
+
+# a peça com uma folga em volta, para a chama ter para onde ir
+func _folga(no: Node2D, tx: Texture2D, canto: Vector2, sem: float, a: float) -> void:
+	var z := tx.get_size()
+	var f := 0.22
+	var q := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for c: Vector2 in [Vector2(-f, -f), Vector2(1 + f, -f), Vector2(1 + f, 1 + f), Vector2(-f, 1 + f)]:
+		q.append(canto + z * c)
+		uv.append(c)
+	var cor := Color(fposmod(sem, 1.0), 1, 1, a)
+	no.draw_primitive(q, PackedColorArray([cor, cor, cor, cor]), uv, tx)
 
 
 func _t(n: String) -> Texture2D:
@@ -82,10 +117,10 @@ func usa(i: int, nv: int) -> void:
 			lutas.som(0.9, 0.9, 200, 900)
 		3:
 			for k in int(_val(3, nv)):
-				_ob.append({"q": "meteoro", "t": -0.20 * k, "alvo": null, "f": _val(3, nv, 1), "s": randf_range(0.85, 1.15)})
+				_ob.append({"q": "meteoro", "t": -0.20 * k, "alvo": null, "f": _val(3, nv, 1), "s": randf_range(0.85, 1.15), "r": randf()})
 		4:
 			var d: Vector2 = lutas.mira(520.0)
-			_ob.append({"q": "cobra", "t": 0.0, "max": _val(4, nv), "p": P + d * 24.0, "a": d.angle(), "h": [], "ja": {}, "no": _cobra_no(), "f": 110.0})
+			_ob.append({"q": "cobra", "t": 0.0, "max": _val(4, nv), "p": P + d * 24.0, "a": d.angle(), "h": [], "ja": {}, "no": _cobra_no(), "f": 110.0, "boca": 0.0, "morde": -9.0, "lingua": 0.0, "prox": 0.5, "vel": 200.0})
 			lutas.som(0.7, 0.8, 900, 240, 0.7, "bandpass")
 		6:
 			var c: Vector2 = lutas.meio(420.0, 150.0)
@@ -124,6 +159,9 @@ func _process(dt: float) -> void:
 	visible = true
 	t += dt
 	_mc.set_shader_parameter("t", fmod(t, 200.0))
+	for n in _vivos:
+		_vivos[n].material.set_shader_parameter("t", fmod(t, 200.0))
+		_vivos[n].queue_redraw()
 	for i in range(_ob.size() - 1, -1, -1):
 		var o: Dictionary = _ob[i]
 		o.t += dt
@@ -190,7 +228,12 @@ func _muro(o: Dictionary, dt: float) -> bool:
 	return o.t < o.max
 
 
-const VEM := Vector2(300, -335)                    # de onde o meteoro vem: a mesma inclinação do desenho
+const QUEDA := 0.92                                # tempo no ar: dá para ver o fogo correndo
+const VEM := Vector2(390, -436)                    # de onde o meteoro vem: a mesma inclinação do desenho
+func _onde(o: Dictionary) -> Vector2:                    # cai cada vez mais depressa
+	return o.alvo + VEM * (1.0 - pow(clampf(o.t / QUEDA, 0.0, 1.0), 1.35))
+
+
 func _meteoro(o: Dictionary) -> bool:
 	if o.t < 0.0:
 		return true
@@ -201,7 +244,12 @@ func _meteoro(o: Dictionary) -> bool:
 		else:
 			var m: Dictionary = l.pick_random()
 			o.alvo = Vector2(m.x, m.y) + Vector2(randf_range(-16, 16), randf_range(-10, 10))
-	if o.t < 0.62:
+	if o.t < QUEDA:
+		var q := _onde(o)
+		for k in 3:                                       # brasas que ficam para trás
+			var w: Vector2 = q + VEM.normalized() * randf_range(10, 130) * o.s + Vector2(randf_range(-16, 16), randf_range(-16, 16))
+			var z: float = o.alvo.y - w.y + 6.0
+			pod.fire.parts.append({"x": w.x, "y": o.alvo.y + 6.0, "z": z, "vx": randf_range(10, 60), "vy": 0.0, "vz": randf_range(10, 90), "life": randf_range(0.35, 0.7), "age": 0.0, "col": "fire", "r": 1.2 + randf() * 2.0})
 		return true
 	_estouro(o.alvo, 1.15 * o.s)
 	lutas.treme(0.30)
@@ -217,6 +265,12 @@ func _cobra_no() -> Node2D:
 	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	n.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	n.draw.connect(_desenha_cobra.bind(n))
+	var fogo := Node2D.new()                              # chamas vivas ao longo do lombo, atrás do corpo
+	fogo.show_behind_parent = true
+	fogo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	fogo.material = _mc
+	fogo.draw.connect(_desenha_crina.bind(n, fogo))
+	n.add_child(fogo)
 	Vfx.current.ysort.add_child(n)
 	return n
 
@@ -232,9 +286,30 @@ func _cobra(o: Dictionary, dt: float) -> bool:
 		quer = (player.global_position - o.p).angle()
 	else:
 		quer = o.a + 0.8
+	var dist: float = o.p.distance_to(Vector2(m.x, m.y)) if m != null else 1e9
+	var mordeu: float = o.t - o.morde
+	# a boca só abre com inimigo por perto: entreabre ao sentir, escancara no bote e fecha com força na mordida
+	var abre := 0.0
+	if dist < 250.0:
+		abre = lerpf(1.0, 0.38, smoothstep(70.0, 230.0, dist))
+	if mordeu < 0.16:
+		abre = 0.0
+	if abre > 0.3 and float(o.get("abre", 0.0)) <= 0.3 and mordeu > 0.6:
+		lutas.som(0.45, 0.5, 5200, 2600, 0.6, "highpass")      # sibilo
+	o["abre"] = abre
+	o.boca = move_toward(o.boca, abre, dt * (16.0 if mordeu < 0.16 else 6.5))
+	o.prox -= dt                                             # a língua: sai, vibra e volta
+	if o.prox <= 0.0:
+		o.lingua = 0.0001
+		o.prox = randf_range(0.55, 0.9) if dist < 250.0 else randf_range(0.8, 1.5)
+	if o.lingua > 0.0:
+		o.lingua += dt / 0.46
+		if o.lingua >= 1.0:
+			o.lingua = 0.0
+	o.vel = lerpf(o.vel, (390.0 if dist < 130.0 and mordeu > 0.4 else 280.0) if m != null else 185.0, 1.0 - exp(-dt * 7.0))      # passeia devagar, dá o bote depressa
 	o.a = rotate_toward(o.a, quer, dt * 5.4)
-	var u := Vector2.from_angle(o.a + 0.80 * sin(o.t * 6.6))
-	o.p += u * Vector2(1.0, 0.80) * 265.0 * dt
+	var u := Vector2.from_angle(o.a + (0.80 if dist > 130.0 else 0.35) * sin(o.t * 6.6))
+	o.p += u * Vector2(1.0, 0.80) * o.vel * dt
 	if o.h.is_empty() or o.h[0].distance_to(o.p) > 3.0:
 		o.h.push_front(o.p)
 		if o.h.size() > 240:
@@ -242,9 +317,11 @@ func _cobra(o: Dictionary, dt: float) -> bool:
 	o.no.position = o.p
 	o.no.set_meta("o", o)
 	o.no.queue_redraw()
+	o.no.get_child(0).queue_redraw()
 	for x in lutas.vivos(o.p, 30.0):
 		if t - float(o.ja.get(x.id, -9.0)) > 0.55:
 			o.ja[x.id] = t
+			o.morde = o.t
 			lutas.golpeia(x, o.f, "fogo", o.p - u * 30.0, 70.0)
 			_queima(x)
 			_estouro(Vector2(x.x, x.y), 0.45)
@@ -316,37 +393,39 @@ func _roda(o: Dictionary, dt: float) -> bool:
 
 
 # ---------------------------------------------------------------- desenho
-func _draw() -> void:
+func _desenha_vivo(n: String, no: Node2D) -> void:
+	var tx := _t(n)
 	for o in _ob:
-		if o.q == "lanca":
+		if n == "lanca" and o.q == "lanca":
 			var k := smoothstep(0.0, 0.16, o.t) * (1.0 - smoothstep(0.80, 0.95, o.t))
 			var e := 0.27 * (0.6 + 0.4 * k)
-			var tx := _t("lanca")
 			for j in range(3, -1, -1):
 				if j > 0 and o.t < 0.16:
 					continue
-				draw_set_transform(o.p - o.d * j * 20.0, o.d.angle(), Vector2(e * (1.0 + j * 0.12), e * (1.0 - j * 0.14)))
-				draw_texture(tx, Vector2(-tx.get_width() * 0.62, -tx.get_height() * 0.55), Color(1, 1, 1, k * [1.0, 0.36, 0.20, 0.10][j]))
-		elif o.q == "meteoro" and o.t >= 0.0 and o.alvo != null:
-			var u: float = clampf(o.t / 0.62, 0.0, 1.0)
-			var tx := _t("meteoro")
+				no.draw_set_transform(o.p - o.d * j * 20.0, o.d.angle(), Vector2(e * (1.0 + j * 0.12), e * (1.0 - j * 0.14)))
+				_folga(no, tx, Vector2(-tx.get_width() * 0.62, -tx.get_height() * 0.55), 0.13 * j, k * [1.0, 0.36, 0.20, 0.10][j])
+		elif n == "meteoro" and o.q == "meteoro" and o.t >= 0.0 and o.alvo != null:
+			var u: float = clampf(o.t / QUEDA, 0.0, 1.0)
+			var a := smoothstep(0.0, 0.14, u)
 			var e: float = 0.44 * o.s
-			draw_set_transform(o.alvo + VEM * pow(1.0 - u, 0.92), 0.0, Vector2(e, e))
-			draw_texture(tx, Vector2(-74, -205), Color(1, 1, 1, smoothstep(0.0, 0.18, u)))
-		elif o.q == "estouro":
+			var q := _onde(o)
+			var v := VEM.normalized()
+			for j in [2, 1, 0]:                                # duas labaredas soltas atrás e o meteoro na frente
+				var g: float = e * (1.0 + 0.16 * j)
+				no.draw_set_transform(q + v * j * (30.0 + 14.0 * sin(t * 9.0 + j * 2.0)) * o.s, 0.05 * sin(t * 13.0 + o.r * 9.0) + 0.03 * j, Vector2(g, g))
+				_folga(no, tx, Vector2(-74, -205), o.r + 0.31 * j, a * [1.0, 0.50, 0.28][j])
+		elif n == "erupcao" and o.q == "estouro":
 			var u: float = o.t / o.max
 			var e: float = (0.38 + 0.42 * (1.0 - pow(1.0 - u, 2.0))) * o.g
-			var tx := _t("erupcao")
-			draw_set_transform(o.p + Vector2(0, 8), 0.0, Vector2(-e if o.v else e, e))
-			draw_texture(tx, Vector2(-tx.get_width() * 0.49, -tx.get_height()), Color(1, 1, 1, 1.0 - u * u))
-		elif o.q == "vulcao" and float(o.get("k", 0.0)) > 0.9:
-			var tx := _t("erupcao")
+			no.draw_set_transform(o.p + Vector2(0, 8), 0.0, Vector2(-e if o.v else e, e))
+			_folga(no, tx, Vector2(-tx.get_width() * 0.49, -tx.get_height()), o.g, 1.0 - u * u)
+		elif n == "erupcao" and o.q == "vulcao" and float(o.get("k", 0.0)) > 0.9:
 			for j in 3:                                     # golfadas que se revezam
 				var u := fposmod(t * 1.5 + j / 3.0, 1.0)
 				var e := 0.36 + 0.36 * u
-				draw_set_transform(o.p + Vector2(-2, 24.0 - 128.0 * o.k), 0.05 * sin(t * 6.0 + j), Vector2(e if j % 2 == 0 else -e, e * 1.15))
-				draw_texture(tx, Vector2(-tx.get_width() * 0.49, -tx.get_height()), Color(1, 1, 1, sin(u * PI)))
-	draw_set_transform(Vector2.ZERO)
+				no.draw_set_transform(o.p + Vector2(-2, 24.0 - 128.0 * o.k), 0.05 * sin(t * 6.0 + j), Vector2(e if j % 2 == 0 else -e, e * 1.15))
+				_folga(no, tx, Vector2(-tx.get_width() * 0.49, -tx.get_height()), j * 0.3, sin(u * PI))
+	no.draw_set_transform(Vector2.ZERO)
 
 
 func _lz(n: Node2D, p: Vector2, r: float, a: float, y := 1.0) -> void:
@@ -359,7 +438,7 @@ func _desenha_luz() -> void:
 			"lanca": _lz(_luz, o.p + o.d * 26.0, 74.0, 0.55 * smoothstep(0.0, 0.16, o.t) * (1.0 - smoothstep(0.80, 0.95, o.t)))
 			"meteoro":
 				if o.t >= 0.0 and o.alvo != null:
-					_lz(_luz, o.alvo + VEM * pow(1.0 - clampf(o.t / 0.62, 0.0, 1.0), 0.92), 62.0, 0.5)
+					_lz(_luz, _onde(o), 62.0 + 6.0 * sin(t * 27.0), 0.42)
 			"lava":
 				_lz(_luz, o.p, 30.0, 0.9)
 				_luz.draw_circle(o.p, 6.5, Color(1.0, 0.72, 0.25), true, -1.0, true)
@@ -371,7 +450,7 @@ func _desenha_luz() -> void:
 				if float(o.get("k", 0.0)) > 0.9:
 					_lz(_luz, o.p + Vector2(-3, -108), 86.0, 0.34 + 0.12 * sin(t * 13.0))
 			"roda": _lz(_luz, o.p - Vector2(0, 42), 82.0 * o.get("k", 0.0), 0.42)
-			"cobra": _lz(_luz, o.p - Vector2(0, 14), 80.0, 0.22 * smoothstep(0.0, 0.3, o.t) * (1.0 - smoothstep(o.max - 0.4, o.max, o.t)))
+			"cobra": _lz(_luz, o.p - Vector2(0, 14), 80.0, (0.16 + 0.14 * o.boca) * smoothstep(0.0, 0.3, o.t) * (1.0 - smoothstep(o.max - 0.4, o.max, o.t)))
 
 
 func _desenha_chao() -> void:
@@ -383,7 +462,7 @@ func _desenha_chao() -> void:
 					_lz(_chao, o.p + o.u * (k - 2) * 44.0, 78.0, a * (0.40 + 0.07 * sin(t * 9.0 + k * 2.0)), 0.56)
 			"meteoro":                                          # o alvo acende no chão antes da queda
 				if o.t >= 0.0 and o.alvo != null:
-					var u: float = clampf(o.t / 0.62, 0.0, 1.0)
+					var u: float = clampf(o.t / QUEDA, 0.0, 1.0)
 					_lz(_chao, o.alvo, 40.0 + 40.0 * u, 0.25 + 0.55 * u, 0.56)
 			"vulcao": _lz(_chao, o.p + Vector2(-20, 14), 170.0, 0.62 * float(o.get("k", 0.0)), 0.50)
 			"cobra":
@@ -426,6 +505,7 @@ func _desenha_cobra(n: Node2D) -> void:
 		s += d
 		if prox > comp:
 			break
+	n.set_meta("pts", pts)
 	if pts.size() < 4:
 		return
 	var tx := _t("cobra_corpo")
@@ -436,7 +516,7 @@ func _desenha_cobra(n: Node2D) -> void:
 		var u: float = pts[i][1] / maxf(comp, 1.0)
 		var tg: Vector2 = pts[maxi(0, i - 1)][0] - pts[mini(pts.size() - 1, i + 1)][0]
 		N.append(tg.normalized().orthogonal())
-		W.append(12.5 * (1.0 - pow(u, 2.2)) * (0.78 + 0.22 * smoothstep(0.0, 0.10, u)) + 0.6)
+		W.append(12.5 * (1.0 - pow(u, 2.2)) * (0.78 + 0.22 * smoothstep(0.0, 0.10, u)) * (1.0 + 0.07 * sin(pts[i][1] * 0.055 - o.t * 11.0)) + 0.6)      # os músculos correm pelo corpo
 	for i in range(pts.size() - 2, -1, -1):              # do rabo para a cabeça: o que está à frente cobre
 		var p0: Vector2 = pts[i][0] - o.p + alto
 		var p1: Vector2 = pts[i + 1][0] - o.p + alto
@@ -447,13 +527,78 @@ func _desenha_cobra(n: Node2D) -> void:
 			if absf((q[1] - q[0]).cross(q[3] - q[0])) + absf((q[2] - q[1]).cross(q[3] - q[2])) < 1.0:
 				continue
 			n.draw_primitive(q, PackedColorArray([Color(1, 1, 1, a), Color(1, 1, 1, a), Color(0.80, 0.62, 0.55, a), Color(0.80, 0.62, 0.55, a)]), PackedVector2Array([Vector2(u0, 0.12), Vector2(u1, 0.12), Vector2(u1, 0.86), Vector2(u0, 0.86)]), tx)
-	var c := _t("cobra_cabeca")
 	var g: Vector2 = pts[0][0] - pts[2][0]
-	var an := g.angle()
-	var dir := g.x >= 0.0                                 # o desenho olha para a esquerda
-	n.draw_set_transform(alto + Vector2(0, -3), an if dir else an - PI, Vector2(-0.46 if dir else 0.46, 0.46))
-	n.draw_texture(c, Vector2(-108, -52), Color(1, 1, 1, a))
+	var an: float = g.angle() + 0.07 * sin(o.t * 5.0) * (1.0 - o.boca)      # procura com a cabeça quando não há ninguém
+	_cabeca(n, o, alto + Vector2(0, -3), an, g.x >= 0.0, a)
+
+
+const DOBRA := Vector2(106, 81)                            # onde a mandíbula prende, na tela da cabeça (160x155)
+func _cabeca(n: Node2D, o: Dictionary, p: Vector2, an: float, dir: bool, a: float) -> void:
+	var e := 0.387                                          # o desenho olha para a esquerda
+	n.draw_set_transform(p, an if dir else an - PI, Vector2(-e if dir else e, e))
+	var c := Vector2(-112, -66.5)
+	var cor := Color(1, 1, 1, a)
+	var gira: float = deg_to_rad(40.0) * (1.0 - o.boca)
+	var vira := func(q: Vector2) -> Vector2: return c + DOBRA + (q - DOBRA).rotated(gira)
+	# fundo da boca: preso em cima no crânio e embaixo na mandíbula
+	if o.boca > 0.05:
+		var up: Array = [Vector2(44, 91), Vector2(97, 80)]
+		var ab: Array = [Vector2(84, 122), Vector2(56, 130)]
+		var uv := PackedVector2Array()
+		for q in up + ab:
+			uv.append(q / Vector2(160, 155))
+		n.draw_primitive(PackedVector2Array([c + up[0], c + up[1], vira.call(ab[0]), vira.call(ab[1])]), PackedColorArray([cor, cor, cor, cor]), uv, _t("cobra_goela"))
+	# mandíbula
+	var z := Vector2(160, 155)
+	var qd := PackedVector2Array()
+	for q: Vector2 in [Vector2.ZERO, Vector2(z.x, 0), z, Vector2(0, z.y)]:
+		qd.append(vira.call(q))
+	n.draw_primitive(qd, PackedColorArray([cor, cor, cor, cor]), PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]), _t("cobra_queixo"))
+	_lingua(n, o, c, a)
+	n.draw_texture(_t("cobra_cranio"), c, cor)
 	n.draw_set_transform(Vector2.ZERO)
+
+
+# língua bífida: sai pela frente da boca, chicoteia e volta
+func _lingua(n: Node2D, o: Dictionary, c: Vector2, a: float) -> void:
+	var fora: float = sin(o.lingua * PI) if o.lingua > 0.0 else 0.0
+	fora = maxf(fora, 0.42 * o.boca)
+	if fora < 0.04:
+		return
+	var de: Vector2 = c + Vector2(34, 97).lerp(Vector2(60, 118), o.boca)
+	var L: float = lerpf(92.0, 104.0, o.boca) * fora
+	var ang := lerpf(0.05, 0.42, o.boca)
+	var pt := PackedVector2Array()
+	for i in 9:
+		var u := i / 8.0
+		var q := Vector2(-L * u, sin(u * 5.0 - o.t * 34.0) * 9.0 * u * fora + 10.0 * u * u)
+		pt.append(de + q.rotated(-ang))
+	for passo in 2:
+		var cor := Color(0.62, 0.10, 0.02, a) if passo == 0 else Color(1.0, 0.62, 0.16, a)
+		for i in 5:
+			n.draw_line(pt[i], pt[i + 1], cor, (9.5 if passo == 0 else 5.6) * (1.0 - i * 0.09), true)
+		var v: Vector2 = (pt[6] - pt[5]).normalized()
+		for l: float in [-1.0, 1.0]:                         # as duas pontas
+			var m: Vector2 = pt[5] + v.rotated(l * 0.38) * L * 0.20
+			var f: Vector2 = m + v.rotated(l * (0.75 + 0.18 * sin(o.t * 40.0 + l))) * L * 0.20
+			n.draw_line(pt[5], m, cor, 6.4 if passo == 0 else 3.4, true)
+			n.draw_line(m, f, cor, 4.6 if passo == 0 else 1.9, true)
+
+
+func _desenha_crina(n: Node2D, fogo: Node2D) -> void:
+	if not n.has_meta("pts") or not n.has_meta("o"):
+		return
+	var o: Dictionary = n.get_meta("o")
+	var pts: Array = n.get_meta("pts")
+	var a := smoothstep(0.0, 0.4, o.t) * (1.0 - smoothstep(o.max - 0.45, o.max, o.t))
+	var tx := _t("muro")
+	for i in range(2, pts.size() - 2, 4):
+		var u: float = i / float(pts.size())
+		var g: float = lerpf(1.0, 0.55, u) * (0.85 + 0.25 * sin(i * 2.7))
+		var w := 21.0 * g
+		var h := 52.0 * g
+		var q: Vector2 = pts[i][0] - o.p + Vector2(0, -8)
+		fogo.draw_texture_rect_region(tx, Rect2(q.x - w, q.y - h, w * 2.0, h), Rect2([0, 1, 3, 2][(i / 4) % 4] * 150, 0, 150, 330), Color(fposmod(i * 0.137, 1.0), 1, 1, a * 0.85))
 
 
 func luzes() -> Array:
@@ -466,7 +611,7 @@ func luzes() -> Array:
 				l.append([o.p - Vector2(0, 30), 210.0, 0.7 * a])
 			"meteoro":
 				if o.t >= 0.0 and o.alvo != null:
-					l.append([o.alvo + VEM * (1.0 - clampf(o.t / 0.62, 0.0, 1.0)), 120.0, 0.5])
+					l.append([_onde(o), 120.0, 0.5])
 			"cobra": l.append([o.p - Vector2(0, 10), 130.0, 0.55])
 			"vulcao": l.append([o.p - Vector2(0, 70), 260.0, 0.75 * float(o.get("k", 0.0))])
 			"roda": l.append([o.p - Vector2(0, 34), 120.0, 0.55])

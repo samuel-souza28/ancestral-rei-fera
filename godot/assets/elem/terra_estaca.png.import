@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1rswv2a857p7"
-path="res://.godot/imported/fogo_cobra_cabeca.png-e7ee17a1c41a1a208442cf5c288c7fa7.ctex"
+uid="uid://ckevp317n7gi6"
+path="res://.godot/imported/terra_estaca.png-2a3aa7ba5b14327892555df1ad930fc6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/elem/fogo_cobra_cabeca.png"
-dest_files=["res://.godot/imported/fogo_cobra_cabeca.png-e7ee17a1c41a1a208442cf5c288c7fa7.ctex"]
+source_file="res://assets/elem/terra_estaca.png"
+dest_files=["res://.godot/imported/terra_estaca.png-2a3aa7ba5b14327892555df1ad930fc6.ctex"]
 
 [params]
 

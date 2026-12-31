@@ -96,9 +96,14 @@ func usa(i: int, nv: int) -> void:
 			for o in _ob:                              # uma nuvem por vez: a nova toma o lugar
 				if o.q == "nuvem":
 					o.t = maxf(o.t, o.max - 0.4)
-			var s := _vivo("nuvem", 1)
+			var s := Node2D.new()                         # a nuvem é desenhada em camadas: fundo, rolos de trás, corpo e rolos da frente
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			var ma := _vivo("nuvem", 1)
+			s.material = ma.material
+			ma.free()
 			add_child(s)
-			_ob.append({"q": "nuvem", "t": 0.0, "max": _val(4, nv) + 0.8, "p": P, "no": s, "cai": 0.75, "f": 95.0, "cl": 0.0})
+			_ob.append({"q": "nuvem", "t": 0.0, "max": _val(4, nv) + 0.8, "p": P, "no": s, "cai": 0.85, "f": 95.0, "cl": 0.0, "tranco": 0.0, "foco": Vector2(0.5, 0.5), "fio": 0.3, "fios": [], "chuva": [], "pingos": [], "rolos": _rolos()})
+			s.draw.connect(_desenha_nuvem.bind(_ob[-1]))
 			lutas.som(1.4, 0.8, 90, 50)
 		7:
 			var s := _vivo("plasma", 0)
@@ -257,33 +262,105 @@ func _passo(o: Dictionary, dt: float) -> bool:
 	return false
 
 
+func _rolos() -> Array:                          # cada rolo dá a volta na nuvem no seu passo
+	var l := []
+	for i in 14:
+		l.append({"i": i % 5, "f": i * TAU / 14.0 + randf_range(-0.15, 0.15), "v": randf_range(0.75, 1.15), "r": randf_range(27, 41), "x": randf_range(0.62, 1.0), "y": randf_range(-20, 10), "s": randf(), "g": randf_range(-0.5, 0.5)})
+	return l
+
+
 func _nuvem(o: Dictionary, dt: float) -> bool:
-	var a := smoothstep(0.0, 0.6, o.t) * (1.0 - smoothstep(o.max - 0.5, o.max, o.t))
+	var a := smoothstep(0.0, 0.7, o.t) * (1.0 - smoothstep(o.max - 0.6, o.max, o.t))
 	o["a"] = a
-	o.p = o.p.lerp(player.global_position, 1.0 - exp(-dt * 5.0))
-	o.cl = maxf(0.0, o.cl - dt * 3.2)
-	var s: Sprite2D = o.no
-	s.position = o.p + Vector2(0, -186.0 + 4.0 * sin(o.t * 1.7) - 26.0 * (1.0 - a))
-	s.scale = Vector2(0.50, 0.48) * (0.55 + 0.45 * a) * (1.0 + 0.012 * sin(o.t * 2.3))
-	s.modulate.a = a * 0.95
-	s.material.set_shader_parameter("t", o.t)
-	s.material.set_shader_parameter("clarao", clampf(o.cl + 0.10 * maxf(0.0, sin(o.t * 9.0) * sin(o.t * 3.7)), 0.0, 1.2))
+	var p0: Vector2 = o.p
+	o.p = o.p.lerp(player.global_position, 1.0 - exp(-dt * 4.0))
+	o["vx"] = lerpf(float(o.get("vx", 0.0)), (o.p.x - p0.x) / maxf(dt, 0.001), 1.0 - exp(-dt * 6.0))
+	o.cl = maxf(0.0, o.cl - dt * 3.4)
+	o.tranco *= exp(-dt * 7.0)
+	var carga: float = 1.0 - clampf(o.cai / 0.26, 0.0, 1.0) if o.t < o.max - 0.6 else 0.0      # escurece e incha antes do raio
+	o["carga"] = carga
+	var s: Node2D = o.no
+	s.position = o.p + Vector2(0, -184.0 + 5.0 * sin(o.t * 1.9) + 9.0 * o.tranco * cos(o.t * 26.0) - 22.0 * (1.0 - a))
+	s.rotation = clampf(-o.vx * 0.0006, -0.14, 0.14) + 0.018 * sin(o.t * 1.3)
+	s.scale = Vector2(1.0 + 0.05 * carga + 0.03 * sin(o.t * 2.3) - 0.06 * o.tranco, 1.0 - 0.05 * carga + 0.04 * sin(o.t * 2.3 + 1.4) + 0.10 * o.tranco)
+	s.material.set_shader_parameter("t", o.t * 1.5)
+	s.material.set_shader_parameter("foco", o.foco)
+	s.material.set_shader_parameter("clarao", clampf(o.cl + 0.35 * carga * (0.6 + 0.4 * sin(o.t * 70.0)) + 0.5 * float(o.get("brilha", 0.0)), 0.0, 1.3))
+	s.queue_redraw()
+	o["brilha"] = maxf(0.0, float(o.get("brilha", 0.0)) - dt * 6.0)
+	o.fio -= dt                                          # relâmpagos por dentro, de um rolo a outro
+	if o.fio <= 0.0:
+		o.fio = randf_range(0.12, 0.42)
+		var x := randf_range(-72, 72)
+		o.foco = Vector2(0.5 + x / 210.0, randf_range(0.35, 0.75))
+		o["brilha"] = randf_range(0.6, 1.0)
+		o.fios.append({"a": Vector2(x, randf_range(-26, 26)), "b": Vector2(clampf(x + randf_range(-70, 70), -88, 88), randf_range(-20, 32)), "t": 0.0, "s": randi()})
+	for i in range(o.fios.size() - 1, -1, -1):
+		o.fios[i].t += dt
+		if o.fios[i].t > 0.17:
+			o.fios.remove_at(i)
+	if a > 0.5 and o.t < o.max - 0.7:                    # chuva
+		o["ch"] = float(o.get("ch", 0.0)) + dt * 62.0
+		while o.ch >= 1.0:
+			o.ch -= 1.0
+			var an := randf() * TAU
+			var r := sqrt(randf())
+			o.chuva.append({"x": o.p.x + cos(an) * 94.0 * r, "y": o.p.y + sin(an) * 40.0 * r, "z": randf_range(128, 156)})
+	for i in range(o.chuva.size() - 1, -1, -1):
+		var g: Dictionary = o.chuva[i]
+		g.z -= 430.0 * dt
+		if g.z <= 0.0:
+			o.pingos.append({"p": Vector2(g.x, g.y), "t": 0.0})
+			o.chuva.remove_at(i)
+	for i in range(o.pingos.size() - 1, -1, -1):
+		o.pingos[i].t += dt
+		if o.pingos[i].t > 0.30:
+			o.pingos.remove_at(i)
 	o.cai -= dt
 	if o.cai <= 0.0 and o.t < o.max - 0.6:
 		var l: Array = lutas.vivos(o.p, 270.0)
-		o.cai = 0.50 if not l.is_empty() else 0.9
+		o.cai = 0.52 if not l.is_empty() else 0.9
 		var alvo: Vector2 = o.p + Vector2.from_angle(randf() * TAU) * Vector2(1.0, 0.6) * randf_range(60, 130)
 		if not l.is_empty():
 			var m: Dictionary = l.pick_random()
 			alvo = Vector2(m.x, m.y)
 		o.cl = 1.0
-		_ob.append({"q": "queda", "t": 0.0, "max": 0.34, "a": s.position + Vector2(clampf(alvo.x - o.p.x, -56.0, 56.0), 34.0), "p": alvo, "s": randi()})
+		o.tranco = 1.0
+		var x0 := clampf(alvo.x - o.p.x, -62.0, 62.0)
+		o.foco = Vector2(0.5 + x0 / 210.0, 0.8)
+		_ob.append({"q": "queda", "t": 0.0, "max": 0.34, "a": s.position + Vector2(x0, 30.0), "p": alvo, "s": randi()})
 		_choque(alvo, 0.9)
 		_trovao(0.55)
 		lutas.treme(0.12)
 		for m in lutas.vivos(alvo, 34.0):
 			lutas.golpeia(m, o.f, "raio", alvo - Vector2(0, 20), 50.0)
 	return o.t < o.max
+
+
+# a cor de cada peça leva recado para o shader: r = fase, g = claridade, b = quanto se revolve
+func _desenha_nuvem(o: Dictionary) -> void:
+	var s: Node2D = o.no
+	var a: float = o.get("a", 0.0)
+	var tx := _t("nuvem")
+	var rl := _t("rolos")
+	var esc: float = 1.0 - 0.22 * float(o.get("carga", 0.0))
+	var abre: float = 1.0 + 0.9 * (1.0 - a)               # os rolos chegam de longe, se juntam e no fim se espalham
+	var corpo := Vector2(212, 98)
+	var bal := 6.0 * sin(o.t * 1.1)
+	s.draw_texture_rect(tx, Rect2(-corpo * Vector2(0.56, 0.62) + Vector2(-bal * 1.6, -5), Vector2(corpo.x * 1.12, corpo.y * 1.04)), false, Color(0.8, 0.55 * esc, 1.0, a * 0.85))
+	for volta in 2:
+		for x in o.rolos:
+			var f: float = x.f + o.t * x.v
+			var fr := sin(f)                                   # -1 atrás, 1 na frente
+			if (fr > 0.0) != (volta == 1):
+				continue
+			var r: float = x.r * (1.0 + 0.16 * sin(o.t * 2.6 + x.s * 9.0)) * (0.92 + 0.16 * fr)
+			var p := Vector2(cos(f) * 84.0 * x.x * abre, x.y + fr * 15.0 - 8.0 * (1.0 - abre))
+			s.draw_set_transform(p, x.g * sin(o.t * 0.9 + x.s * 5.0), Vector2.ONE)
+			s.draw_texture_rect_region(rl, Rect2(Vector2(-r, -r), Vector2(r, r) * 2.0), Rect2(x.i * 128, 0, 128, 128), Color(x.s, (0.66 if volta == 0 else 0.98) * esc, 0.0, sqrt(a) * (0.80 if volta == 0 else 0.74) * smoothstep(0.0, 0.35, absf(fr))))
+		s.draw_set_transform(Vector2.ZERO)
+		if volta == 0:
+			s.draw_texture_rect(tx, Rect2(-corpo * 0.5 + Vector2(bal, 0), corpo), false, Color(0.2, esc, 1.0, a))
 
 
 func _plasma(o: Dictionary, dt: float) -> bool:
@@ -365,6 +442,10 @@ func _alvo_vivo(m, b: Vector2) -> Vector2:
 
 func _draw() -> void:
 	for o in _ob:
+		if o.q == "nuvem":
+			for g in o.chuva:
+				var q := Vector2(g.x, g.y - g.z)
+				draw_line(q, q - Vector2(0, 15), Color(0.74, 0.87, 1.0, 0.60), 1.4, true)
 		if o.q == "lanca":
 			var tx := _t("lanca")
 			var u: float = clampf(o.t / 0.26, 0.0, 1.0)
@@ -411,6 +492,11 @@ func _desenha_luz() -> void:
 					_arco(_luz, c[i] - Vector2(0, 52), c[i + 1] - Vector2(0, 52), 0.6, k * 0.8, o.s + i * 29, 1)
 				if o.dentro:
 					_lz(_luz, player.global_position - Vector2(0, 46), 74.0, 0.95)
+			"nuvem":
+				var no: Node2D = o.no
+				for x in o.fios:
+					_arco(_luz, no.position + x.a, no.position + x.b, 0.55, (1.0 - x.t / 0.17) * float(o.get("a", 0.0)), x.s, 2, 1.2)
+				_lz(_luz, no.position + Vector2((o.foco.x - 0.5) * 210.0, 14), 54.0, 0.30 * float(o.get("carga", 0.0)) + 0.25 * o.cl)
 			"queda":                                    # o raio pintado no ícone da nuvem, com a descarga viva por cima
 				var k: float = 1.0 - smoothstep(0.10, o.max, o.t)
 				var tx := _t(["cai1", "cai1", "cai2", "cai3"][o.s % 4])
@@ -420,7 +506,7 @@ func _desenha_luz() -> void:
 				_luz.draw_texture(tx, Vector2(-tx.get_width() * [0.48, 0.48, 0.80, 0.18][o.s % 4], 0), Color(1, 1, 1, k))
 				_luz.draw_set_transform(Vector2.ZERO)
 				_arco(_luz, o.a, o.p, 1.15, k, o.s, 4)
-				_lz(_luz, o.a, 46.0, 0.8 * k)
+				_lz(_luz, o.a, 40.0, 0.42 * k)
 			"plasma":
 				var a: float = o.get("a", 0.0)
 				var c: Vector2 = o.p + Vector2(0, -58)
@@ -461,7 +547,13 @@ func _desenha_chao() -> void:
 				for i in 6:
 					_lz(_chao, o.p + Vector2(0, 50) + o.d * (40.0 + i * 100.0), 78.0, 0.40 * k, 0.5)
 			"plasma": _lz(_chao, o.p, 128.0 * float(o.get("a", 0.0)), 0.55 + 0.08 * sin(t * 15.0), 0.52)
-			"nuvem": _lz(_chao, o.p, 150.0, 0.45 * o.cl * float(o.get("a", 0.0)), 0.52)
+			"nuvem":
+				for x in o.pingos:
+					var u: float = x.t / 0.30
+					_chao.draw_set_transform(x.p, 0.0, Vector2(1.0, 0.5))
+					_chao.draw_arc(Vector2.ZERO, 2.0 + 8.0 * u, 0, TAU, 14, Color(0.6, 0.78, 1.0, 0.5 * (1.0 - u)), 1.2, true)
+				_chao.draw_set_transform(Vector2.ZERO)
+				_lz(_chao, o.p, 150.0, 0.45 * o.cl * float(o.get("a", 0.0)), 0.52)
 
 
 func _desenha_sombra() -> void:
