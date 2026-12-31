@@ -101,7 +101,7 @@ func dano(kind: String) -> float:
 
 
 func passo() -> float:
-	return (1.0 + v("vento0") / 100.0) * (anc.passo() if anc != null else 1.0)
+	return (1.0 + v("vento0") / 100.0) * (anc.passo() if anc != null else 1.0) * (lut._mod["vento"].passo() if lut != null and lut._mod.has("vento") else 1.0)
 
 
 func pulo() -> float:                             # a altura cresce com o quadrado da velocidade

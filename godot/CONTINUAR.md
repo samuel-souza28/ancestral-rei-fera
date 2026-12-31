@@ -805,3 +805,17 @@ senão o Samuel precisa desinstalar. Num contêiner novo o Godot 4.8 também ped
 
 ## 1.9.10 (aprovada pelo Samuel em 31/12)
 - Onda Gigante refeita: não é mais figura, é uma superfície de água (`elem_onda.gdshader` + `_malha/_faz_onda/_onda` em `poder_agua.gd`). O corte da onda passa por três formas no vértice (inchada, enrolada com tubo, quebrada), do meio para as pontas; os quadrados da malha vão ordenados por profundidade (chão y + altura) para cada uma das 16 direções; 8 pedaços na fila de profundidade. Quebra em `QUEBRA` = 1,18 s. 40% da força no contato, 60% na quebra. Espuma no chão: `elem_espuma.gdshader`. Teste: `JOGO=aguatest SO=2 DIR=graus`.
+
+## 2.0.0 (aprovada): Árvore Elemental completa (55 poderes)
+- Vento (`scripts/poder_vento.gd`, arte de `tools/arte_poder_vento.py`, shaders `elem_ar` e `elem_tornado`): Lâminas de Vento, Asas de Vento (`player.voa`: 32% mais rápido e fora do alcance de quem está no chão; os chefes alcançam), Tornado (funil em malha; ergue até 6 inimigos com `m.z`, larga e eles caem; chefes não sobem), Flecha de Ar (`leva` empurra longe), Bolha de Ar, Mergulho do Falcão (`player.voa` até 168, invulnerável, cai em cima do alvo).
+- O vento é feito de `_sopro` (fios que correm e se enrolam), `_folhas` e `_poeira`.
+- `aguatest` agora serve para todos: `EL=vento DIR=graus`.
+- Ideias que ficaram: equipamentos da Albi, andares 3 a 10.
+- Falcão: a testa e as costas tinham "mordidas" no recorte, corrigidas na 2.0.0. O Samuel vai gerar arte nova (folha em 5 direções e depois vídeo: bate asas, mergulha, abre as garras, fundo magenta); trocar o falcão quando chegar.
+- Depois da 2.0.0 (vai na próxima): `cachecol.gd` usa `has_meta` antes de ler "elem" (só sujava o log).
+
+## 2.0.1 (aprovada): falcão animado pelo vídeo do Samuel
+- `tools/arte_falcao_video.py falcao.mp4` -> `assets/elem/falcao_0..4.webp` + `data/falcao.json` (0 frente ... 4 costas; esquerda = espelho). Só a direção em uso é carregada, em segundo plano.
+- `_falcao_quadro`: bate as asas, fecha, mergulha, abre as garras no golpe e vai embora voando. Alvo acima do Jin: ataque rasante (dir 3 e 4), para não cair de ré.
+- Corrigido: depois do golpe o cajado podia ficar erguido (`conjura` era refeito).
+- A caminho: cabeça da Serpente de Fogo em 5 direções (folha e vídeo do Gemini, fundo AZUL); o corpo continua por código.

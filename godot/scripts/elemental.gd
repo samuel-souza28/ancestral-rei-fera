@@ -10,7 +10,7 @@ const NIVEIS := 10
 const MAXIMO := 2
 const TROCA := 3                          # 1 ponto de passiva = 3 de atributo
 const BARRA := 4                          # poderes de luta que cabem na tela
-const PRONTOS := ["fogo1", "fogo2", "fogo3", "fogo4", "fogo6", "fogo8", "fogo10", "raio1", "raio2", "raio3", "raio4", "raio7", "terra1", "terra2", "terra3", "terra4", "terra5", "terra6", "terra8", "agua1", "agua2", "agua3", "agua4", "agua5", "agua6", "agua8", "agua10", "raio10", "terra10", "vento10"]                       # poderes de luta já programados (os "p" estão todos prontos)
+const PRONTOS := ["fogo1", "fogo2", "fogo3", "fogo4", "fogo6", "fogo8", "fogo10", "raio1", "raio2", "raio3", "raio4", "raio7", "terra1", "terra2", "terra3", "terra4", "terra5", "terra6", "terra8", "agua1", "agua2", "agua3", "agua4", "agua5", "agua6", "agua8", "vento1", "vento2", "vento3", "vento5", "vento7", "vento8", "agua10", "raio10", "terra10", "vento10"]                       # poderes de luta já programados (os "p" estão todos prontos)
 const ORDEM := ["fogo", "agua", "raio", "terra", "vento"]
 # água, raio e vento mudam o estilo do cachecol; o fogo fica mais intenso; terra e âmbar só trocam a cor (Samuel, 30/12)
 const ESTILO := {"fogo": 0, "agua": 1, "raio": 2, "vento": 3, "terra": 0}

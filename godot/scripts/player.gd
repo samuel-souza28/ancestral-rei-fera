@@ -54,6 +54,7 @@ var _cam: Camera2D
 const JUMP_VELOCITY := 390.0
 const JUMP_GRAVITY := 950.0
 var jump_z := 0.0
+var voa := 0.0                 # altura das Asas de Vento e do Mergulho do Falcão (poder_vento.gd); não mexe no pulo
 var jump_v := 0.0
 var jump_cd := 0.0
 var jump_elapsed := 0.0
@@ -579,7 +580,7 @@ func _update_halo() -> void:
 
 
 func _update_sprite() -> void:
-	_spr.position.y = -roundf(jump_z)
+	_spr.position.y = -roundf(jump_z + voa)
 	if ferramenta != null:
 		var tf: Texture2D = ferramenta.tex
 		_set_frame(tf, 4, int(tf.get_height() / 336.0), ferramenta.f)

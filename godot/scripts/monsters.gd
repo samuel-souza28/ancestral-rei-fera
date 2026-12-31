@@ -396,6 +396,8 @@ func hit_player(m: Dictionary, forca := -1.0) -> void:
 	var mtn = player.get("mountains")
 	if mtn and int(mtn.level) > 0 and not T.has("fly"):
 		return
+	if player.voa > 14.0 and not T.has("fly") and not T.get("boss", false) and not T.get("mestre", false):      # Asas de Vento: fora do alcance de quem está no chão (os chefes alcançam)
+		return
 	if player.special or inv > 0.0 or player.jump_z > 22.0 or not active_zone() or (Passivas.current and Passivas.current.el != null and Passivas.current.el.anc != null and Passivas.current.el.anc.protege()) or (Passivas.current and Passivas.current.no_ar()):
 		return
 	inv = 1.1

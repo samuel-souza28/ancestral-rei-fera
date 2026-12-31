@@ -84,7 +84,7 @@ static func cores() -> Array:
 
 
 static func tinge(m: ShaderMaterial, c: Array) -> void:
-	if m.get_meta("elem", null) == c:
+	if m.has_meta("elem") and m.get_meta("elem") == c:
 		return
 	m.set_meta("elem", c.duplicate())
 	m.set_shader_parameter("elem", 0.0 if c.is_empty() else 1.0)
