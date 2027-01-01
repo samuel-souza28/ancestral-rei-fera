@@ -1113,7 +1113,7 @@ func troca_regiao(pico: bool) -> void:
 
 # onde o Jin está agora, lido na hora: lugar e ponto do mapa visto de cima (o Bosque, o pico, a Catarata ou a planta de cada sala), região e ponto no Mapa de Gaia.
 # Em Gaia, quem está dentro da Torre ou da caverna aparece no prédio ou na boca da caverna. As coordenadas são as do Mapa de Gaia.
-const REGIOES := {"gruta1": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1180], "gruta2": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1110], "gruta3": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1040], "gruta4": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 970], "bosque": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1245], "torre": ["R054", Vector2(1286.0, 148.5), 44.3, 4.7, 3401], "catarata": ["R154", Vector2(1171.7, 511.5), 40.0, 3.3, 2968], "reino": ["R128", Vector2(676.4, 412.5), 41.2, -3.2, 718]}
+const REGIOES := {"gruta1": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1180], "gruta2": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1110], "gruta3": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1040], "gruta4": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 970], "gruta5": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 900], "bosque": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1245], "torre": ["R054", Vector2(1286.0, 148.5), 44.3, 4.7, 3401], "catarata": ["R154", Vector2(1171.7, 511.5), 40.0, 3.3, 2968], "reino": ["R128", Vector2(676.4, 412.5), 41.2, -3.2, 718]}
 const DENTRO := {"salao": "No Salão da Torre", "lab": "No Laboratório de Júpiter", "jardim": "No Jardim Escondido", "colina": "Na Colina do Jardim", "caverna": "Na Caverna dos Cristais"}
 func onde_jin() -> Dictionary:
 	var j = shadows.player

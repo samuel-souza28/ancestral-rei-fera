@@ -16,6 +16,7 @@ const GRUTA1 := Vector2(120320, 0)            # cavernas do Bosque de Âmbar, 1�
 const GRUTA2 := Vector2(133120, 0)            # 2º andar: Lagoas Escondidas
 const GRUTA3 := Vector2(145920, 0)            # 3º andar: Bosque de Cogumelos
 const GRUTA4 := Vector2(158720, 0)            # 4º andar: Salão das Colunas, com o acampamento dos Pequebites
+const GRUTA5 := Vector2(171520, 0)            # 5º andar: Salões de Cristal
 const CABANA := Vector2(168000, 0)            # dentro da cabana da Anciã: acampamento.gd
 const GrutaS := preload("res://scripts/gruta.gd")
 const EH := 1.15
@@ -30,7 +31,7 @@ const TAM_S := Vector2(1344, 756)
 const TAM_L := Vector2(2576, 1449)
 const TAM_J := Vector2(1344, 756)
 const TAM_C := Vector2(2576, 1449)
-const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)], "loja": [LOJA, 1.0, Vector2(1800, 1100)], "gruta1": [GRUTA1, 1.0, Vector2(10240, 7680)], "gruta2": [GRUTA2, 1.0, Vector2(10240, 7680)], "gruta3": [GRUTA3, 1.0, Vector2(10240, 7680)], "gruta4": [GRUTA4, 1.0, Vector2(7168, 6144)], "cabana": [CABANA, 1.0, Vector2(1400, 1000)]}
+const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)], "loja": [LOJA, 1.0, Vector2(1800, 1100)], "gruta1": [GRUTA1, 1.0, Vector2(10240, 7680)], "gruta2": [GRUTA2, 1.0, Vector2(10240, 7680)], "gruta3": [GRUTA3, 1.0, Vector2(10240, 7680)], "gruta4": [GRUTA4, 1.0, Vector2(7168, 6144)], "gruta5": [GRUTA5, 1.0, Vector2(10240, 7680)], "cabana": [CABANA, 1.0, Vector2(1400, 1000)]}
 const ENTRADA := Vector2(672, 668)
 const TOPO := Vector2(940, 142)              # onde o Jin reaparece quando desce do laboratório
 const ALCAPAO := [Vector2(1672, 1082), Vector2(1872, 1000), Vector2(2095, 1130), Vector2(1893, 1215)]      # esquerda, cima, direita, baixo: entra pelo lado do meio da sala
@@ -77,7 +78,7 @@ var gruta: Node
 var arte: Dictionary
 var t := 0.0
 var _salas := {}                             # nome: [Node2D do chão, nós na ordem do Jin]
-var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": [], "loja": [], "gruta1": [], "gruta2": [], "gruta3": [], "gruta4": [], "cabana": []}       # {no, spr, pos, rx, ry, fala, nome, e}
+var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": [], "loja": [], "gruta1": [], "gruta2": [], "gruta3": [], "gruta4": [], "gruta5": [], "cabana": []}       # {no, spr, pos, rx, ry, fala, nome, e}
 var _luz: Node2D                             # por cima da escuridão
 var _preto: ColorRect
 var _passa := {}                             # {t, fase, sala, pos, dir}

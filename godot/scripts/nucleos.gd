@@ -9,7 +9,7 @@ const LISTA := {
 	"salamandra": ["Núcleo da Salamandra", 2, Color("#7cc8ff"), "Salamandra Cega"],
 	"cogumelo": ["Núcleo do Rei Cogumelo", 3, Color("#5fe8c8"), "Rei Cogumelo"],
 	"martelo": ["Núcleo do Martelo", 4, Color("#f0a040"), "Anciã Neva"],
-	"aranha": ["Núcleo da Aranha", 5, Color("#bfe6ff"), ""], "morcego": ["Núcleo do Morcego", 6, Color("#7d92d8"), ""],
+	"aranha": ["Núcleo da Aranha", 5, Color("#bfe6ff"), "Rainha de Cristal"], "morcego": ["Núcleo do Morcego", 6, Color("#7d92d8"), ""],
 	"serpente": ["Núcleo da Serpente", 7, Color("#ff7a3c"), ""], "elmo": ["Núcleo do Elmo", 8, Color("#cfd6dc"), ""],
 	"punho": ["Núcleo do Punho", 9, Color("#ff8a3c"), ""], "coracao": ["Coração de Âmbar", 10, Color("#ffe27a"), ""]}
 const DE_NOVO := 0.45                   # chance de vir de novo depois do primeiro
@@ -111,6 +111,7 @@ static func texto(k: String, n: int) -> String:
 		"salamandra": return "O Jin recupera %s%% da vida a cada 3 s." % str(snappedf(0.8 * n, 0.1)).replace(".", ",").trim_suffix(",0")
 		"cogumelo": return "As gotas envenenam: esporos ferem por 4 s, com %d%% da força da gota." % (50 * n)
 		"martelo": return "Os tentáculos batem %d%% mais forte e ficam mais grossos." % (15 * n)
+		"aranha": return "As gotas enredam: a teia prende o inimigo por %s s." % str(snappedf(0.8 + 0.3 * n, 0.1)).replace(".", ",")
 	return "Cai do chefe do %dº andar." % LISTA[k][1]
 
 

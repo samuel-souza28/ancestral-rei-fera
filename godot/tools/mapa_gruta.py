@@ -20,7 +20,7 @@ for l in d['lagoas']:
 for r in d.get('rios', []):                          # riachos
     q = np.float32(r['p']).reshape(-1, 2) / K; cv2.polylines(M, [np.int32(q)], False, (165, 135, 62), int(2 * np.mean(r['l']) / K), cv2.LINE_AA)
 for p in d['pecas']:                                 # cristais de âmbar acendem o caminho
-    if str(p[0]).startswith(('ambar', 'veio', 'crist')): cv2.circle(M, (int(p[1] / K), int(p[2] / K) - 6), 9, (40, 160, 255), -1, cv2.LINE_AA)
+    if str(p[0]).startswith(('ambar', 'veio', 'crist')): cv2.circle(M, (int(p[1] / K), int(p[2] / K) - 6), 9, ((255, 214, 150) if i == '5' else (40, 160, 255)), -1, cv2.LINE_AA)
 for p in d['pecas']:                                 # colunas do salão
     if str(p[0]).startswith('coluna'): c = (int(p[1] / K), int(p[2] / K) - 8); cv2.ellipse(M, (c[0] + 3, c[1] + 5), (19, 13), 0, 0, 360, (26, 22, 22), -1, cv2.LINE_AA); cv2.ellipse(M, c, (17, 12), 0, 0, 360, (112, 102, 98), -1, cv2.LINE_AA); cv2.ellipse(M, c, (17, 12), 0, 0, 360, (58, 50, 48), 2, cv2.LINE_AA); cv2.ellipse(M, (c[0] - 2, c[1] - 3), (9, 5), 0, 0, 360, (146, 136, 130), -1, cv2.LINE_AA)
 if 'campo' in d:                                     # a fogueira do acampamento

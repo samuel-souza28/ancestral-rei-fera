@@ -13,8 +13,9 @@ PAL, liso = G.PAL, P.liso
 ANDAR = {1: dict(sem=41, cel=(6, 5), passo=(1700, 1500), lacos=3, musgo=.0, lagoas=4),
          2: dict(sem=207, cel=(6, 5), passo=(1700, 1500), lacos=4, musgo=.2, lagoas=14, pecas=1, agua=True),          # Lagoas Escondidas: quase toda sala tem água
          3: dict(sem=333, cel=(6, 5), passo=(1700, 1500), lacos=4, musgo=.4, lagoas=3, pecas=1, fungo=True),          # Bosque de Cogumelos: sombrio, salas grandes de fungo, quase sem âmbar
-         4: dict(sem=451, cel=(6, 5), passo=(1700, 1500), lacos=3, musgo=.3, lagoas=2, pecas=1, tam=(7168, 6144), colunas=True)}          # Acampamento dos Pequebites: um salão só, sustentado por colunas, sem chefe
-N = int(sys.argv[1]); A = ANDAR[N]; SEM = A['sem']; NX, NY = A['cel']; W, H = A.get('tam', (10240, 7680)); COL = A.get('colunas', False); w, h = W // 2, H // 2; AL = 118; BL = 512; PN = A.get('pecas', N); RIOS_ = A.get('agua', False); FUN = A.get('fungo', False)
+         4: dict(sem=451, cel=(6, 5), passo=(1700, 1500), lacos=3, musgo=.3, lagoas=2, pecas=1, tam=(7168, 6144), colunas=True),          # Acampamento dos Pequebites
+         5: dict(sem=512, cel=(6, 5), passo=(1700, 1500), lacos=4, musgo=.0, lagoas=4, gelo=True)}          # Salões de Cristal: salões largos com colunas, cristais de gelo nas paredes e teias          # Acampamento dos Pequebites: um salão só, sustentado por colunas, sem chefe
+N = int(sys.argv[1]); A = ANDAR[N]; SEM = A['sem']; NX, NY = A['cel']; W, H = A.get('tam', (10240, 7680)); COL = A.get('colunas', False); w, h = W // 2, H // 2; AL = 118; BL = 512; PN = A.get('pecas', N); RIOS_ = A.get('agua', False); FUN = A.get('fungo', False); GEL = A.get('gelo', False)
 r = np.random.default_rng(SEM)
 # ---------------------------------------------------------------- labirinto em malha: árvore sorteada + alguns laços
 tudo = [(i, j) for j in range(NY) for i in range(NX)]; E0 = (1, 0); viz = {}
@@ -59,9 +60,14 @@ if FUN:
     for k, c in enumerate(hubs): tipo[c] = ('cogumelos', 'cogumelos', 'lagoa')[k % 3]
     for k, c in enumerate(becos): tipo[c] = ('cogumelos', 'vazia', 'cogumelos', 'lagoa')[k % 4]
     for k, c in enumerate(pas): tipo[c] = ('cogumelos', 'curva', 'cogumelos', 'vazia', 'cogumelos')[k % 5]
-RAIO = dict(entrada=(590, 350), chefe=(700, 470), lagoa=(560, 370), cristais=(480, 320), mina=(480, 300), vazia=(330, 230), cogumelos=(400, 270), curva=(170, 140))
+if GEL:          # teia: sala das aranhas; cristais: salão com colunas
+    for k, c in enumerate(hubs): tipo[c] = ('cristais', 'teia', 'cristais')[k % 3]
+    for k, c in enumerate(becos): tipo[c] = ('teia', 'cristais', 'lagoa', 'cristais')[k % 4]
+    for k, c in enumerate(pas): tipo[c] = ('cristais', 'curva', 'teia', 'lagoa', 'cristais')[k % 5]
+RAIO = dict(teia=(540, 370), entrada=(590, 350), chefe=(700, 470), lagoa=(560, 370), cristais=(480, 320), mina=(480, 300), vazia=(330, 230), cogumelos=(400, 270), curva=(170, 140))
 if RIOS_: RAIO.update(chefe=(860, 570), lagoa=(600, 400))
 if FUN: RAIO.update(chefe=(770, 520), cogumelos=(560, 380))
+if GEL: RAIO.update(chefe=(900, 600), cristais=(620, 420))
 raio = {c: tuple(q * r.uniform(.92, 1.1) for q in RAIO[tipo[c]]) for c in tudo}
 pos = {c: (float(np.clip(pos[c][0], raio[c][0] + 130, W - raio[c][0] - 130)), float(np.clip(pos[c][1], raio[c][1] + 260, H - raio[c][1] - 130))) for c in tudo}
 pos[E0] = (pos[E0][0], 1010.); ex, ey = pos[E0]; YB = ey - raio[E0][1] - 150          # YB: soleira da boca
@@ -172,11 +178,11 @@ for p in LAG: cv2.fillPoly(agua, [np.int32(p / 2)], 1)
 agua &= F
 # ---------------------------------------------------------------- peças
 T = {}
-for l in ('', 'b', 'c', 'd', 'e', 'f', 'g'):         # folhas do andar: modelos diferentes da mesma peça (cogu, cogu2, cogu3)
+for l in ('', 'b', 'c', 'd', 'e', 'f', 'g', 'h'):         # folhas do andar: modelos diferentes da mesma peça (cogu, cogu2, cogu3)
     f = 'data/gruta_pecas_%d%s.json' % (PN, l)
     if os.path.exists(f): q = json.load(open(f)); T.update({n: [v * q['_e'] for v in m] for n, m in q.items() if n != '_e'})
 sem_n = lambda n: n if n == 'samambaia2' else n.rstrip('0123456789')
-ESC = 1.; BASE = dict(coluna=(.30, .11), ambarG=(.44, .17), ambarM=(.44, .17), ambarP=(.42, .18), carrinho=(.42, .20), musgo=(.44, .18), pedra=(.42, .17), cascalho=(0, 0), estal=(.44, .13), cogu=(.36, .10), tocha=(.20, .05), barril=(.45, .16), escora=(0, 0), tombado=(.42, .20), semroda=(.34, .14), quebrado=(.36, .15), tabuas=(.40, .14), samambaia=(.34, .12), samambaia2=(.36, .10), folhao=(.36, .13), flor=(.34, .10), moita=(.38, .13), raizes=(.26, .11), tronco=(.42, .17), cipo=(0, 0), veio=(0, 0), rocha=(.42, .17))
+ESC = 1.; BASE = dict(coluna=(.30, .11), ambarG=(.44, .17), ambarM=(.44, .17), ambarP=(.42, .18), carrinho=(.42, .20), musgo=(.44, .18), pedra=(.42, .17), cascalho=(0, 0), estal=(.44, .13), cogu=(.36, .10), tocha=(.20, .05), barril=(.45, .16), escora=(0, 0), tombado=(.42, .20), semroda=(.34, .14), quebrado=(.36, .15), tabuas=(.40, .14), samambaia=(.34, .12), samambaia2=(.36, .10), folhao=(.36, .13), flor=(.34, .10), moita=(.38, .13), raizes=(.26, .11), tronco=(.42, .17), cipo=(0, 0), veio=(0, 0), teia=(0, 0), teiachao=(0, 0), rocha=(.42, .17))
 PISA = ('samambaia', 'samambaia2', 'folhao', 'flor', 'moita')          # planta não barra o Jin
 EIXO = np.concatenate([np.array([cv[int(u)] * (1 - u % 1) + cv[min(11, int(u) + 1)] * (u % 1) for u in np.linspace(0, 11, 90)]) for cv in CAM.values()])
 EIXO = EIXO[np.min([np.hypot((EIXO[:, 0] - pos[c][0]) / (raio[c][0] * .8), (EIXO[:, 1] - pos[c][1]) / (raio[c][1] * .8)) for c in tudo], 0) > 1]
@@ -297,6 +303,15 @@ def perto_parede(c, n, e, quer, tent=170, norte=.7, alcance=1.15):
 if COL:
     for k, (x_, y_, rx_, ry_) in enumerate(PILAR):
         n = 'coluna%d' % (k % sum(q.startswith('coluna') for q in T) + 1); PC.append([n, round(float(x_), 1), round(float(y_), 1), round(float(r.uniform(.92, 1.08)), 3), int(r.random() < .5)]); a_, b_ = corpo(n, PC[-1][3]); OCUPA.append((x_, y_, a_)); cv2.ellipse(livre, (int(x_ / 2), int(y_ / 2)), (int(a_ / 2) + 1, int(b_ / 2) + 1), 0, 0, 360, 0, -1); cv2.ellipse(trava, (int(x_ / 2), int((y_ - 330) / 2)), (int(a_ / 2) + 20, 150), 0, 0, 360, 1, -1)          # nada importante escondido atrás dela
+if GEL:          # salões com colunata: pares de colunas dos dois lados
+    PILAR = []
+    for c in tudo:
+        if tipo[c] not in ('cristais', 'chefe'): continue
+        (x, y), (rx, ry) = pos[c], raio[c]; lug = [(-.62, -.34), (.62, -.34), (-.62, .44), (.62, .44)] + ([(-.30, -.52), (.30, -.52)] if tipo[c] == 'chefe' else [])
+        for k, (u, v) in enumerate(lug):
+            n = 'coluna%d' % (1 + (k + tudo.index(c)) % 4)
+            if poe(n, x + u * rx, y + v * ry, float(r.uniform(.66, .74)) * (1.15 if tipo[c] == 'chefe' else 1), bool(k % 2), 30): PILAR.append((x + u * rx, y + v * ry))
+    print(len(PILAR), 'colunas nos salões')
 rg = np.random.default_rng(SEM + 300); ord_ = iter([2, 5, 4, 7, 1, 6, 3, 8])
 for lado in (-1, 1):
     for u in (222, 318, 414, 508):
@@ -317,6 +332,11 @@ for c in tudo:
         perto_parede(c, 'cogu', 1.45, round(4 * g), norte=.9); mata(c, 'cogu', 0 if t == 'chefe' else round(5 * g), .9, 1.3); perto_parede(c, 'cogu', .75, round(6 * g), norte=.3); perto_parede(c, 'raizes', .9, round(2 * g), norte=.9); perto_parede(c, 'tronco', 1.05, round(1.6 * g), norte=.4); perto_parede(c, 'musgo', .85, round(2 * g), norte=.7); perto_parede(c, 'folhao', 1., round(3 * g), norte=.3); perto_parede(c, 'samambaia2', 1., round(2 * g), norte=.4)
         if t == 'vazia': perto_parede(c, 'estal', .8, 1); perto_parede(c, 'pedra', .8, 2)
         if t == 'lagoa': perto_parede(c, 'samambaia', 1., 2, norte=.4); perto_parede(c, 'flor', 1., 1, norte=.3)
+        continue
+    if GEL and t in ('cristais', 'teia', 'chefe', 'lagoa', 'curva'):
+        g = dict(cristais=1., chefe=1.5, teia=.55, lagoa=.5, curva=.25)[t]
+        perto_parede(c, 'ambarG', 1.25 if t != 'curva' else .9, max(1, round(2.4 * g)), norte=.9); perto_parede(c, 'ambarM', 1.15, round(3.4 * g), norte=.6); perto_parede(c, 'ambarP', 1., round(4.5 * g), norte=.35); perto_parede(c, 'estal', .85, round(2 * g), norte=.7); perto_parede(c, 'pedra', .7, 1); perto_parede(c, 'cascalho', .6, 2)
+        if t == 'lagoa': perto_parede(c, 'cogu', .7, 2, norte=.4); perto_parede(c, 'flor', 1., 3, norte=.3)
         continue
     if t == 'cristais': perto_parede(c, 'ambarG', r.uniform(.85, 1.), 1); perto_parede(c, 'ambarM', .95, 2); perto_parede(c, 'ambarP', .95, 3, norte=.4)
     elif t == 'lagoa': perto_parede(c, 'ambarM', .9, 1); perto_parede(c, 'cogu', .7, 3, norte=.4); perto_parede(c, 'ambarP', .9, 1); perto_parede(c, 'musgo', .7, 1); perto_parede(c, 'samambaia', 1., 2, norte=.4); perto_parede(c, 'flor', 1., 2, norte=.3); perto_parede(c, 'folhao', 1., 2, norte=.3); perto_parede(c, 'moita', .9, 1)
@@ -387,7 +407,7 @@ for (a, b), cv in CAM.items():
 # veios de âmbar brotando da parede
 VEIO = []
 for c in tudo:
-    n_v = dict(cristais=3, lagoa=2, chefe=4, mina=1, cogumelos=1, vazia=1).get(tipo[c], 0) * (not FUN); (x, y), (rx, ry) = pos[c], raio[c]
+    n_v = (dict(cristais=5, lagoa=4, chefe=7, teia=3, curva=1) if GEL else dict(cristais=3, lagoa=2, chefe=4, mina=1, cogumelos=1, vazia=1)).get(tipo[c], 0) * (not FUN); (x, y), (rx, ry) = pos[c], raio[c]
     for _ in range(200):
         if n_v <= 0: break
         px = x + r.uniform(-1, 1) * rx * .95; jx = int(px / 2); col = np.where((F[1:, jx] == 1) & M_[:-1, jx])[0]
@@ -398,6 +418,19 @@ for c in tudo:
         if any(abs(q[0] - px) < q[2] + 60 and abs(q[1] - k) < 160 for q in QUEDA): continue
         if any(np.hypot(q[0] - px, q[1] - py) < 230 for q in VEIO) or any(abs(q[1] - px) < 100 and 0 < q[2] - k < 90 and T[q[0]][3] > 120 for q in PC) or not M_[int(py / 2) - 44:int(py / 2) + 46, jx - 34:jx + 34].all(): continue
         n = modelo('veio'); e = float(r.uniform(.84, 1.)); VEIO.append([round(float(px), 1), round(float(py), 1), round(.55 + T[n][3] * e / 260, 2), round(float(k), 1)]); PC.append([n, round(float(px), 1), round(float(py), 1), round(e, 3), int(r.random() < .5)]); n_v -= 1
+if GEL:          # teias na parede do norte, e as grandes esticadas no chão das salas das aranhas
+    TEI = []
+    for c in tudo:
+        n_t = dict(teia=5, chefe=6, cristais=2, curva=1, lagoa=1).get(tipo[c], 0); (x, y), (rx, ry) = pos[c], raio[c]
+        for _ in range(260):
+            if n_t <= 0: break
+            px = x + r.uniform(-1, 1) * rx * .97; jx = int(np.clip(px / 2, 60, w - 60)); col = np.where((F[1:, jx] == 1) & M_[:-1, jx])[0]
+            if not len(col): continue
+            k = col[np.argmin(np.abs(col * 2 - (y - ry)))] * 2
+            if abs(k - (y - ry)) > ry * .8 or any(np.hypot(q[0] - px, q[1] - k) < 190 for q in TEI) or any(np.hypot(q[0] - px, q[3] - k) < 120 for q in VEIO) or not M_[int(k / 2) - 92:int(k / 2) - 20, jx - 58:jx + 58].all(): continue
+            TEI.append((px, k)); PC.append(['teia%d' % r.integers(1, 5), round(float(px), 1), round(float(k - r.uniform(96, 116)), 1), round(float(r.uniform(.82, 1.05)), 3), int(r.random() < .5)]); n_t -= 1
+        if tipo[c] in ('teia', 'chefe'): PC.append(['teiachao1', round(float(x), 1), round(float(y + 30), 1), round(float(rx / 560) * 1.25, 3), int(r.random() < .5)])
+    print(len(TEI), 'teias na parede')
 ESTACA = []
 for _ in range(9000):
     if len(ESTACA) >= 150: break
@@ -411,7 +444,7 @@ for q in PC:
     if q[0] != 'tocha': continue
     col = M_[:int(q[2] / 2), int(q[1] / 2)][::-1]; k = int(np.argmax(col))
     if col.any() and k < 75: q[0] = 'archote'; q[2] = round(q[2] - k * 2 - 92, 1)
-ruim = [q[0] for q in PC if sem_n(q[0]) not in ('cipo', 'archote', 'escora', 'veio', 'rocha') and min(dF[int(np.clip((q[2] + dy * base(q[0], q[3])[1]) / 2, 0, h - 1)), int(np.clip((q[1] + dx * base(q[0], q[3])[0]) / 2, 0, w - 1))] for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx * dy == 0) < 11]
+ruim = [q[0] for q in PC if sem_n(q[0]) not in ('cipo', 'archote', 'escora', 'veio', 'rocha', 'teia', 'teiachao') and min(dF[int(np.clip((q[2] + dy * base(q[0], q[3])[1]) / 2, 0, h - 1)), int(np.clip((q[1] + dx * base(q[0], q[3])[0]) / 2, 0, w - 1))] for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx * dy == 0) < 11]
 perto_ = sum(np.hypot(a[0] - b[0], (a[1] - b[1]) * 1.6) < a[2] + b[2] + FOLGA_O - .5 for i, a in enumerate(OCUPA) for b in OCUPA[:i]); print('conferência:', len(ruim), 'invadindo parede,', perto_, 'encostados um no outro')
 print(sum(q[0] == 'archote' for q in PC), 'archotes', len(ESTACA), 'estalagmites'); print(len(ESC_), 'escoras', len(VEIO), 'veios'); print(len(PC), 'peças', {n: sum(p[0] == n for p in PC) for n in T})
 if COL: MIRY = float(np.where(F[:int(pos[MIRA][1] / 2), int(pos[MIRA][0] / 2)] == 0)[0].max() * 2 + 2); print('pé da parede do mirante', MIRY)
@@ -429,13 +462,14 @@ planta()
 if '--planta' in sys.argv: sys.exit()
 if '--dados' in sys.argv:          # só o json, com os blocos que já existem
     VAO = np.array([(ex + 96 * c, YB - 2 - 196 * s) for c, s in [(np.sign(np.cos(a)) * abs(np.cos(a)) ** .55, abs(np.sin(a)) ** .80) for a in np.linspace(0, np.pi, 40)]]); x0, y0 = np.floor(VAO.min(0) - 10); x1, y1 = np.ceil(VAO.max(0) + 6); bx0, by0, bx1, by1, ARCO = x0, y0, x1, y1, [int(ex - 280), int(YB - 345)]; BLO = [[int(v) for v in os.path.basename(f)[2:-5].split('_')] for f in glob.glob('assets/cavernas/a%d/b_*.webp' % N)]
-    cx, cy = pos[CHEFE]; extra = dict(arte=str(PN), fungo=True) if FUN else dict(arte=str(PN), campo=[*pos[CAMPO]], mirante=[pos[MIRA][0], MIRY], desce=[*pos[CHEFE]], colunas=[[round(float(v), 1) for v in q] for q in PILAR]) if COL else {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); sys.exit()
+    cx, cy = pos[CHEFE]; extra = dict(arte=str(PN), fungo=True) if FUN else dict(arte=str(PN), gelo=True) if GEL else dict(arte=str(PN), campo=[*pos[CAMPO]], mirante=[pos[MIRA][0], MIRY], desce=[*pos[CHEFE]], colunas=[[round(float(v), 1) for v in q] for q in PILAR]) if COL else {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); sys.exit()
 # ---------------------------------------------------------------- luz (1/16): penumbra quente perto do âmbar e das tochas, verde-água nos cogumelos e lagoas
-l1, l2 = H // 16, W // 16; L = np.zeros((l1, l2, 3), np.float32) + np.float32([.33, .39, .43] if FUN else [.72, .70, .78]); yy, xx = np.mgrid[0:l1, 0:l2].astype(np.float32) * 16 + 8
+l1, l2 = H // 16, W // 16; L = np.zeros((l1, l2, 3), np.float32) + np.float32([.33, .39, .43] if FUN else [.50, .60, .78] if GEL else [.72, .70, .78]); yy, xx = np.mgrid[0:l1, 0:l2].astype(np.float32) * 16 + 8
 LUZ = dict(ambarG=(520, (1., .68, .36), 1.), ambarM=(410, (1., .68, .36), .92), ambarP=(270, (1., .68, .36), .8), tocha=(420, (1., .62, .32), .95), archote=(440, (1., .60, .30), 1.), cogu=(330 if FUN else 230, (.22, .95, .72) if FUN else (.30, .85, .85), .62 if FUN else .55), carrinho=(200, (1., .68, .36), .4), tombado=(150, (1., .68, .36), .3), folhao=(170, (.30, .90, .75), .42), flor=(180, (.45, .75, 1.), .45))
+if GEL: LUZ.update({k: (LUZ[k][0] * 1.1, (.42, .80, 1.), LUZ[k][2] * .9) for k in ('ambarG', 'ambarM', 'ambarP')})
 for n, x, y, e, _ in PC:
     if sem_n(n) in LUZ: R_, c, k = LUZ[sem_n(n)]; y = y + 130 if n == 'archote' else y; d = np.hypot(xx - x, (yy - y + 10) * 1.3) / (R_ * (.6 + .4 * e)); L += (np.exp(-d * d * 2.1) * k)[..., None] * np.float32(c)
-for x, y, e, k in VEIO: d = np.hypot(xx - x, (yy - k - 30) * 1.3) / 260; L += (np.exp(-d * d * 2.1) * .62)[..., None] * np.float32((1., .68, .36))
+for x, y, e, k in VEIO: d = np.hypot(xx - x, (yy - k - 30) * 1.3) / 260; L += (np.exp(-d * d * 2.1) * .62)[..., None] * np.float32((.42, .80, 1.) if GEL else (1., .68, .36))
 for l in LAG: c = l.mean(0); d = np.hypot((xx - c[0]) / 520, (yy - c[1]) / 340); L += (np.exp(-d * d * 1.6) * .20)[..., None] * np.float32([.25, .75, .95])
 for x, y, l in QUEDA: d = np.hypot((xx - x) / 250, (yy - y + 20) / 210); L += (np.exp(-d * d * 1.6) * .34)[..., None] * np.float32([.45, .85, 1.])
 if COL:
@@ -447,7 +481,8 @@ L = L / (1 + .22 * L.max(2, keepdims=True)); L = np.clip(L / 1.02, 0, 1); cv2.im
 LUX = L
 def div(x, y): return np.maximum(LUX[int(np.clip(y / 16, 0, l1 - 1)), int(np.clip(x / 16, 0, l2 - 1))], .3)
 _T = dict(ambarG=(500, (1., .62, .30), 1.05, 110), ambarM=(410, (1., .62, .30), .95, 80), ambarP=(290, (1., .62, .30), .85, 50), tocha=(420, (1., .54, .24), 1., 140), archote=(430, (1., .52, .22), 1.05, 60), cogu=(330 if FUN else 250, (.14, .82, .62) if FUN else (.18, .72, .80), .85, 70), flor=(190, (.35, .62, 1.), .6, 60), folhao=(190, (.18, .80, .66), .6, 40), carrinho=(190, (1., .62, .30), .4, 70))
-_l = [(x, y + (110 if n == 'archote' else 6), _T[sem_n(n)][3] * e + (50 if n == 'archote' else 0), _T[sem_n(n)][0] * (.6 + .4 * e), _T[sem_n(n)][1], _T[sem_n(n)][2]) for n, x, y, e, _ in PC if sem_n(n) in _T and n != 'carrinho2'] + [(x, k + 22, k - y, 250, (1., .60, .28), .8) for x, y, e, k in VEIO] + [(ex, YB + 200, 260, 520, (.86, 1., .78), .3 if RIOS_ or FUN else .9)]
+if GEL: _T.update({k: (_T[k][0], (.34, .74, 1.), _T[k][2], _T[k][3]) for k in ('ambarG', 'ambarM', 'ambarP')})
+_l = [(x, y + (110 if n == 'archote' else 6), _T[sem_n(n)][3] * e + (50 if n == 'archote' else 0), _T[sem_n(n)][0] * (.6 + .4 * e), _T[sem_n(n)][1], _T[sem_n(n)][2]) for n, x, y, e, _ in PC if sem_n(n) in _T and n != 'carrinho2'] + [(x, k + 22, k - y, 250, (.34, .74, 1.) if GEL else (1., .60, .28), .8) for x, y, e, k in VEIO] + [(ex, YB + 200, 260, 520, (.86, 1., .78), .3 if RIOS_ or FUN else .9)]
 umido = np.clip(.30 + .8 * G.ruido(h, w, 180, SEM + 60, 2), 0, .85)
 for l in LAG: cv2.circle(q := np.ascontiguousarray(umido), tuple(int(v) for v in l.mean(0) / 2), 260, .75, -1); umido = q
 umido = cv2.GaussianBlur(umido, (0, 0), 40); PAR = GR.Ardosia(F, topo, AL, GR.Luzes(_l), SEM, umido, LUX); json.dump(PAR.frente(W, H, BL), open('data/gruta_frente_%d.json' % N, 'w'), separators=(',', ':'))
@@ -506,7 +541,7 @@ def chao(n=1536):
     c = P.cor(s).reshape(n, n, 3) * .62 + PAL[4] * .38 * np.array([1.04, .98, 1.0]); t = liso(.05, .35, n1 + .35 * n2)[..., None]; return c * (1 - .5 * t) + (np.array([88, 75, 66]) + np.array([12, 10, 8]) * n3[..., None]) * .5 * t
 Q = [cv2.IMWRITE_WEBP_QUALITY, 90]; os.makedirs('assets/cavernas/a%d' % N, exist_ok=True); RESTO = float(os.environ.get('RESTO', 0))          # RESTO=hora (epoch): aproveita os blocos feitos depois dela e só faz o que falta, com um processo
 '--prova' in sys.argv or '--dados' in sys.argv or RESTO or [os.remove(f) for f in glob.glob('assets/cavernas/a%d/b_*' % N)]
-_ch = GR.chao(1536, SEM) if '--dados' not in sys.argv else None; _ch = None if _ch is None else np.clip(_ch * (np.array([.86, .97, 1.05]) if RIOS_ else np.array([.66, .77, .76]) if FUN else 1.), 0, 255); _ch is None or cv2.imwrite('assets/cavernas/a%d_chao.webp' % N, np.uint8(_ch)[..., ::-1], Q)
+_ch = GR.chao(1536, SEM) if '--dados' not in sys.argv else None; _ch = None if _ch is None else np.clip(_ch * (np.array([.86, .97, 1.05]) if RIOS_ else np.array([.66, .77, .76]) if FUN else np.array([.74, .92, 1.16]) if GEL else 1.), 0, 255); _ch is None or cv2.imwrite('assets/cavernas/a%d_chao.webp' % N, np.uint8(_ch)[..., ::-1], Q)
 import gc; del lab, sob, ocup, F_; gc.collect(); M = Rocha('gruta', 0, 0, w, h, [AL], SEM); M.fecha([topo]); print('pintando...', flush=True); p = Pintor(M)
 # ---------------------------------------------------------------- a boca: degraus de laje, pedras empilhadas, raízes
 def escada(): return []          # a escada, a mureta e o arco são a1_fachada.webp (tools/arte_gruta_sprites.py)
@@ -721,4 +756,4 @@ if PV:
         if a0 >= a1 or b0 >= b1: continue
         q = b[b0 - Y_:b1 - Y_, a0 - X_:a1 - X_]; t = div(x, y)[::-1] * 1.1 + .08; t = t * .5 + .5 if n[:2] in ('am', 'co', 'to', 'fl', 'fo', 'ar', 've') else t; s = (slice(b0, b1), slice(a0, a1)); v[s] = v[s] * (1 - q[..., 3:] / 255) + q[..., :3] * np.minimum(t, 1) * q[..., 3:] / 255
     cv2.imwrite('/tmp/gruta_prova.png', np.clip(v, 0, 255)); sys.exit()
-cx, cy = pos[CHEFE]; extra = dict(arte=str(PN), fungo=True) if FUN else dict(arte=str(PN), campo=[*pos[CAMPO]], mirante=[pos[MIRA][0], MIRY], desce=[*pos[CHEFE]], colunas=[[round(float(v), 1) for v in q] for q in PILAR]) if COL else {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); print(len(BLO), 'blocos', tam // 1024, 'KB')
+cx, cy = pos[CHEFE]; extra = dict(arte=str(PN), fungo=True) if FUN else dict(arte=str(PN), gelo=True) if GEL else dict(arte=str(PN), campo=[*pos[CAMPO]], mirante=[pos[MIRA][0], MIRY], desce=[*pos[CHEFE]], colunas=[[round(float(v), 1) for v in q] for q in PILAR]) if COL else {} if not RIOS_ else dict(arte=str(PN), rios=[dict(p=np.round(q[::2], 1).ravel().tolist(), l=np.round(l[::2], 1).tolist()) for q, l in RIO], quedas=[[round(float(v), 1) for v in q] for q in QUEDA]); cy += raio[CHEFE][1] * .28 if RIOS_ else 0; PC = [q for q in PC if not RIOS_ or q[0].startswith('cipo') or np.hypot((q[1] - cx) / (raio[CHEFE][0] * .80), (q[2] - cy) / (raio[CHEFE][1] * .60)) > 1 or q[2] < LAG[-1][:, 1].min()]; json.dump(dict(w=W, h=H, s=4, vao=[float(bx0), float(by0), float(bx1 - bx0), float(by1 - by0)], arco=ARCO, sw=W // 4, sh=H // 4, blocos=BLO, pecas=PC, veios=VEIO, lagoas=[np.round(l, 1).ravel().tolist() for l in LAG], entrada=[round(ex, 1), round(YB + 96, 1)], porta=[round(ex, 1), round(YB, 1)], chefe=[round(cx, 1), round(cy, 1)], salas=[[tipo[c], round(pos[c][0], 1), round(pos[c][1], 1), round(raio[c][0]), round(raio[c][1])] for c in tudo], **extra), open('data/gruta_%d.json' % N, 'w')); print(len(BLO), 'blocos', tam // 1024, 'KB')

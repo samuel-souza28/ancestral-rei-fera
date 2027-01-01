@@ -81,7 +81,7 @@ def pinta(g, N, B, proc=2):
 def publica(N, tem):
     """os blocos novos viram a base do andar; a lista do json acompanha"""
     import glob, shutil
-    BASE = '/home/claude/gruta_base/a%s/' % N; NOVO = '/home/claude/gruta_base/novo%s/' % N; nomes = {'b_%d_%d.webp' % tuple(b) for b in tem}; [os.remove(f) for f in glob.glob(BASE + 'b_*.webp')]; [shutil.move(NOVO + n, BASE + n) for n in nomes]; shutil.rmtree(NOVO); d = json.load(open('data/gruta_%s.json' % N)); d['blocos'] = sorted(tem, key=lambda b: (b[1], b[0])); json.dump(d, open('data/gruta_%s.json' % N, 'w')); pas = 'assets/cavernas/a%s/' % N
+    BASE = '/home/claude/gruta_base/a%s/' % N; NOVO = '/home/claude/gruta_base/novo%s/' % N; nomes = {'b_%d_%d.webp' % tuple(b) for b in tem}; os.makedirs(BASE, exist_ok=True); [os.remove(f) for f in glob.glob(BASE + 'b_*.webp')]; [shutil.move(NOVO + n, BASE + n) for n in nomes]; shutil.rmtree(NOVO); d = json.load(open('data/gruta_%s.json' % N)); d['blocos'] = sorted(tem, key=lambda b: (b[1], b[0])); json.dump(d, open('data/gruta_%s.json' % N, 'w')); pas = 'assets/cavernas/a%s/' % N
     for f in glob.glob(pas + 'b_*.webp'):
         if os.path.basename(f) not in nomes: os.remove(f); os.path.exists(f + '.import') and os.remove(f + '.import')
 if __name__ == '__main__':

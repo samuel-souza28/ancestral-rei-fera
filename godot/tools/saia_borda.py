@@ -14,9 +14,14 @@ T[:] = (8, 5, 5, 255)
 for x, y in liso: T[y + M:y + M + BL, x + M:x + M + BL] = 0
 for (x, y), f in L.items():
     b = cv2.imread(f, -1); T[y + M:y + M + BL, x + M:x + M + BL] = b if b.shape[2] == 4 else np.dstack([b, np.full((BL, BL), 255, np.uint8)])
+def geada(o):
+    """Salões de Cristal: o musgo e o capim viram geada, a pedra esfria um tom"""
+    c = o[..., :3].clip(0, 255).astype(np.uint8); H = cv2.cvtColor(c, cv2.COLOR_BGR2HSV).astype(np.float32); l = c.max(2).astype(np.float32) / 255; u = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    g = (u(24, 32, H[..., 0]) * (1 - u(84, 94, H[..., 0])) * u(40, 80, H[..., 1]))[..., None]; fr = np.dstack([np.minimum(255, 70 + 330 * l), np.minimum(255, 44 + 330 * l), np.minimum(250, 12 + 300 * l)]) * np.clip(l * 2.2, .18, 1)[..., None]
+    q = o[..., :3] * np.float32([1.13, 1.02, .86]); return np.dstack([q * (1 - g) + fr * g, o[..., 3]])
 n = 0
 for (x, y), f in sorted(L.items()):
-    b = T[y:y + BL + 2 * M, x:x + BL + 2 * M].astype(np.float32); C, A = S.saia(b[..., 2::-1].copy(), b[..., 3] / 255, x - M, y - M); o = np.dstack([C[..., ::-1], A * 255]).clip(0, 255).round().astype(np.uint8)[M:-M, M:-M]
+    b = T[y:y + BL + 2 * M, x:x + BL + 2 * M].astype(np.float32); C, A = S.saia(b[..., 2::-1].copy(), b[..., 3] / 255, x - M, y - M); o = np.dstack([C[..., ::-1], A * 255]); o = (geada(o) if N == '5' else o).clip(0, 255).round().astype(np.uint8)[M:-M, M:-M]
     cv2.imwrite('assets/cavernas/a%s/b_%d_%d.webp' % (N, x, y), o, [cv2.IMWRITE_WEBP_QUALITY, 90]); n += 1
     if n % 40 == 0: print(n, 'de', len(L), flush=True)
 print('ANDAR', N, 'pronto', n)

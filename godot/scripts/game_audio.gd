@@ -417,7 +417,7 @@ func piso() -> String:
 	if na_poca or player.get("_wet"):
 		return "agua"
 	match dentro:
-		"salao", "caverna", "gruta1", "gruta2", "gruta3", "gruta4", "cabana": return "pedra"
+		"salao", "caverna", "gruta1", "gruta2", "gruta3", "gruta4", "gruta5", "cabana": return "pedra"
 		"lab": return "madeira"
 		"jardim", "colina": return "grama"
 		"reino": return main.torre.interior.cidade.piso(p)

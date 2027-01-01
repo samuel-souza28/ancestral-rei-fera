@@ -10,6 +10,7 @@ const NASCE := {"catarata": [["slimecristal", Vector2(400, 930), false], ["slime
 	"gruta2": [],
 	"gruta3": [],
 	"gruta4": [],
+	"gruta5": [],
 	"cabana": [],
 	"caverna": [["slimecristal", Vector2(860, 760), false], ["slimecristal", Vector2(720, 1180), false], ["slimecristal", Vector2(1960, 1200), false], ["geleiacristal", Vector2(1260, 1130), false]]}
 const VOLTA := 150.0            # segundos até um derrotado nascer de novo
@@ -20,6 +21,7 @@ var chefe: ChefeCristal
 var tatu: Node                  # chefe_tatu.gd: 1o andar das Cavernas de Âmbar
 var salamandra: Node            # chefe_salamandra.gd: 2o andar
 var rei: Node                  # chefe_rei.gd: 3o andar
+var rainha: Node               # chefe_rainha.gd: 5o andar
 var sala := ""                  # sala com monstros em que o Jin está
 var pausa := false              # a memória do Jin bebê esconde todos
 var t := 0.0
@@ -48,16 +50,20 @@ func _ready() -> void:
 	rei.gelo = self
 	rei.name = "ChefeRei"
 	add_child(rei)
+	rainha = preload("res://scripts/chefe_rainha.gd").new()
+	rainha.gelo = self
+	rainha.name = "ChefeRainha"
+	add_child(rainha)
 
 
 # quem comanda este chefe
 func mestre(tipo: String) -> Node:
-	return rei if tipo == "chefecogumelo" else tatu if tipo == "chefetatu" else (salamandra if tipo == "salamandra" else chefe)
+	return rainha if tipo == "rainhacristal" else rei if tipo == "chefecogumelo" else tatu if tipo == "chefetatu" else (salamandra if tipo == "salamandra" else chefe)
 
 
 # algum chefe em luta?
 func em_luta() -> bool:
-	return chefe.luta or tatu.luta or salamandra.luta or rei.luta
+	return chefe.luta or tatu.luta or salamandra.luta or rei.luta or rainha.luta
 
 
 # 1 de dia, 1,4 à noite: dano, resistência, velocidade e pressa de lançar magia
@@ -89,6 +95,7 @@ func vigia(dt: float) -> void:
 	tatu.some()
 	salamandra.some()
 	rei.some()
+	rainha.some()
 	if s != "":
 		var i := 0
 		for d in NASCE[s]:
@@ -113,6 +120,8 @@ func _limpa() -> void:
 		b.no.queue_free()
 	_tiros.clear()
 	_brota.clear()
+	if mon.salao:
+		mon.salao.limpa()
 	for n in _nos:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -260,8 +269,7 @@ func _onda(m: Dictionary) -> void:
 
 
 func _marca(q: Vector2, espera: float, r: float, m: Dictionary, sc: float) -> void:
-	if Vfx.current:
-		Vfx.current.spawn("geloAviso", q.x, q.y, 0, {"sc": sc * 1.9, "layer": "ground", "alpha": 1.0, "delay": maxf(0.0, espera - 0.80)})
+	mon.salao.aviso(q, r, espera)
 	_brota.append({"t": espera, "x": q.x, "y": q.y, "r": r, "dono": m, "sc": sc})
 
 
@@ -324,7 +332,7 @@ func quebra(m: Dictionary, _kind: String) -> void:
 	var grande: bool = int(Monsters.MON_T[m.t].gelo) == 2
 	if Vfx.current:
 		for k in (5 if grande else 1):
-			Vfx.current.spawn("geloCaco", m.x + randf_range(-46, 46) * (1.0 if grande else 0.0), m.y + randf_range(-10, 10), 0, {"sc": randf_range(1.0, 1.5), "layer": "sorted", "delay": 0.06 * k})
+			mon.salao.lascas(Vector2(m.x + randf_range(-46, 46) * (1.0 if grande else 0.0), m.y + randf_range(-10, 10)), 10, 16.0, 18.0, randf_range(0.9, 1.3))
 	_som_quebra(mon._vol(m.x, m.y))
 	if grande and sala != "":                 # parte-se em duas
 		for k in 2:
@@ -348,6 +356,9 @@ func quadro(dt: float, live: bool) -> void:
 	tatu.quadro(dt, live)
 	salamandra.quadro(dt, live)
 	rei.quadro(dt, live)
+	if sala == "gruta5":
+		mon.salao.quadro(dt, live)
+		rainha.quadro(dt, live)
 	for m in mon.list:
 		var nv: int = mon.levels.lv if mon.levels else 1
 		if not m.dead and Monsters.MON_T[m.t].has("gelo") and int(m.get("lv", nv)) != nv:      # o Jin subiu de nível: elas também
@@ -376,7 +387,7 @@ func quadro(dt: float, live: bool) -> void:
 			acabou = true
 		if acabou:
 			if Vfx.current:
-				Vfx.current.spawn("geloCaco", b.x, b.y, float(b.z) * 0.6, {"sc": 0.8, "layer": "sorted"})
+				mon.salao.lascas(Vector2(b.x, b.y), 6, 6.0, float(b.z) * 0.6, 0.8)
 			_som_quebra(mon._vol(b.x, b.y) * 0.5)
 			b.no.queue_free()
 			_tiros.remove_at(i)

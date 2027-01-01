@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/folha_0.webp-2d34a09e80e7ceea689c9d7f43b0b9f0
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.95
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

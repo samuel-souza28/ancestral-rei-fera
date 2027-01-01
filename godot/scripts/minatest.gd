@@ -12,7 +12,7 @@ func _corre() -> void:
 	mo = m.monsters
 	g = it.gruta
 	m.solar.set_mode("day")
-	for v in ["acampamento", "mirante", "cabana", "gruta1", "gruta2", "gruta3", "gruta4", "gruta1_chefe", "gruta2_chefe", "gruta3_chefe"]:
+	for v in ["acampamento", "mirante", "cabana", "gruta1", "gruta2", "gruta3", "gruta4", "gruta5", "gruta1_chefe", "gruta2_chefe", "gruta3_chefe"]:
 		m.torre._vista[v] = true
 	for c in [mo.gelo.tatu, mo.gelo.salamandra, mo.gelo.rei]:
 		c._venceu = Time.get_unix_time_from_system()
@@ -23,7 +23,7 @@ func _corre() -> void:
 	jin.global_position = g.BOCA + Vector2(0, 60)
 	await _dorme(0.5)
 	var so := OS.get_environment("SO")
-	for n in [1, 2, 3, 4]:
+	for n in [1, 2, 3, 4, 5]:
 		if so.is_valid_int() and int(so) != n:
 			continue
 		g.entra("gruta%d" % n)

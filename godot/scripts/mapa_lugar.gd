@@ -16,6 +16,8 @@ const LUGARES := {
 		["Escada", Vector2(145920, 0) + Vector2(2602, 528), "marco"], ["Os esporos vêm daqui", Vector2(145920, 0) + Vector2(6134, 3810), "mina"]]},
 	"gruta4": {"rect": Rect2(158720, 0, 7168, 6144), "hex": 110.0, "z": 0.2, "zmax": 0.6, "nome": "Salão das Colunas", "marcas": [
 		["Escada", Vector2(158720, 0) + Vector2(1560, 530), "marco"], ["Acampamento", Vector2(158720, 0) + Vector2(3560, 3180), "capital"], ["Mirante", Vector2(158720, 0) + Vector2(4560, 900), "marco"], ["Degraus", Vector2(158720, 0) + Vector2(6050, 5080), "mina"]]},
+	"gruta5": {"rect": Rect2(171520, 0, 10240, 7680), "hex": 110.0, "z": 0.18, "zmax": 0.6, "nome": "Salões de Cristal", "marcas": [
+		["Escada", Vector2(171520, 0) + Vector2(2292, 530), "marco"], ["Fios grossos cobrem tudo", Vector2(171520, 0) + Vector2(9239, 3790), "mina"]]},
 	"torre": {"rect": Rect2(51580, 1000, 3500, 2960), "hex": 60.0, "z": 0.32, "zmax": 0.95, "nome": "Torre Ancestral", "marcas": [
 		["", Vector2(53760, 1800), "torre"], ["Portal", Vector2(53040, 3190), "marco"]]},
 	"catarata": {"rect": Rect2(76000, 0, 2266.88, 1275.12), "hex": 42.24, "z": 0.46, "zmax": 1.4, "nome": "Catarata de Cristal", "marcas": [

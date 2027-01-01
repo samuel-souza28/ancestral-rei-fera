@@ -39,6 +39,7 @@ var spawn_t := 2.0              # MON_SPAWN_T
 var inv := 0.0                  # MON_INV
 var onca: Node = null           # onças de Âmbar (rivais dos monstros)
 var bambar: RefCounted = preload("res://scripts/bambar.gd").new(self)      # Besouro de Âmbar das cavernas
+var salao: RefCounted = preload("res://scripts/salao.gd").new(self)        # monstros dos Salões de Cristal
 var boss: Node = null           # Besouro de Âmbar (chefe da clareira)
 var night := 0.0                # MON_NIGHT (nightness)
 var clk := 0.0                  # MON_CLK (minuto do relógio dos monstros)
@@ -98,6 +99,20 @@ static func _init_types() -> void:
 	# besouro de âmbar (arte do Samuel, 1/1): pequeno, do tamanho dos coelhos de âmbar; couraça no chão, chifrada e queda do alto. A luta dele mora em bambar.gd
 	MON_T.bambar = {"sheet": "bambar", "kind": "dir8", "sc": 0.55, "shadow": 19, "hp": 110, "r": 30, "speed": 40, "chase": 112, "sense": 430, "atkR": 62, "atkCd": 1.0, "hitAt": 0.5, "pow": 500, "fps": 9, "passada": 27.0,
 		"a": {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Horn", "hurt": "Hurt", "death": "Fall"}, "end": "deathPoof", "markZ": 30, "bambar": true, "cav": true, "liso": true}
+	# 5o andar, Salões de Cristal (arte e vídeos do Samuel, tools/arte_salao_cristal.py). As lutas moram em salao.gd
+	var CR := {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Attack", "hurt": "Hurt", "death": "Death"}
+	MON_T.cr_saltadora = {"sheet": "cr_saltadora", "kind": "dir8", "sc": 0.43, "shadow": 30, "hp": 170, "r": 34, "speed": 48, "chase": 150, "sense": 480, "atkR": 64, "atkCd": 0.9, "hitAt": 0.5, "pow": 760, "fps": 10, "passada": 58.0,
+		"a": CR, "end": "", "markZ": 44, "cav": true, "liso": true, "salao": true}
+	MON_T.cr_tecela = {"sheet": "cr_tecela", "kind": "dir8", "sc": 0.56, "shadow": 38, "hp": 250, "r": 42, "speed": 32, "chase": 84, "sense": 520, "atkR": 74, "atkCd": 1.2, "hitAt": 0.5, "pow": 820, "fps": 10, "passada": 70.0,
+		"a": CR, "end": "", "markZ": 58, "cav": true, "liso": true, "salao": true}
+	MON_T.cr_couracada = {"sheet": "cr_couracada", "kind": "dir8", "sc": 0.66, "shadow": 52, "hp": 430, "r": 54, "speed": 22, "chase": 56, "sense": 460, "atkR": 96, "atkCd": 1.5, "hitAt": 0.5, "pow": 1020, "fps": 10, "passada": 46.0,
+		"a": CR, "end": "", "markZ": 66, "cav": true, "liso": true, "firme": true, "salao": true}
+	MON_T.cr_golem = {"sheet": "cr_golem", "kind": "dir8", "sc": 0.62, "shadow": 46, "hp": 390, "r": 50, "speed": 28, "chase": 76, "sense": 480, "atkR": 92, "atkCd": 1.3, "hitAt": 0.5, "pow": 1060, "fps": 10, "passada": 92.0,
+		"a": CR, "end": "", "markZ": 84, "cav": true, "liso": true, "firme": true, "salao": true}
+	MON_T.cr_slime = {"sheet": "cr_slime", "kind": "dir8", "sc": 0.46, "shadow": 40, "hp": 280, "r": 42, "speed": 30, "chase": 60, "sense": 440, "atkR": 0, "atkCd": 1.0, "hitAt": 0.5, "pow": 840, "fps": 10, "passada": 40.0,
+		"a": {"idle": "Idle", "walk": "Idle", "chase": "Idle", "attack": "Air", "hurt": "Hurt", "death": "Death"}, "end": "", "markZ": 58, "cav": true, "liso": true, "firme": true, "salao": true}
+	MON_T.rainhacristal = {"sheet": "cr_saltadora", "kind": "dir8", "sc": 1.0, "hp": 3200, "r": 88, "speed": 0, "chase": 0, "sense": 0, "atkR": 190, "atkCd": 0.5, "hitAt": 0.5, "pow": 1100.0, "fps": 10,
+		"a": CR, "end": "", "markZ": 170, "cav": true, "firme": true, "mestre": true}      # chefe_rainha.gd
 	# 3o andar, Bosque de Cogumelos (arte e vídeos do Samuel, tools/arte_cogumelos.py). passada: chão andado em um ciclo da caminhada, para o pé não escorregar
 	var CG := {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Attack", "hurt": "Hurt", "death": "Death"}
 	MON_T.cg_geleia = {"sheet": "cg_geleia", "kind": "dir8", "sc": 0.68, "shadow": 46, "hp": 240, "r": 50, "speed": 30, "chase": 70, "sense": 430, "atkR": 92, "atkCd": 1.2, "hitAt": 0.58, "pow": 740, "fps": 10, "passada": 78.0,
@@ -464,6 +479,10 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 			dmg *= 1.6
 	if T.get("bambar", false):
 		dmg = bambar.dano(m, dmg)
+	if T.get("salao", false):
+		dmg = salao.dano(m, dmg, kind, nx, ny)
+		if not (dmg > 0.0):
+			return false
 	var lvm := {"m": 1.0, "c": false}
 	if kind != "luta" and levels:
 		lvm = levels.atk(kind)
@@ -524,8 +543,10 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		set_anim(m, T.a.death)
 		if T.get("bambar", false):
 			bambar.morre(m, antes)
+		if T.get("salao", false):
+			salao.morre(m)
 		_snd_death(_vol(m.x, m.y))
-	elif m.st != "waking" and not T.get("boss", false) and not T.get("mestre", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]) and not (T.get("tatu", false) and m.st in TATU_ST) and not (T.get("bambar", false) and m.st in bambar.ST):
+	elif m.st != "waking" and not T.get("boss", false) and not T.get("mestre", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]) and not (T.get("tatu", false) and m.st in TATU_ST) and not (T.get("bambar", false) and m.st in bambar.ST) and not (T.get("salao", false) and m.st in salao.NOSSOS):
 		m.st = "chase"
 	if kind == "punhos" and not m.dead and Loot.current and Loot.current.veste("luvaambar"):
 		_pedra_conta(m)
@@ -762,6 +783,7 @@ func update(dt: float) -> void:
 		gelo.tatu.desenha(dt)
 		gelo.salamandra.desenha(dt)
 		gelo.rei.desenha(dt)
+		gelo.rainha.desenha(dt)
 
 
 # um monstro; devolve true quando ele sai do jogo
@@ -772,12 +794,16 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 			_pedra_passa(m, dt)
 			if T.get("bambar", false):
 				bambar.cai(m, dt)
+			if T.get("salao", false):
+				salao.cai(m, dt)
 			return false
 		_pedra_solta(m)
 	if float(m.get("tonto", 0.0)) > 0.0 and not m.dead:          # atordoado pelo rugido do leão
 		m.tonto = float(m.tonto) - dt
 		if T.get("bambar", false):
 			bambar.cai(m, dt)
+		if T.get("salao", false):
+			salao.cai(m, dt)
 		m.hurtT = 0.0
 		if absf(m.kvx) + absf(m.kvy) > 4.0:
 			move(m, m.kvx * dt, m.kvy * dt)
@@ -851,7 +877,7 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 			m.fade -= dt * 2.2
 			if m.fade <= 0.0:
 				return true
-		if T.has("fly") or T.get("bambar", false):
+		if T.has("fly") or T.get("bambar", false) or T.get("salao", false):
 			m.z = maxf(0.0, m.z - dt * (90.0 if T.has("fly") else 300.0))
 		return false
 	if T.get("tatu", false) and _tatu(m, dt, live, dist, dpx, dpy, P):
@@ -859,6 +885,8 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 	if T.get("morcego", false) and _morcego(m, dt, live, dist, dpx, dpy):
 		return false
 	if T.get("bambar", false) and bambar.passo(m, dt, live, dist, dpx, dpy, P):
+		return false
+	if T.get("salao", false) and salao.passo(m, dt, live, dist, dpx, dpy, P):
 		return false
 	# empurrão do golpe
 	if m.kvx != 0.0 or m.kvy != 0.0:
@@ -994,7 +1022,7 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 				Vfx.current.spawn("targetMark", m.slamX, m.slamY, 0, {"sc": 1.0, "layer": "ground", "alpha": 0.8, "dura": anim_len(m, T.a.attack) * float(T.slam.get("at", T.get("hitAt", 0.6))) + 0.1})
 			_snd_rumble(_vol(m.slamX, m.slamY))
 			return false
-		if dist < float(T.atkR) and m.cd <= 0.0 and not T.get("tatu", false) and not T.get("bambar", false) and not (player.stagger > 0.0):
+		if dist < float(T.atkR) and m.cd <= 0.0 and not T.get("tatu", false) and not T.get("bambar", false) and not T.get("salao", false) and not (player.stagger > 0.0):
 			m.st = "attack"
 			m.hit = false
 			set_anim(m, T.a.attack)
@@ -1545,6 +1573,8 @@ func _draw_mon(m: Dictionary) -> void:
 		spr.rotation = clampf(m.deadT * 5.0, 0.0, 1.9) * (1.0 if int(m.id) % 2 == 0 else -1.0) if m.dead else 0.0      # cai rodando
 	if T.get("bambar", false):
 		bambar.desenha(m, spr, sc)
+	if T.get("salao", false):
+		salao.desenha(m, spr, sc, get_process_delta_time())
 	if T.get("raiva", false):                    # raivosa: pulsa em amarelo, mais depressa quando persegue
 		var pu := pulso(m)
 		spr.modulate = Color(0.90 + 0.42 * pu, 0.80 + 0.50 * pu, 0.72 + 0.30 * pu, a)
@@ -1568,8 +1598,8 @@ func _draw_mon(m: Dictionary) -> void:
 			hc = [Color("#f3efff"), (0.65 + 0.25 * sin(time * 5.0)) * a, 3.5]
 		elif T.get("raiva", false):
 			hc = [Color("#ffdf3a"), (0.25 + 0.75 * pulso(m)) * a, 2.0 + 3.0 * pulso(m)]
-		elif m.st == "slam" or m.st == "fight" or m.st == "mag" or m.an == T.a.attack:
-			hc = [Color("#ff7a2a") if not T.has("gelo") else Color("#6fd8ff"), 0.9 * a, 3.0]
+		elif m.st == "slam" or m.st == "fight" or m.st == "mag" or (m.an == T.a.attack and not (m.t == "cr_slime" and m.st == "wander")) or m.st == "dura":
+			hc = [Color("#ff7a2a") if not T.has("gelo") and m.st != "dura" else Color("#6fd8ff"), 0.9 * a, 3.0]
 		elif m.has("marcada"):                    # fera marcada da caça: contorno dourado que pulsa
 			hc = [Color("#ffcf5c"), (0.55 + 0.3 * sin(time * 4.0)) * a, 3.0]
 		elif T.has("glow"):
@@ -1583,6 +1613,7 @@ func _draw_mon(m: Dictionary) -> void:
 		h.offset = spr.offset
 		h.position = spr.position
 		h.rotation = spr.rotation
+		h.skew = spr.skew
 		var rs := maxf(1.0, roundf(float(hc[2]) * C / (C * sc) * 4.0) / 4.0)
 		var mat: ShaderMaterial = h.material
 		mat.set_shader_parameter("col", hc[0])

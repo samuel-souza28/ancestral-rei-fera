@@ -296,11 +296,37 @@ func _esporos(x: Dictionary, f: float) -> void:
 	_ven.append({"m": x, "t": 4.0, "bate": 0.5, "f": f, "no": no})
 
 
+# a teia da Rainha abre em volta do inimigo, aperta e se desfaz
+func _enreda(x: Dictionary, s: float) -> void:
+	dona.mon.salao._arte()
+	var no := Node2D.new()
+	no.position = Vector2(x.x, x.y + 1.0)
+	dona.mon.ysort.add_child(no)
+	var ra: float = float(Monsters.MON_T[x.t].r) * float(x.get("tam", 1.0))
+	no.draw.connect(func():
+		dona.mon.salao._folha(no, ra * 1.25, 0.3, 0.95)
+		for i in 6:
+			var a := TAU * (i + 0.5) / 6.0
+			no.draw_line(Vector2(cos(a) * ra * 0.5, -ra * 0.5), Vector2(cos(a) * ra * 1.5, sin(a) * ra * 0.5 + ra * 0.6), Color(0.9, 0.97, 1.0, 0.7), 1.3, true))
+	no.scale = Vector2(1.9, 1.9)
+	no.modulate.a = 0.0
+	var tw := no.create_tween()
+	tw.tween_property(no, "scale", Vector2.ONE, 0.16).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(no, "modulate:a", 1.0, 0.10)
+	tw.tween_interval(maxf(0.1, s - 0.3))
+	tw.tween_property(no, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(no.queue_free)
+
+
 # a gota acertou x em q
 func acertou(x: Dictionary, q: Vector2) -> void:
 	var fv := Nuc.forca("cogumelo")
 	if fv > 0.0 and not x.dead:
 		_esporos(x, forca_gota() * 0.5 * fv / 8.0)
+	var fa := Nuc.forca("aranha")                   # Rainha de Cristal: a gota vira teia e segura
+	if fa > 0.0 and not x.dead and dona.mon.atordoa(x, 0.8 + 0.3 * fa):
+		x.tonto_ate = float(x.tonto_ate) + 3.5
+		_enreda(x, 0.8 + 0.3 * fa)
 	var r := grau("gosma")
 	if r > 0 and not x.dead:
 		x.gosma = 0.10 + 0.08 * r
