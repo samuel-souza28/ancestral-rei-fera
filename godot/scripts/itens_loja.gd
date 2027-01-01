@@ -137,15 +137,30 @@ static func da_loja(l: String) -> Array:
 
 
 # "FOR +3 · def +6"
-static func numeros(k: String) -> String:
+# os atributos da peça com o reforço da bigorna (+1 a +5: no +5 ela vale o dobro), repartido entre eles
+static func atr(k: String, m := 0) -> Dictionary:
+	var a: Dictionary = L[k].get("atr", {}).duplicate()
+	if m <= 0 or a.is_empty():
+		return a
+	var t := 0
+	for i in a:
+		t += int(a[i])
+	var mais := maxi(m, int(round(t * 0.2 * m)))
+	var ks := a.keys()
+	for i in mais:
+		a[ks[i % ks.size()]] = int(a[ks[i % ks.size()]]) + 1
+	return a
+
+
+static func numeros(k: String, m := 0) -> String:
 	var s: Array = []
-	var a: Dictionary = L[k].get("atr", {})
+	var a := atr(k, m)
 	if L[k].s != "uso":
 		if a.size() == 6:
-			s.append("+%d em tudo" % int(a.FOR))
+			s.append("+%d em tudo" % int(a.FOR) if int(a.FOR) == int(a.values().min()) else "+%d a +%d em tudo" % [int(a.values().min()), int(a.values().max())])
 		else:
 			for i in a:
 				s.append("+%d %s" % [int(a[i]), i])
 	if L[k].has("d"):
-		s.append("+%d defesa" % int(L[k].d))
+		s.append("+%d defesa" % (int(L[k].d) + int(round(int(L[k].d) * 0.2 * m))))
 	return " · ".join(s)

@@ -89,7 +89,7 @@ func _corre() -> void:
 	for n in g._ninhos:
 		qt[n.t] = int(qt.get(n.t, 0)) + 1
 	print("monstros ", qt)
-	_ok(qt.keys().all(func(x): return x in ["ambarraiva", "morcego", "tatu"]), "os mesmos monstros do 1o andar")
+	_ok(qt.keys().all(func(x): return x in ["ambarraiva", "morcego", "tatu", "bambar"]), "os mesmos monstros do 1o andar")
 	await _vai_para(o2 + Vector2(g.d.porta[0], float(g.d.porta[1]) + 120.0), v)
 	hud.stick_vector = Vector2(0, -1)
 	_ok(await _espera_sala("gruta1"), "a escada sobe para o 1o andar")

@@ -15,6 +15,8 @@ const LOJA := Vector2(108000, 0)              # dentro dos prédios do reino: lo
 const GRUTA1 := Vector2(120320, 0)            # cavernas do Bosque de Âmbar, 1º andar: gruta.gd
 const GRUTA2 := Vector2(133120, 0)            # 2º andar: Lagoas Escondidas
 const GRUTA3 := Vector2(145920, 0)            # 3º andar: Bosque de Cogumelos
+const GRUTA4 := Vector2(158720, 0)            # 4º andar: Salão das Colunas, com o acampamento dos Pequebites
+const CABANA := Vector2(168000, 0)            # dentro da cabana da Anciã: acampamento.gd
 const GrutaS := preload("res://scripts/gruta.gd")
 const EH := 1.15
 const EQ := 0.88
@@ -28,7 +30,7 @@ const TAM_S := Vector2(1344, 756)
 const TAM_L := Vector2(2576, 1449)
 const TAM_J := Vector2(1344, 756)
 const TAM_C := Vector2(2576, 1449)
-const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)], "loja": [LOJA, 1.0, Vector2(1800, 1100)], "gruta1": [GRUTA1, 1.0, Vector2(10240, 7680)], "gruta2": [GRUTA2, 1.0, Vector2(10240, 7680)], "gruta3": [GRUTA3, 1.0, Vector2(10240, 7680)]}
+const SALAS := {"salao": [SALAO, EH, TAM_S], "lab": [LAB, EL, TAM_L], "jardim": [JARDIM, EJ, TAM_J], "colina": [COLINA, EC, TAM_C], "catarata": [CATARATA, EQ, TAM_C], "caverna": [CAVERNA, EK, TAM_C], "reino": [REINO, 1.0, Vector2(16000, 12800)], "loja": [LOJA, 1.0, Vector2(1800, 1100)], "gruta1": [GRUTA1, 1.0, Vector2(10240, 7680)], "gruta2": [GRUTA2, 1.0, Vector2(10240, 7680)], "gruta3": [GRUTA3, 1.0, Vector2(10240, 7680)], "gruta4": [GRUTA4, 1.0, Vector2(7168, 6144)], "cabana": [CABANA, 1.0, Vector2(1400, 1000)]}
 const ENTRADA := Vector2(672, 668)
 const TOPO := Vector2(940, 142)              # onde o Jin reaparece quando desce do laboratório
 const ALCAPAO := [Vector2(1672, 1082), Vector2(1872, 1000), Vector2(2095, 1130), Vector2(1893, 1215)]      # esquerda, cima, direita, baixo: entra pelo lado do meio da sala
@@ -75,7 +77,7 @@ var gruta: Node
 var arte: Dictionary
 var t := 0.0
 var _salas := {}                             # nome: [Node2D do chão, nós na ordem do Jin]
-var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": [], "loja": [], "gruta1": [], "gruta2": [], "gruta3": []}       # {no, spr, pos, rx, ry, fala, nome, e}
+var _pecas := {"salao": [], "lab": [], "jardim": [], "colina": [], "catarata": [], "caverna": [], "reino": [], "loja": [], "gruta1": [], "gruta2": [], "gruta3": [], "gruta4": [], "cabana": []}       # {no, spr, pos, rx, ry, fala, nome, e}
 var _luz: Node2D                             # por cima da escuridão
 var _preto: ColorRect
 var _passa := {}                             # {t, fase, sala, pos, dir}
@@ -182,7 +184,7 @@ func _raizes(n: String) -> Array:
 
 
 func _dorme_sala(n: String) -> void:
-	if _dormindo.has(n) or n == "reino" or n == "loja" or GrutaS.e_gruta(n):
+	if _dormindo.has(n) or n == "reino" or n == "loja" or n == "cabana" or GrutaS.e_gruta(n):
 		return
 	var l := []
 	for r in _raizes(n):
@@ -725,6 +727,8 @@ func _barra(sala: String, px: float, py: float) -> bool:
 			return true
 	elif GrutaS.e_gruta(sala):
 		return gruta.s == sala and gruta.barra(px, py)
+	elif sala == "cabana":
+		return gruta.campo.barra_sala(Vector2(px, py))
 	elif sala == "salao":
 		if na_escada(q) or (absf(q.x - 1160.0) < 44.0 and q.y > 400.0 and q.y < 470.0):
 			return false
@@ -828,6 +832,8 @@ func _apresenta() -> void:
 		torre._mostra_nome("Reino Nobre", "A capital de Gaia")
 	elif GrutaS.e_gruta(sala):
 		torre._mostra_nome(gruta.NOMES[sala][0], gruta.NOMES[sala][1])
+	elif sala == "cabana":
+		torre._mostra_nome("Cabana da Anciã", "Ervas, âmbar e histórias antigas")
 	elif sala == "caverna":
 		torre._mostra_nome("Caverna dos Cristais", "Atrás da queda, a mana brilha sozinha")
 	else:
@@ -864,11 +870,11 @@ func poe(s: String) -> void:
 		jardim._lume[n].visible = false
 	torre._cena(s)
 	if main.sky_fx and main.sky_fx.moon_layer:
-		main.sky_fx.moon_layer.visible = s != "salao" and s != "caverna" and s != "loja" and not GrutaS.e_gruta(s)
+		main.sky_fx.moon_layer.visible = s != "salao" and s != "caverna" and s != "loja" and s != "cabana" and not GrutaS.e_gruta(s)
 	if main.fire:
 		main.fire.luz_fixa = []
-		main.fire.penumbra = 0.55 if s == "salao" or s == "caverna" or GrutaS.e_gruta(s) else 0.0
-	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else (3 if s == "caverna" else (4 if s == "catarata" or s == "reino" else (5 if s == "loja" else (7 if s == "gruta3" else (6 if GrutaS.e_gruta(s) else 0))))))
+		main.fire.penumbra = 0.55 if s == "salao" or s == "caverna" or s == "cabana" or GrutaS.e_gruta(s) else 0.0
+	main.atmosphere.dentro = 1 if s == "salao" else (2 if s == "lab" else (3 if s == "caverna" else (4 if s == "catarata" or s == "reino" else (5 if s == "loja" or s == "cabana" else (7 if s == "gruta3" else (6 if GrutaS.e_gruta(s) else 0))))))
 	for k in catarata._po:
 		catarata._po[k].visible = false
 	if GameAudio.current:
@@ -927,6 +933,8 @@ func update(view: Rect2, dt: float) -> void:
 		loja.update(p, livre, dt)
 	elif GrutaS.e_gruta(sala):
 		gruta.update(view, q, livre, dt)
+	elif sala == "cabana":
+		gruta.campo.dentro(p, livre, dt)
 	else:
 		_livro.queue_redraw()
 		_nuvem.region_rect = Rect2(t * 7.0, 2, 3400, 500)
@@ -973,6 +981,16 @@ func _examina(p: Vector2, dt: float) -> void:
 func alguem_perto():
 	var melhor = null
 	var md := 1.0
+	if sala == "gruta4" and _passa.is_empty():
+		var qg = gruta.campo.perto(player.global_position)
+		if qg != null:
+			return qg
+	if sala.begins_with("gruta") and _passa.is_empty() and gruta.minerios != null:      # um minério ao alcance, a Albi livre e nenhuma briga
+		var al = main.albi
+		if al == null or not al.tem or not al.visible or al.mina.ocupada() or al.craft.ocupada() or al._acha(player.global_position) != null:
+			return null
+		var mi = gruta.minerios.perto(player.global_position)
+		return {"nome": "minerio", "minerio": mi, "falas": [""], "pos": mi.p} if mi != null else null
 	if (sala == "reino" or sala == "loja") and _passa.is_empty():
 		for pc in _pecas[sala]:
 			if pc.has("falas") and _presente(pc):
@@ -1010,6 +1028,9 @@ func conversa() -> void:
 
 
 func _dono_conversa(q: String) -> void:
+	if sala == "gruta4":
+		gruta.campo.conversou(q)
+		return
 	if cidade.povo.has(q) and sala == "reino":
 		cidade.povo[q].conversa(player.global_position)
 		return
@@ -1119,6 +1140,8 @@ func _desenha_luz() -> void:
 		cidade.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
 	elif GrutaS.e_gruta(sala):
 		gruta.luz()
+	elif sala == "cabana":
+		gruta.campo.luz_sala()
 	elif sala == "loja":
 		loja.luz(float(solar.state.get("nightness", 0.0)) if Solar.lighting else 0.0)
 	else:

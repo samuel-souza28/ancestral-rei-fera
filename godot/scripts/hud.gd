@@ -1,10 +1,12 @@
 # HUD do protótipo: analógico de runas e botão de correr da v508, medidor de FPS e troca de qualidade.
 extends CanvasLayer
 
-const STICK_SIZE := 140.0
-const NUB_SIZE := 58.0
-const NUB_RANGE := 42.0
+const STICK_SIZE := 122.0
+const NUB_SIZE := 52.0
+const NUB_RANGE := 37.0
 const RUN_SIZE := 66.0
+const LADO := {"magic": 66.0, "run": 45.0, "jump": 45.0}     # o ataque grande no canto do polegar; correr e pular pequenos, ao lado e em cima dele
+const APAGADO := 0.55
 
 var stick_vector := Vector2.ZERO
 var run_held := false
@@ -97,7 +99,7 @@ func _ready() -> void:
 	_stick.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_anchor(_stick, Vector2(0, 1), Vector2(18, -STICK_SIZE - 16), Vector2(STICK_SIZE, STICK_SIZE))
-	_stick.modulate.a = 0.6
+	_stick.modulate.a = APAGADO
 	_root.add_child(_stick)
 
 	_nub = TextureRect.new()
@@ -120,9 +122,9 @@ func _ready() -> void:
 		b.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.size = Vector2(RUN_SIZE, RUN_SIZE)
+		b.size = Vector2(LADO[id], LADO[id])
 		b.pivot_offset = b.size / 2.0
-		b.modulate.a = 0.6
+		b.modulate.a = APAGADO
 		_root.add_child(b)
 		_btn[id] = b
 	_run = _btn.run
@@ -354,44 +356,24 @@ func _run_hit(p: Vector2) -> bool:
 
 func _hit(id: String, p: Vector2) -> bool:
 	var b: Control = _btn[id]
-	return b.visible and b.get_global_rect().get_center().distance_to(p) <= RUN_SIZE * 0.5 + 6.0
+	return b.visible and b.get_global_rect().get_center().distance_to(p) <= b.size.x * 0.5 + 5.0
 
 
-# lay() da v508 (paisagem, barra de habilidades escondida): arco a -49°, passo de 80 px, D = meia altura + 41
+# leque no canto do polegar (2.1.2): o ataque no canto, correr e pular encostados nele e os poderes em volta, em anéis (skill_bar.gd e ancestral_btn.gd)
 func _lay_actions() -> void:
 	var vs := get_viewport().get_visible_rect().size
-	var th := deg_to_rad(-49.0)
-	var c := cos(th)
-	var s := sin(th)
-	var bw := minf(300.0, 0.74 * vs.y)
-	var bh := bw * 253.0 / 780.0
-	var D := bh / 2.0 + 8.0 + 33.0
-	var LX := {"magic": 0.0, "jump": 80.0, "run": -80.0}
-	var mR := -1e9
-	var mB := -1e9
-	for id in LX:
-		mR = maxf(mR, LX[id] * c - D * s + 33.0)
-		mB = maxf(mB, LX[id] * s + D * c + 33.0)
-	var vis := skills != null and skills.shown()
-	if vis:   # barra de habilidades visível: o bloco inclui o arco inteiro
-		mR = maxf(mR, absf(bw / 2.0 * c) + absf(bh / 2.0 * s))
-		mB = maxf(mB, absf(bw / 2.0 * s) + absf(bh / 2.0 * c))
-	var ml := 18.0
-	var mb := 16.0
-	var cx := vs.x - ml - mR
-	var cy := vs.y - mb - mB
+	var c := vs - Vector2(18.0 + 33.0, 12.0 + 33.0)
 	if skills:
-		skills.center = Vector2(cx, cy)
-		skills.bw = bw
-	for id in LX:
-		var b: Control = _btn[id]
-		b.position = Vector2(cx + LX[id] * c - D * s - 33.0, cy + LX[id] * s + D * c - 33.0)
+		skills.center = c
+	var lug := {"magic": c, "run": c + Vector2(-58.0, 7.0), "jump": c + Vector2(5.0, -58.0)}
+	for id in lug:
+		_btn[id].position = lug[id] - _btn[id].size / 2.0
 
 
 func _press_btn(id: String, on: bool) -> void:
 	var b: TextureRect = _btn[id]
 	b.texture = b.get_meta("tex_press") if on else b.get_meta("tex")
-	b.modulate.a = 1.0 if on else 0.6
+	b.modulate.a = 1.0 if on else APAGADO
 	b.scale = Vector2(0.95, 0.95) if on else Vector2.ONE
 
 
@@ -450,6 +432,13 @@ func toca_balao() -> void:
 			talk.next_line()
 		"gente":
 			var qm = main.torre.interior.alguem_perto()
+			if qm != null and qm.has("minerio"):                   # "Albi, come esse!"
+				main.albi.mina.vai(main.torre.interior.gruta.minerios, qm.minerio)
+				return
+			if qm != null and qm.has("obra"):                      # fornalha, bigorna e altar
+				if ensure_inv():
+					inv.open_obra(qm.obra, main.torre.interior.gruta.campo.forja)
+				return
 			main.torre.interior.conversa()
 			if qm != null and str(qm.nome) == "aurelio" and main.torre.interior.sala == "loja" and ensure_inv():      # o banqueiro abre o balcão
 				if _toast:
@@ -485,7 +474,7 @@ func _ve_conversa() -> void:
 		return
 	var b: TextureRect = _btn.magic
 	b.texture = b.get_meta("tex_press") if tem else b.get_meta("tex")
-	b.modulate.a = move_toward(b.modulate.a, 1.0 if tem else 0.6, 0.06)
+	b.modulate.a = move_toward(b.modulate.a, 1.0 if tem else APAGADO, 0.06)
 	b.scale = Vector2.ONE * (1.0 + (0.035 * sin(Time.get_ticks_msec() * 0.005) + 0.03 if tem else 0.0))
 
 
@@ -584,7 +573,7 @@ func _release(index: int) -> void:
 	if index == _stick_id:
 		_stick_id = -1
 		stick_vector = Vector2.ZERO
-		_stick.modulate.a = 0.6
+		_stick.modulate.a = APAGADO
 		_place_nub()
 	if index == _run_id:
 		_run_id = -1
@@ -618,8 +607,7 @@ func faixa() -> Vector2:
 	var a := _stick.get_global_rect().end.x + 10.0
 	var b: float = _btn.run.position.x - 10.0
 	if skills and skills.shown():
-		var th := deg_to_rad(-49.0)
-		b = minf(b, skills.center.x - skills.bw / 2.0 * cos(th) - skills.bw * 0.162 * absf(sin(th)) - 6.0)
+		b = minf(b, skills.center.x - 178.0)
 	if b - a < 250.0:                          # tela em pé
 		return Vector2(vs.x / 2.0, minf(560.0, vs.x * 0.86))
 	return Vector2((a + b) / 2.0, minf(560.0, b - a))
@@ -678,6 +666,20 @@ func _alinha(b: TextureButton, k: int, cheio: float, fora: Vector2) -> void:
 	_anchor(b, Vector2(1, 0), Vector2(-88.0 - 48.0 * k, 27.0) - Vector2(l, l) * (Vector2(0.5, 0.5) + fora), Vector2(l, l))
 
 
+# na luta, o que não serve para lutar fica quase transparente e devolve a visão; volta inteiro quando o perigo passa
+var _calma := 1.0
+func _recolhe(dt: float) -> void:
+	var a := 0.38 if skills and skills.ativo() else 1.0
+	_calma = move_toward(_calma, a, dt * 2.5)
+	for b in [_bag_btn, _dia_btn, _albi_btn]:
+		if b:
+			b.modulate.a = _calma
+	if game and game.get("menus") and game.menus.get("_gear"):
+		game.menus._gear.modulate.a = _calma
+	if top:
+		top.ceu(_calma)
+
+
 var _sk_shown := false
 # o progresso aparece ao lado da insígnia por três segundos; o ponto dourado avisa que há missão pronta
 func _desenha_diario() -> void:
@@ -713,6 +715,7 @@ func _process(dt: float) -> void:
 		_albi_btn.queue_redraw()
 	_update_train()
 	_ve_conversa()
+	_recolhe(dt)
 	if talk:
 		talk.update()
 	_ve_prova()

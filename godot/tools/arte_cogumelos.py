@@ -91,6 +91,7 @@ MON = dict(     # altura do corpo na casa, caminhada (começo, ciclo), golpe (qu
     bruto=(196, (75, 42), (136, 141, 145, 150, 155, 159, 164, 174, 182)),
     geleia=(178, (77, 40), (136, 141, 145, 149, 153, 156, 161, 165, 200)),
     esqueleto=(226, (59, 35), (129, 135, 140, 145, 150, 154, 157, 163, 192)),
+    espinhento=(214, (65, 40), (131, 135, 139, 142, 148, 151, 156, 162, 194)),
     lanterna=(228, None, (121, 124, 128, 134, 143, 147, 150, 150, 206)))
 if __name__ == '__main__':
     import sys, json, gc; sys.path.insert(0, '/home/claude/sr'); import sr; A = '/home/claude/cogu_artes/'; ses = sr.sessao('/home/claude/sr/realesr-animevideov3.pth')

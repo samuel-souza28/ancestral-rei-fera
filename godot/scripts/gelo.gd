@@ -9,6 +9,8 @@ const NASCE := {"catarata": [["slimecristal", Vector2(400, 930), false], ["slime
 	"gruta1": [],
 	"gruta2": [],
 	"gruta3": [],
+	"gruta4": [],
+	"cabana": [],
 	"caverna": [["slimecristal", Vector2(860, 760), false], ["slimecristal", Vector2(720, 1180), false], ["slimecristal", Vector2(1960, 1200), false], ["geleiacristal", Vector2(1260, 1130), false]]}
 const VOLTA := 150.0            # segundos até um derrotado nascer de novo
 const VEL := 270.0              # estilhaço

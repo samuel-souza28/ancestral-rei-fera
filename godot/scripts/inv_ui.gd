@@ -143,6 +143,18 @@ func open_banco() -> void:
 	root.queue_redraw()
 
 
+var obra = null                        # as obras do acampamento (obras_ui.gd)
+func open_obra(n: String, forja, volta := false) -> void:
+	if obra == null:
+		obra = load("res://scripts/obras_ui.gd").new(self)
+	obra.forja = forja
+	obra.de(n, volta)
+	mode = "obra"
+	root.visible = true
+	_info_rt.visible = false
+	root.queue_redraw()
+
+
 func open_albi(a) -> void:
 	if mode == "albi":
 		close()
@@ -174,6 +186,18 @@ func moeda(r: Rect2) -> void:
 
 
 # quantidade no canto do espaço
+# o + da bigorna, no canto de baixo
+func mais(r: Rect2, it: Dictionary, vis: Rect2) -> void:
+	var m := int(it.get("m", 0))
+	if m > 0 and vis.end.y >= r.end.y - 1.0 and vis.position.y < r.end.y - 14.0:
+		var s := "+%d" % m
+		var tm := 9.0 if r.size.x > 34.0 else 6.5
+		var al := 13.0 if r.size.x > 34.0 else 9.5
+		var w := _tw(s, tm) + (5.0 if r.size.x > 34.0 else 2.0)
+		root.draw_rect(Rect2(r.end.x - w - 2.0, r.end.y - al - 2.0, w, al), Color(0.05, 0.04, 0.03, 0.80))
+		_text(root, s, Vector2(r.end.x - w - 2.0, _base(r.end.y - al - 2.0, al, tm)), tm, Color("#ffe08a") if m < 5 else Color("#ffb040"), HORIZONTAL_ALIGNMENT_CENTER, w)
+
+
 func quantos(r: Rect2, n: int) -> void:
 	var s := str(n)
 	var fs := int(9.5 * TZ)
@@ -382,6 +406,8 @@ func _draw_root() -> void:
 		mercado.desenha(vs)
 	elif mode == "albi":
 		albi_ui.desenha(vs)
+	elif mode == "obra":
+		obra.desenha(vs)
 
 
 func _panel(r: Rect2, title: String, title_size: float, title_col: Color, title_h: float, spacing: float, bold_title: bool) -> void:
@@ -559,6 +585,7 @@ func _draw_grid(g0: Vector2) -> void:
 				_ring(vis, r.grow(2), Color(cq, 0.35 if it.q != "l" else 0.55), 2.0)
 			if it.has("n") and r.end.y <= clip_bot + 1:
 				quantos(r, int(it.n))
+			mais(r, it, vis)
 			if it.get("f", false) and r.position.y >= clip_top - 2:
 				_text(root, "★", Vector2(r.end.x - 11, r.position.y + 9), 10 / TZ, Color("#ffcf5c"), HORIZONTAL_ALIGNMENT_LEFT, -1, null, 0.0, Color(0, 0, 0, 0.9))
 			if marking and r.position.y >= clip_top - 1:
@@ -1049,6 +1076,7 @@ func _eq_slot(r: Rect2, s: String) -> void:
 		var ir := r.grow(-4)
 		root.draw_rect(ir, Color("#121f18"))
 		root.draw_texture_rect(loot.icon(it.k), ir, false)
+		mais(r, it, r)
 	_hit(r.grow(3), "eq_" + s)
 
 
@@ -1403,7 +1431,7 @@ func _input_root(e: InputEvent) -> void:
 		if _press != null:
 			var pr: Dictionary = _press
 			var d := p.distance_to(pr.pos)
-			var lj = loja if mode == "loja" else (juke if mode == "juke" else (banco if mode == "banco" else null))
+			var lj = loja if mode == "loja" else (juke if mode == "juke" else (banco if mode == "banco" else (obra if mode == "obra" else null)))
 			if lj != null and (pr.id == "grid" or pr.id.begins_with("v_") or pr.id.begins_with("s_")) and (d > SLOP or pr.moved):
 				if not pr.moved:
 					pr.sc = lj.rola
@@ -1453,6 +1481,8 @@ func _click(id: String, slot: int) -> void:
 		mercado.clica(id)
 	elif mode == "albi":
 		albi_ui.clica(id)
+	elif mode == "obra":
+		obra.clica(id)
 
 
 # o Jin do nicho, montado à parte com o mesmo material do jogo (botas, conjunto da mesma cor)

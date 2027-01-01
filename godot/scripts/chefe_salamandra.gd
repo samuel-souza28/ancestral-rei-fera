@@ -814,6 +814,7 @@ func morre() -> void:
 			_tira_no(b.no)
 		l.clear()
 	_toca("sal_rugido", -2.0, 0.78)
+	load("res://scripts/nucleos.gd").cai("salamandra", mon, Vector2(m.x, m.y))
 	if Loot.current:
 		var nv: int = Loot.current._nivel()
 		Loot.current.derrama(m.x, m.y, (1900 + 30 * nv) * int(Levels.forca(nv)), 30)

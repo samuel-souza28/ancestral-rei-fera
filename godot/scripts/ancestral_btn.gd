@@ -1,5 +1,5 @@
 extends Control
-# Os botões da Árvore Elemental na luta: até 4 poderes em fila, acima do arco das habilidades, e as Ancestrais (até 2) acima deles. Aparecem e somem com o arco.
+# Os botões da Árvore Elemental na luta: até 4 poderes e as Ancestrais (até 2) num anel por fora das habilidades. Aparecem e somem com o arco.
 const Regras := preload("res://scripts/elemental.gd")
 var hud
 var anc
@@ -18,21 +18,15 @@ func _ready() -> void:
 	_tex = load("res://assets/hud/elemental.png")
 
 
-func _fila(d: Dictionary, l: Array, longe: float, passo: float, r: float) -> void:
-	var u := Vector2.from_angle(deg_to_rad(-49.0))
-	var n := Vector2(u.y, -u.x)
-	var bh: float = hud.skills.bw * 253.0 / 780.0
-	for i in l.size():
-		d[l[i]] = [hud.skills.center + hud.skills._des + n * (bh / 2.0 + longe) + u * ((i - (l.size() - 1) / 2.0) * passo), r]
-
-
-func _botoes() -> Dictionary:                    # id: [centro, raio]
+func _botoes() -> Dictionary:                    # id: [centro, raio]: um anel só, por fora das habilidades; as Ancestrais no alto
 	var d := {}
 	if anc == null:
 		return d
-	var p: Array = anc.pod.el.barra_viva()
-	_fila(d, p, 26.0, 62.0, 25.0)
-	_fila(d, anc.prontas().map(func(e): return e + "10"), 30.0 if p.is_empty() else 88.0, 74.0, 30.0)
+	var l: Array = anc.pod.el.barra_viva() + anc.prontas().map(func(e): return e + "10")
+	var passo := 19.0
+	for i in l.size():
+		var g := deg_to_rad(231.0 + (i - (l.size() - 1) / 2.0) * passo)
+		d[l[i]] = [hud.skills.center + hud.skills._des + Vector2.from_angle(g) * 147.5, 21.5 if l[i].ends_with("10") else 19.0]
 	return d
 
 
@@ -50,7 +44,7 @@ func toque(p: Vector2) -> String:
 		return ""
 	var b := _botoes()
 	for id in b:
-		if p.distance_to(b[id][0]) < b[id][1] + 5.0:
+		if p.distance_to(b[id][0]) < b[id][1] + 3.0:
 			return id
 	return ""
 

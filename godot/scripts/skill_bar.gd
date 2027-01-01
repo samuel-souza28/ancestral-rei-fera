@@ -1,18 +1,16 @@
 class_name SkillBar
 extends Control
-# Barra das habilidades ferais da v508 (#skillBar): arco de 780×253 inclinado a −49° acima dos botões de
-# ação, 5 ícones em pé; a recarga cobre o ícone com a versão cinza num setor que gira no sentido horário a
+# Habilidades ferais: 5 ícones em anel em volta do botão de ataque (era uma placa de pedra que tampava a luta); a recarga cobre o ícone com a versão cinza num setor que gira no sentido horário a
 # partir do topo (conic-gradient), e o anel de 12 segmentos (drawCdRing, uiV439) acende enquanto carrega.
 # O ícone do Olhar e o das Pisadas brilham enquanto o efeito dura (.skb.on); sem mana ficam apagados.
 
-const POS := {"garras": [0.14877, 0.53917, 0.14651], "rugido": [0.31956, 0.38241, 0.14613], "olhar": [0.49809, 0.33213, 0.14651],
-	"punhos": [0.67691, 0.38221, 0.14633], "pisadas": [0.84805, 0.53933, 0.14626]}
+const ANEL := 102.5             # distância do botão de ataque
+const LARG := 37.0              # tamanho de cada poder
+const ANG := {"garras": 184.0, "rugido": 207.5, "olhar": 231.0, "punhos": 254.5, "pisadas": 278.0}
 var feral: Feral
 var vitals: Vitals
 var player: Node2D
 var center := Vector2.ZERO
-var bw := 300.0
-var _bar: Texture2D
 var _ic := {}
 var _cd := {}
 var _ring := {}                 # k -> {p, tp, on, f0}
@@ -31,7 +29,6 @@ var _era_feral := true
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bar = load("res://assets/hud/skillbar.png")
 	for k in Feral.ORDER:
 		_ic[k] = load("res://assets/hud/sk_%s.png" % k)
 		_cd[k] = load("res://assets/hud/sk_%s_cd.png" % k)
@@ -81,18 +78,12 @@ func _atualiza_presenca(dt: float) -> void:
 	presenca = move_toward(presenca, 1.0 if _segura > 0.0 else 0.0, dt / (0.22 if _segura > 0.0 else 0.45))
 
 
-func _xf() -> Transform2D:
-	return Transform2D(deg_to_rad(-49.0), center + _des)
-
-
 func _btn_center(k: String) -> Vector2:
-	var bh := bw * 253.0 / 780.0
-	var p: Array = POS[k]
-	return _xf() * Vector2((p[0] - 0.5) * bw, (p[1] - 0.5) * bh)
+	return center + _des + Vector2.from_angle(deg_to_rad(ANG[k])) * ANEL
 
 
-func _btn_size(k: String) -> float:
-	return float(POS[k][2]) * bw
+func _btn_size(_k: String) -> float:
+	return LARG
 
 
 func hit(p: Vector2) -> String:
@@ -140,10 +131,6 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if not shown():
 		return
-	var bh := bw * 253.0 / 780.0
-	draw_set_transform_matrix(_xf())
-	draw_texture_rect(_bar, Rect2(-bw / 2.0, -bh / 2.0, bw, bh), false)
-	draw_set_transform_matrix(Transform2D.IDENTITY)
 	for k in Feral.ORDER:
 		var c := _btn_center(k)
 		var S := _btn_size(k)
@@ -152,6 +139,9 @@ func _draw() -> void:
 		var lit: bool = (k == "olhar" and player.focus_t > 0.0) or (k == "pisadas" and player.quick_t > 0.0)
 		var nomana: bool = vitals != null and not (feral.cd_frac(k) > 0.0) and vitals.v.mp < Vitals.custo(k)
 		var mod := Color(0.45, 0.45, 0.45) if nomana else Color.WHITE
+		draw_circle(c, S * 0.5 + 1.0, Color(0.07, 0.05, 0.035, 0.80), true, -1.0, true)     # cada poder com a própria argola de bronze, sem a placa de pedra
+		draw_arc(c, S * 0.5 + 0.6, 0, TAU, 44, Color("#2a1a0e"), 3.4, true)
+		draw_arc(c, S * 0.5 + 0.6, 0, TAU, 44, Color("#b98a4a"), 1.7, true)
 		if lit and not nomana:   # drop-shadow dourado do .skb.on
 			draw_circle(c, S * 0.5, Color(1.0, 0.83, 0.42, 0.35))
 		var s84 := S * 0.84

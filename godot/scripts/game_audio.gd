@@ -417,7 +417,7 @@ func piso() -> String:
 	if na_poca or player.get("_wet"):
 		return "agua"
 	match dentro:
-		"salao", "caverna", "gruta1", "gruta2", "gruta3": return "pedra"
+		"salao", "caverna", "gruta1", "gruta2", "gruta3", "gruta4", "cabana": return "pedra"
 		"lab": return "madeira"
 		"jardim", "colina": return "grama"
 		"reino": return main.torre.interior.cidade.piso(p)
@@ -704,7 +704,7 @@ func _frame(dt: float) -> void:
 		_mus_night = _night >= 0.35 if _mus_night else _night > 0.6
 		var rain: bool = (solar.weather_code >= 51 and solar.weather_code <= 99) or solar.precip >= 0.2
 		var fight: bool = (fight_check.is_valid() and bool(fight_check.call())) or (Dragao.current != null and Dragao.current.lutando())
-		var mood := "combat" if fight else "taverna" if _na_taverna() else ("reino_noite" if _mus_night else "reino") if dentro in ["reino", "loja"] else ("cogu" if dentro == "gruta3" else "gruta" if dentro.begins_with("gruta") else "catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
+		var mood := "combat" if fight else "taverna" if _na_taverna() else ("reino_noite" if _mus_night else "reino") if dentro in ["reino", "loja"] else ("cogu" if dentro == "gruta3" else "gruta" if dentro.begins_with("gruta") or dentro == "cabana" else "catarata" if dentro in ["catarata", "caverna"] else "pico") if no_pico else ("rain" if rain else ("night" if _mus_night else "forest"))
 		if mood != _mood:
 			if _mood == "taverna":
 				juke = ""

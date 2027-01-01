@@ -4,24 +4,27 @@ extends Node
 # Sem class_name: o Interior faz preload.
 
 const BOCA := Vector2(5910, -288)             # boca de pedra com cipós, no 2º patamar da cordilheira norte (escolha do Samuel)
-const NOMES := {"gruta1": ["Galerias da Entrada", "Cavernas de Âmbar · 1º andar"], "gruta2": ["Lagoas Escondidas", "Cavernas de Âmbar · 2º andar"], "gruta3": ["Bosque de Cogumelos", "Cavernas de Âmbar · 3º andar"]}
+const NOMES := {"gruta1": ["Galerias da Entrada", "Cavernas de Âmbar · 1º andar"], "gruta2": ["Lagoas Escondidas", "Cavernas de Âmbar · 2º andar"], "gruta3": ["Bosque de Cogumelos", "Cavernas de Âmbar · 3º andar"], "gruta4": ["Salão das Colunas", "Cavernas de Âmbar · 4º andar"]}
 const DESCE := Vector2(9790, 1090)            # poço com degraus na sala do Tatu: abre quando ele cai
 const ATALHO := Vector2(2640, 1120)           # passagem dos anões na entrada: só depois de conhecer o 2º andar
-const BAIXO := {"gruta1": "gruta2", "gruta2": "gruta3"}
-const CIMA := {"gruta2": "gruta1", "gruta3": "gruta2"}
-const DESCIDA := {"gruta1": DESCE, "gruta2": Vector2(9600, 6965)}       # na sala do chefe: abre quando ele cai
-const PASSAGEM := {"gruta1": ATALHO, "gruta2": Vector2(2985, 1130)}      # atalho perto da entrada: só depois de conhecer o andar de baixo
+const BAIXO := {"gruta1": "gruta2", "gruta2": "gruta3", "gruta3": "gruta4"}
+const CIMA := {"gruta2": "gruta1", "gruta3": "gruta2", "gruta4": "gruta3"}
+const DESCIDA := {"gruta1": DESCE, "gruta2": Vector2(9600, 6965), "gruta3": Vector2(6510, 3850)}       # na sala do chefe: abre quando ele cai
+const PASSAGEM := {"gruta1": ATALHO, "gruta2": Vector2(2985, 1130), "gruta3": Vector2(2880, 1130)}      # atalho perto da entrada: só depois de conhecer o andar de baixo
 const LUZES := {"ambarG": [250.0, 0.62, 0], "ambarM": [185.0, 0.56, 0], "ambarP": [120.0, 0.48, 0], "carrinho": [80.0, 0.30, 0], "tocha": [150.0, 0.62, 0], "archote": [165.0, 0.62, 0], "cogu": [105.0, 0.40, 1], "tombado": [62.0, 0.24, 0], "folhao": [78.0, 0.34, 1], "flor": [82.0, 0.36, 2]}     # [raio, força, cor]
 const CORPO := {"ambarG": [0.44, 0.17], "ambarM": [0.44, 0.17], "ambarP": [0.42, 0.18], "carrinho": [0.42, 0.20], "musgo": [0.44, 0.18], "pedra": [0.42, 0.17], "cascalho": [0.0, 0.0], "estal": [0.44, 0.13], "cogu": [0.36, 0.10], "tocha": [0.20, 0.05], "barril": [0.45, 0.16],
-	"tombado": [0.42, 0.20], "semroda": [0.34, 0.14], "quebrado": [0.36, 0.15], "tabuas": [0.40, 0.14], "raizes": [0.26, 0.11], "tronco": [0.42, 0.17], "rocha": [0.42, 0.17]}      # o que não está aqui não barra
+	"tombado": [0.42, 0.20], "semroda": [0.34, 0.14], "quebrado": [0.36, 0.15], "tabuas": [0.40, 0.14], "raizes": [0.26, 0.11], "tronco": [0.42, 0.17], "rocha": [0.42, 0.17], "coluna": [0.30, 0.11]}      # o que não está aqui não barra
 const RASO := ["cascalho", "cipo", "archote", "veio"]           # colados no chão ou na parede
 const BL := 512
 const VOLTA := 200.0                          # segundos até um monstro derrotado nascer de novo
 # quem mora em cada tipo de sala
-const BICHOS_FUNGO := {"cogumelos": ["cg_esqueleto", "cg_lanterna", "cg_bruto"], "lagoa": ["cg_geleia", "cg_geleia", "cg_lanterna"], "vazia": ["cg_bruto"], "curva": ["cg_esqueleto"]}      # 3o andar: os cogumelos do Samuel
-const BICHOS := {"cristais": ["ambarraiva", "ambarraiva", "morcego"], "lagoa": ["ambarraiva", "morcego", "morcego"], "mina": ["tatu", "morcego", "morcego"], "vazia": ["tatu"], "cogumelos": ["ambarraiva", "morcego", "morcego"], "curva": ["morcego"]}      # escolhidos pelo Samuel: slime de Âmbar raivosa, morcego e tatu
+const BICHOS_SALAO := {"cristais": ["ambarraiva", "ambarraiva", "ambarraiva", "morcego", "bambar", "bambar", "bambar"], "mina": ["tatu", "tatu", "ambarraiva", "morcego", "bambar", "bambar"], "cogumelos": ["cg_esqueleto", "cg_geleia", "cg_espinhento", "ambarraiva"], "lagoa": ["cg_geleia", "ambarraiva", "morcego"], "vazia": ["cg_bruto", "tatu", "bambar", "bambar", "bambar"]}      # 4o andar: para juntar moedas e XP; voltam depressa
+const BICHOS_FUNGO := {"cogumelos": ["cg_esqueleto", "cg_lanterna", "cg_bruto", "cg_espinhento"], "lagoa": ["cg_geleia", "cg_geleia", "cg_lanterna"], "vazia": ["cg_bruto", "cg_espinhento"], "curva": ["cg_esqueleto", "cg_espinhento"]}      # 3o andar: os cogumelos do Samuel
+const BICHOS := {"cristais": ["ambarraiva", "ambarraiva", "morcego", "bambar", "bambar", "bambar"], "lagoa": ["ambarraiva", "morcego", "morcego"], "mina": ["tatu", "morcego", "morcego"], "vazia": ["tatu", "bambar", "bambar"], "cogumelos": ["ambarraiva", "morcego", "morcego"], "curva": ["morcego"]}      # escolhidos pelo Samuel: slime de Âmbar raivosa, morcego, tatu e o besouro de âmbar (1/1)
 
 var it: Interior
+var campo: Node                               # acampamento.gd: só existe no 4º andar (e na cabana)
+var _ret: Array = []
 var t := 0.0
 var d: Dictionary                             # andar em que o Jin está
 var s := ""
@@ -52,13 +55,37 @@ static func e_gruta(n: String) -> bool:
 	return n.begins_with("gruta")
 
 
+const Minerios := preload("res://scripts/minerios.gd")
+var minerios = null                       # os minérios que a Albi colhe
+
+
 func o() -> Vector2:
 	return Interior.SALAS[s][0]
 
 
 # ---------------------------------------------------------------- monta e desmonta (só um andar por vez na memória)
+func _ready() -> void:
+	campo = preload("res://scripts/acampamento.gd").new()
+	campo.name = "Acampamento"
+	campo.g = self
+	add_child(campo)
+
+
+# uma elipse que barra (barraca, rocha do mirante...)
+func trava(p: Vector2, rx: float, ry: float) -> void:
+	var x := {"p": p, "rx": rx, "ry": ry}
+	for cx in range(int(floor((p.x - rx - 12.0) / 256.0)), int(floor((p.x + rx + 12.0) / 256.0)) + 1):
+		for cy in range(int(floor((p.y - ry - 8.0) / 256.0)), int(floor((p.y + ry + 8.0) / 256.0)) + 1):
+			var ce := Vector2i(cx, cy)
+			if not _celas.has(ce):
+				_celas[ce] = []
+			_celas[ce].append(x)
+
+
 func troca(n: String) -> void:
-	if n == s:
+	if campo:
+		campo.liga_sala(n == "cabana")
+	if n == s or (n == "cabana" and s == "gruta4"):      # dentro da cabana o andar continua na memória
 		return
 	_limpa()
 	s = n if e_gruta(n) else ""
@@ -91,11 +118,22 @@ func troca(n: String) -> void:
 	ch.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	ch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ch.z_index = -20
+	var mc := ShaderMaterial.new()              # terra batida e barro por cima das pedras (tools/terra_andares.py)
+	mc.shader = load("res://scripts/gruta_chao.gdshader")
+	mc.set_shader_parameter("terra", load("res://assets/cavernas/terra.webp"))
+	mc.set_shader_parameter("onde", load("res://assets/cavernas/a%s_terra.webp" % i))
+	mc.set_shader_parameter("tam", tam)
+	mc.set_shader_parameter("meio", {"1": 0.318, "2": 0.300, "3": 0.230, "4": 0.314}.get(i, 0.31))
+	mc.set_shader_parameter("tom", {"2": Vector3(0.90, 0.93, 1.0), "3": Vector3(0.74, 0.80, 0.86)}.get(i, Vector3.ONE))
+	ch.material = mc
 	_raiz.add_child(ch)
 	var bl: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/gruta_lagos_%s.json" % i))
+	var liso := {}                                # ou é só chão (4º andar)
+	for b in d.get("liso", []):
+		liso[Vector2i(int(b[0]), int(b[1]))] = true
 	for cy in range(0, int(d.h), BL):                # pedaço sem arte é rocha maciça: tapa o chão com preto
 		for cx in range(0, int(d.w), BL):
-			if not _tem.has(Vector2i(cx, cy)):
+			if not _tem.has(Vector2i(cx, cy)) and not liso.has(Vector2i(cx, cy)):
 				var tapa := preto.duplicate() as ColorRect
 				tapa.position = Vector2(cx, cy)
 				tapa.size = Vector2(BL, BL)
@@ -122,6 +160,7 @@ func troca(n: String) -> void:
 	lz.scale = tam / lz.texture.get_size()
 	lz.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	lz.z_index = -12
+	_le_frente(i, lz.texture, tam)
 	var mu := CanvasItemMaterial.new()
 	mu.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
 	lz.material = mu
@@ -168,6 +207,10 @@ func troca(n: String) -> void:
 	_pecas(ar_, lz.texture.get_image())
 	if s == "gruta2" and it.main.monsters.gelo.salamandra._venceu > 0.0:      # quem já venceu a Salamandra antes de existir o 3º andar
 		it.torre._vista["gruta3_aberta"] = true
+	if s == "gruta3" and it.main.monsters.gelo.rei._venceu > 0.0:      # quem já venceu o Rei Cogumelo antes de existir o 4º andar
+		it.torre._vista["gruta4_aberta"] = true
+	if d.has("desce"):                          # 4º andar: a escada está sempre aberta
+		_poco(Vector2(d.desce[0], d.desce[1]))
 	if BAIXO.has(s):
 		if it.torre._vista.has(BAIXO[s] + "_aberta"):
 			_poco(DESCIDA[s])
@@ -199,10 +242,16 @@ func troca(n: String) -> void:
 	_ninhos.clear()
 	var k := 0
 	for q in d.salas:
-		var l: Array = (BICHOS_FUNGO if d.get("fungo", false) else BICHOS).get(q[0], [])
+		var l: Array = (BICHOS_SALAO if d.has("campo") else BICHOS_FUNGO if d.get("fungo", false) else BICHOS).get(q[0], [])
 		for j in l.size():
 			var a := TAU * (0.13 + float(j) / l.size()) + k
 			_ninhos.append({"t": l[j], "p": o() + Vector2(float(q[1]) + cos(a) * float(q[3]) * 0.52, float(q[2]) + 30.0 + sin(a) * float(q[4]) * 0.55), "k": "%s:%d:%d" % [s, k, j], "caiu": -1e9, "m": null})
+			if l[j] == "bambar" and j > 0 and l[j - 1] == "bambar":      # os besouros andam em grupinho
+				for w in 12:
+					var pb: Vector2 = _ninhos[-2].p + Vector2.from_angle(w * 2.4 + k) * Vector2(1.0, 0.7) * (58.0 + w * 4.0)
+					if not barra(pb.x, pb.y) and not barra(pb.x + 16.0, pb.y) and not barra(pb.x - 16.0, pb.y):
+						_ninhos[-1].p = pb
+						break
 			if l[j] == "morcego":                # dorme na parede do norte da sala
 				var pp = null
 				for w in [0.0, 60.0, -60.0, 120.0, -120.0, 180.0, -180.0, 240.0, -240.0]:
@@ -214,6 +263,19 @@ func troca(n: String) -> void:
 					_ninhos[-1].p = pp
 					_ninhos[-1].parede = true
 		k += 1
+	if d.has("campo"):
+		campo.monta()
+		for ni in _ninhos:
+			if ni.has("parede"):
+				continue
+			for w in 24:                            # nem em cima de coluna, nem dentro do acampamento
+				var lz_: Vector2 = ni.p + Vector2.from_angle(w * 2.4) * w * 16.0
+				if not barra(lz_.x, lz_.y) and not barra(lz_.x + 40, lz_.y) and not barra(lz_.x - 40, lz_.y) and not campo.dentro_do_campo(lz_, 90.0):
+					ni.p = lz_
+					break
+	if minerios == null:
+		minerios = Minerios.new(self)
+	minerios.monta()
 
 
 # pé da parede do norte, subindo a partir de p; null se não achar parede de verdade
@@ -228,12 +290,19 @@ func _parede_norte(p: Vector2):
 
 
 func _limpa() -> void:
+	if minerios:
+		minerios.limpa()
+	if campo and campo.ligado:
+		campo.desmonta()
 	for q in _pedidos:                          # não deixa pedido de imagem pela metade
 		if ResourceLoader.load_threaded_get_status(_caminho(q)) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			ResourceLoader.load_threaded_get(_caminho(q))
 	_pedidos.clear()
 	_tem.clear()
 	_bl.clear()
+	for k in _fr_no.keys():
+		_tira_frente(k)
+	_fr.clear()
 	_celas.clear()
 	_lag.clear()
 	_rios.clear()
@@ -376,7 +445,7 @@ func _na_lagoa(q: Vector2) -> bool:
 # água que brota de uma fenda no alto da parede e cai até o pé
 func _queda(q: Array) -> void:
 	var l := float(q[2])
-	var alto := 206.0
+	var alto := float(q[3]) if q.size() > 3 else 206.0     # parede baixa: o buraco desce junto
 	var bu := Sprite2D.new()                    # o buraco na parede, com borda de pedra e fundo
 	bu.texture = load("res://assets/cavernas/buraco.webp")
 	bu.scale = Vector2((l * 0.80 + 17.0) / 47.0, 1.0) * 0.5
@@ -519,7 +588,9 @@ func _aguas(view: Rect2, q: Vector2) -> void:
 
 func _pecas(i: String, luz: Image) -> void:
 	var T := {}                                # folhas do andar: "1", "1b"... (modelos diferentes da mesma peça)
-	for l in ["", "b", "c", "d", "e", "f"]:
+	for l in ["", "b", "c", "d", "e", "f", "g"]:
+		if l == "g" and not d.has("campo"):          # as colunas só existem no 4º andar
+			continue
 		var f := "res://data/gruta_pecas_%s%s.json" % [i, l]
 		if FileAccess.file_exists(f):
 			var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(f))
@@ -898,6 +969,54 @@ func _caminho(k: Vector2i) -> String:
 	return "res://assets/cavernas/a%s/b_%d_%d.webp" % [s.substr(5), k.x, k.y]
 
 
+# as pedras da borda têm altura (Samuel, 31/12): sul e diagonais entram na ordem de profundidade e tapam os pés de quem está atrás
+var _fr := {}                                 # bloco -> [[y, pontos]]
+var _fr_no := {}                              # bloco -> nós na tela
+var _fr_mt: ShaderMaterial
+func _le_frente(i: String, luz: Texture2D, tam: Vector2) -> void:
+	_fr.clear()
+	for q in JSON.parse_string(FileAccess.get_file_as_string("res://data/gruta_frente_%s.json" % i)):
+		var k := Vector2i(int(q[1]), int(q[2]))
+		var p := PackedVector2Array()
+		for j in range(3, q.size(), 2):
+			p.append(Vector2(q[j], q[j + 1]))
+		if not _fr.has(k):
+			_fr[k] = []
+		_fr[k].append([float(q[0]), p])
+	_fr_mt = ShaderMaterial.new()
+	_fr_mt.shader = load("res://scripts/gruta_frente.gdshader")
+	_fr_mt.set_shader_parameter("luz", luz)
+	_fr_mt.set_shader_parameter("origem", o())
+	_fr_mt.set_shader_parameter("tam", tam)
+
+
+func _poe_frente(k: Vector2i, tx: Texture2D) -> void:
+	var l: Array = []
+	for q in _fr.get(k, []):
+		var no := Polygon2D.new()
+		var pt := PackedVector2Array()
+		var uv := PackedVector2Array()
+		var base := Vector2(k.x, q[0])
+		for v in q[1]:
+			pt.append(v - base)
+			uv.append(v - Vector2(k))
+		no.polygon = pt
+		no.uv = uv
+		no.texture = tx
+		no.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		no.material = _fr_mt
+		no.position = o() + base
+		it.ysort.add_child(no)
+		l.append(no)
+	_fr_no[k] = l
+
+
+func _tira_frente(k: Vector2i) -> void:
+	for n in _fr_no.get(k, []):
+		n.queue_free()
+	_fr_no.erase(k)
+
+
 func _blocos(view: Rect2) -> void:
 	var v := Rect2(view.position - o(), view.size)
 	var longe := v.grow(620.0)
@@ -923,11 +1042,13 @@ func _blocos(view: Rect2) -> void:
 				b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				_raiz.add_child(b)
 				_bl[k] = b
+				_poe_frente(k, b.texture)
 	var fica := v.grow(1300.0)
 	for k in _bl.keys():
 		if not Rect2(Vector2(k), Vector2(BL, BL)).intersects(fica):
 			_bl[k].queue_free()
 			_bl.erase(k)
+			_tira_frente(k)
 	for k in _pedidos.keys():
 		if not Rect2(Vector2(k), Vector2(BL, BL)).intersects(fica) and ResourceLoader.load_threaded_get_status(_caminho(k)) == ResourceLoader.THREAD_LOAD_LOADED:
 			ResourceLoader.load_threaded_get(_caminho(k))
@@ -972,8 +1093,12 @@ func update(view: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 			var tapa: bool = absf(jin.x - x.p.x) < x.tam.x * 0.40 and jin.y < x.p.y and jin.y > x.p.y - x.tam.y * 0.80
 			x.spr.modulate.a = lerpf(x.spr.modulate.a, 0.50 if tapa else 1.0, 1.0 - exp(-dt * 7.0))
 	_bichos(jin, view)
+	if campo.ligado:
+		campo.update(view, q, livre, dt)
+	if minerios:
+		minerios.anda(view, jin, dt)
 	var sobe := smoothstep(620.0, 260.0, Vector2(q.x - float(d.porta[0]), (q.y - float(d.porta[1])) * 0.9).length())      # perto da escada a câmera sobe e mostra a boca
-	it.player.cam_extra = Vector2(0, -92.0 * sobe) + it.main.monsters.gelo.tatu.cam + it.main.monsters.gelo.salamandra.cam + it.main.monsters.gelo.rei.cam
+	it.player.cam_extra = Vector2(0, -92.0 * sobe) + it.main.monsters.gelo.tatu.cam + it.main.monsters.gelo.salamandra.cam + it.main.monsters.gelo.rei.cam + campo.cam
 	if not livre:
 		return
 	if absf(q.x - float(d.porta[0])) < 100.0 and q.y < float(d.porta[1]) + 30.0 and it.main.hud_node.stick_vector.y < -0.3:
@@ -984,9 +1109,14 @@ func update(view: Rect2, q: Vector2, livre: bool, dt: float) -> void:
 		it.vai("bosque", BOCA + Vector2(0, 46), 4)
 	for c in _pocos:
 		if absf(q.x - c.p.x) < 84.0 and q.y > c.p.y - 66.0 and q.y < c.p.y + 20.0 and c.no.modulate.a > 0.9:
+			if not BAIXO.has(s):
+				campo.sem_andar()
+				return
 			_por_atalho = c.p == PASSAGEM[s]
 			entra(BAIXO[s])
 			return
+	if d.has("campo"):                          # sem chefe
+		return
 	var c := Vector2(d.chefe[0], d.chefe[1])
 	var vis: Dictionary = it.torre._vista
 	if not vis.has(s + "_chefe") and Vector2(q.x - c.x, (q.y - c.y) * 1.4).length() < (560.0 if s == "gruta1" else 1000.0):
@@ -1021,7 +1151,7 @@ func _bichos(jin: Vector2, view: Rect2) -> void:
 		if s == "gruta2" and it.main.albi and not it.main.albi.tem and n.p.distance_to(o() + it.main.albi.LUGAR) < 640.0:
 			continue                            # antes do resgate, ali só estão as três que batem na Albi
 		var l: float = n.p.distance_to(jin)
-		if l < 1500.0 and t - float(n.caiu) > VOLTA and not view.grow(90.0).has_point(n.p) and not barra(n.p.x, n.p.y):
+		if l < 1500.0 and t - float(n.caiu) > (75.0 if d.has("campo") else VOLTA) and not view.grow(90.0).has_point(n.p) and not barra(n.p.x, n.p.y):
 			var b := mon.gelo._poe(Monsters.FUNGO_KEYS.pick_random() if n.t == "fungo" else n.t, n.p, n.k)
 			if not b.is_empty():
 				n.m = b
@@ -1071,11 +1201,19 @@ func luz() -> void:
 			var pu: float = it.main.monsters.pulso(m)
 			it._brilho(it.torre._rad, Vector2(m.x, m.y - 26.0), 150.0 + 40.0 * pu, 118.0 + 30.0 * pu, Color(1.0, 0.95, 0.55, (0.16 + 0.44 * pu) * float(m.fade)))
 			focos.append([Vector2(m.x, m.y - 10.0), 170.0, 0.55 + 0.25 * pu])
+		elif m.t == "bambar" and not m.dead and v.has_point(Vector2(m.x, m.y)):      # os cristais da couraça guardam uma brasa
+			var pb := (0.80 + 0.20 * sin(t * 2.0 + m.id)) * float(m.fade) * (1.5 if m.st in ["avisa", "abre", "mira", "queda"] else 1.0)
+			it._brilho(it.torre._rad, Vector2(m.x, m.y - 18.0 - m.z), 44.0, 38.0, Color(1.0, 0.95, 0.75, 0.16 * pb))
+			focos.append([Vector2(m.x, m.y - 14.0 - m.z), 74.0, 0.44 * pb])
 	for l in _lag:
 		var c: Vector2 = o() + l.c
 		if v.has_point(c):
 			it._brilho(it.torre._clara, c, l.r.size.x * 0.62, l.r.size.y * 0.66, Color(0.40, 0.85, 0.95, 0.07 + 0.015 * sin(t * 0.9)))
 			focos.append([c, l.r.size.x * 0.55, 0.62])
+	if campo.ligado:
+		campo.luz(focos, v)
+	if minerios:
+		minerios.luz(focos, v)
 	for r in _quedas:
 		var c: Vector2 = o() + r.p
 		if v.has_point(c):

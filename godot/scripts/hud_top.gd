@@ -133,6 +133,12 @@ func _layout() -> void:
 		_layout_map(vs)
 
 
+# na luta o céu do medalhão fica transparente; as curvas de vida e de mana continuam inteiras
+func ceu(a: float) -> void:
+	_disc.modulate.a = a
+	_frame.modulate.a = a
+
+
 func _spr(n: Node2D, k: String, x: float, y: float, a := 1.0) -> void:
 	var p: Array = POS[k]
 	n.draw_texture_rect_region(_atlas, Rect2(roundf(x), roundf(y), p[2], p[3]), Rect2(p[0], p[1], p[2], p[3]), Color(1, 1, 1, a))

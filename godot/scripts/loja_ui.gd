@@ -318,6 +318,7 @@ func _venda(r: Rect2) -> void:
 			ui._ring(vis, e, Loot.COR[it.q], 1.0)
 		if it.has("n") and e.end.y <= grade.end.y + 1.0:
 			ui.quantos(e, int(it.n))
+		ui.mais(e, it, vis)
 		if it.get("f", false) and e.position.y >= grade.position.y - 2.0:
 			_txt("★", e.end.x - 11.0, e.position.y - 2.0, 12, 10 / TZ, Color("#ffcf5c"))
 		ui._hit(vis, "v_%d" % i)

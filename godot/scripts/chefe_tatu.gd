@@ -858,6 +858,7 @@ func morre() -> void:
 		_apaga(l)
 	_linhas.clear()
 	_som("tatu_rugido", -3.0, 0.78)
+	load("res://scripts/nucleos.gd").cai("tatu", mon, Vector2(m.x, m.y))
 	if Loot.current:
 		Loot.current.derrama(m.x, m.y, (1400 + 24 * Loot.current._nivel()) * int(Levels.forca(Loot.current._nivel())), 26)
 		for i in 7:

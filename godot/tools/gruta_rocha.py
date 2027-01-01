@@ -3,6 +3,7 @@ Regras tiradas do estudo de 29/12 (imagem do Samuel, Pixel Logic cap. 3 e 7, gui
  parede = coroa de blocos altos com a face de cima clara + corpo de pedras ovais em pé + pé de pedras maiores que avançam no chão; vão escuro entre elas (oclusão);
  formas limpas em poucos tons, sem ruído; sombra puxa para o azul, luz para a cor da fonte; o breu nunca é preto puro e engole as pedras aos poucos; chão com menos contraste que a parede."""
 import cv2, numpy as np
+from scipy.ndimage import gaussian_filter1d
 BREU = np.array([5, 5, 8], np.float32); VAO = np.array([9, 8, 11], np.float32)
 CEU = np.array([.55, .54, .60], np.float32); SOLO = np.array([.13, .12, .17], np.float32)      # luz ambiente: fria de cima, quase nada de baixo
 liso = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
@@ -258,15 +259,112 @@ class Ardosia(Macico):
         for c in cs:          # para fora (contra o chão) e sentido da caminhada, médios por bloco
             c = c[:, 0]; u = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c.astype(float), axis=0).T))]) * 2 + pos; k = np.clip(np.searchsorted(s.c, u) - 1, 0, n - 1); np.add.at(s.rumo, k, -np.stack([gx[c[:, 1], c[:, 0]], gy[c[:, 1], c[:, 0]]], 1)); np.add.at(s.tan, k, np.roll(c, -6, 0) - np.roll(c, 6, 0)); pos = u[-1] + 40
         s.rumo /= np.linalg.norm(s.rumo, axis=1, keepdims=True) + 1e-6
+        s._encontros()
+    MURETA = 32       # altura das pedras da borda: sul e diagonais tapam os pés de quem está atrás (Samuel, 31/12)
+    ARO = 54          # largura da borda do chão de cima; o paredão de baixo só começa depois dela
+    ENC = []          # encostas: paredes que descem da fita de pedras e dão a volta nas quinas (ver encosta)
+    SAIDA = 1
+    LATERAL = True          # False: como era antes da 2.2.1 (serve só para saber o que mudou)
+    NAO_LAT = []          # retângulos (x0, x1, y0, y1) onde a borda em zigue-zague guarda todas as lajes
+    SEM_PAREDE = []          # retângulos onde a rocha só tem a fita de pedras, sem paredão embaixo
+    def _encontros(s):
+        """onde duas cavernas se encostam (Samuel, 31/12): a borda do chão de cima fica inteira e o paredão desce a partir dela, seguindo a curva"""
+        F = cv2.GaussianBlur(s.F.astype(np.float32), (0, 0), 1.1) > .5; h, w = F.shape; B, Hm = s.ARO / 2, s.H / 2
+        T = np.zeros((h, w), np.float32); c = np.full(w, 9999, np.float32)          # espessura da rocha na coluna, entre o chão de cima e o de baixo
+        for y in range(h): c = np.where(F[y], 0, c + 1); T[y] = c
+        ab = np.full((h, w), 9999, np.float32); c = np.full(w, 9999, np.float32); t = c.copy()
+        for y in range(h - 1, -1, -1): t = np.where(F[y], 9999, np.where(c == 0, T[y], t)); c = np.where(F[y], 0, c + 1); T[y] = t; ab[y] = c
+        r_ = np.full(w, 9999, np.float32); Fs = np.zeros((h, w), bool)          # chão que tem rocha logo abaixo: é o de cima
+        for y in range(h - 1, -1, -1): r_ = np.where(F[y], r_ + 1, 0); Fs[y] = F[y] & (r_ < 34)
+        # lateral de um paredão (Samuel, 31/12): ali a parede vai inteira até a quina, sem laje de borda descendo por ela
+        g_ = cv2.GaussianBlur(F.astype(np.float32), (0, 0), 9); gx, gy = np.abs(cv2.Sobel(g_, cv2.CV_32F, 1, 0)), cv2.Sobel(g_, cv2.CV_32F, 0, 1); ing = gx > 1.15 * np.abs(gy)
+        esp = np.zeros((h, w), np.float32); c = np.zeros(w, np.float32)          # quanto de rocha há logo abaixo deste chão
+        for y in range(h - 1, -1, -1): c = np.where(F[y], np.where((y + 1 < h) & ~F[min(y + 1, h - 1)], ab[min(y + 1, h - 1)], c), 0); esp[y] = c
+        ja = np.ones((h, w), bool)
+        for a_, b_, c_, d_ in s.NAO_LAT: ja[c_ // 2:d_ // 2, a_ // 2:b_ // 2] = False
+        bei = ja & Fs & ~cv2.erode(F.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool); lat = cv2.dilate((bei & ((ing & (esp < Hm)) | (esp < .42 * Hm)) & s.LATERAL).astype(np.uint8), np.ones((5, 5), np.uint8)); nl, lb, st, _ = cv2.connectedComponentsWithStats(lat)          # só quina de parede alta; saliência pequena continua com a sua laje
+        vale_ = np.zeros(nl, bool); np.maximum.at(alt_ := np.zeros(nl, np.float32), lb[bei], esp[bei]); vale_[1:] = alt_[1:] > .50 * Hm; lat = cv2.dilate((vale_[lb] & (lat > 0)).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0; lat &= F; c = np.zeros(w, bool); cs_ = np.zeros((h, w), bool)
+        for y in range(h - 1, -1, -1): c = F[y] & (lat[y] | c); cs_[y] = c
+        s.LAT = cs_ & Fs; Fs = Fs & ~cs_
+        du = np.minimum(cv2.distanceTransform((~Fs).astype(np.uint8), cv2.DIST_L2, 5), 4000.) if Fs.any() else np.full((h, w), 4000., np.float32)
+        g = T - B - Hm; so = np.where(g < -8, 0, np.where(g < 45, g + 8, np.clip(53 - (g - 45) * .8, 0, 53))) * (T < 9000) * ~F          # rocha um pouco mais grossa que o paredão: ele cresce até a borda, e volta aos poucos ao tamanho normal
+        for y in range(1, h): so[y] = np.where(F[y] & (so[y - 1] > .5), so[y - 1] - .4, so[y])
+        so = np.maximum(so, 0); m = (so > 0) | (~F & (ab < Hm + 60)); so = cv2.GaussianBlur(so.astype(np.float32), (0, 0), sigmaX=9, sigmaY=2) / np.maximum(cv2.GaussianBlur(m.astype(np.float32), (0, 0), sigmaX=9, sigmaY=2), .15)
+        fa = ~F & (ab < Hm + so) & (du > B); per = fa & (T < Hm + B + 60); c = np.zeros(w, np.float32); alt = np.zeros((h, w), np.float32)
+        for y in range(h): c = np.where(fa[y], c + 1, 0); alt[y] = c
+        t = np.zeros(w, np.float32); ant = np.zeros(w, bool)
+        for y in range(h - 1, -1, -1): t = np.where(fa[y] & ~ant, alt[y], t); ant = fa[y]; alt[y] = np.where(fa[y], t, 0)
+        bom = cv2.morphologyEx((fa & ((alt > 11) | ~per)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 33), np.uint8)); n, lb, st, _ = cv2.connectedComponentsWithStats(bom); bom = (bom > 0) & (st[lb, 4] > 420)          # paredão que sobrou fininho não existe: ali é só pedra de borda
+        fora = fa & ~(cv2.dilate(bom.astype(np.uint8), np.ones((13, 9), np.uint8)) > 0) | (~F & (ab < Hm + so) & (du <= B) & (T < Hm + B + 60))
+        for y in range(1, h): fora[y] |= fora[y - 1] & F[y] & (np.arange(w) >= 0) & (~F[max(0, y - 13)])
+        for a_, b_, c_, d_ in s.SEM_PAREDE: q_ = (slice(c_ // 2, d_ // 2), slice(a_ // 2, b_ // 2)); fora[q_] |= ~F[q_]
+        perto = cv2.dilate(s.LAT.astype(np.uint8), np.ones((25, 25), np.uint8)) > 0; fora &= ~perto; s.PERTO = cv2.dilate(s.LAT.astype(np.uint8), np.ones((13, 13), np.uint8)) > 0
+        s.du = du * 2; s.sobe_ = (so * 2).astype(np.float32); s.sem_face = fora.astype(np.float32); s.T = np.minimum(T * 2, 4000)
+        s.muda = cv2.dilate((~F & (T < Hm + B + 120) & (ab < Hm + 130)).astype(np.uint8), np.ones((9, 41), np.uint8)) > 0; print('encontros: %.1f%% da rocha' % (100 * s.muda.sum() / max(1, (~F & (ab < Hm)).sum())), flush=True)
+        s.FACE = ~F & (ab < Hm + so) & (du > B) & ~fora
+        s._pedras(F, Fs, (~F & (ab < Hm + so) & (du > B) & ~fora), ~F & (du <= B + 1) & (T < Hm + B + 60) & (ab < Hm + B + 60))
+    def _pedras(s, F, Fs, face, faixa):
+        """as pedras da borda, uma a uma: (camada, a, t, n, comprimento, curva de dentro, inclinação das duas pontas, largura, ladrilho, tom)"""
+        r = np.random.default_rng(s.sem + 990); h, w = F.shape; GB = s.GB; P_ = cv2.GaussianBlur((F | face | faixa).astype(np.float32), (0, 0), 3.2) > .5; P_ |= F; dF = cv2.distanceTransform((~F).astype(np.uint8), cv2.DIST_L2, 5); L = []
+        le = lambda m, q: m[np.clip(np.round(q[..., 1] / 2 - .5).astype(int), 0, h - 1), np.clip(np.round(q[..., 0] / 2 - .5).astype(int), 0, w - 1)]
+        for camada, reg in ((0, P_), (1, F)):
+            for c in cv2.findContours(reg.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)[0]:
+                p = c[:, 0].astype(np.float64) * 2 + 1
+                if len(p) < 40: continue
+                borda = (p[:, 0] < 9) | (p[:, 0] > w * 2 - 9) | (p[:, 1] < 9) | (p[:, 1] > h * 2 - 9); q = np.stack([gaussian_filter1d(p[:, i], 5, mode='wrap') for i in (0, 1)], 1); t = np.stack([gaussian_filter1d(np.roll(q[:, i], -3) - np.roll(q[:, i], 3), 3, mode='wrap') for i in (0, 1)], 1); t /= np.hypot(t[:, 0], t[:, 1])[:, None] + 1e-9; n = np.stack([-t[:, 1], t[:, 0]], 1)
+                if le(reg, q + n * 9).mean() > .5: n = -n
+                if camada == 0: vale = le(dF, q) > 7                                          # coroa e pontas do paredão: longe do chão
+                else: vale = ~(le(face, q + n * 7) & (n[:, 1] < .35)) | le(faixa, q + n * 9)          # borda do chão: onde não nasce paredão
+                vale &= ~borda; vale = gaussian_filter1d(vale.astype(float), 4, mode='wrap') > .5
+                if not vale.any(): continue
+                if not vale.all(): g = int(np.argmin(vale)); q, t, n, vale = (np.roll(v, -g, 0) for v in (q, t, n, vale))
+                m = np.concatenate([[0], vale.astype(int), [0]]); ini, fim = np.where(np.diff(m) == 1)[0], np.where(np.diff(m) == -1)[0]
+                for i0, i1 in zip(ini, fim):
+                    qq, tt, nn = q[i0:i1], t[i0:i1], n[i0:i1]
+                    if camada == 0: e = 5; qq = np.concatenate([qq[:1] - tt[:1] * np.arange(e, 0, -1)[:, None] * 2, qq, qq[-1:] + tt[-1:] * np.arange(1, e + 1)[:, None] * 2]); tt = np.concatenate([tt[:1]] * e + [tt] + [tt[-1:]] * e); nn = np.concatenate([nn[:1]] * e + [nn] + [nn[-1:]] * e)
+                    u = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(qq, axis=0).T))])
+                    if u[-1] < 16: continue
+                    an = np.unwrap(np.arctan2(tt[:, 1], tt[:, 0])); cortes = [0]; alvo = r.uniform(74, 112)
+                    for k in range(1, len(qq)):
+                        d = u[k] - u[cortes[-1]]
+                        if d > alvo or (d > 34 and abs(an[k] - an[cortes[-1]]) > .75): cortes.append(k); alvo = r.uniform(74, 112)
+                    if u[-1] - u[cortes[-1]] < 30 and len(cortes) > 1: cortes[-1] = len(qq) - 1
+                    else: cortes.append(len(qq) - 1)
+                    for a, b in zip(cortes, cortes[1:]):
+                        A, Bp = qq[a], qq[b]; ch = Bp - A; Lc = float(np.hypot(*ch))
+                        if Lc < 9: continue
+                        t_ = ch / Lc; n_ = np.array([-t_[1], t_[0]]); n_ = n_ if n_ @ nn[(a + b) // 2] > 0 else -n_; o = qq[a:b + 1] - A; cu, cv_ = o @ t_, o @ n_; od = np.argsort(cu); kl, kr = [float(np.clip((v @ t_) / max(.35, v @ n_), -.7, .7)) for v in (nn[a], nn[b])]; meio = A + ch / 2 + n_ * float(np.interp(Lc / 2, cu[od], cv_[od]))
+                        if camada == 1 and le(s.PERTO, A + ch / 2) and sum(bool(le(face, v + n_ * z)) for v in (A + ch * .15, A + ch / 2, A + ch * .85) for z in (10, 22)) >= 5: continue          # lateral de parede: a face vai até a quina, sem laje
+                        if camada == 1 and n_[1] < -.45 and (Lc < 30 or le(face, meio + n_ * 16) or le(face, meio + n_ * 36)): continue          # pé de paredão não leva borda
+                        sul = n_[1] > .5; la = 47. if camada == 0 else (54. if sul else 51.); la *= r.uniform(.97, 1.04); rn = s.MURETA * float(np.clip(n_[1], 0, 1)) if camada == 1 else 0.; rn = rn if rn > 4 else 0.; dentro = -9. if camada == 0 and n_[1] < -.4 else (-3. if camada == 0 else 1. - rn)
+                        if camada == 1:
+                            if le(faixa, meio + n_ * 14): la = s.ARO + 7.          # assenta em cima do paredão de baixo
+                            else:                     # parede fina: cada lado fica com a sua metade
+                                for z in range(20, 100, 4):
+                                    if le(F, meio + n_ * z): la = min(la, z / 2 + 2); break
+                        hor = abs(t_[0]) > abs(t_[1]) * .9; ti = int(r.choice(GB.MUSGO)) if r.random() < .14 else int(r.choice(GB.LISO)); L.append((camada, A, t_, n_, Lc, cu[od].astype(np.float32), cv_[od].astype(np.float32), kl, kr, float(la), dentro, ti, float(r.uniform(.93, 1.06)), hor, meio, rn))
+        L.sort(key=lambda b: (b[0], b[3][1] > .2, b[14][1])); s.PED = L; s.pxy = np.array([b[14] for b in L]); print(len(L), 'pedras de borda', flush=True)
+    def _aro(s, X, Y, livre):
+        """cor e máscara das pedras de borda neste pedaço"""
+        C = np.zeros(X.shape + (3,), np.float32); M = np.zeros(X.shape, np.uint8); x0, x1, y0, y1 = X.min(), X.max(), Y.min(), Y.max(); pas = X[0, 1] - X[0, 0]
+        for k in np.where((s.pxy[:, 0] > x0 - 150) & (s.pxy[:, 0] < x1 + 150) & (s.pxy[:, 1] > y0 - 150) & (s.pxy[:, 1] < y1 + 150))[0]:
+            _, A, t, n, L, cu, cv_, kl, kr, la, de, ti, tom, hor, me, rn = s.PED[k]; ra = L / 2 + la + 30; a0, a1, b0, b1 = (int(v) for v in ((me[0] - ra - x0) / pas, (me[0] + ra - x0) / pas, (me[1] - ra - y0) / pas, (me[1] + ra - y0) / pas)); sl = (slice(max(0, b0), max(0, min(X.shape[0], b1))), slice(max(0, a0), max(0, min(X.shape[1], a1)))); x, y = X[sl], Y[sl]
+            if not x.size: continue
+            dx, dy = x - A[0], y - A[1]; u = (dx * t[0] + dy * t[1]).astype(np.float32); v = (dx * n[0] + dy * n[1]).astype(np.float32) - np.interp(u, cu, cv_).astype(np.float32) - de; lt = la - de; e0, e1 = kl * (v + de), L + kr * (v + de); fv = v; v = v * (1 + .035 * np.sin(u * .11 + k)); f = np.minimum(np.minimum(u - e0, e1 - u), np.minimum(v, lt - v)); qn = np.minimum(np.minimum(u - e0, e1 - u) + (lt - v), 99); f = np.minimum(f, (qn - 9) * .7)
+            dentro = (f > 0) & (livre[sl] | (rn > 0))
+            if not dentro.any(): continue
+            Lw = np.maximum(e1 - e0, 8); uu = (u - e0) / Lw * L; ua = uu if (t[0] if hor else t[1]) > 0 else L - uu; va = v if (n[1] if hor else n[0]) > 0 else lt - v; q = s.GB.pega(np.full(x.shape, ti), *((ua * 2, va * 2, np.full(x.shape, L * 2), np.full(x.shape, lt * 2)) if hor else (va * 2, ua * 2, np.full(x.shape, lt * 2), np.full(x.shape, L * 2))), 26., None, dentro) * tom; q = q if not rn else np.where((fv > lt - rn - 4)[..., None], np.where((fv < lt - rn - 1.5)[..., None], q * 1.30 + 6, q * .60), q * 1.06); q = np.where((f < 1.5)[..., None], TRACO, q); C[sl] = np.where(dentro[..., None], q, C[sl]); M[sl] |= dentro
+        return C, M > 0
     def _k(s, t, i, Y, passo=104.): q = Y / passo; j = np.floor(q).astype(int); f = (q - j).astype(np.float32); return t[i, j % 256] * (1 - f) + t[i, (j + 1) % 256] * f
-    def janela(s, x0, y0, W, H_, P=256):
-        C, A = np.zeros((H_, W, 3), np.float32), np.zeros((H_, W), np.float32)          # em quartos, para caber na memória
-        for b in range(0, H_, P):
-            for a in range(0, W, P): C[b:b + P, a:a + P], A[b:b + P, a:a + P] = s._janela(x0 + a, y0 + b, P, P)
+    def janela(s, x0, y0, W, H_, P=256, PH=512):
+        e = s.SAIDA; C, A = np.zeros((H_ * e, W * e, 3), np.float32), np.zeros((H_ * e, W * e), np.float32)          # em quartos, para caber na memória
+        PH = PH if H_ % PH == 0 else P
+        for b in range(0, H_, PH):
+            for a in range(0, W, P): q = (slice(b * e, (b + PH) * e), slice(a * e, (a + P) * e)); C[q], A[q] = s._janela(x0 + a, y0 + b, P, PH)
         return C, A
     def _janela(s, x0, y0, W, H_):
         if not (s.F[max(0, y0 // 2 - 30):(y0 + H_ + s.H + 60) // 2, max(0, x0 // 2 - 30):(x0 + W) // 2 + 30] > .5).any(): return np.zeros((H_, W, 3), np.float32) + BREU, np.ones((H_, W), np.float32)
-        q = s.SS; H = s.H; mg = 84; ab = H + 60; X, Y = np.meshgrid((np.arange((W + 2 * mg) * q) + .5) / q + x0 - mg, (np.arange((H_ + mg + ab) * q) + .5) / q + y0 - mg); X, Y = X.astype(np.float32), Y.astype(np.float32)
+        q = s.SS; H = s.H; mg = 84; ab = H + 150; X, Y = np.meshgrid((np.arange((W + 2 * mg) * q) + .5) / q + x0 - mg, (np.arange((H_ + mg + ab) * q) + .5) / q + y0 - mg); X, Y = X.astype(np.float32), Y.astype(np.float32)
         am = lambda a, x, y, e=2.: cv2.remap(a, (x / e - .5).astype(np.float32), (y / e - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         f = cv2.GaussianBlur(am(s.F, X, Y), (0, 0), 2.2 * q) > .5; hh, ww = f.shape
         # colunas entre fendas de linha quebrada
@@ -275,10 +373,8 @@ class Ardosia(Macico):
         for y in range(hh - 1, -1, -1): c = np.where(f[y], 0, c + 1 / q); k[y] = c
         cima = np.zeros((hh, ww), np.float32); c = np.full(ww, 1e4, np.float32)
         for y in range(hh): c = np.where(f[y], c + 1 / q, 0); cima[y] = c
-        de0, dd0 = X - e, d_ - X; cunha = np.minimum(1, np.minimum(p, 1 - p) / .22); pe = 3 + 12 * sai * cunha + 3 * _quebra(X, 17, s.sem + 5); jag = 24 * (sai - .6) + (s.meia[i, 1] - .5) * .34 * (X - (e + d_) / 2); z = np.where(f, -cima, k) + pe; alto = H + jag + pe; face = (z > 0) & (z < alto) & (cima < 40) & ~((~f) & (k > H + 30)); t = np.clip(z / alto, 0, 1); sobe = ~f & ~face; fora = f | face
-        d, lb = cv2.distanceTransformWithLabels((~fora).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); d /= q; yy, xx = np.where(fora)
-        if len(yy): lut = np.zeros(lb.max() + 1, np.int64); lut[lb[fora]] = np.arange(len(yy)); j = lut[lb]; j_ = j; ox, oy = (np.arange(ww)[None] - xx[j]) / q, (np.arange(hh)[:, None] - yy[j]) / q; nn = np.hypot(ox, oy) + 1e-3; dx, dy = cv2.GaussianBlur((ox / nn).astype(np.float32), (0, 0), 3 * q), cv2.GaussianBlur((oy / nn).astype(np.float32), (0, 0), 3 * q)
-        else: dx = dy = np.zeros((hh, ww), np.float32); d[:] = 1e4
+        de0, dd0 = X - e, d_ - X; cunha = np.minimum(1, np.minimum(p, 1 - p) / .22); pe = 3 + 12 * sai * cunha + 3 * _quebra(X, 17, s.sem + 5); jag = 10 * (sai - .6) + (s.meia[i, 1] - .5) * .12 * (X - (e + d_) / 2); z = np.where(f, -cima, k) + pe; alto = H + jag + pe; du = am(s.du, X, Y); dv = du - s.ARO - 5 * (sai - .5); alto = np.where(f, alto + am(s.sobe_, X, Y), np.minimum(alto + am(s.sobe_, X, Y), z + dv)); sf = cv2.GaussianBlur(am(s.sem_face, X, Y), (0, 0), 1.6 * q) > .5
+        face = (z > 0) & (z < alto) & (cima < 40) & ~sf & ~((~f) & (k > H + 150)); alto = np.maximum(alto, 1); t = np.clip(z / alto, 0, 1); sobe = ~f & ~face
         # três planos por coluna (esquerdo, frente, direito) e lascas grandes; cada plano tem uma normal só
         p1, p2 = s._k(s.k1, i, Y), s._k(s.k2, i, Y); pl = np.where(p < p1, 0, np.where(p > p2, 2, 1)); cx, cy, v, bor = _celulas(X, Y, 46, 84, s.sem + 11); nx = np.array([-.72, -.06, .72], np.float32)[pl] + (v[..., 0] - .5) * .62; ny = (v[..., 1] - .5) * .85
         ybf = np.where(face, Y + z, 0); m = face.astype(np.float32); bx = (61 * q, 1); w_ = cv2.blur(m, bx); mY = float(Y.mean()); bl = cv2.blur((ybf - mY) * m, bx) / np.maximum(w_, 1e-3); sl = np.clip(cv2.Sobel(bl, cv2.CV_32F, 1, 0, scale=q / 8), -2.2, 2.2) * m; nz = 1 / np.sqrt(1 + sl * sl); mx = -sl * nz
@@ -298,28 +394,155 @@ class Ardosia(Macico):
         GB = s.GB; tc = np.array(GB.COL)[(s.meia[i, 0] * 977).astype(int) % len(GB.COL)]; vv_ = (alto - z) * 2; vv_ = np.where(s.meia[i, 1] > .5, vv_, alto * 2 - vv_); pele = GB.pega(tc, (X - e) * 2, vv_, la * 2, alto * 2, 22., 30., face); cv_ = pele * .76 * ((.40 + .60 * liso(-.02, .50, t)) * (.93 + .14 * sai))[..., None] * (1 + 1.15 * S) + 26 * S * np.where(face, .35 + .65 * liso(.0, .3, t), .25)[..., None]; c = (np.where(face[..., None], cv_, c) if s.pele else c).astype(np.float32); del pele, cv_, vv_, tc
         # rachaduras em losango dentro das colunas: traço escuro com a quina de baixo clara
         _, _, w1, b1 = _celulas(X + 15 * _quebra(Y + 1.7 * X, 71, s.sem + 21), Y + 34 * _quebra(X, 47, s.sem + 23), 54, 168, s.sem + 22, .47); viva = face & (w1[..., 0] < .55) & (t < .90 - .25 * w1[..., 1]); gr = .55 + .9 * w1[..., 2]; c = np.where((viva & (b1 < gr))[..., None], c * .50, c); c = np.where((viva & (b1 >= gr) & (b1 < gr + 1.9) & (w1[..., 1] < .75))[..., None], c * 1.36 + 7, c); c = np.where((viva & (b1 >= gr + 1.9))[..., None], c * (.86 + .28 * w1[..., 2:3]), c)
-        # aro: uma fileira de blocos cortados; ao norte seguem as colunas, nos lados e no sul seguem o contorno
-        if len(yy):
-            nx_, ny_ = xx[j_], yy[j_]; ft = face[ny_, nx_]; ft = cv2.GaussianBlur(ft.astype(np.float32), (0, 0), 6 * q) > .5; fn = ft & (cv2.GaussianBlur(((alto - z)[ny_, nx_] < 9).astype(np.float32), (0, 0), 6 * q) > .5); Xn, Yn = X[ny_, nx_], Y[ny_, nx_]; i2 = i[ny_, nx_]; jn = np.minimum(de0[ny_, nx_], dd0[ny_, nx_]); u = am(s.arc, Xn, Yn) if 0 else s.arc[np.clip((Yn / 2).astype(int), 0, s.h - 1), np.clip((Xn / 2).astype(int), 0, s.w - 1)]; u = np.where(ft, Yn + 7000, u); ic = np.clip(np.searchsorted(s.c, u.ravel()).reshape(u.shape) - 1, 0, len(s.c) - 2); ja = np.minimum(u - s.c[ic], s.c[ic + 1] - u).astype(np.float32); jd = np.where(fn, jn, ja); bl_ = np.where(fn, i2 + len(s.c), ic); vb = s.vb[bl_]
-            # cada bloco: um pouco torto em relação ao vizinho; face clara, lado de fora em sombra, lateral à mostra na emenda
-            us = cv2.GaussianBlur(u.astype(np.float32), (0, 0), 5 * q); u = np.where(np.abs(us - u) < 9, us, u); ic = np.clip(np.searchsorted(s.c, u.ravel()).reshape(u.shape) - 1, 0, len(s.c) - 2); ja = np.minimum(u - s.c[ic], s.c[ic + 1] - u).astype(np.float32); jd = np.where(fn, jn, ja); vb = s.vb[np.where(fn, i2 + len(s.c), ic)]
-            sul = liso(.25, .75, dy) * ~fn; cp = np.where(fn, la[ny_, nx_], (s.c[ic + 1] - s.c[ic])).astype(np.float32); po = np.where(fn, de0[ny_, nx_], u - s.c[ic]).astype(np.float32); me = po - cp / 2; tor = (vb[..., 2] - .5) * np.where(fn, .05, np.where(ft, 0., .13)); di = np.where(fn, 0, 3.5 * vb[..., 1] + np.maximum(0, tor * me)); larg = (np.where(fn, 38, 42) * (1 - sul) + 57 * sul) * (.90 + .20 * vb[..., 0]) + tor * me * 1.5
-            ch = 11 + 9 * vb[..., 1]; larg = larg - np.maximum(0, ch - jd) * .75; tn = (BASE_ * .42 + LUZ_ * .58) * (1 + .07 * fn - .05 * sul)[..., None]; tn = tn * (.94 + .12 * vb[..., :1]) * (.93 + .14 * kv[..., :1]) * (1 + 1.10 * S) + 18 * S          # as mesmas cores e a mesma resposta à luz do paredão
-            rel = (d - di) / np.maximum(larg - di, 1); qb = _quebra(po + 90 * vb[..., 0], 17, s.sem + 33); bx_ = rel > (.60 + .10 * qb) - .16 * (me * (vb[..., 0] - .5) > 0); q_ = np.where(bx_[..., None], tn * .70, tn); cu = (np.abs(me - (vb[..., 0] - .5) * cp * .5 - (d - 20) * (vb[..., 2] - .5) * 1.6)); q_ = np.where((((me - (vb[..., 0] - .5) * cp * .5 - (d - 20) * (vb[..., 2] - .5) * 1.6) > 0) & (cp > 78))[..., None], q_ * .88, q_); q_ = np.where(((cu < .8) & (cp > 78) & (vb[..., 1] > .55))[..., None], tn * .42, q_)
-            _, _, w2, b2 = _celulas(X + 9 * _quebra(Y, 29, s.sem + 41), Y + 9 * _quebra(X, 31, s.sem + 42), 62, 54, s.sem + 43, .46); vv = (w2[..., 0] < .62) & (d > di + 5) & (d < larg - 4); q_ = np.where((vv & (b2 < .55 + .5 * w2[..., 2]))[..., None], q_ * .50, q_); q_ = np.where((vv & (b2 >= .55 + .5 * w2[..., 2]) & (b2 < 2.3))[..., None], q_ * 1.30 + 5, q_)          # rachaduras com a quina clara, como na parede
-            lt_ = (po < 9 + 5 * vb[..., 2] + rel * 7) & ~fn; q_ = np.where(lt_[..., None], tn * .56, q_); q_ = np.where(((np.abs(po - (9 + 5 * vb[..., 2] + rel * 7)) < .9) & ~fn)[..., None], tn * 1.12, q_); q_ = np.where(((d > di + 2.4) & (d < di + 5.0) & ~lt_)[..., None], tn * 1.20, q_)
-            # pele da fachada no aro: o alto do bloco dela fica sempre para cima na tela
-            ld = ft & ~fn; ru = s.rumo[ic]; ta = s.tan[ic]; hor = np.where(fn, True, np.where(ld, False, np.abs(ru[..., 1]) > .62)); La = cp * 2; Lb = np.maximum(larg - di, 8) * 2; pa_ = np.where(ld, True, np.where(hor, ta[..., 0] > 0, ta[..., 1] > 0)) | fn; al_ = np.where(pa_, po * 2, La - po * 2); de_ = np.where(fn, False, np.where(ld, dx > 0, np.where(hor, ru[..., 1] > 0, ru[..., 0] > 0))); be_ = np.where(de_, (d - di) * 2, Lb - (d - di) * 2)
-            sm_ = (vb[..., 1] * 997).astype(int); tl = np.where(vb[..., 0] > .84, np.array(GB.MUSGO)[sm_ % 2], np.array(GB.LISO)[sm_ % len(GB.LISO)]); q_ = GB.pega(tl, np.where(hor, al_, be_), np.where(hor, be_, al_), np.where(hor, La, Lb), np.where(hor, Lb, La), 26., None, sobe & (d < 110)) * (.95 + .12 * vb[..., 2:3]) * (1 + 1.10 * S) + 18 * S
-            q_ = np.where((jd < 1.3 + .07 * np.maximum(0, d - di))[..., None], TRACO, q_); q_ = np.where((d < np.where(fn, .9, di + 2.4))[..., None], TRACO, q_); q_ = np.where((d > larg - 2.6)[..., None], TRACO * 1.4, q_); q_ = np.where((d > larg)[..., None], BREU, q_); c = np.where(sobe[..., None], q_, c); fim = d > larg
-        else: c = np.where(sobe[..., None], BREU, c); fim = np.ones_like(face)
         # quina de cima: friso claro contínuo; fendas em cunha; traço no pé
         at = alto - z; fr = face & (at < 2.4 + 1.2 * v[..., 0]); c = np.where(fr[..., None], np.minimum(LUZ_ * 1.30 * (1 + .8 * S), 255), c); c = np.where((face & (at < 1.3))[..., None], TRACO, c)
         lgf = lambda j: s.lg[j] * (.55 + .75 * t) * (1 + .5 * s._k(s.kn, (j * 7 + 3) % len(s.b), Y, 37.)); de, dd = X - e, d_ - X; fe = (de < lgf(i) * .5) | (dd < lgf(i + 1) * .5); br = (de < lgf(i) * .5 + 2.4) & ~fe & (s.lg[i] > 4); c = np.where((face & br)[..., None], c * 1.20, c)
         pm = .30 + .4 * s.meia[i, 0] + .10 * s._k(s.kn, (i * 5 + 1) % len(s.b), Y, 31.); t0 = .30 + .5 * s.meia[i, 1]; tem = (s.meia[i, 2] < .30) & (la > 58); baixo = s.meia[i, 1] > .55; ex = np.where(baixo, t0 - t, t - t0); lm = np.clip(ex * 13, 0, 4.2); fm = tem & (np.abs(p - pm) * la < lm * .5) & (lm > .8); fml = tem & (lm > .8) & ((p - pm) * la > lm * .5) & ((p - pm) * la < lm * .5 + 1.8); c = np.where((face & fml)[..., None], c * 1.22, c)
         c = np.where((face & (fe | fm))[..., None], TRACO, c); c = np.where((face & (z < 2.6))[..., None], TRACO, c)
-        lu = np.maximum(am(s.div, X, Y, 16.), .3); c = np.where((sobe & fim)[..., None], c, c / lu * 1.16)
-        A = (face | sobe).astype(np.float32); o = np.dstack([c * A[..., None], A]).astype(np.float32)[mg * q:(mg + H_) * q, mg * q:(mg + W) * q]; o = cv2.resize(o, (W, H_), interpolation=cv2.INTER_AREA); return np.clip(o[..., :3] / np.maximum(o[..., 3:], 1e-3), 0, 255), o[..., 3].copy()
+        c = np.where(sobe[..., None], BREU, c); en = np.zeros_like(f)
+        for z_ in s.ENC: c, en = s._veste(c, en, X, Y, S, z_)
+        ct = (slice(max(0, (mg - 4) * q), (mg + H_ + 4) * q), slice((mg - 4) * q, (mg + W + 4) * q)); cp, mp_ = s._aro(X[ct], Y[ct], ~f[ct]); pd = np.zeros_like(f); pd[ct] = mp_; c[ct] = np.where(mp_[..., None], cp * (1 + 1.10 * S[ct]) + 18 * S[ct], c[ct])
+        lu = np.maximum(am(s.div, X, Y, 16.), .3); c = np.where((sobe & ~pd & ~en)[..., None], c, c / lu * 1.16)
+        A = (face | sobe | pd | en).astype(np.float32); o = np.dstack([c * A[..., None], A]).astype(np.float32)[mg * q:(mg + H_) * q, mg * q:(mg + W) * q]; o = cv2.resize(o, (W * s.SAIDA, H_ * s.SAIDA), interpolation=cv2.INTER_AREA); return np.clip(o[..., :3] / np.maximum(o[..., 3:], 1e-3), 0, 255), o[..., 3].copy()
+    def contorno(s, b):
+        """as quatro beiradas de uma pedra de borda, no chão do jogo"""
+        _, A, t, n, L, cu, cv_, kl, kr, la, de, _, _, _, me, rn = b; u = np.linspace(0, L, max(4, int(L / 9) + 2)); c = np.interp(u, cu, cv_); g = 6.
+        def P(v): v = np.broadcast_to(np.asarray(v, float), u.shape); return A + t * (u + (kl + (kr - kl) * u / L) * v)[:, None] + n * (c + v)[:, None]
+        i, e = P(de + .5), P(la - .5); i[0], i[-1] = P(de + g)[0], P(de + g)[-1]; e[0], e[-1] = P(la - g)[0], P(la - g)[-1]; return np.concatenate([i, e[::-1]])
+    def quina(s, C, A, x0, y0):
+        """a parede vira a quina (Samuel, 31/12: sem isto parecia um papel cortado): face lateral na sombra, em facetas empilhadas, aresta clara e beirada irregular; some no alto e abre para o pé"""
+        q = 2; h, w = A.shape; m = 60; Hm = s.H; ax, bx, ay, by = max(0, (x0 - m) // 2), (x0 + w + m) // 2 + 1, max(0, (y0 - m) // 2), (y0 + h + m + Hm + 80) // 2
+        L_ = s.LAT[ay:by, ax:bx]; F_ = s.F[ay:by, ax:bx] > .5
+        if not L_.any(): return C, A
+        HH, WW = L_.shape; gr = np.zeros(WW, np.float32) + 999; ab = np.zeros((HH, WW), np.float32)          # altura até o pé
+        for y in range(HH - 1, -1, -1): gr = np.where(F_[y], 0, gr + 2); ab[y] = gr
+        dl = cv2.distanceTransform((~L_).astype(np.uint8), cv2.DIST_L2, 5) * 2; dr = cv2.distanceTransform(F_.astype(np.uint8), cv2.DIST_L2, 5) * 2; pe = cv2.dilate(np.where(F_, 0, ab) * (dl < 8), np.ones((15, 15)))
+        X, Y = np.meshgrid((np.arange(w * q) + .5) / q + x0, (np.arange(h * q) + .5) / q + y0); am = lambda a: cv2.remap(a.astype(np.float32), (X / 2 - ax - .5).astype(np.float32), (Y / 2 - ay - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        f = am(F_) > .5; d = np.where(f, -am(dr), am(dl)); al = np.where(f, am(pe), am(np.where(ab > 900, 0, ab))); u = np.clip(al / Hm, 0, 1.2); X, Y = X.astype(np.float32), Y.astype(np.float32)
+        es = am(cv2.Sobel(cv2.GaussianBlur(F_.astype(np.float32), (0, 0), 7), cv2.CV_32F, 1, 0)) < 0          # chão à esquerda da parede: este lado olha para a luz
+        lar = (11 + 30 * np.clip(1 - u, 0, 1) ** .8) * (1 + .30 * _quebra(Y, 41, s.sem + 61)); cs = Y + .55 * X + 7 * _quebra(X, 23, s.sem + 62); B = [y0 - 260. + (y0 - 260) % 1]; r = np.random.default_rng(s.sem + 63); b = [-9000.]          # fiadas de facetas, inclinadas
+        r = np.random.default_rng(s.sem + 63); b = np.concatenate([[0], np.cumsum(r.uniform(30, 62, 600))]); k = np.searchsorted(b, cs.ravel() - 0).reshape(cs.shape); k = np.clip(k, 1, 599); v = (cs - b[k - 1]) / (b[k] - b[k - 1]); t1, t2, t3 = (r.random(600)[k] for _ in range(3))
+        foge = 2.5 + 8.5 * t1 * np.sin(np.pi * np.clip(v, 0, 1)) ** .5 + 5 * np.clip(1 - u, 0, 1); sil = d > -foge          # a beirada entra e sai com cada faceta
+        na = sil & (d < lar) & (u < 1.02) & (am(dl) < 60) & (~f | (am(dl) < 26)); na &= ~(f & (al < 3))
+        if na.sum() < 40: return C, A
+        C2 = cv2.resize(C, (w * q, h * q), interpolation=cv2.INTER_LINEAR); A2 = cv2.resize(A, (w * q, h * q), interpolation=cv2.INTER_LINEAR)
+        meio_ = .42 + .22 * t2; p = np.clip((d + foge) / (lar + foge), 0, 1); corta = p > meio_ + .18 * (v - .5)          # cada faceta tem dois planos
+        tom = np.where(corta, .66 + .20 * t3, .40 + .14 * t2) * (1 + .16 * (v < .16)) * (.60 + .40 * np.clip(u / .35, 0, 1)); tom = tom * np.where(es, 1.38, 1.); cor = np.float32([118, 116, 132]) * tom[..., None]; ref = cv2.blur(C2, (61, 61)); cor = cor * np.clip(ref.mean(-1, keepdims=True) / 92, .75, 1.35)
+        ris = (np.minimum(v, 1 - v) * (b[k] - b[k - 1]) < 1.3) | (d < -foge + 2.0) | (np.abs(lar - d) < 1.2); cor = np.where(ris[..., None], TRACO, cor); cor = np.where(((v * (b[k] - b[k - 1]) > 1.3) & (v * (b[k] - b[k - 1]) < 3.) & ~ris)[..., None], cor * 1.30 + 6, cor)
+        C2 = np.where(na[..., None], cor, C2); A2 = np.where(na, 1, A2); cl = (d >= lar + 1.2) & (d < lar + 4) & ~f & (u < 1.0) & (am(dl) < 60); C2 = np.where(cl[..., None], np.minimum(C2 * 1.35 + 14, 255), C2)          # aresta iluminada
+        som = np.clip(1 - (-d - foge) / 20, 0, 1) * (f & ~na & (am(dl) < 40)) * .5; C2 = np.where((som > 0)[..., None], (C2 * A2[..., None] * (1 - som[..., None]) + np.float32([16, 13, 20]) * som[..., None]) / np.maximum(A2 * (1 - som) + som, 1e-3)[..., None], C2); A2 = np.where(som > 0, A2 * (1 - som) + som, A2)
+        return cv2.resize(C2.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA), cv2.resize(A2.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA)
+    def saia(s, C, A, x0, y0, e0=19., e1=11.):
+        """espessura das pedras de borda (Samuel, 31/12: "nas curvas, perspectiva"): cada pedra é uma laje, com a face de cima clara e a lateral escura virada para o sul;
+        nunca cobre outra pedra: a fileira é uma fita só. C, A: pintura já pronta; devolve as duas mudadas"""
+        q = 2; h, w = A.shape; m = 70; HH, WW = (h + 2 * m) * q, (w + 2 * m) * q; ks = np.where((s.pxy[:, 0] > x0 - 170) & (s.pxy[:, 0] < x0 + w + 170) & (s.pxy[:, 1] > y0 - 170) & (s.pxy[:, 1] < y0 + h + 170))[0]
+        if not len(ks): return C, A
+        pol = {k: np.int32(np.round((s.contorno(s.PED[k]) - [x0 - m, y0 - m]) * q * 16)) for k in ks}; T = np.zeros((HH, WW), np.int32)
+        for k in ks: cv2.fillPoly(T, [pol[k]], int(k) + 1, cv2.LINE_8, 4)
+        if getattr(s, 'LAT', None) is not None and s.LATERAL:
+            C1, A1 = s.quina(C, A, x0, y0); ja = cv2.resize((T[m * q:-m * q, m * q:-m * q] > 0).astype(np.float32), (w, h), interpolation=cv2.INTER_AREA)[..., None]; C = C * ja + C1 * (1 - ja); A = A * ja[..., 0] + A1 * (1 - ja[..., 0])
+        B = np.pad(np.dstack([C, A]).astype(np.float32), ((m, m), (m, m), (0, 0)), mode='edge'); B = cv2.resize(B, (WW, HH), interpolation=cv2.INTER_LINEAR); O = B.copy(); py = s.pxy
+        sobre = np.zeros((HH, WW), bool)
+        for k in sorted(ks, key=lambda k: py[k, 1]):
+            if s.PED[k][15]: continue          # mureta do sul já tem altura própria
+            e = int(round((e0 if s.PED[k][0] == 0 else e1) * q)); v = pol[k] / 16.; a0, b0 = np.floor(v.min(0)).astype(int) - 4; a1, b1 = np.ceil(v.max(0)).astype(int) + 4; b1 += e; a0, b0, a1, b1 = max(0, a0), max(0, b0), min(WW, a1), min(HH, b1)
+            if a1 - a0 < 4 or b1 - b0 < 4: continue
+            z = np.zeros((b1 - b0, a1 - a0), np.uint8); cv2.fillPoly(z, [pol[k] - np.int32([a0 * 16, b0 * 16])], 1, cv2.LINE_AA, 4); t = T[slice(b0, b1), slice(a0, a1)]; cheia = z > 0; z = (cheia & (t == k + 1)).astype(np.uint8); z = cv2.morphologyEx(z, cv2.MORPH_OPEN, np.ones((3, 9), np.uint8)); c = np.cumsum(z, 0); dl = np.pad(c, ((e, 0), (0, 0)))[:len(c)]; var = ((c - dl) > 0) & (t != k + 1); sl = (slice(b0, b1), slice(a0, a1))
+            # quanto desceu desde a beirada de cima
+            prof = np.zeros(z.shape, np.float32); cc = np.full(z.shape[1], 999., np.float32)
+            for y in range(len(z)): cc = np.where(z[y] > 0, 0, cc + 1); prof[y] = cc
+            ou = t - 1; id_ = np.unique(t[var & (t > 0)]) - 1; deixa = (t == 0)
+            for j in id_:
+                if j == k: continue
+                dx, dy = abs(py[j, 0] - py[k, 0]), py[j, 1] - py[k, 1]
+                continue
+            f = var & deixa
+            if f.sum() < 30: continue
+            yy, xx = np.where(f); src = np.clip(yy + b0 - np.maximum(prof[yy, xx], 1).astype(int) * 1 - ((prof[yy, xx] * .9).astype(int) + 5), 0, HH - 1); fim = np.where(t[yy, xx] == 0, e, (11 if s.PED[k][0] == 0 else 9) * q); u = prof[yy, xx] / fim
+            cor = B[src, xx + a0, :3] * (.50 - .17 * u)[:, None] * np.float32([.96, .97, 1.06])
+            ln = (prof[yy, xx] <= 2.2) | (prof[yy, xx] >= fim - 2.6); viz = cv2.erode(var.astype(np.uint8), np.ones((1, 5), np.uint8))[yy, xx] == 0; cor = np.where((ln | viz)[:, None], TRACO * 1.0, cor); O[b0 + yy, a0 + xx, :3] = cor; O[b0 + yy, a0 + xx, 3] = 1
+            # fio claro na quina de cima
+            q_ = (z > 0) & (np.pad(var, ((0, 5), (0, 0)))[5:] | np.pad(var, ((0, 3), (0, 0)))[3:]) & (t == k + 1); O[sl][q_, :3] = np.minimum(O[sl][q_, :3] * 1.22 + 8, 255)
+            so = (~var) & (z == 0) & (np.pad(f, ((9, 0), (0, 0)))[:len(f)]) & (t == 0); O[sl][so, :3] *= .55          # sombra logo embaixo
+        o = cv2.resize(O, (w + 2 * m, h + 2 * m), interpolation=cv2.INTER_AREA)[m:m + h, m:m + w]; return o[..., :3], o[..., 3]
+    def junta(s, velha, extra=None):
+        """aproveita as pedras de borda já pintadas onde nada mudou: devolve a máscara do que mudou (1 ponto = 2 px) e troca as pedras de lá"""
+        m = (s.FACE != velha.FACE) | ((s.sem_face > 0) != (velha.sem_face > 0)) | s.LAT; m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); m = m if extra is None else (m | extra.astype(np.uint8)); z = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61))); z2 = cv2.dilate(z, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (71, 71)))
+        em = lambda z, b: z[int(np.clip(b[14][1] / 2, 0, s.h - 1)), int(np.clip(b[14][0] / 2, 0, s.w - 1))] > 0
+        n = [b for b in s.PED if em(z2, b)]; v = [b for b in velha.PED if not em(z, b)]; s.PED = [b for b in n if not em(z, b)] + sorted([b for b in n if em(z, b)] + v, key=lambda b: (b[0], b[3][1] > .2, b[14][1])); s.pxy = np.array([b[14] for b in s.PED]); print(len(n), 'pedras de borda novas,', len(v), 'como estavam', flush=True); return cv2.dilate(z2, np.ones((61, 61), np.uint8)) > 0
+    def trilha(s, pts, lado):
+        """curva suave que passa pelos pontos: (pontos de 2 em 2, normal para dentro da rocha, comprimento)"""
+        p = np.array(pts, float); k = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); u = np.arange(0, k[-1], 2.); q = np.stack([np.interp(u, k, p[:, i]) for i in (0, 1)], 1); m = np.pad(q, ((60, 60), (0, 0)), mode='reflect', reflect_type='odd'); q = gaussian_filter1d(m, 17, axis=0)[60:-60]; t = np.gradient(q, axis=0); t /= np.hypot(t[:, 0], t[:, 1])[:, None]; return q, np.stack([-t[:, 1], t[:, 0]], 1) * lado, u
+    def _tira(s, u0, L):
+        """a parede do andar desenrolada num plano reto (pé em y = 600), com as mesmas colunas: dela saem as encostas e os rochedos"""
+        import os, pickle; arq = '/tmp/tira_%d_%d_%d.pkl' % (s.sem, int(u0), L); x0 = int(u0) - 20; y0 = 600 - 320
+        if os.path.exists(arq): return (*pickle.load(open(arq, 'rb')), x0, y0)
+        k = type(s); gu = (k.ENC, k.NAO_LAT, k.SEM_PAREDE, k.LATERAL); k.ENC, k.NAO_LAT, k.SEM_PAREDE, k.LATERAL = [], [], [], False; h = 420; F = np.zeros((h, s.w), np.uint8); F[300:] = 1; sob = F > 0; sob[300 - s.H // 2:] = True; Z = k.__new__(k)
+        Z.__init__(F, ~sob, s.H // 2, Luzes([]), s.sem, np.zeros((h, s.w), np.float32), np.ones((h // 8 + 1, s.w // 8 + 1, 3), np.float32)); Z.PED = []; Z.pxy = np.zeros((0, 2)); Z.SAIDA = 2; C, A = Z.janela(x0, y0, L, 512); k.ENC, k.NAO_LAT, k.SEM_PAREDE, k.LATERAL = gu; pickle.dump((C, A), open(arq, 'wb')); return C, A, x0, y0
+    def encosta(s, fita, lado, pares, u0, estica=.62, abre=1.7, funde=0., corta=(0, 1), sem=1, tom=1., lasca=1.):
+        """parede que desce da fita de pedras até o chão, acompanhando a curva e abrindo em leque para o pé (desenhos do Samuel, 31/12, 23h42 e 23h58).
+        pares: [(alto x, y), (pé x, y)] na ordem da fita; u0: de que coluna da rocha começa; estica: colunas por comprimento onde a parede fica de lado; abre: quanto a abertura se concentra no pé;
+        funde: quantos pontos do começo se misturam com a parede que já existe; corta: que pontas têm silhueta própria. Devolve também o contorno, para o chão e a colisão"""
+        from scipy.interpolate import LinearNDInterpolator, PchipInterpolator
+        q, n, _ = s.trilha(fita, lado); T = np.array([a for a, _ in pares], float); P = np.array([b for _, b in pares], float); j = np.array([np.argmin(np.hypot(*(q - a).T)) for a in T]); sg = np.sign(j[-1] - j[0]); j = np.maximum.accumulate(j * sg) * sg; v = np.linspace(0, 1, len(pares)); N = 320; w = np.linspace(0, 1, N)
+        jj = np.clip(np.interp(w, v, j), 0, len(q) - 1).astype(int); liso_ = lambda a, e: gaussian_filter1d(np.pad(a, ((40, 40), (0, 0)), mode='reflect', reflect_type='odd'), e, axis=0)[40:-40]; T = liso_(q[jj] + n[jj] * 13, 5); P = liso_(np.stack([PchipInterpolator(v, P[:, i])(w) for i in (0, 1)], 1), 7)
+        dT, dP = np.hypot(*np.diff(T, axis=0).T), np.hypot(*np.diff(P, axis=0).T); nr = np.gradient(P, axis=0); nr /= np.hypot(nr[:, 0], nr[:, 1])[:, None] + 1e-9; nr = np.stack([-nr[:, 1], nr[:, 0]], 1); nr = nr if ((P - T) * nr).sum() > 0 else -nr; fr = np.clip(gaussian_filter1d(nr[:, 1], 8), 0, 1)
+        e = estica + (1 - estica) * fr[1:] ** 2; U = u0 + np.concatenate([[0], np.cumsum((.35 * dT + .65 * dP) * e)]); comp = np.hypot(*(P - T).T); alt = np.minimum(comp, s.H + 4); dirp = (P - T) / comp[:, None]; dirp = dirp * .45 + np.array([0, .55]); SOBRA = 17.
+        g = np.linspace(0, 1, 56); Q = np.stack([T[:, None, 0] + (P - T)[:, None, 0] * g[None] ** abre, T[:, None, 1] + (P - T)[:, None, 1] * g[None]], -1); Z = (1 - g)[None] * alt[:, None]; Qs = np.concatenate([Q, (P + dirp * SOBRA)[:, None]], 1); Z = np.concatenate([Z, np.full((N, 1), -SOBRA)], 1)
+        bx = (np.floor(Qs.reshape(-1, 2).min(0)) - 32).astype(int); fx = (np.ceil(Qs.reshape(-1, 2).max(0)) + 32).astype(int); gx, gy = np.meshgrid(np.arange(bx[0], fx[0], 2), np.arange(bx[1], fx[1], 2)); ss = np.repeat(np.arange(N, dtype=float), Qs.shape[1]); m = LinearNDInterpolator(Qs.reshape(-1, 2), np.stack([ss, Z.ravel()], 1))(gx + .5, gy + .5).astype(np.float32); m = np.nan_to_num(m, nan=-99.)
+        borda = lambda q: np.concatenate([q[:, 0], q[-1, 1:], q[::-1, -1], q[0, ::-1][1:]]); M = np.zeros((fx[1] - bx[1], fx[0] - bx[0]), np.uint8); cv2.fillPoly(M, [np.int32(np.round((borda(Qs) - bx) * 16))], 255, cv2.LINE_AA, 4); fora = cv2.distanceTransform((M < 128).astype(np.uint8), cv2.DIST_L2, 5)
+        L = int(np.ceil((U[-1] - u0 + 60) / 256)) * 256; C, A, x0, y0 = s._tira(u0, L)
+        b = s.b; k = np.clip(np.searchsorted(b, U) - 1, 0, len(b) - 2); meio = np.interp((b[k] + b[k + 1]) / 2, U, np.arange(N)); luz = np.interp(meio, np.arange(N), fr); nx = np.interp(meio, np.arange(N), gaussian_filter1d(nr[:, 0], 8)); luz = ((.62 + .38 * luz ** .8) + np.where(nx < 0, .55, 0) * (.38 - .38 * luz ** .8)) * tom          # um tom por coluna: quem olha para o sul é claro; quem vira para a direita fica na sombra
+        return dict(bx=bx, m=m, M=M, fora=fora, U=U.astype(np.float32), comp=comp.astype(np.float32), alt=alt.astype(np.float32), luz=luz.astype(np.float32), C=C / 1.16, A=A, x0=x0, y0=y0, pe=600, funde=funde, corta=corta, sem=sem, lasca=lasca, N=N), borda(Q)
+    def _veste(s, c, en, X, Y, S, z):
+        """pinta uma encosta neste pedaço (X, Y: pontos do jogo; S: luz das fontes)"""
+        (bx, by), M = z['bx'], z['M']; hh, ww = M.shape
+        if X.max() < bx or X.min() > bx + ww or Y.max() < by or Y.min() > by + hh: return c, en
+        px, py = (X - bx - .5).astype(np.float32), (Y - by - .5).astype(np.float32); ma = cv2.remap(M, px, py, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0) > 127; fr_ = cv2.remap(z['fora'], px, py, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=99.)
+        if en.any(): c = np.where((en & (fr_ > 0) & (fr_ < 30))[..., None], c * (.42 + .58 * liso(0, 30, fr_))[..., None], c)          # sombra desta massa na que está atrás
+        if not ma.any(): return c, en
+        sm = s.sem + z['sem']; Xq = X + z['lasca'] * (6. * _quebra(Y + 1.1 * X, 53, sm + 5) + 3. * _quebra(Y - .9 * X, 21, sm + 6)); q = cv2.remap(z['m'], ((Xq - bx) / 2 - .5).astype(np.float32), ((Y - by) / 2 - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); q0 = cv2.remap(z['m'], ((X - bx) / 2 - .5).astype(np.float32), ((Y - by) / 2 - .5).astype(np.float32), cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE); q = np.where(q[..., 1:] > -25, q, q0); ma &= q0[..., 1] > -40; k = np.clip(q[..., 0], 0, z['N'] - 1); i = np.arange(z['N'], dtype=np.float32); U = z['U']; u = np.interp(k, i, U).astype(np.float32); al = np.interp(k, i, z['alt']).astype(np.float32); cm = np.interp(k, i, z['comp']).astype(np.float32); zz = q[..., 1]; t = 1 - zz / al
+        # pontas: silhueta quebrada, em lascas
+        fo = np.full(X.shape, 99., np.float32); jg = (2.5 * _quebra(zz, 31, s.sem + z['sem']) + 5 * np.abs(_quebra(zz, 73, s.sem + z['sem'] + 1))) * liso(0, .25, t)
+        if z['corta'][0]: fo = np.minimum(fo, u - U[0] - 1 - jg)
+        if z['corta'][1]: fo = np.minimum(fo, U[-1] - u - 1 - jg)
+        px, py = ((u - z['x0']) * 2 - .5).astype(np.float32), ((z['pe'] - zz - z['y0']) * 2 - .5).astype(np.float32); a = cv2.remap(z['A'], px, py, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); ma &= (a > .5) & (fo > 0)
+        if not ma.any(): return c, en
+        co = cv2.remap(z['C'], px, py, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); lu = np.interp(k, i, z['luz']); lu = lu * (.46 + .54 * liso(4, 42, t * cm)); w = liso(0, z['funde'], u - U[0]) if z['funde'] else np.ones_like(u); lu = 1 + (lu - 1) * w
+        if z['lasca'] > 0:          # lascas: planos quebrados por cima das dobras, para ler como rocha e não como pano
+            _, _, v, bo = _celulas(X + 9 * _quebra(Y, 61, sm + 7), Y + 13 * _quebra(X, 27, sm + 8), 50, 104, sm + 9, .46); fl = z['lasca'] * liso(10, 60, t * cm); lu = lu * (1 + fl * (.34 * v[..., 0] - .17)); ris = (v[..., 1] < .62); co = np.where((ris & (bo < 1.1) & (fl > .3))[..., None], co * .42, co); co = np.where((ris & (bo >= 1.1) & (bo < 2.9) & (fl > .3))[..., None], co * 1.30 + 5, co)
+        co = co * lu[..., None]; co = co * (1 + 1.10 * S) + 14 * S; co = np.where((fo < 1.6)[..., None], TRACO, co); co = np.where(((fo >= 1.6) & (fo < 3.4))[..., None], co * 1.25 + 6, co); w = (w * ma)[..., None].astype(np.float32); return (c * (1 - w) + co * w).astype(np.float32), en | (ma & (w[..., 0] > .5))
+    def fita(s, pts, larg, lado, sem, quebra=(78, 112)):
+        """fileira de lajes ao longo de uma curva suave (beirada de dentro em pts): juntas divididas, largura contínua. lado: 1 = rocha à direita de quem caminha, -1 = à esquerda"""
+        r = np.random.default_rng(sem); q, n, u = s.trilha(pts, lado); L = np.interp(u, np.linspace(0, u[-1], len(larg)), larg); O = []; c = [0]
+        while c[-1] < len(q) - 1:
+            x = c[-1] + int(r.uniform(*quebra) / 2); c.append(len(q) - 1 if len(q) - 1 - x < 26 else x)
+        for a, b in zip(c, c[1:]):
+            A, B = q[a], q[b]; ch = B - A; Lc = float(np.hypot(*ch)); t_ = ch / Lc; n_ = np.array([-t_[1], t_[0]]); n_ = n_ if n_ @ n[(a + b) // 2] > 0 else -n_; o = q[a:b + 1] - A; cu, cv_ = o @ t_, o @ n_; kl, kr = [float(np.clip((v @ t_) / max(.35, v @ n_), -.9, .9)) for v in (n[a], n[b])]; GB = s.GB
+            O.append((0, A, t_, n_, Lc, cu.astype(np.float32), cv_.astype(np.float32), kl, kr, float(L[(a + b) // 2]), -3., int(r.choice(GB.MUSGO)) if r.random() < .12 else int(r.choice(GB.LISO)), float(r.uniform(.95, 1.05)), abs(t_[0]) > abs(t_[1]) * .9, A + ch / 2 + n_ * float(np.interp(Lc / 2, cu, cv_)), 0.))
+        return O
+    def frente(s, W, H, BL=512):
+        """contorno das pedras que passam na frente de quem anda: [y de ordem, bloco x, bloco y, pontos...], cortadas nos blocos de 512"""
+        O = []
+        for b in s.PED:
+            _, A, t, n, L, cu, cv_, kl, kr, la, de, _, _, _, me, rn = b
+            if not rn: continue
+            u = np.linspace(0, L, max(3, int(L / 16) + 2)); c = np.interp(u, cu, cv_); g = 7.
+            def P(v): v = np.broadcast_to(np.asarray(v, float), u.shape); return A + t * (u + (kl + (kr - kl) * u / L) * (v - 0))[:, None] + n * (c + v)[:, None]
+            i, e = P(de + .5), P(la - .5); i[0], i[-1] = P(de + g)[0], P(de + g)[-1]; pol = np.concatenate([i, e[::-1]]); y = float(P(0)[:, 1].max()) + 5
+            for by in range(int(pol[:, 1].min() // BL) * BL, int(pol[:, 1].max()) + 1, BL):
+                for bx in range(int(pol[:, 0].min() // BL) * BL, int(pol[:, 0].max()) + 1, BL):
+                    q = [tuple(v) for v in pol]
+                    for ei, lim, si in ((0, bx, 1), (0, bx + BL, -1), (1, by, 1), (1, by + BL, -1)):
+                        r = []
+                        for a, z in zip(q, q[1:] + q[:1]):
+                            da, dz = (a[ei] - lim) * si, (z[ei] - lim) * si
+                            if da >= 0: r.append(a)
+                            if da * dz < 0: f = da / (da - dz); r.append((a[0] + (z[0] - a[0]) * f, a[1] + (z[1] - a[1]) * f))
+                        q = r
+                        if not q: break
+                    if len(q) > 2: O.append([round(y, 1), bx, by] + [round(float(v), 1) for p in q for v in p])
+        return O
 def chao_liso(n, sem):
     """piso dessaturado e quieto: terra em dois tons quase iguais e poucas lajes poligonais; emenda nas bordas (n múltiplo dos passos)"""
     q = 2; Y, X = np.mgrid[0:n * q, 0:n * q].astype(np.float32); X, Y = (X + .5) / q, (Y + .5) / q
@@ -392,3 +615,12 @@ def bisel(C, A, x0, y0, pts, sem, ton=(100, 97, 108), musgo=0., contra=None, bri
     if musgo > 0:
         tp = np.argmax(M, 0) / q; pf = (Y - a[1]) - tp[None]; lim = 6 + np.ptp(pts[:, 1]) * musgo * .42 + 4.5 * _quebra(X, 5.5, sem % 983) + 3 * _quebra(X, 2.6, sem % 977); g = (pf < lim) & (pf > 1.5) & (M > 0); c = np.where(g[..., None], np.where((pf < lim * .55)[..., None], np.float32([104, 134, 56]), np.float32([70, 98, 44])), c); c = np.where((g & (pf > lim - 1.6))[..., None], np.float32([38, 50, 28]), c)
     c = np.where((d < 2.0)[..., None], TRACO, c); _cola(C, A, x0, y0, a, c if div is None else c / div * 1.16, M.astype(np.float32), q)
+def suaviza(F, e=9., guarda=()):
+    """arredonda o contorno do chão (meia resolução), para a fileira de pedras correr em curva; paredes finas entre duas salas e os retângulos de guarda (x0, x1, y0, y1, em pontos do jogo) ficam como estão"""
+    F = (F > 0).astype(np.uint8); R = 1 - F; k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (39, 39)); ab_ = cv2.morphologyEx(np.pad(R, 60, constant_values=1), cv2.MORPH_OPEN, k)[60:-60, 60:-60]; n, lb, st, _ = cv2.connectedComponentsWithStats(R & (1 - ab_)); fina = np.zeros_like(F)
+    for i in range(1, n):
+        x, y, a, b, q = st[i]; s = (slice(max(0, y - 3), y + b + 3), slice(max(0, x - 3), x + a + 3)); m = lb[s] == i; v = cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+        if cv2.connectedComponents((v & (ab_[s] > 0)).astype(np.uint8))[0] - 1 > 1: fina[s][m] = 1
+    G = (cv2.GaussianBlur(F.astype(np.float32), (0, 0), e) > .5).astype(np.uint8); perto = (cv2.distanceTransform(R, cv2.DIST_L2, 5) < 13) & (cv2.distanceTransform(F, cv2.DIST_L2, 5) < 13); mexe = perto & (cv2.dilate(fina, np.ones((15, 15), np.uint8)) == 0)
+    for a, b, c, d in guarda: mexe[max(0, int(c // 2)):int(d // 2), max(0, int(a // 2)):int(b // 2)] = False
+    G = np.where(mexe, G, F).astype(np.uint8); G[:4] = 0; G[:, :4] = 0; G[:, -4:] = 0; n, lb = cv2.connectedComponents(G); z = np.bincount(lb[F > 0].ravel(), minlength=n); z[0] = 0; return (lb == int(z.argmax())).astype(np.uint8)

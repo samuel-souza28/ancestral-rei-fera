@@ -1,8 +1,8 @@
 class_name PocaoBar
 extends Control
 # Botões das poções em cima do analógico: só os que o Jin tem na mochila, com a quantidade e a espera
-const LADO := 40.0
-const PASSO := 46.0
+const LADO := 36.0
+const PASSO := 42.0
 var loot: Loot
 var _apertou := ""
 var _solta := 0.0
@@ -19,13 +19,13 @@ func _centros() -> Dictionary:
 	var i := 0
 	for k in Pocoes.LISTA:
 		if loot and (loot.qtd(k) > 0 or (k == "pvigor" and Pocoes.current and Pocoes.current.vigor > 0.0)):
-			o[k] = Vector2(18.0 + 24.0 + i * PASSO, size.y - 16.0 - 140.0 - 26.0)
+			o[k] = Vector2(18.0 + 24.0 + i * PASSO, size.y - 16.0 - 122.0 - 26.0)
 			i += 1
 	var u: String = Loot.efe.ultimo if Loot.efe != null else ""      # o último item usado fica à mão
 	if loot and u != "" and loot.qtd(u) > 0:
-		o[u] = Vector2(18.0 + 24.0 + i * PASSO, size.y - 16.0 - 140.0 - 26.0)
+		o[u] = Vector2(18.0 + 24.0 + i * PASSO, size.y - 16.0 - 122.0 - 26.0)
 	if _dona() != "":
-		o["_loja"] = Vector2(size.x - 210.0, size.y - 150.0)
+		o["_loja"] = Vector2(size.x - 128.0, size.y - 118.0)
 	return o
 
 
@@ -49,7 +49,7 @@ func _efeitos(_f: Font) -> void:
 		return
 	var i := 0
 	for k in Loot.efe.ativos:
-		var o := Vector2(34.0 + i * 31.0, size.y - 16.0 - 140.0 - 66.0)
+		var o := Vector2(34.0 + i * 31.0, size.y - 16.0 - 122.0 - 66.0)
 		draw_circle(o, 13.0, Color(0.05, 0.09, 0.07, 0.6), true, -1.0, true)
 		draw_texture_rect(loot.icon(k), Rect2(o - Vector2(10, 10), Vector2(20, 20)), false)
 		draw_arc(o, 13.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(float(Loot.efe.ativos[k]) / float(Loot.Itens.L[k].dur), 0.0, 1.0), 32, Color("#9fe8a0"), 2.0, true)

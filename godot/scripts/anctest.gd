@@ -43,7 +43,7 @@ func _corre() -> void:
 				ds.append(r.distance_to(m.hud_node._btn[id].get_global_rect().get_center()))
 			for k in Feral.ORDER:
 				ds.append(r.distance_to(m.hud_node.skills._btn_center(k)))
-		_ok(ds.min() > 48.0, "longe dos outros botões (%.0f)" % ds.min())
+		_ok(ds.min() > 36.0, "longe dos outros botões (%.0f)" % ds.min())
 		print("   HUD visível: ", m.hud_node.visible)
 		m.hud_node.visible = true
 		await _dorme(0.4)

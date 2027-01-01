@@ -38,6 +38,7 @@ var portals: Array = []         # PORTALS
 var spawn_t := 2.0              # MON_SPAWN_T
 var inv := 0.0                  # MON_INV
 var onca: Node = null           # onças de Âmbar (rivais dos monstros)
+var bambar: RefCounted = preload("res://scripts/bambar.gd").new(self)      # Besouro de Âmbar das cavernas
 var boss: Node = null           # Besouro de Âmbar (chefe da clareira)
 var night := 0.0                # MON_NIGHT (nightness)
 var clk := 0.0                  # MON_CLK (minuto do relógio dos monstros)
@@ -94,6 +95,9 @@ static func _init_types() -> void:
 	# tatu: couraça de bronze; garrada, golpe duplo e a bola que atravessa a sala. Fechado quase não sente; tonto na parede, sente mais
 	MON_T.tatu = {"sheet": "tatu", "kind": "dir8", "sc": 0.55, "shadow": 46, "hp": 190, "r": 50, "speed": 34, "chase": 84, "sense": 420, "atkR": 84, "atkCd": 1.0, "hitAt": 0.5, "pow": 600, "fps": 9,
 		"a": {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Claw", "hurt": "Hurt", "death": "Fall"}, "end": "deathPoof", "markZ": 46, "tatu": true, "cav": true, "liso": true, "firme": true}
+	# besouro de âmbar (arte do Samuel, 1/1): pequeno, do tamanho dos coelhos de âmbar; couraça no chão, chifrada e queda do alto. A luta dele mora em bambar.gd
+	MON_T.bambar = {"sheet": "bambar", "kind": "dir8", "sc": 0.55, "shadow": 19, "hp": 110, "r": 30, "speed": 40, "chase": 112, "sense": 430, "atkR": 62, "atkCd": 1.0, "hitAt": 0.5, "pow": 500, "fps": 9, "passada": 27.0,
+		"a": {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Horn", "hurt": "Hurt", "death": "Fall"}, "end": "deathPoof", "markZ": 30, "bambar": true, "cav": true, "liso": true}
 	# 3o andar, Bosque de Cogumelos (arte e vídeos do Samuel, tools/arte_cogumelos.py). passada: chão andado em um ciclo da caminhada, para o pé não escorregar
 	var CG := {"idle": "Idle", "walk": "Walk", "chase": "Run", "attack": "Attack", "hurt": "Hurt", "death": "Death"}
 	MON_T.cg_geleia = {"sheet": "cg_geleia", "kind": "dir8", "sc": 0.68, "shadow": 46, "hp": 240, "r": 50, "speed": 30, "chase": 70, "sense": 430, "atkR": 92, "atkCd": 1.2, "hitAt": 0.58, "pow": 740, "fps": 10, "passada": 78.0,
@@ -102,6 +106,8 @@ static func _init_types() -> void:
 		"a": CG, "end": "deathPoof", "markZ": 60, "cav": true, "liso": true, "esporo": true}
 	MON_T.cg_bruto = {"sheet": "cg_bruto", "kind": "dir8", "sc": 0.76, "shadow": 54, "hp": 340, "r": 56, "speed": 30, "chase": 78, "sense": 430, "atkR": 102, "atkCd": 1.4, "hitAt": 0.58, "pow": 880, "fps": 10, "passada": 92.0,
 		"a": CG, "end": "deathPoof", "markZ": 72, "cav": true, "liso": true, "firme": true, "esporo": true}
+	MON_T.cg_espinhento = {"sheet": "cg_espinhento", "kind": "dir8", "sc": 0.66, "shadow": 38, "hp": 210, "r": 42, "speed": 36, "chase": 100, "sense": 460, "atkR": 86, "atkCd": 1.1, "hitAt": 0.50, "pow": 790, "fps": 10, "passada": 92.0,
+		"a": CG, "end": "deathPoof", "markZ": 64, "cav": true, "liso": true, "esporo": true}
 	MON_T.cg_lanterna = {"sheet": "cg_lanterna", "kind": "dir8", "sc": 0.61, "shadow": 34, "hp": 140, "r": 38, "speed": 36, "chase": 84, "sense": 500, "atkR": 76, "atkCd": 1.2, "hitAt": 0.62, "pow": 620, "fps": 10, "passada": 96.0,
 		"a": CG, "end": "deathPoof", "markZ": 60, "cav": true, "liso": true, "esporo": true, "slam": {"r": 0, "at": 0.62, "cd": 2.8, "min": 120, "max": 330, "nuvem": 74.0}}
 	MON_T.chefecogumelo = {"sheet": "cg_bruto", "kind": "dir8", "sc": 1.0, "hp": 2500, "r": 150, "speed": 0, "chase": 0, "sense": 0, "atkR": 190, "atkCd": 0.5, "hitAt": 0.5, "pow": 950.0, "fps": 9,
@@ -248,8 +254,8 @@ func mon_free(x: float, y: float, fly := false) -> bool:
 	if gelo and gelo.sala != "":
 		var gr = main.torre.interior.gruta if fly and main and main.torre and gelo.sala.begins_with("gruta") else null
 		if gr != null:                             # quem voa passa por cima de cristais, carrinhos e água; só a parede segura
-			return not (gr.parede(x - 14.0, y) or gr.parede(x + 14.0, y) or gr.parede(x, y - 8.0) or gr.parede(x, y))
-		return gelo.livre(x, y)
+			return not (gr.parede(x - 14.0, y) or gr.parede(x + 14.0, y) or gr.parede(x, y - 8.0) or gr.parede(x, y) or gr.campo.dentro_do_campo(Vector2(x, y)))
+		return gelo.livre(x, y) and not (gelo.sala == "gruta4" and main.torre.interior.gruta.campo.dentro_do_campo(Vector2(x, y)))      # nenhum monstro entra no acampamento
 	var W := _world()
 	if x < 30 or y < 30 or x > W.x - 30 or y > W.y - 30:
 		return false
@@ -262,6 +268,8 @@ func active_zone() -> bool:
 	if player == null or player.special:
 		return false
 	if hill and int(hill.level) > 0:
+		return false
+	if gelo and (gelo.sala == "cabana" or (gelo.sala == "gruta4" and main.torre.interior.gruta.campo.dentro_do_campo(player.global_position))):      # lugar seguro
 		return false
 	if main and main.get("hud_node") and main.hud_node.get("talk") and main.hud_node.talk.open:   # JUP.open
 		return false
@@ -454,6 +462,8 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 				GameAudio.current.tone(1900, 1300, 0.12, 0.05 * _vol(m.x, m.y), "triangle")
 		elif m.st == "tonteia":
 			dmg *= 1.6
+	if T.get("bambar", false):
+		dmg = bambar.dano(m, dmg)
 	var lvm := {"m": 1.0, "c": false}
 	if kind != "luta" and levels:
 		lvm = levels.atk(kind)
@@ -503,6 +513,7 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 			floats.ko(m, T)
 		if T.get("revive", false):
 			m.reviveT = 20.0
+		var antes := str(m.st)
 		m.st = "dead"
 		if T.has("gelo"):
 			gelo.quebra(m, kind)
@@ -511,8 +522,10 @@ func damage(m: Dictionary, dmg: float, nx: float, ny: float, kb: float, kind: St
 		elif T.get("esporo", false):
 			gelo.rei.estouro(m.x, m.y)
 		set_anim(m, T.a.death)
+		if T.get("bambar", false):
+			bambar.morre(m, antes)
 		_snd_death(_vol(m.x, m.y))
-	elif m.st != "waking" and not T.get("boss", false) and not T.get("mestre", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]) and not (T.get("tatu", false) and m.st in TATU_ST):
+	elif m.st != "waking" and not T.get("boss", false) and not T.get("mestre", false) and not (T.get("firme", false) and m.st in ["mag", "attack"]) and not (T.get("tatu", false) and m.st in TATU_ST) and not (T.get("bambar", false) and m.st in bambar.ST):
 		m.st = "chase"
 	if kind == "punhos" and not m.dead and Loot.current and Loot.current.veste("luvaambar"):
 		_pedra_conta(m)
@@ -757,10 +770,14 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 	if float(m.get("pedra", 0.0)) > 0.0:
 		if not m.dead:
 			_pedra_passa(m, dt)
+			if T.get("bambar", false):
+				bambar.cai(m, dt)
 			return false
 		_pedra_solta(m)
 	if float(m.get("tonto", 0.0)) > 0.0 and not m.dead:          # atordoado pelo rugido do leão
 		m.tonto = float(m.tonto) - dt
+		if T.get("bambar", false):
+			bambar.cai(m, dt)
 		m.hurtT = 0.0
 		if absf(m.kvx) + absf(m.kvy) > 4.0:
 			move(m, m.kvx * dt, m.kvy * dt)
@@ -834,12 +851,14 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 			m.fade -= dt * 2.2
 			if m.fade <= 0.0:
 				return true
-		if T.has("fly"):
-			m.z = maxf(0.0, m.z - dt * 90.0)
+		if T.has("fly") or T.get("bambar", false):
+			m.z = maxf(0.0, m.z - dt * (90.0 if T.has("fly") else 300.0))
 		return false
 	if T.get("tatu", false) and _tatu(m, dt, live, dist, dpx, dpy, P):
 		return false
 	if T.get("morcego", false) and _morcego(m, dt, live, dist, dpx, dpy):
+		return false
+	if T.get("bambar", false) and bambar.passo(m, dt, live, dist, dpx, dpy, P):
 		return false
 	# empurrão do golpe
 	if m.kvx != 0.0 or m.kvy != 0.0:
@@ -975,7 +994,7 @@ func _step(m: Dictionary, dt: float, live: bool, vs: Vector2, P: Vector2) -> boo
 				Vfx.current.spawn("targetMark", m.slamX, m.slamY, 0, {"sc": 1.0, "layer": "ground", "alpha": 0.8, "dura": anim_len(m, T.a.attack) * float(T.slam.get("at", T.get("hitAt", 0.6))) + 0.1})
 			_snd_rumble(_vol(m.slamX, m.slamY))
 			return false
-		if dist < float(T.atkR) and m.cd <= 0.0 and not T.get("tatu", false) and not (player.stagger > 0.0):
+		if dist < float(T.atkR) and m.cd <= 0.0 and not T.get("tatu", false) and not T.get("bambar", false) and not (player.stagger > 0.0):
 			m.st = "attack"
 			m.hit = false
 			set_anim(m, T.a.attack)
@@ -1479,7 +1498,7 @@ func _draw_mon(m: Dictionary) -> void:
 		return
 	var C: float = float(an.get("cell", me.cell))
 	var sc: float = float(T.sc) * float(an.get("sc", 1.0)) * float(m.get("tam", 1.0))      # tam: fera marcada da caça, maior
-	var once: bool = m.dead or m.an == T.a.attack or (T.a.has("wake") and m.an == T.a.wake) or (m.an == T.a.hurt and T.a.hurt != T.a.idle) or (T.get("tatu", false) and m.an in ["Roar", "Curl", "Open", "Slam"]) or m.an == "Wake"
+	var once: bool = m.dead or m.an == T.a.attack or (T.a.has("wake") and m.an == T.a.wake) or (m.an == T.a.hurt and T.a.hurt != T.a.idle) or (T.get("tatu", false) and m.an in ["Roar", "Curl", "Open", "Slam"]) or (T.get("bambar", false) and m.an in ["Open", "Close", "Warn"]) or m.an == "Wake"
 	var fps: float = float(an.get("fps", T.fps))
 	var f := int(floor(m.at * fps))
 	if m.has("passo") and (m.an == T.a.walk or (T.has("passada") and m.an == T.a.chase)):              # o quadro segue o chão andado: a perna nunca escorrega
@@ -1524,6 +1543,8 @@ func _draw_mon(m: Dictionary) -> void:
 			spr.scale.y = sc * (1.0 + 0.018 * sin(time * 2.6 + m.id))
 	if T.get("morcego", false):
 		spr.rotation = clampf(m.deadT * 5.0, 0.0, 1.9) * (1.0 if int(m.id) % 2 == 0 else -1.0) if m.dead else 0.0      # cai rodando
+	if T.get("bambar", false):
+		bambar.desenha(m, spr, sc)
 	if T.get("raiva", false):                    # raivosa: pulsa em amarelo, mais depressa quando persegue
 		var pu := pulso(m)
 		spr.modulate = Color(0.90 + 0.42 * pu, 0.80 + 0.50 * pu, 0.72 + 0.30 * pu, a)
@@ -1561,6 +1582,7 @@ func _draw_mon(m: Dictionary) -> void:
 		h.scale = spr.scale
 		h.offset = spr.offset
 		h.position = spr.position
+		h.rotation = spr.rotation
 		var rs := maxf(1.0, roundf(float(hc[2]) * C / (C * sc) * 4.0) / 4.0)
 		var mat: ShaderMaterial = h.material
 		mat.set_shader_parameter("col", hc[0])

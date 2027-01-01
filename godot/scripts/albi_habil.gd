@@ -3,6 +3,7 @@ extends RefCounted
 # As duas primeiras de cada caminho custam 1 ponto por grau e as duas últimas, 2. O Controle vem sozinho no nível 45.
 # A tela é albi_ui.gd; quem luta e pula é albi.gd.
 
+const Nuc := preload("res://scripts/nucleos.gd")
 static var atual = null                  # vitals, desmaio e loot perguntam por aqui
 const GRAUS := 5
 const CUSTO := [1, 1, 2, 2]
@@ -111,6 +112,7 @@ func anda(dt: float) -> void:
 		cd[k] = maxf(0.0, float(cd[k]) - dt)
 	_chove(dt)
 	_escuda(dt)
+	_envenena(dt)
 	for i in range(_pocas.size() - 1, -1, -1):        # a gosma acompanha o pé do inimigo
 		var c: Dictionary = _pocas[i]
 		var m: Dictionary = c.m
@@ -160,6 +162,7 @@ func anda(dt: float) -> void:
 			for i in 5 + 2 * r:
 				var a := randf() * TAU
 				_gotas.append({"p": Vector2(m.x, m.y) + Vector2(cos(a), sin(a) * 0.7) * 110.0 * sqrt(randf()) * (0.0 if i == 0 else 1.0), "t": -0.11 * i, "no": null})
+	_nucleos(dt, v)
 	_ima(dt)
 	_faro(dt)
 
@@ -183,7 +186,7 @@ func _anel(q: Vector2, sc: float) -> void:           # onda perolada que se abre
 # ------------------------------------------------------------ a arte dos ícones em movimento
 static func arte(n: String) -> Texture2D:           # "gota", "bolha"... (assets/albi/ef) ou "hab/cura" (o ícone inteiro)
 	if not _tx.has(n):
-		_tx[n] = load("res://assets/albi/%s.png" % (n if n.begins_with("hab/") else "ef/" + n))
+		_tx[n] = load("res://assets/albi/%s.png" % (n if n.contains("/") else "ef/" + n))
 	return _tx[n]
 
 
@@ -221,8 +224,83 @@ func forca_gota() -> float:
 	return dona.DANO * (1.0 + dona.DANO_NIVEL * (dona._lv() - 1))
 
 
+# ------------------------------------------------------------ núcleos viscosos (nucleos.gd)
+var _ven: Array = []                     # esporos: {m, t, bate, f, no}
+var _sal := 0.0
+var _salt := 0.0
+var _casca := -9.0
+
+
+func _nucleos(dt: float, v) -> void:
+	var f := Nuc.forca("salamandra")                 # a vida volta aos poucos
+	if f > 0.0 and float(v.v.hp) > 0.0 and float(v.v.hp) < float(v.mx.hp):
+		var q: float = minf(v.mx.hp - v.v.hp, v.mx.hp * 0.008 / 3.0 * f * dt)
+		v.v.hp += q
+		_sal += q
+		_salt += dt
+		if _salt > 3.0 and _sal >= 1.0:
+			_sobe("+%d" % int(round(_sal)), Color("#8fd8ff"))
+			var j: Vector2 = dona.jin.global_position
+			for i in 3:
+				var s := _brota("nuc/salamandra", j + Vector2([-22, 24, 4][i], 2), [26.0, 44.0, 76.0][i], [13.0, 11.0, 15.0][i], 0.30 + 0.12 * i, 30.0)
+				s.modulate.a = 0.85
+			_sal = 0.0
+			_salt = 0.0
+
+
+# Rei Cogumelo: a gota deixa esporos no corpo do inimigo
+func _envenena(dt: float) -> void:
+	for i in range(_ven.size() - 1, -1, -1):
+		var x: Dictionary = _ven[i]
+		x.t -= dt
+		x.bate -= dt
+		var m: Dictionary = x.m
+		if m.dead or m.get("gone", false) or x.t <= 0.0:
+			if is_instance_valid(x.no):
+				x.no.emitting = false
+				x.no.get_tree().create_timer(1.3).timeout.connect(x.no.queue_free)
+			_ven.remove_at(i)
+			continue
+		x.no.position = Vector2(m.x, m.y + 1.0)
+		if x.bate <= 0.0:
+			x.bate = 0.5
+			dona.mon.damage(m, x.f, 0.0, 0.0, 0.0, "albi")
+
+
+func _esporos(x: Dictionary, f: float) -> void:
+	for y in _ven:
+		if is_same(y.m, x):
+			y.t = 4.0
+			y.f = f
+			return
+	if _ven.size() > 11:
+		return
+	var r: float = Monsters.MON_T[x.t].r
+	var no := CPUParticles2D.new()
+	no.texture = NightLights._radial(32, [[0.0, Color(0.85, 1, 0.95, 1)], [0.4, Color(0.37, 0.95, 0.80, 0.75)], [1.0, Color(0.20, 0.8, 0.65, 0.0)]])
+	no.amount = 14
+	no.lifetime = 1.2
+	no.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	no.emission_rect_extents = Vector2(r * 0.8, r * 0.5)
+	no.direction = Vector2(0, -1)
+	no.spread = 40.0
+	no.gravity = Vector2(0, -16)
+	no.initial_velocity_min = 8.0
+	no.initial_velocity_max = 26.0
+	no.scale_amount_min = 0.18
+	no.scale_amount_max = 0.42
+	no.color_ramp = Torre._rampa([Color(1, 1, 1, 0), Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0)])
+	no.position = Vector2(x.x, x.y + 1.0)
+	no.draw_order = CPUParticles2D.DRAW_ORDER_LIFETIME
+	dona.mon.ysort.add_child(no)
+	_ven.append({"m": x, "t": 4.0, "bate": 0.5, "f": f, "no": no})
+
+
 # a gota acertou x em q
 func acertou(x: Dictionary, q: Vector2) -> void:
+	var fv := Nuc.forca("cogumelo")
+	if fv > 0.0 and not x.dead:
+		_esporos(x, forca_gota() * 0.5 * fv / 8.0)
 	var r := grau("gosma")
 	if r > 0 and not x.dead:
 		x.gosma = 0.10 + 0.08 * r
@@ -305,6 +383,14 @@ func _chove(dt: float) -> void:
 # ------------------------------------------------------------ proteção
 # vitals.hurt: o escudo segura o que puder
 func segura(d: int) -> int:
+	var nt := Nuc.forca("tatu") if dona.tem else 0.0
+	if nt > 0.0 and d > 0:                             # a carapaça dourada aparece e segura parte do golpe
+		d = maxi(1, int(round(d * (1.0 - minf(0.40, 0.04 * nt)))))
+		if dona.t - _casca > 0.7:
+			_casca = dona.t
+			var c := _brota("nuc/tatu", dona.jin.global_position + Vector2(0, 3), 62.0, 92.0, 0.05)
+			c.modulate.a = 0.55
+			c.z_index = 2
 	if geleia <= 0.0 or d <= 0:
 		return d
 	var q := minf(geleia, float(d))

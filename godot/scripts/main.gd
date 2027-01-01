@@ -905,7 +905,7 @@ func _process(dt: float) -> void:
 		if torre.interior and torre.interior._preto:
 			torre.interior._preto.visible = torre.interior._preto.color.a > 0.002
 		atmosphere.lugar_de_nevoa = not torre.ativo or (torre.interior != null and torre.interior.sala in ["reino", "catarata"])
-		_bosque_dorme(dorme_liga and torre.ativo and torre.interior != null and (torre.interior.sala in ["reino", "loja"] or torre.interior.sala.begins_with("gruta")), dt)
+		_bosque_dorme(dorme_liga and torre.ativo and torre.interior != null and (torre.interior.sala in ["reino", "loja", "cabana"] or torre.interior.sala.begins_with("gruta")), dt)
 		if torre.ativo:
 			_quadro_torre(_view_rect(), dt)
 			return
@@ -1113,7 +1113,7 @@ func troca_regiao(pico: bool) -> void:
 
 # onde o Jin está agora, lido na hora: lugar e ponto do mapa visto de cima (o Bosque, o pico, a Catarata ou a planta de cada sala), região e ponto no Mapa de Gaia.
 # Em Gaia, quem está dentro da Torre ou da caverna aparece no prédio ou na boca da caverna. As coordenadas são as do Mapa de Gaia.
-const REGIOES := {"gruta1": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1180], "gruta2": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1110], "gruta3": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1040], "bosque": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1245], "torre": ["R054", Vector2(1286.0, 148.5), 44.3, 4.7, 3401], "catarata": ["R154", Vector2(1171.7, 511.5), 40.0, 3.3, 2968], "reino": ["R128", Vector2(676.4, 412.5), 41.2, -3.2, 718]}
+const REGIOES := {"gruta1": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1180], "gruta2": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1110], "gruta3": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1040], "gruta4": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 970], "bosque": ["R088", Vector2(981.2, 280.5), 42.7, 0.8, 1245], "torre": ["R054", Vector2(1286.0, 148.5), 44.3, 4.7, 3401], "catarata": ["R154", Vector2(1171.7, 511.5), 40.0, 3.3, 2968], "reino": ["R128", Vector2(676.4, 412.5), 41.2, -3.2, 718]}
 const DENTRO := {"salao": "No Salão da Torre", "lab": "No Laboratório de Júpiter", "jardim": "No Jardim Escondido", "colina": "Na Colina do Jardim", "caverna": "Na Caverna dos Cristais"}
 func onde_jin() -> Dictionary:
 	var j = shadows.player
@@ -1125,6 +1125,9 @@ func onde_jin() -> Dictionary:
 		fora = "reino"
 		casa = Loja.CASAS[torre.interior.loja.nome][3]
 		p = torre.interior.loja.saida()
+	if s == "cabana":                        # no mapa, quem está na cabana aparece na porta dela
+		s = "gruta4"
+		p = Interior.SALAS["gruta4"][0] + torre.interior.gruta.campo._campo()
 	if s.begins_with("gruta"):              # nas cavernas não há planta: aparece na boca de pedra
 		if MapaLugar.LUGARES.has(s) and loot.tem("emp_mapa1"):      # Mapa das Galerias
 			fora = s

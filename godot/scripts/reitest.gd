@@ -34,7 +34,7 @@ func _corre() -> void:
 	g._ninhos.clear()
 	await _dorme(0.8)
 	if so == "mobs":
-		var l: Array = ["cg_geleia", "cg_esqueleto", "cg_bruto", "cg_lanterna"]
+		var l: Array = ["cg_geleia", "cg_esqueleto", "cg_bruto", "cg_lanterna", "cg_espinhento"]
 		jin.global_position = r.centro() + Vector2(0, 300)
 		r._venceu = Time.get_unix_time_from_system()
 		r.some()

@@ -158,6 +158,11 @@ func _gruta():
 
 
 func _troca(e: String) -> void:
+	if e == "pula" and _sala_jin() == "cabana":      # sala pequena: não pula para cima da parede, da lareira nem dos móveis
+		for k in 11:
+			if not jin._blocked(_ate.x, _ate.y):
+				break
+			_ate = _ate.lerp(jin.global_position, 0.1 * k)
 	estado = e
 	at = 0.0
 	_fez = 0
@@ -343,15 +348,27 @@ func _aparece() -> void:
 	_troca("brota")
 
 
+var mina = load("res://scripts/albi_mina.gd").new(self)      # colhe minérios (albi_mina.gd)
+
+
+var craft = load("res://scripts/albi_craft.gd").new(self)    # faz itens com eles (albi_craft.gd)
+
+
 func _companheira(dt: float) -> void:
 	var s := _sala_jin()
 	var esconde: bool = not main.get_node("YSort").visible or mon.gelo.pausa or (jin.has_method("is_hidden") and jin.is_hidden()) or not jin.visible
+	if esconde or s != _sala or jin.special:
+		craft.larga()
 	if esconde:
+		if mina.ocupada():
+			mina.larga()
 		visible = false
 		return
 	var j := jin.global_position
 	if s != _sala or j.distance_to(p) > 2200.0:        # mudou de lugar: chega junto
 		_sala = s
+		if mina.ocupada():
+			mina.larga()
 		_aparece()
 		return
 	visible = true
@@ -362,6 +379,8 @@ func _companheira(dt: float) -> void:
 	_cd -= dt
 	_cdt -= dt
 	_cdc -= dt
+	if mina.anda(dt) or craft.anda(dt):
+		return
 	match estado:
 		"some":
 			if at > 0.5:
@@ -392,6 +411,8 @@ func _companheira(dt: float) -> void:
 
 
 func _segue(dt: float, j: Vector2) -> void:
+	if mina.ocupada() or craft.ocupada():
+		return
 	var d := p.distance_to(j)
 	if d > LONGE:
 		_troca("some")
@@ -745,11 +766,11 @@ func _tentaculos(alvo: Vector2) -> void:
 		x.lado = 1.0 if k % 2 == 0 else -1.0
 		x.cerca = TAU * (k + 0.25) / n + randf_range(-0.25, 0.25)
 		x.passo = k * 1.9
-		x.dano = DANO * DANO_TENTACULO * (1.0 + 0.2 * gt) * (1.0 + DANO_NIVEL * (_lv() - 1))
+		x.dano = DANO * DANO_TENTACULO * (1.0 + 0.2 * gt) * (1.0 + 0.15 * Habil.Nuc.forca("martelo")) * (1.0 + DANO_NIVEL * (_lv() - 1))
 		x.vel = 250.0 + 40.0 * k * 0.5 + float(fase()[4]) * 0.12
 		x.folego = 1.4 + float(fase()[4]) / 300.0
 		x.vezes = maxi(1, int(fase()[6]))
-		x.alto = (80.0 + 4.0 * float(fase()[5])) * (1.0 + 0.09 * gt) * randf_range(0.88, 1.08)
+		x.alto = (80.0 + 4.0 * float(fase()[5])) * (1.0 + 0.09 * gt + 0.06 * Habil.Nuc.forca("martelo")) * randf_range(0.88, 1.08)
 		mon.ysort.add_child(x)
 	_som(240, 120, 0.2, 0.05)
 
@@ -864,6 +885,14 @@ func _olha(v: Vector2) -> void:
 
 func _pose() -> String:
 	match estado:
+		"mina":
+			match mina.passo:
+				"mira": return "p1"
+				"salto": return "p3" if mina.pt < 0.36 else "p4"
+				"cospe": return "a1" if mina.pt < 0.20 else ("a2" if mina.pt < 0.34 else ("a4" if mina.pt < 0.52 else ("a7" if mina.pt < 0.66 else "p0")))
+			return "p0"
+		"craft":
+			return "p3" if craft.passo == "chega" and craft.pt < 0.36 else ("p4" if craft.passo == "chega" else ("a2" if craft.passo == "come" and fmod(t, 0.20) < 0.09 else ("a7" if craft.passo == "cospe" and craft.pt < 0.45 else "p0")))
 		"some": return "m%d" % clampi(int(at / 0.5 * 6.0), 0, 5)
 		"brota": return "m%d" % clampi(5 - int(at / 0.45 * 6.0), 0, 5)
 		"pula":
@@ -950,9 +979,12 @@ func _desenha() -> void:
 	_spr.texture = _folha()
 	_spr.region_rect = Rect2(r[0], r[1], r[2], r[3])
 	_spr.offset = -Vector2(r[4], r[5])
+	e *= 1.0 + 0.30 * mina.gordo                      # cheinha depois de comer
 	_spr.scale = Vector2(e * es * ex, e * ey)
 	_spr.position = Vector2(0, -z)
-	_spr.modulate = Color.WHITE
+	_spr.modulate = Color(0.80, 0.79, 0.78) if _sala_jin() == "cabana" else Color.WHITE      # perto do fogo ela estourava no branco
+	if mina.tinta > 0.0:                              # com a cor do que comeu
+		_spr.modulate *= Color.WHITE.lerp(mina._cor, mina.tinta)
 	_spr.skew = -(_inc + (0.035 * sin(t * 2.3) if estado in ["segue", "espera", "conhece"] else 0.0)) * es
 	if estado == "surra":
 		if _apanha > 0.0:

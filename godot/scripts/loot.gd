@@ -137,7 +137,7 @@ static func ef(n: String) -> float:
 
 # o que a peça dá, para as telas: "+3 VIT · +4 defesa"
 static func linha(it: Dictionary) -> String:
-	return Itens.numeros(it.k) if Itens.L.has(it.k) else "+%d %s" % [val(it), IT[it.k].at]
+	return Itens.numeros(it.k, int(it.get("m", 0))) if Itens.L.has(it.k) else "+%d %s" % [val(it), IT[it.k].at]
 
 
 var player: Node2D
@@ -217,6 +217,10 @@ func save() -> void:
 
 
 static func item_name(it: Dictionary) -> String:
+	return _nome(it) + (" +%d" % int(it.m) if int(it.get("m", 0)) > 0 else "")
+
+
+static func _nome(it: Dictionary) -> String:
 	if Itens.L.has(it.k):
 		return IT[it.k].n
 	if it.q == "l" and not IT[it.k].has("nl"):      # peça comum que caiu Lendária (Tatu Dourado, Salamandra)
@@ -224,8 +228,11 @@ static func item_name(it: Dictionary) -> String:
 	return IT[it.k][{"c": "n", "a": "na", "e": "ne", "l": "nl"}[it.q]]
 
 
+# com o reforço da bigorna: cada + soma um quinto, e pelo menos 1
 static func val(it: Dictionary) -> int:
-	return int(IT[it.k].get("v", VAL)[it.q])
+	var v := int(IT[it.k].get("v", VAL)[it.q])
+	var m := int(it.get("m", 0))
+	return v + (maxi(m, int(round(v * 0.2 * m))) if m > 0 else 0)
 
 
 static func txt(it: Dictionary) -> String:
@@ -238,8 +245,9 @@ func bonus() -> Dictionary:
 		var it = eq[s]
 		if it != null:
 			if Itens.L.has(it.k):
-				for a in IT[it.k].get("atr", {}):
-					b[a] += int(IT[it.k].atr[a])
+				var ta := Itens.atr(it.k, int(it.get("m", 0)))
+				for a in ta:
+					b[a] += int(ta[a])
 			else:
 				b[IT[it.k].at] += val(it)
 	var mais := (RESSOA_BONUS if ressonancia() else 0) + (3 if veste("colarnoite") and noite() > 0.5 else 0)
@@ -335,6 +343,7 @@ func defesa() -> Array:
 		var it = eq.get(s)
 		if it != null:
 			var x := int(IT[it.k].get("d", 0)) if Itens.L.has(it.k) else int(IT[it.k].get("def", {}).get(it.q, 0))
+			x += int(round(x * 0.2 * int(it.get("m", 0))))
 			d[0] += x
 			d[1] += x
 	return d
@@ -445,11 +454,21 @@ func drop(m: Dictionary, force = null):
 	return d
 
 
+# a peça sem o que é do chão ou do espaço, mas com o + da bigorna e a marca M
+static func _peca(it: Dictionary) -> Dictionary:
+	var d := {"k": it.k, "q": it.q}
+	if int(it.get("m", 0)) > 0:
+		d.m = int(it.m)
+	if it.get("f", false):
+		d.f = true
+	return d
+
+
 func add_to_bag(it: Dictionary) -> int:
 	var i := bag.find(null)
 	if i < 0:
 		return -1
-	bag[i] = {"k": it.k, "q": it.q}
+	bag[i] = _peca(it)
 	save()
 	return i
 
@@ -612,7 +631,7 @@ static func pocao(it) -> bool:
 
 static func valor(it: Dictionary) -> int:
 	var v := float(Pocoes.PRECO[it.k] * 0.4) if Pocoes.PRECO.has(it.k) else (maxf(1.0, float(Itens.L[it.k]["$"]) / float(Itens.L[it.k].get("leva", 1)) * 0.25) if Itens.L.has(it.k) else float(VALE[it.q]))
-	return int(v * (1.0 + ef("lupa")))
+	return int(v * (1.0 + ef("lupa")) * (1.0 + 0.3 * int(it.get("m", 0))))
 
 
 func vende(i: int, tudo := false) -> int:
@@ -804,8 +823,8 @@ func equip(i: int) -> String:
 		return ""
 	var s := slot_for(it)
 	var old = eq[s]
-	eq[s] = {"k": it.k, "q": it.q}
-	bag[i] = {"k": old.k, "q": old.q} if old != null else null
+	eq[s] = _peca(it)
+	bag[i] = _peca(old) if old != null else null
 	save()
 	return s
 
@@ -817,7 +836,7 @@ func unequip(s: String) -> bool:
 	var i := bag.find(null)
 	if i < 0:
 		return false
-	bag[i] = {"k": it.k, "q": it.q}
+	bag[i] = _peca(it)
 	eq[s] = null
 	save()
 	return true
@@ -863,6 +882,8 @@ func sort_bag() -> int:
 		var kb: int = ordem.find(b.k) if not pocao(b) else -300 + ordem.find(b.k)
 		if ka != kb:
 			return ka < kb
+		if a.q == b.q:
+			return int(a.get("m", 0)) > int(b.get("m", 0))
 		return ORDEM[a.q] < ORDEM[b.q])
 	for i in N:
 		bag[i] = its[i] if i < its.size() else null

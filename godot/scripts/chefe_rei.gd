@@ -20,7 +20,7 @@ const ESPOROS := [9, 15]
 const LINHAS := [1, 3]                 # linhas de raízes por golpe
 const CRIAS := [2, 3]                  # quantos monstros por invocação
 const CRIAS_MAX := 4                   # vivos ao mesmo tempo
-const QUEM := ["cg_esqueleto", "cg_esqueleto", "cg_geleia", "cg_lanterna", "cg_bruto"]
+const QUEM := ["cg_esqueleto", "cg_esqueleto", "cg_geleia", "cg_lanterna", "cg_espinhento", "cg_bruto"]
 const CHUVA_R := 62.0
 const RAIZ_R := 46.0
 const CERCA_R := 235.0
@@ -694,6 +694,7 @@ func morre() -> void:
 			_tira_no(r.s)
 	_rz = _rz.filter(func(r): return r.t >= 0.0)
 	_toca("sal_rugido", -1.0, 0.5)
+	load("res://scripts/nucleos.gd").cai("cogumelo", mon, Vector2(m.x, m.y))
 	if Loot.current:
 		var nv: int = Loot.current._nivel()
 		Loot.current.derrama(m.x, m.y + 60.0, (2500 + 36 * nv) * int(Levels.forca(nv)), 32)
@@ -719,6 +720,8 @@ func _morrendo(dt: float) -> void:
 	if a > 4.8:
 		m.fade = 0.0
 		mon.main.hud_node.toast("%s foi vencido!" % NOME, true)
+		if _g() != null:
+			_g().abre_descida("gruta3")
 		some()
 	else:
 		m.fade = 1.0
